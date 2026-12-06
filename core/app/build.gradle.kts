@@ -156,6 +156,20 @@ dependencies {
 
     // Git
     implementation(libs.git.jgit)
+    
+    // Compose (ADR 0009 - new IDE dialogs/screens are Compose)
+	implementation(platform(libs.compose.bom))
+	implementation(libs.compose.runtime)
+	implementation(libs.compose.ui)
+	implementation(libs.compose.foundation)
+	implementation(libs.compose.material3)
+	implementation(libs.compose.activity)
+	implementation(libs.compose.lifecycle.runtime)
+	implementation(projects.subprojects.commonCompose)
+	implementation(libs.compose.ui.tooling.preview)
+	implementation(libs.compose.material.icons.core)
+    implementation(libs.compose.material.icons.extended)
+	debugImplementation(libs.compose.ui.tooling)
 
     // AndroidX
     implementation(libs.androidx.splashscreen)

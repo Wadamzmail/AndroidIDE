@@ -3,6 +3,8 @@ package dev.mutwakil.androidide.di
 import dev.mutwakil.androidide.actions.FileActionManager
 import dev.mutwakil.androidide.git.core.GitCredentialsManager
 //import dev.mutwakil.androidide.roomData.recentproject.RecentProjectRoomDatabase
+import dev.mutwakil.androidide.editor.language.outline.OutlineProvider
+import dev.mutwakil.androidide.editor.language.outline.TreeSitterOutlineProvider
 import dev.mutwakil.androidide.viewmodel.CloneRepositoryViewModel
 import dev.mutwakil.androidide.viewmodel.GitBottomSheetViewModel
 import kotlinx.coroutines.SupervisorJob
@@ -12,6 +14,7 @@ import org.koin.dsl.module
 import org.koin.core.module.dsl.viewModel
 import dev.mutwakil.androidide.roomData.recentproject.RecentProjectRoomDatabase
 import dev.mutwakil.androidide.viewmodel.MainViewModel
+import dev.mutwakil.androidide.viewmodel.OutlineViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +30,8 @@ val coreModule =
 		}
         viewModel { MainViewModel(get()) }
         viewModel { CloneRepositoryViewModel(get()) }
+        single<OutlineProvider> { TreeSitterOutlineProvider(androidContext()) }
+		viewModel { OutlineViewModel(get()) }
 
 
         single<CoroutineScope> {

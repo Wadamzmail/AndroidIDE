@@ -58,7 +58,9 @@
 
     "log.verbose.text": "#bd93f9",
     "log.verbose.pr.fg" : "#1a1c24",
-    "log.verbose.pr.bg" : "#bd93f9"
+    "log.verbose.pr.bg" : "#bd93f9",
+    
+    "log.frame.text": "#82b1ff"
   },
   "editor": "@editor.json",
   "languages": [

@@ -97,10 +97,12 @@ import dev.mutwakil.androidide.ui.SwipeRevealLayout
 import dev.mutwakil.androidide.uidesigner.UIDesignerActivity
 import dev.mutwakil.androidide.utils.ActionMenuUtils.createMenu
 import dev.mutwakil.androidide.utils.DialogUtils.newMaterialDialogBuilder
+import dev.mutwakil.androidide.utils.FlashType
 import dev.mutwakil.androidide.utils.InstallationResultHandler.onResult
 import dev.mutwakil.androidide.utils.IntentUtils
 import dev.mutwakil.androidide.utils.MemoryUsageWatcher
 import dev.mutwakil.androidide.utils.flashError
+import dev.mutwakil.androidide.utils.flashMessage
 import dev.mutwakil.androidide.utils.getSidebarFragment
 import dev.mutwakil.androidide.utils.resolveAttr
 import dev.mutwakil.androidide.viewmodel.ApkInstallationViewModel
@@ -108,6 +110,8 @@ import dev.mutwakil.androidide.viewmodel.AppLogsCoordinator
 import dev.mutwakil.androidide.viewmodel.AppLogsViewModel
 import dev.mutwakil.androidide.viewmodel.BottomSheetViewModel
 import dev.mutwakil.androidide.viewmodel.EditorViewModel
+import dev.mutwakil.androidide.viewmodel.FileManagerViewModel
+import dev.mutwakil.androidide.viewmodel.FileOpResult
 import dev.mutwakil.androidide.viewmodel.RecentProjectsViewModel
 import dev.mutwakil.androidide.xml.resources.ResourceTableRegistry
 import dev.mutwakil.androidide.xml.versions.ApiVersionsRegistry
@@ -140,6 +144,8 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
     protected var editorBottomSheet: BottomSheetBehavior<out View?>? = null
     protected val memoryUsageWatcher = MemoryUsageWatcher()
     protected val pidToDatasetIdxMap = MutableIntIntMap(initialCapacity = 3)
+    
+    private val fileManagerViewModel by viewModels<FileManagerViewModel>()
 
     var isDestroying = false
         protected set
@@ -409,6 +415,7 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 
         setupMemUsageChart()
         watchMemory()
+        observeFileOperations()
         
         didCompleteLiveOnCreate = true
     }
@@ -1015,7 +1022,7 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
             override fun onSlide(bottomSheet: View, slideOffset: Float) {
                 content.apply {
                     val editorScale = 1 - slideOffset * (1 - EDITOR_CONTAINER_SCALE_FACTOR)
-                    this.bottomSheet.onSlide(slideOffset)
+                    this.bottomSheet.onSlide()
                     this.viewContainer.scaleX = editorScale
                     this.viewContainer.scaleY = editorScale
                 }
@@ -1073,6 +1080,23 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
         builder.setMessage(string.msg_need_help)
         builder.setPositiveButton(android.R.string.ok, null)
         builder.create().show()
+    }
+    
+    private fun observeFileOperations() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                fileManagerViewModel.operationResult.collect { result ->
+                    when (result) {
+                        is FileOpResult.Success -> flashMessage(
+                            result.messageRes,
+                            FlashType.SUCCESS
+                        )
+
+                        is FileOpResult.Error -> flashMessage(result.messageRes, FlashType.ERROR)
+                    }
+                }
+            }
+        }
     }
 
 

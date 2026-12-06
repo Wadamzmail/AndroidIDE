@@ -24,7 +24,7 @@ import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.EditorActivityAction
 import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
-import dev.mutwakil.androidide.tasks.launchAsyncWithProgress
+import dev.mutwakil.androidide.tasks.doAsyncWithProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -49,7 +49,8 @@ class ReloadColorSchemesAction(context: Context, override val order: Int) : Edit
 
   override suspend fun execAction(data: ActionData): Boolean {
     val context = data.requireActivity()
-    context.lifecycleScope.launchAsyncWithProgress(
+    context.lifecycleScope.launch{
+     doAsyncWithProgress(
       context = Dispatchers.Default,
       configureFlashbar = { builder, _ ->
         builder.message(R.string.please_wait)
@@ -58,6 +59,7 @@ class ReloadColorSchemesAction(context: Context, override val order: Int) : Edit
       withContext(Dispatchers.Main) {
         flashbar.dismiss()
       }
+    }
     }
     return true
   }

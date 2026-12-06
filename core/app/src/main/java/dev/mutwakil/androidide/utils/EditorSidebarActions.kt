@@ -47,6 +47,7 @@ import dev.mutwakil.androidide.actions.sidebar.AssetStudioSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.BuildVariantsSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.CloseProjectSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.FileTreeSidebarAction
+import dev.mutwakil.androidide.actions.sidebar.OutlineSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.PreferencesSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.SubModuleSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.TerminalSidebarAction
@@ -71,6 +72,7 @@ internal object EditorSidebarActions {
 
         @Suppress("KotlinConstantConditions")
         registry.registerAction(FileTreeSidebarAction(context, ++order))
+        registry.registerAction(OutlineSidebarAction(context, ++order))
         registry.registerAction(BuildVariantsSidebarAction(context, ++order))
         registry.registerAction(AssetStudioSidebarAction(context, ++order))
         registry.registerAction(SubModuleSidebarAction(context, ++order))

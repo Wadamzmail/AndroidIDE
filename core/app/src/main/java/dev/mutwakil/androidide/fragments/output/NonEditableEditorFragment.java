@@ -24,78 +24,115 @@ import androidx.annotation.Nullable;
 import dev.mutwakil.androidide.R;
 import dev.mutwakil.androidide.databinding.FragmentNonEditableEditorBinding;
 import dev.mutwakil.androidide.editor.ui.IDEEditor;
+import dev.mutwakil.androidide.eventbus.events.preferences.PreferenceChangeEvent;
 import dev.mutwakil.androidide.fragments.EmptyStateFragment;
+import dev.mutwakil.androidide.preferences.internal.EditorPreferences;
 import dev.mutwakil.androidide.syntax.colorschemes.SchemeAndroidIDE;
 import dev.mutwakil.androidide.utils.BuildInfoUtils;
 import dev.mutwakil.androidide.utils.TypefaceUtilsKt;
 import io.github.rosemoe.sora.lang.EmptyLanguage;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.greenrobot.eventbus.ThreadMode;
 
 public abstract class NonEditableEditorFragment extends
-        EmptyStateFragment<FragmentNonEditableEditorBinding>
-        implements ShareableOutputFragment {
+		EmptyStateFragment<FragmentNonEditableEditorBinding>
+		implements ShareableOutputFragment, WrappableOutputFragment {
 
-  public NonEditableEditorFragment() {
-    super(R.layout.fragment_non_editable_editor, FragmentNonEditableEditorBinding::bind);
-  }
+	public NonEditableEditorFragment() {
+		super(R.layout.fragment_non_editable_editor, FragmentNonEditableEditorBinding::bind);
+	}
 
-  @Override
-  public void clearOutput() {
-    final var editor = getEditor();
-    if (editor == null) {
-      return;
-    }
+	@Override
+	public void clearOutput() {
+		final var editor = getEditor();
+		if (editor == null) {
+			return;
+		}
 
-    // Replace the Content rather than delete(0, length): on a large word-wrapped buffer the
-    // delete walks every row on the main thread (WordwrapLayout.afterDelete) and ANRs.
-	editor.setText("");
-    getEmptyStateViewModel().setEmpty(true);
-  }
+		// Replace the Content rather than delete(0, length): on a large word-wrapped buffer the
+		// delete walks every row on the main thread (WordwrapLayout.afterDelete) and ANRs.
+		editor.setText("");
+		getEmptyStateViewModel().setEmpty(true);
+	}
 
-  @Nullable
-  public IDEEditor getEditor() {
-    final var binding = get_binding();
-    if (binding == null) {
-      return null;
-    }
-    return binding.editor;
-  }
+	@Nullable
+	public IDEEditor getEditor() {
+		final var binding = get_binding();
+		if (binding == null) {
+			return null;
+		}
+		return binding.editor;
+	}
 
-  @NonNull
-  @Override
-  public String getShareableContent() {
-    final var editor = getEditor();
-    if (editor == null) {
-      return "";
-    }
+	@NonNull
+	@Override
+	public String getShareableContent() {
+		final var editor = getEditor();
+		if (editor == null) {
+			return "";
+		}
 
-    final var editorText = editor.getText().toString();
-    return BuildInfoUtils.BASIC_INFO + System.lineSeparator() + editorText;
-  }
+		final var editorText = editor.getText().toString();
+		return BuildInfoUtils.BASIC_INFO + System.lineSeparator() + editorText;
+	}
 
-  @NonNull
-  @Override
-  public String getShareableFilename() {
-    return "build_output";
-  }
+	@NonNull
+	@Override
+	public String getShareableFilename() {
+		return "build_output";
+	}
 
-  @Override
-  public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-    super.onViewCreated(view, savedInstanceState);
-    getEmptyStateViewModel().setEmptyMessage(createEmptyStateMessage());
-    final var editor = getBinding().getRoot();
-    editor.setEditable(false);
-    editor.setDividerWidth(0);
-    editor.setEditorLanguage(new EmptyLanguage());
-    editor.setWordwrap(false);
-    editor.setUndoEnabled(false);
-    editor.setTypefaceLineNumber(TypefaceUtilsKt.jetbrainsMono());
-    editor.setTypefaceText(TypefaceUtilsKt.jetbrainsMono());
-    editor.setTextSize(12);
-    editor.setColorScheme(SchemeAndroidIDE.newInstance(requireContext()));
-  }
+	@Override
+	public boolean isWordWrapEnabled() {
+		IDEEditor editor = getEditor();
+		return editor != null && editor.isWordwrap();
+	}
 
-  @NonNull
-  private CharSequence createEmptyStateMessage() {
-    return "";
-  }
+	@Override
+	public void onDestroyView() {
+		if (EventBus.getDefault().isRegistered(this)) {
+			EventBus.getDefault().unregister(this);
+		}
+		super.onDestroyView();
+	}
+
+	@Subscribe(threadMode = ThreadMode.MAIN)
+	public void onPreferenceChanged(PreferenceChangeEvent event) {
+		if (EditorPreferences.OUTPUT_WORD_WRAP.equals(event.getKey())) {
+			setWordWrapEnabled(Boolean.TRUE.equals(event.getValue()));
+		}
+	}
+
+	@Override
+	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+		super.onViewCreated(view, savedInstanceState);
+		if (!EventBus.getDefault().isRegistered(this)) {
+			EventBus.getDefault().register(this);
+		}
+		getEmptyStateViewModel().setEmptyMessage(createEmptyStateMessage());
+		final var editor = getBinding().editor;
+		editor.setEditable(false);
+		editor.setDividerWidth(0);
+		editor.setEditorLanguage(new EmptyLanguage());
+		editor.setWordwrap(EditorPreferences.INSTANCE.getOutputWordWrap());
+		editor.setUndoEnabled(false);
+		editor.setTypefaceLineNumber(TypefaceUtilsKt.jetbrainsMono());
+		editor.setTypefaceText(TypefaceUtilsKt.jetbrainsMono());
+		editor.setTextSize(12);
+		editor.setColorScheme(SchemeAndroidIDE.newInstance(requireContext()));
+	}
+
+	@Override
+	public void setWordWrapEnabled(boolean enabled) {
+		IDEEditor editor = getEditor();
+		if (editor != null) {
+			editor.setWordwrap(enabled);
+		}
+	}
+
+	@NonNull
+	private CharSequence createEmptyStateMessage() {
+		return "";
+	}
 }

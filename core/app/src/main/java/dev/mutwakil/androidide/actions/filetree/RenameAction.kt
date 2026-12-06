@@ -19,98 +19,80 @@ package dev.mutwakil.androidide.actions.filetree
 
 import android.content.Context
 import android.view.LayoutInflater
-import com.blankj.utilcode.util.FileUtils
+import androidx.activity.viewModels
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.requireFile
-import dev.mutwakil.androidide.adapters.viewholders.FileTreeViewHolder
-import dev.mutwakil.androidide.eventbus.events.file.FileRenameEvent
 import dev.mutwakil.androidide.preferences.databinding.LayoutDialogTextInputBinding
-import dev.mutwakil.androidide.projects.FileManager
-import dev.mutwakil.androidide.tasks.launchAsyncWithProgress
 import dev.mutwakil.androidide.utils.DialogUtils
-import dev.mutwakil.androidide.utils.FlashType
-import dev.mutwakil.androidide.utils.flashMessage
-import com.unnamed.b.atv.model.TreeNode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.greenrobot.eventbus.EventBus
-import java.io.File
+import dev.mutwakil.androidide.utils.flashError
+import dev.mutwakil.androidide.viewmodel.FileManagerViewModel
 
 /**
  * Action to rename the selected file.
  *
  * @author Akash Yadav
  */
-class RenameAction(context: Context, override val order: Int) :
-  BaseFileTreeAction(
-    context,
-    labelRes = R.string.rename_file,
-    iconRes = R.drawable.ic_file_rename
-  ) {
+class RenameAction(
+	context: Context,
+	override val order: Int,
+) : BaseFileTreeAction(
+		context,
+		labelRes = R.string.rename_file,
+		iconRes = R.drawable.ic_file_rename,
+	) {
+	override val id: String = "ide.editor.fileTree.rename"
 
-  override val id: String = "ide.editor.fileTree.rename"
+	override suspend fun execAction(data: ActionData) {
+		val context = data.requireActivity()
+		val file = data.requireFile()
+		val lastHeld = data.getTreeNode()
+		val binding = LayoutDialogTextInputBinding.inflate(LayoutInflater.from(context))
+		val builder = DialogUtils.newMaterialDialogBuilder(context)
+		binding.name.editText!!.hint =
+			context.getString(R.string.new_name)
+		binding.name.editText!!.setText(file.name)
+		builder.setTitle(R.string.rename_file)
+		builder.setMessage(R.string.msg_rename_file)
+		builder.setView(binding.root)
+		builder.setCancelable(false)
+		builder.setNegativeButton(android.R.string.cancel, null)
+		builder.setPositiveButton(R.string.rename_file) { dialogInterface, _ ->
+			val fileManagerViewModel: FileManagerViewModel by context.viewModels()
+			val name: String =
+				binding.name.editText
+					?.text
+					.toString()
+					.trim()
+			when {
+				name.isEmpty() -> {
+					flashError(R.string.msg_invalid_name)
+					return@setPositiveButton
+				}
 
-  override suspend fun execAction(data: ActionData) {
-    val context = data.requireActivity()
-    val file = data.requireFile()
-    val lastHeld = data.getTreeNode()
-    val binding = LayoutDialogTextInputBinding.inflate(LayoutInflater.from(context))
-    val builder = DialogUtils.newMaterialDialogBuilder(context)
-    binding.name.editText!!.hint =
-      context.getString(dev.mutwakil.androidide.resources.R.string.new_name)
-    binding.name.editText!!.setText(file.name)
-    builder.setTitle(dev.mutwakil.androidide.resources.R.string.rename_file)
-    builder.setMessage(dev.mutwakil.androidide.resources.R.string.msg_rename_file)
-    builder.setView(binding.root)
-    builder.setNegativeButton(android.R.string.cancel, null)
-    builder.setPositiveButton(dev.mutwakil.androidide.resources.R.string.rename_file) {
-      dialogInterface,
-      _ ->
-      dialogInterface.dismiss()
-      actionScope.launchAsyncWithProgress(
-          configureFlashbar = { builder, cancelChecker ->
-            builder.message(dev.mutwakil.androidide.resources.R.string.please_wait)
-          },
-          action = { _, _ ->
-            val name: String = binding.name.editText!!.text.toString().trim()
-            val renamed = name.length in 1..40 && FileUtils.rename(file, name)
+				name.length > 40 -> {
+					flashError(R.string.file_name_too_long)
+					return@setPositiveButton
+				}
+			}
 
-            if (renamed) {
-              notifyFileRenamed(file, name, context)
-            }
+			dialogInterface.dismiss()
+			fileManagerViewModel.renameFile(file, name, context) { renamed ->
+				if (!renamed) return@renameFile
 
-            withContext(Dispatchers.Main) {
-              flashMessage(
-                  if (renamed) dev.mutwakil.androidide.resources.R.string.renamed
-                  else dev.mutwakil.androidide.resources.R.string.rename_failed,
-                  if (renamed) FlashType.SUCCESS else FlashType.ERROR)
-              if (!renamed) {
-                return@withContext
-              }
+				val parent = lastHeld?.parent
 
-              if (lastHeld != null) {
-                val parent = lastHeld.parent
-                parent.deleteChild(lastHeld)
-                val node = TreeNode(File(file.parentFile, name))
-                node.viewHolder = FileTreeViewHolder(context)
-                parent.addChild(node)
-                requestExpandNode(parent)
-              } else {
-                requestFileListing()
-              }
-            }
-          })
-    }
-    builder.create().show()
-  }
+				if (parent != null) {
+					requestCollapseNode(parent, false)
+					requestExpandNode(parent)
+				} else {
+					requestFileListing()
+				}
+			}
+		}
 
-  private fun notifyFileRenamed(file: File, name: String, context: Context) {
-    val renameEvent = FileRenameEvent(file, File(file.parent, name))
-
-    // Notify FileManager first
-    FileManager.onFileRenamed(renameEvent)
-
-    EventBus.getDefault().post(renameEvent.apply { putData(context) })
-  }
+		builder
+			.create()
+			.show()
+	}
 }
