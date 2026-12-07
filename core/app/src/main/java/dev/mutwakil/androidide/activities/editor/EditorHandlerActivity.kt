@@ -71,6 +71,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.collections.set
 import java.util.concurrent.ConcurrentHashMap
 import dev.mutwakil.androidide.utils.DialogUtils.newMaterialDialogBuilder
+import dev.mutwakil.androidide.ui.ARCHIVE_EXTENSIONS 
 
 /**
  * Base class for EditorActivity. Handles logic for working with file editors.
@@ -536,6 +537,36 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
   private fun hasUnsavedFiles() = editorViewModel.getOpenedFiles().any { file ->
     getEditorForFile(file)?.isModified == true
   }
+  
+  /**
+	 * Like [hasUnsavedFiles], but excludes files [CodeEditorView.save] never actually writes (an
+	 * [ARCHIVE_EXTENSIONS] extension, opened read-only) -- those can never leave the "modified"
+	 * state through a save, so counting them as a save failure would block "Save and close" forever.
+	 *
+	 * @param files The files to check -- defaults to every currently open file, appropriate for a
+	 * whole-project close like [confirmProjectClose]. A narrower close (e.g. [closeFile]'s single
+	 * tab, via [notifyFilesUnsaved]) must scope this to just the file(s) actually being closed, or
+	 * an unrelated, still-open file's save failure would block a close it has nothing to do with.
+	 */
+	private fun hasFilesThatFailedToSave(files: List<File> = editorViewModel.getOpenedFiles()): Boolean {
+		// Fail closed once the view binding is gone. [getEditorForFile] resolves through
+		// contentOrNull and returns null for EVERY file the moment it is null, so the per-file test
+		// below would report "nothing failed" for a whole set of genuinely modified buffers. Every
+		// caller uses this to decide whether it is safe to close, discard or commit, so an answer
+		// that cannot be computed must read as "unsafe" -- the direction the ViewModel-backed
+		// areFilesModified this replaced happened to fail in.
+		//
+		// areFilesModified is the fallback rather than a bare `true` because it is retained across
+		// activity recreation and is only ever recomputed while the binding is alive (see
+		// saveResult's contentOrNull-guarded block), so it holds the last state actually observed
+		// rather than a stale-by-construction guess. It is coarser -- one flag for all open files,
+		// not per-file -- which can over-report for a narrowed [files] set; over-reporting blocks a
+		// close, under-reporting loses the buffer.
+		contentOrNull ?: return editorViewModel.areFilesModified
+		return files.any { file ->
+			getEditorForFile(file)?.isModified == true && file.extension.lowercase() !in ARCHIVE_EXTENSIONS
+		}
+	}
 
   private suspend inline fun <T : Any?> performFileSave(crossinline action: suspend () -> T) : T {
     setFilesSaving(true)
@@ -555,6 +586,8 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
   override fun areFilesModified(): Boolean {
     return editorViewModel.areFilesModified
   }
+  
+  override fun hasUnsavedWritableFiles(): Boolean = hasFilesThatFailedToSave()
 
   override fun areFilesSaving(): Boolean {
     return editorViewModel.areFilesSaving

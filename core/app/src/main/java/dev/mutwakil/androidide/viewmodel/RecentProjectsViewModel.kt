@@ -389,14 +389,14 @@ class RecentProjectsViewModel(
 					val projectsToDelete = recentProjectDao.getProjectsByLocations(canonicalLocations)
 					val successfullyDeletedLocations = mutableListOf<String>()
 
-					for (project in projectsToDelete) {
+					for (projectToDelete in projectsToDelete) {
 						// Delete from storage
 						val isDeletedFromStorage = FileUtils.delete(projectToDelete.location)
 
 						if (isDeletedFromStorage) {
-							successfullyDeletedLocations.add(project.location)
+							successfullyDeletedLocations.add(projectToDelete.location)
 						} else {
-							logger.warn("Failed to delete project files from storage: ${project.location}")
+							logger.warn("Failed to delete project files from storage: ${projectToDelete.location}")
 							allDeletionsSucceeded = false
 						}
 					}

@@ -26,6 +26,7 @@ import dev.mutwakil.androidide.actions.EditorActivityAction
 import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
 import dev.mutwakil.androidide.tasks.doAsyncWithProgress
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
