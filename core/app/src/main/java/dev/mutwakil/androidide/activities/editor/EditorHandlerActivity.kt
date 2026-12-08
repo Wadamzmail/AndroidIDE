@@ -31,6 +31,7 @@ import androidx.collection.MutableIntObjectMap
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.GravityCompat
 import com.blankj.utilcode.util.ImageUtils
+import dev.mutwakil.androidide.di.APPLICATION_SCOPE
 import dev.mutwakil.androidide.R.string
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_TOOLBAR
@@ -59,11 +60,14 @@ import dev.mutwakil.androidide.ui.CodeEditorView
 import dev.mutwakil.androidide.utils.DialogUtils.newYesNoDialog
 import dev.mutwakil.androidide.utils.IntentUtils.openImage
 import dev.mutwakil.androidide.utils.UniqueNameBuilder
+import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashSuccess
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.NonCancellable
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import java.io.File
@@ -72,6 +76,8 @@ import kotlin.collections.set
 import java.util.concurrent.ConcurrentHashMap
 import dev.mutwakil.androidide.utils.DialogUtils.newMaterialDialogBuilder
 import dev.mutwakil.androidide.ui.ARCHIVE_EXTENSIONS 
+import org.koin.android.ext.android.inject
+import org.koin.core.qualifier.named
 
 /**
  * Base class for EditorActivity. Handles logic for working with file editors.
@@ -83,6 +89,8 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
   protected val isOpenedFilesSaved = AtomicBoolean(false)
   
   private val fileTimestamps = ConcurrentHashMap<String, Long>()
+  
+  private val appScope: CoroutineScope by inject(named(APPLICATION_SCOPE))
   
   // True once onCreate() has completed past its isFinishing check -- see there and preDestroy()
   // for why a doomed, finishing-from-birth instance must not run teardown meant only for an
@@ -430,17 +438,67 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
   }
 
   override fun saveAllAsync(
-    notify: Boolean,
-    requestSync: Boolean,
-    processResources: Boolean,
-    progressConsumer: ((Int, Int) -> Unit)?,
-    runAfter: (() -> Unit)?
-  ) {
-    editorActivityScope.launch {
-      saveAll(notify, requestSync, processResources, progressConsumer)
-      runAfter?.invoke()
-    }
-  }
+		notify: Boolean,
+		requestSync: Boolean,
+		processResources: Boolean,
+		progressConsumer: ((Int, Int) -> Unit)?,
+		runAfter: ((Boolean) -> Unit)?,
+	) {
+		// Not lifecycleScope: NonCancellable protects the body only once it has started running, and
+		// a launch on the IO dispatcher can still be queued when onDestroy() cancels the activity's
+		// scope -- in which case the body never starts and runAfter never runs, losing a confirmed
+		// deep-link project switch exactly as if the guard that used to skip it were still there
+		// (found in review). The application scope has no such window. The activity is retained for
+		// the duration of the save, which is what NonCancellable already implied.
+		//
+		// That retention is real and deliberate: this lambda captures the activity, so a save still in
+		// flight after onDestroy holds the binding, the tabs and every editor buffer alive from an
+		// app-lifetime root -- tens of MB with many files open, and indefinitely if a write blocks on
+		// stuck SAF/FUSE storage. The narrower design is to move only what must outlive the activity
+		// (arming pendingDeepLinkOpen, a ~200-byte request) off the activity, and leave the save on
+		// lifecycleScope. That is a restructure of this method's contract with its callers, not a
+		// tweak, so it is left as a known cost rather than half-done here.
+		appScope.launch(Dispatchers.IO) {
+			// The whole body -- not just saveAll() -- runs NonCancellable. onDestroy() cancels the
+			// activity's Job as soon as it runs; leaving NonCancellable partway through (e.g.
+			// right before invoking runAfter) would let that cancellation surface at the next
+			// suspension point and drop runAfter entirely instead of running it. Callers rely on it
+			// always running (e.g. confirmProjectClose's onClosed, which arms a pending deep-link
+			// project switch and would otherwise vanish with no error if this activity is torn down
+			// while the save is still in flight).
+			withContext(NonCancellable) {
+				val saveSucceeded =
+					try {
+						saveAll(notify, requestSync, processResources, progressConsumer)
+						true
+					} catch (e: CancellationException) {
+						throw e
+					} catch (e: Exception) {
+						// A write failure here (e.g. CodeEditorView.save()'s IOException) must not skip
+						// runAfter below -- callers rely on it always running to know the save attempt is
+						// over, successful or not (e.g. confirmProjectClose's confirmCloseInProgress guard,
+						// which would otherwise stay stuck true and permanently block closing this activity).
+						log.error("saveAll failed", e)
+						false
+					}
+				withContext(Dispatchers.Main) {
+					// NonCancellable above means this whole block, including this Main-dispatcher hop,
+					// keeps running even after onDestroy() -- unlike before this method wrapped the
+					// entire body in NonCancellable, when that hop was simply dropped on teardown.
+					//
+					// runAfter is invoked unconditionally, teardown included. A liveness check here used
+					// to skip it wholesale, which silently dropped the *non-UI* half of a callback's
+					// work: confirmProjectClose's onClosed arms a process-wide pending deep-link switch
+					// (ADFA-5067) that has to outlive this instance, so losing it means a confirmed
+					// "Save and close" never opens the project the link asked for, with nothing logged.
+					// Each callback decides for itself what needs a live window -- see the teardown
+					// branches at the two call sites in this file, and GitBottomSheetFragment's own
+					// _binding check.
+					runAfter?.invoke(saveSucceeded)
+				}
+			}
+		}
+	}
 
   override suspend fun saveAll(
     notify: Boolean,
@@ -763,7 +821,30 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
         message = getString(string.msg_files_unsaved, TextUtils.join("\n", mapped)),
         positiveClickListener = { dialog, _ ->
           dialog.dismiss()
-          saveAllAsync(notify = true, runAfter = { runOnUiThread(invokeAfter) })
+          saveAllAsync(
+						notify = true,
+						runAfter = { succeeded ->
+							runOnUiThread {
+								// Nothing in this tail survives teardown usefully: flashError needs a live
+								// window, and invokeAfter closes tabs on a binding that is going away. The
+								// write itself already completed in saveAllAsync.
+								if (isFinishing || isDestroyed) return@runOnUiThread
+								// Matches confirmProjectClose's identical check: saveAllAsync's succeeded
+								// only means saveAll() didn't throw, not that every file's write actually
+								// landed (a silent per-file failure, e.g. disk full, leaves isModified
+								// true without succeeded going false) -- proceeding to invokeAfter (which
+								// closes/discards these files) on that alone risks silent data loss.
+								// Scoped to unsavedEditors (not every open file, unlike confirmProjectClose's
+								// whole-project close) -- this call can be for a single tab (closeFile), and
+								// an unrelated, still-open file's save failure must not block it.
+								if (!succeeded || hasFilesThatFailedToSave(unsavedEditors.mapNotNull { it?.file })) {
+									flashError(getString(string.save_failed))
+									return@runOnUiThread
+								}
+								invokeAfter.run()
+							}
+						},
+					)
         }
       ) { dialog, _ ->
         dialog.dismiss()

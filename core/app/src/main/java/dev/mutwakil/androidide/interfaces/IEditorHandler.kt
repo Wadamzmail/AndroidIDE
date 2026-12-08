@@ -79,7 +79,7 @@ interface IEditorHandler {
     requestSync: Boolean = true,
     processResources: Boolean = false,
     progressConsumer: ((progress: Int, total: Int) -> Unit)? = null,
-    runAfter: (() -> Unit)? = null
+    runAfter: ((succeeded: Boolean) -> Unit)? = null,
   )
 
   /**
