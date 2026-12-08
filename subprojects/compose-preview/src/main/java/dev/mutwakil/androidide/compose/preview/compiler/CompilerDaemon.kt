@@ -1,11 +1,7 @@
 package dev.mutwakil.androidide.compose.preview.compiler
 
-import dev.mutwakil.androidide.utils.Environment
-import java.io.BufferedReader
-import java.io.File
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
-import java.util.concurrent.TimeUnit
+import android.content.Context
+import dev.mutwakil.androidide.compose.preview.Environment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,10 +14,16 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
+import java.io.BufferedReader
+import java.io.File
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class CompilerDaemon(
     private val classpathManager: ComposeClasspathManager,
-    private val workDir: File,
+    private val workDir: File
 ) {
     private var daemonProcess: Process? = null
     private var processWriter: OutputStreamWriter? = null
@@ -33,6 +35,9 @@ class CompilerDaemon(
     private val timeoutScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var isStartingUp = false
 
+    @Volatile
+    private var warmed = false
+
     private val wrapperDir = File(workDir, "daemon").apply { mkdirs() }
     private val wrapperClass = File(wrapperDir, "CompilerWrapper.class")
 
@@ -40,7 +45,7 @@ class CompilerDaemon(
         sourceFiles: List<File>,
         outputDir: File,
         classpath: String,
-        composePlugin: File,
+        composePlugin: File
     ): CompilerResult = mutex.withLock {
         withContext(Dispatchers.IO) {
             ensureDaemonRunning()
@@ -60,8 +65,7 @@ class CompilerDaemon(
                     return@withContext CompilerResult(
                         success = false,
                         output = "",
-                        errorOutput =
-                            "Compilation timed out after ${COMPILE_TIMEOUT_MS / 1000} seconds",
+                        errorOutput = "Compilation timed out after ${COMPILE_TIMEOUT_MS / 1000} seconds"
                     )
                 }
 
@@ -73,40 +77,38 @@ class CompilerDaemon(
                 CompilerResult(
                     success = !hasErrors && outputDir.walkTopDown().any { it.extension == "class" },
                     output = output,
-                    errorOutput = errors,
+                    errorOutput = errors
                 )
             } catch (e: Exception) {
                 LOG.error("Daemon compilation failed", e)
                 stopDaemon()
-                CompilerResult(
-                    success = false,
-                    output = "",
-                    errorOutput = e.message ?: "Unknown error",
-                )
+                CompilerResult(success = false, output = "", errorOutput = e.message ?: "Unknown error")
             }
         }
     }
 
+    suspend fun dex(classesDir: File, outputDir: File): DexResult =
+        dex(classesDir.walkTopDown().filter { it.extension == "class" }.toList(), outputDir)
+
     suspend fun dex(
-        classesDir: File,
+        classFiles: List<File>,
         outputDir: File,
+        extraClasspath: List<File> = emptyList()
     ): DexResult = mutex.withLock {
         withContext(Dispatchers.IO) {
             ensureDaemonRunning()
 
             outputDir.mkdirs()
 
-            val classFiles = classesDir.walkTopDown().filter { it.extension == "class" }.toList()
-
             if (classFiles.isEmpty()) {
                 return@withContext DexResult(
                     success = false,
                     dexFile = null,
-                    errorOutput = "No .class files found in $classesDir",
+                    errorOutput = "No .class files to dex"
                 )
             }
 
-            val d8Args = buildD8Args(classFiles, outputDir)
+            val d8Args = buildD8Args(classFiles, outputDir, extraClasspath)
             val argsLine = "DEX\u0000" + d8Args.joinToString("\u0000") + "\n"
 
             try {
@@ -121,7 +123,7 @@ class CompilerDaemon(
                     return@withContext DexResult(
                         success = false,
                         dexFile = null,
-                        errorOutput = "D8 timed out",
+                        errorOutput = "D8 timed out"
                     )
                 }
 
@@ -138,27 +140,26 @@ class CompilerDaemon(
                 DexResult(
                     success = success,
                     dexFile = if (success) dexFile else null,
-                    errorOutput = if (!success) (errors.ifEmpty { output }) else "",
+                    errorOutput = if (!success) (errors.ifEmpty { output }) else ""
                 )
             } catch (e: Exception) {
                 LOG.error("Daemon D8 failed", e)
                 stopDaemon()
-                DexResult(
-                    success = false,
-                    dexFile = null,
-                    errorOutput = e.message ?: "Unknown error",
-                )
+                DexResult(success = false, dexFile = null, errorOutput = e.message ?: "Unknown error")
             }
         }
     }
 
-    private fun buildD8Args(classFiles: List<File>, outputDir: File): List<String> = buildList {
+    private fun buildD8Args(
+        classFiles: List<File>,
+        outputDir: File,
+        extraClasspath: List<File>
+    ): List<String> = buildList {
         add("--release")
         add("--min-api")
         add("21")
 
-        classpathManager
-            .getRuntimeJars()
+        (classpathManager.getRuntimeJars() + extraClasspath.filter { it.isFile && it !in classFiles })
             .filter { it.exists() }
             .forEach { jar ->
                 add("--classpath")
@@ -207,8 +208,7 @@ class CompilerDaemon(
 
     private fun ensureWrapperCompiled() {
         val versionFile = File(wrapperDir, ".wrapper_version")
-        val storedVersion =
-            if (versionFile.exists()) versionFile.readText().trim().toIntOrNull() ?: 0 else 0
+        val storedVersion = if (versionFile.exists()) versionFile.readText().trim().toIntOrNull() ?: 0 else 0
 
         if (wrapperClass.exists() && storedVersion == WRAPPER_VERSION) {
             return
@@ -222,23 +222,21 @@ class CompilerDaemon(
         wrapperSource.writeText(WRAPPER_SOURCE)
 
         val javac = File(Environment.JAVA.parentFile, "javac")
-        val kotlinCompilerJar =
-            classpathManager.getKotlinCompiler()
-                ?: throw RuntimeException(
-                    "Kotlin compiler not found in local Maven repository. Build any project first."
-                )
+        val kotlinCompilerJar = classpathManager.getKotlinCompiler()
+            ?: throw RuntimeException("Kotlin compiler not found in local Maven repository. Build any project first.")
 
-        val command =
-            listOf(
-                javac.absolutePath,
-                "-cp",
-                kotlinCompilerJar.absolutePath,
-                "-d",
-                wrapperDir.absolutePath,
-                wrapperSource.absolutePath,
-            )
+        val command = listOf(
+            javac.absolutePath,
+            "-cp",
+            kotlinCompilerJar.absolutePath,
+            "-d",
+            wrapperDir.absolutePath,
+            wrapperSource.absolutePath
+        )
 
-        val process = ProcessBuilder(command).redirectErrorStream(true).start()
+        val process = ProcessBuilder(command)
+            .redirectErrorStream(true)
+            .start()
 
         val output = process.inputStream.bufferedReader().readText()
         val exitCode = process.waitFor()
@@ -257,24 +255,23 @@ class CompilerDaemon(
         val javaExecutable = Environment.JAVA
 
         val d8JarPath = classpathManager.getD8Jar()?.absolutePath ?: ""
-        val bootstrapClasspath =
-            classpathManager.getCompilerBootstrapClasspath() +
-                File.pathSeparator +
-                wrapperDir.absolutePath +
+        val bootstrapClasspath = classpathManager.getCompilerBootstrapClasspath() +
+                File.pathSeparator + wrapperDir.absolutePath +
                 (if (d8JarPath.isNotEmpty()) File.pathSeparator + d8JarPath else "")
 
-        val command =
-            listOf(
-                javaExecutable.absolutePath,
-                "-Xmx512m",
-                "-cp",
-                bootstrapClasspath,
-                "CompilerWrapper",
-            )
+        val command = listOf(
+            javaExecutable.absolutePath,
+            "-Xmx512m",
+            "-cp",
+            bootstrapClasspath,
+            "CompilerWrapper"
+        )
 
         LOG.info("Starting compiler daemon...")
 
-        val processBuilder = ProcessBuilder(command).directory(workDir).redirectErrorStream(false)
+        val processBuilder = ProcessBuilder(command)
+            .directory(workDir)
+            .redirectErrorStream(false)
 
         daemonProcess = processBuilder.start()
         processWriter = OutputStreamWriter(daemonProcess!!.outputStream)
@@ -296,43 +293,69 @@ class CompilerDaemon(
         idleTimeoutJob?.cancel()
         idleTimeoutJob = timeoutScope.launch {
             delay(IDLE_TIMEOUT_MS)
-            if (daemonProcess?.isAlive == true) {
-                LOG.info("Stopping idle compiler daemon after {}ms", IDLE_TIMEOUT_MS)
-                stopDaemon()
+            mutex.withLock {
+                if (daemonProcess?.isAlive == true) {
+                    LOG.info("Stopping idle compiler daemon after {}ms", IDLE_TIMEOUT_MS)
+                    stopDaemon()
+                }
             }
         }
     }
 
     fun stopDaemon() {
+        warmed = false
         idleTimeoutJob?.cancel()
         idleTimeoutJob = null
 
-        try {
-            processWriter?.write("EXIT\n")
-            processWriter?.flush()
-            daemonProcess?.waitFor(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        } catch (e: Exception) {
-            LOG.debug("Error sending EXIT to daemon", e)
+        val process = daemonProcess
+        val writer = processWriter
+        val reader = processReader
+        val errReader = errorReader
+
+        daemonProcess = null
+        processWriter = null
+        processReader = null
+        errorReader = null
+
+        if (process == null && writer == null && reader == null && errReader == null) {
+            return
         }
 
-        try {
-            processWriter?.close()
-            processReader?.close()
-            errorReader?.close()
-            daemonProcess?.destroyForcibly()
-        } catch (e: Exception) {
-            LOG.warn("Error stopping daemon", e)
-        } finally {
-            daemonProcess = null
-            processWriter = null
-            processReader = null
-            errorReader = null
-        }
+        Thread({
+            try {
+                writer?.write("EXIT\n")
+                writer?.flush()
+                process?.waitFor(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            } catch (e: Exception) {
+                LOG.debug("Error sending EXIT to daemon", e)
+            }
+
+            try {
+                writer?.close()
+                reader?.close()
+                errReader?.close()
+                process?.destroyForcibly()
+            } catch (e: Exception) {
+                LOG.warn("Error stopping daemon", e)
+            }
+        }, "compose-daemon-shutdown").apply { isDaemon = true }.start()
     }
 
     fun shutdown() {
         stopDaemon()
         timeoutScope.cancel()
+    }
+
+    suspend fun warmUp(classpath: String, composePlugin: File) {
+        if (warmed && daemonProcess?.isAlive == true) return
+        val dir = File(workDir, "warmup").apply { mkdirs() }
+        val source = File(dir, "WarmUp.kt").apply { writeText(WARM_UP_SOURCE) }
+        val classesDir = File(dir, "classes")
+        val startedAt = System.currentTimeMillis()
+        val compiled = compile(listOf(source), classesDir, classpath, composePlugin)
+        val dexed = compiled.success && dex(classesDir, File(dir, "dex")).success
+        warmed = dexed
+        LOG.info("Compiler daemon warm-up took {} ms, success={}", System.currentTimeMillis() - startedAt, dexed)
     }
 
     suspend fun startEagerly() = mutex.withLock {
@@ -350,25 +373,37 @@ class CompilerDaemon(
     data class CompilerResult(
         val success: Boolean,
         val output: String,
-        val errorOutput: String,
+        val errorOutput: String
     )
 
     data class DexResult(
         val success: Boolean,
         val dexFile: File?,
-        val errorOutput: String = "",
+        val errorOutput: String = ""
     )
 
     companion object {
         private val LOG = LoggerFactory.getLogger(CompilerDaemon::class.java)
 
-        private const val IDLE_TIMEOUT_MS = 120_000L
+        private const val IDLE_TIMEOUT_MS = 300_000L
         private const val SHUTDOWN_TIMEOUT_SECONDS = 5L
         private const val COMPILE_TIMEOUT_MS = 300_000L
-        private const val WRAPPER_VERSION = 2
+        private const val WRAPPER_VERSION = 3
 
-        private val WRAPPER_SOURCE =
-            """
+        private val WARM_UP_SOURCE = """
+            package warmup
+
+            import androidx.compose.foundation.layout.Column
+            import androidx.compose.material3.Text
+            import androidx.compose.runtime.Composable
+
+            @Composable
+            fun WarmUp() {
+                Column { Text("warm") }
+            }
+        """.trimIndent()
+
+        private val WRAPPER_SOURCE = """
             import java.io.*;
             import java.lang.reflect.*;
             import java.util.Arrays;
@@ -378,6 +413,7 @@ class CompilerDaemon(
                 private static Method kotlinExecMethod;
                 private static Method d8ParseMethod;
                 private static Method d8RunMethod;
+                private static Object d8Origin;
                 private static Class<?> d8CommandClass;
 
                 public static void main(String[] args) throws Exception {
@@ -433,17 +469,55 @@ class CompilerDaemon(
                 private static void handleDex(String[] d8Args) throws Exception {
                     if (d8CommandClass == null) {
                         d8CommandClass = Class.forName("com.android.tools.r8.D8Command");
-                        d8ParseMethod = d8CommandClass.getMethod("parse", String[].class);
+                        Class<?> originClass = Class.forName("com.android.tools.r8.origin.Origin");
+                        d8Origin = originClass.getMethod("root").invoke(null);
+                        d8ParseMethod = d8CommandClass.getMethod("parse", String[].class, originClass);
                         Class<?> d8Class = Class.forName("com.android.tools.r8.D8");
                         d8RunMethod = d8Class.getMethod("run", d8CommandClass);
                     }
 
-                    Object cmd = d8ParseMethod.invoke(null, (Object) d8Args);
+                    Object builder = d8ParseMethod.invoke(null, d8Args, d8Origin);
+                    Object cmd = builder.getClass().getMethod("build").invoke(builder);
                     d8RunMethod.invoke(null, cmd);
                     System.out.println("DEX_SUCCESS");
                 }
             }
-            """
-                .trimIndent()
+        """.trimIndent()
     }
+}
+
+object SharedCompilerDaemon {
+    private val LOG = LoggerFactory.getLogger(SharedCompilerDaemon::class.java)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val warmUpRequested = AtomicBoolean(false)
+    private var daemon: CompilerDaemon? = null
+
+    @Synchronized
+    fun get(classpathManager: ComposeClasspathManager, workDir: File): CompilerDaemon =
+        daemon ?: CompilerDaemon(classpathManager, workDir).also { daemon = it }
+
+    fun warmUpOnce(context: Context) {
+        if (!warmUpRequested.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                val classpathManager = ComposeClasspathManager(context)
+                if (!classpathManager.ensureComposeJarsExtracted()) return@launch
+                get(classpathManager, workDirFor(context)).warmUp(
+                    classpathManager.getCompilationClasspath(),
+                    classpathManager.getCompilerPlugin()
+                )
+            } catch (e: Exception) {
+                LOG.warn("Compiler daemon warm-up failed", e)
+            }
+        }
+    }
+
+    @Synchronized
+    fun shutdown() {
+        daemon?.shutdown()
+        daemon = null
+        warmUpRequested.set(false)
+    }
+
+    fun workDirFor(context: Context): File = File(context.cacheDir, "compose_preview_work").apply { mkdirs() }
 }

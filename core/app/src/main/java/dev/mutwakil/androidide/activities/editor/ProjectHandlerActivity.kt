@@ -89,6 +89,7 @@ import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.regex.Pattern
 import java.util.stream.Collectors
+import dev.mutwakil.androidide.compose.preview.compiler.SharedCompilerDaemon
 
 /** @author Akash Yadav */
 @Suppress("MemberVisibilityCanBePrivate")
@@ -249,6 +250,7 @@ abstract class ProjectHandlerActivity :
     private fun closeProjectSession() {
 		stopLanguageServers()
 		closeProjectState()
+		SharedCompilerDaemon.shutdown()
 	}
 
 	private fun closeProjectState() {

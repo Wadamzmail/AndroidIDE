@@ -43,7 +43,9 @@ import dev.mutwakil.androidide.layouteditor.editor.convert.ConvertImportedXml
 import dev.mutwakil.androidide.layouteditor.utils.Constants
 import dev.mutwakil.androidide.layouteditor.tools.ValidationResult
 import dev.mutwakil.androidide.layouteditor.tools.XmlLayoutParser
-
+import dev.mutwakil.androidide.compose.preview.domain.blankComments
+import dev.mutwakil.androidide.compose.preview.compiler.SharedCompilerDaemon
+import dev.mutwakil.androidide.compose.preview.ComposePreviewState
 /** @author Akash Yadav */
 class PreviewLayoutAction(context: Context, override val order: Int) : EditorRelatedAction() {
 
@@ -69,6 +71,7 @@ class PreviewLayoutAction(context: Context, override val order: Int) : EditorRel
           """@Preview\s*(?:\(([^)]*)\))?\s*(?:@\w+(?:\s*\([^)]*\))?[\s\n]*)*(?:(?:private|internal|protected|public|open|override|suspend|inline|external|abstract|final|actual|expect)\s+)*fun\s+(\w+)""",
           setOf(RegexOption.MULTILINE, RegexOption.DOT_MATCHES_ALL)
       )
+    private val PREVIEW_REGEX = Regex("""@Preview\b""")
   }
 
   init {
@@ -108,8 +111,9 @@ class PreviewLayoutAction(context: Context, override val order: Int) : EditorRel
             markInvisible()
           }
         }
-        file.name.endsWith(".kt") && moduleUsesCompose(file, editor.text.toString()) -> {
+        isComposePreviewSource(file.name,editor.text.toString()) && moduleUsesCompose(file) -> {
           previewType = PreviewType.COMPOSE
+          SharedCompilerDaemon.warmUpOnce(data.requireActivity())
           visible = true
           enabled = true
         }
@@ -118,8 +122,9 @@ class PreviewLayoutAction(context: Context, override val order: Int) : EditorRel
         }
       }
       } else {
-      if (file != null && file.name.endsWith(".kt") && moduleUsesCompose(file)) {
+      if (file != null && isComposePreviewSource(file.name,editor.text.toString()) && moduleUsesCompose(file)) {
         previewType = PreviewType.COMPOSE
+        SharedCompilerDaemon.warmUpOnce(data.requireActivity())
         visible = true
         enabled = false
       } else {
@@ -128,6 +133,9 @@ class PreviewLayoutAction(context: Context, override val order: Int) : EditorRel
     }
 
   }
+  
+  private fun isComposePreviewSource(fileName: String, source: String): Boolean =
+        fileName.endsWith(".kt") && PREVIEW_REGEX.containsMatchIn(blankComments(source))
 
   override fun getShowAsActionFlags(data: ActionData): Int {
     val activity = data.getActivity() ?: return super.getShowAsActionFlags(data)
@@ -174,10 +182,15 @@ class PreviewLayoutAction(context: Context, override val order: Int) : EditorRel
       PreviewType.COMPOSE -> {
         val editor = data.getEditor() ?: return
         val file = editor.file ?: return
-        if (!checkComposeDeps(activity)) {
-          return
+        
+        val source = editor.text.toString()
+        if (file == null || source == null || !isComposePreviewSource(file.name, source)) {
+            LOG.warn("Compose Preview requires a .kt file containing @Preview")
+            return
         }
-        activity.showComposePreviewSheet(file, editor.text.toString())
+
+        ComposePreviewState.set(file.absolutePath, source)
+        activity.showComposePreviewSheet(file, source)
       }
       PreviewType.NONE -> {}
     }
