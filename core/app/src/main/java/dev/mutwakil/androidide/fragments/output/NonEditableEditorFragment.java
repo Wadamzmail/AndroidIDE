@@ -28,7 +28,7 @@ import dev.mutwakil.androidide.eventbus.events.preferences.PreferenceChangeEvent
 import dev.mutwakil.androidide.fragments.EmptyStateFragment;
 import dev.mutwakil.androidide.preferences.internal.EditorPreferences;
 import dev.mutwakil.androidide.syntax.colorschemes.SchemeAndroidIDE;
-import dev.mutwakil.androidide.utils.BuildInfoUtils;
+import dev.mutwakil.androidide.utils.BasicBuildInfo;
 import dev.mutwakil.androidide.utils.TypefaceUtilsKt;
 import io.github.rosemoe.sora.lang.EmptyLanguage;
 import org.greenrobot.eventbus.EventBus;
@@ -74,7 +74,7 @@ public abstract class NonEditableEditorFragment extends
 		}
 
 		final var editorText = editor.getText().toString();
-		return BuildInfoUtils.BASIC_INFO + System.lineSeparator() + editorText;
+		return BasicBuildInfo.shareableBuildInfo() + System.lineSeparator() + editorText;
 	}
 
 	@NonNull
