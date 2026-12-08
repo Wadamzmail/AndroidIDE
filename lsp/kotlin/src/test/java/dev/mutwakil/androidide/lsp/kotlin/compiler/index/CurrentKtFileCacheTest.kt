@@ -17,6 +17,7 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -104,21 +105,55 @@ internal class CurrentKtFileCacheTest : KtLspTest() {
 	}
 
 	@Test
-	fun `new version returns new instance reflecting new content`() {
-		createSourceFile("B.kt", "fun b() {}")
+	fun `successful edit keeps the same instance and refreshes PSI and document text`() {
+		val original = "fun b() {}"
+		val edited = "fun b() {}\nfun c() {}"
+		createSourceFile("B.kt", original)
 		val path = sourcePath("B.kt")
-		openDocument(path, "fun b() {}")
-		val v1 = currentInstance(path)
+		openDocument(path, original)
+		val first = requireNotNull(currentInstance(path))
+		val document = env.ktSymbolIndex.withLiveKtFile(path) { live ->
+			live.read { requireNotNull(it.viewProvider.document) }
+		}
+		assertNotNull(document)
 
-		changeDocument(path, "fun b() {}\nfun c() {}", 2)
-		val v2 =
-			env.ktSymbolIndex.withLiveKtFile(path) { live ->
-				live.read { (it !== v1) to it.text }
-			}!!
+		changeDocument(path, edited, 2)
 
-		assertNotNull(v1)
-		assertTrue(v2.first)
-		assertEquals("fun b() {}\nfun c() {}", v2.second)
+		val refreshed = requireNotNull(env.ktSymbolIndex.withLiveKtFile(path) { live ->
+			live.read {
+				assertSame(first, it)
+				assertEquals(edited, it.text)
+				assertSame(document, it.viewProvider.document)
+				assertEquals(edited, it.viewProvider.document?.text)
+			}
+			!live.isStale
+		})
+		assertTrue(refreshed)
+	}
+
+	@Test
+	fun `failed in place reparse falls back to a fresh file at the edited version`() {
+		val original = "fun before() {}"
+		val edited = "fun after() {}"
+		createSourceFile("Fallback.kt", original)
+		val path = sourcePath("Fallback.kt")
+		openDocument(path, original)
+		val first = requireNotNull(currentInstance(path))
+		val incremental = requireNotNull(env.ktSymbolIndex.incrementalDocument(path))
+		incremental.reparseOverride = { ReparseOutcome.Failed("forced fallback", null) }
+
+		changeDocument(path, edited, 2)
+
+		val refreshed = requireNotNull(env.ktSymbolIndex.withLiveKtFile(path) { live ->
+			live.read {
+				assertNotSame(first, it)
+				assertEquals(edited, it.text)
+			}
+			!live.isStale
+		})
+		assertTrue(refreshed)
+		assertEquals(1, incremental.appliedVersion)
+		assertEquals(2, env.ktSymbolIndex.incrementalDocument(path)?.appliedVersion)
 	}
 
 	/**

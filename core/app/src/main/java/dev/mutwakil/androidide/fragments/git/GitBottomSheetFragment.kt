@@ -7,9 +7,10 @@ import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.view.View
-import androidx.core.view.isVisible
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -53,6 +54,7 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 	private lateinit var branchPopupWindow: GitBranchPopupWindow
 
 	private var _binding: FragmentGitBottomSheetBinding? = null
+	private var isUpdatingWatermarkUI = false
 	val binding: FragmentGitBottomSheetBinding
 		get() = checkNotNull(_binding) { "Fragment binding is null or view has been destroyed" }
 
@@ -266,7 +268,19 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 					}
 				}
 			}
-			
+
+			launch {
+				viewModel.isProjectWatermarkEnabled.collectLatest {
+					updateWatermarkUI()
+				}
+			}
+
+			launch {
+				viewModel.watermarkError.collectLatest {
+					flashError(getString(R.string.git_watermark_save_failed))
+				}
+			}
+
 			launch {
 				viewModel.initError.collectLatest {
 					flashError(getString(R.string.git_init_failed))
@@ -285,9 +299,11 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 							emptyView.visibility = View.VISIBLE
 							tvRepoStatus.text = getString(R.string.not_a_git_repo)
 							btnInitRepo.isVisible = true
+							btnRefresh.visibility = View.GONE
 							recyclerView.visibility = View.GONE
 							cbCheckAll.visibility = View.GONE
 							commitSection.visibility = View.GONE
+							layoutWatermark.visibility = View.GONE
 							authorWarning.visibility = View.GONE
 							commitHistoryButton.visibility = View.GONE
 							btnAbortMerge.visibility = View.GONE
@@ -298,6 +314,7 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 						binding.apply {
 							emptyView.visibility = View.VISIBLE
 							btnInitRepo.isVisible = false
+							btnRefresh.visibility = View.VISIBLE
 							tvRepoStatus.text = getString(R.string.no_uncommitted_changes)
 							recyclerView.visibility = View.GONE
 							cbCheckAll.visibility = View.VISIBLE
@@ -305,6 +322,7 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 							cbCheckAll.isChecked = false
 							cbCheckAll.text = getString(R.string.changed_files_count, 0)
 							commitSection.visibility = View.GONE
+							layoutWatermark.visibility = View.GONE
 							authorWarning.visibility = View.GONE
 							commitHistoryButton.visibility = View.VISIBLE
 							btnAbortMerge.visibility = View.GONE
@@ -316,11 +334,13 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 						binding.apply {
 							emptyView.visibility = View.GONE
 							btnInitRepo.isVisible = false
+							btnRefresh.visibility = View.VISIBLE
 							recyclerView.visibility = View.VISIBLE
 							cbCheckAll.visibility = View.VISIBLE
 							cbCheckAll.isEnabled = hasSelectable
 							cbCheckAll.text = getString(R.string.changed_files_count, allChanges.size)
 							commitSection.visibility = View.VISIBLE
+							updateWatermarkUI(isRepo = isRepo, hasChanges = allChanges.isNotEmpty())
 							authorWarning.visibility =
 								if (hasAuthorInfo()) View.GONE else View.VISIBLE
 							commitHistoryButton.visibility = View.VISIBLE
@@ -345,13 +365,27 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 		}
 
 		setupPullUI()
-		
-		binding.btnInitRepo.setOnClickListener { viewModel.initGitRepository() }
+
+		binding.btnInitRepo.apply {
+			setOnClickListener { viewModel.initGitRepository() }
+		}
+
+		binding.btnRefresh.apply {
+			setOnClickListener {
+				animate()
+					.rotationBy(360f)
+					.setDuration(500)
+					.start()
+				viewModel.refreshStatus(force = true)
+			}
+		}
 	}
 
 	override fun onResume() {
 		super.onResume()
 		updateAuthorUI()
+		updateWatermarkUI()
+		viewModel.refreshStatus()
 	}
 
 	private fun updateAuthorUI() {
@@ -360,6 +394,53 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 		binding.authorWarning.visibility =
 			if (!hasAuthor && allChanges.isNotEmpty()) View.VISIBLE else View.GONE
 		validateCommitButton()
+	}
+
+	private fun updateWatermarkUI(
+		isRepo: Boolean = viewModel.isGitRepository.value,
+		hasChanges: Boolean =
+			viewModel.gitStatus.value
+				.allChanges()
+				.isNotEmpty(),
+	) {
+		if (!isRepo || !hasChanges) {
+			binding.layoutWatermark.isGone = true
+			return
+		}
+
+		binding.layoutWatermark.isVisible = true
+		isUpdatingWatermarkUI = true
+
+		try {
+			if (!GitPreferences.shouldAddGlobalCommitWatermark) {
+				showGlobalWatermarkDisabled()
+			} else {
+				showProjectWatermarkState()
+			}
+		} finally {
+			isUpdatingWatermarkUI = false
+		}
+	}
+
+	private fun showGlobalWatermarkDisabled() {
+		val projectEnabled = viewModel.isProjectWatermarkEnabled.value
+		binding.apply {
+			switchCommitWatermark.isEnabled = false
+			switchCommitWatermark.isChecked = projectEnabled
+			tvCommitWatermark.isGone = true
+			tvWatermarkGlobalDisabled.isVisible = true
+		}
+	}
+
+	private fun showProjectWatermarkState() {
+		val projectEnabled = viewModel.isProjectWatermarkEnabled.value
+
+		binding.apply {
+			switchCommitWatermark.isEnabled = true
+			switchCommitWatermark.isChecked = projectEnabled
+			tvCommitWatermark.isVisible = projectEnabled
+			tvWatermarkGlobalDisabled.isGone = true
+		}
 	}
 
 	private fun hasAuthorInfo(): Boolean = !GitPreferences.userName.isNullOrBlank() && !GitPreferences.userEmail.isNullOrBlank()
@@ -379,20 +460,19 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 
 		binding.btnAbortMerge.apply {
 			setOnClickListener {
-				val dialog =
-					MaterialAlertDialogBuilder(requireContext())
-						.setTitle(R.string.abort_merge)
-						.setMessage(R.string.confirm_abort_merge)
-						.setPositiveButton(R.string.abort_merge) { _, _ ->
-							viewModel.abortMerge {
-								val activity = requireActivity()
-								if (activity is EditorHandlerActivity) {
-									activity.checkForExternalFileChanges(force = true)
-								}
+				MaterialAlertDialogBuilder(requireContext())
+					.setTitle(R.string.abort_merge)
+					.setMessage(R.string.confirm_abort_merge)
+					.setPositiveButton(R.string.abort_merge) { _, _ ->
+						viewModel.abortMerge {
+							val activity = requireActivity()
+							if (activity is EditorHandlerActivity) {
+								activity.checkForExternalFileChanges(force = true)
 							}
-						}.setNegativeButton(android.R.string.cancel, null)
-						.create()
-				dialog.show()
+						}
+					}.setNegativeButton(android.R.string.cancel, null)
+					.create()
+					.show()
 			}
 		}
 
@@ -407,28 +487,79 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 						binding.commitSummary.text
 							?.toString()
 							?.trim() ?: ""
+
 					val description =
 						binding.commitDescription.text
 							?.toString()
 							?.trim()
 
-					if (summary.isNotEmpty() && fileChangeAdapter.selectedFiles.isNotEmpty() && hasAuthorInfo()) {
-						viewModel.commitChanges(
+					val watermark =
+						getString(R.string.made_with_code_on_the_go)
+							.takeIf {
+								GitPreferences.shouldAddGlobalCommitWatermark && binding.switchCommitWatermark.isChecked
+							}
+
+					val message =
+						formatCommitMessage(
 							summary = summary,
 							description = description,
+							watermark = watermark,
+						)
+
+					if (summary.isNotEmpty() && fileChangeAdapter.selectedFiles.isNotEmpty() && hasAuthorInfo()) {
+						viewModel.commitChanges(
+							message = message,
 							selectedPaths = fileChangeAdapter.selectedFiles.toList(),
 						) {
 							// Clear the inputs on successful commit
 							binding.commitSummary.text?.clear()
 							binding.commitDescription.text?.clear()
-							fileChangeAdapter.selectedFiles.clear()
+							fileChangeAdapter.clearSelection()
 							updateCheckAllButton()
 						}
 					}
 				}
 			}
 		}
+		binding.switchCommitWatermark.setOnCheckedChangeListener { _, isChecked ->
+			if (isUpdatingWatermarkUI) {
+				return@setOnCheckedChangeListener
+			}
+			binding.tvCommitWatermark.isVisible = isChecked
+			if (viewModel.isProjectWatermarkEnabled.value != isChecked) {
+				viewModel.setProjectWatermarkEnabled(isChecked)
+			}
+		}
+		updateWatermarkUI()
 	}
+
+	fun formatCommitMessage(
+		summary: String,
+		description: String? = null,
+		watermark: String? = null,
+	): String {
+		val trimmedSummary = summary.trim()
+		val trimmedDescription = description?.trim()?.takeIf(String::isNotEmpty)
+		val trimmedWatermark = watermark?.trim()?.takeIf(String::isNotEmpty)
+
+		val effectiveWatermark =
+			trimmedWatermark
+				?.takeUnless { containsWatermark(trimmedSummary, trimmedDescription, it) }
+
+		return listOfNotNull(
+			trimmedSummary.takeIf(String::isNotEmpty),
+			trimmedDescription,
+			effectiveWatermark,
+		).joinToString("\n\n")
+	}
+
+	internal fun containsWatermark(
+		summary: String,
+		description: String?,
+		watermark: String,
+	): Boolean =
+		summary.contains(watermark, ignoreCase = true) ||
+			(description?.contains(watermark, ignoreCase = true) == true)
 
 	private fun showAuthorPopup() {
 		val name = GitPreferences.userName.orEmpty().ifBlank { getString(R.string.author_not_set) }
@@ -498,6 +629,7 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 		viewLifecycleOwner.lifecycleScope.launch {
 			viewModel.isGitRepository.collectLatest { isRepo ->
 				binding.btnPull.visibility = if (isRepo) View.VISIBLE else View.GONE
+				binding.btnRefresh.visibility = if (isRepo) View.VISIBLE else View.GONE
 			}
 		}
 
@@ -506,16 +638,19 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 				when (state) {
 					is PullUiState.Idle -> {
 						binding.btnPull.isEnabled = true
+						binding.btnPull.setIconResource(R.drawable.ic_download)
 						binding.pullProgress.visibility = View.GONE
 					}
 
 					is PullUiState.Pulling -> {
 						binding.btnPull.isEnabled = false
+						binding.btnPull.icon = null
 						binding.pullProgress.visibility = View.VISIBLE
 					}
 
 					is PullUiState.Success -> {
 						binding.btnPull.isEnabled = true
+						binding.btnPull.setIconResource(R.drawable.ic_download)
 						binding.pullProgress.visibility = View.GONE
 						flashSuccess(R.string.pull_successful)
 						viewModel.resetPullState()
@@ -524,21 +659,22 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 
 					is PullUiState.Conflicts -> {
 						binding.btnPull.isEnabled = true
+						binding.btnPull.setIconResource(R.drawable.ic_download)
 						binding.pullProgress.visibility = View.GONE
 						val message = state.message ?: getString(R.string.info_merge_conflicts)
-						val dialog =
-							MaterialAlertDialogBuilder(requireContext())
-								.setTitle(getString(R.string.merge_conflicts))
-								.setMessage(message)
-								.setPositiveButton(android.R.string.ok, null)
-								.create()
-						dialog.show()
+						MaterialAlertDialogBuilder(requireContext())
+							.setTitle(getString(R.string.merge_conflicts))
+							.setMessage(message)
+							.setPositiveButton(android.R.string.ok, null)
+							.create()
+							.show()
 						viewModel.resetPullState()
 						refreshEditorContent()
 					}
 
 					is PullUiState.Error -> {
 						binding.btnPull.isEnabled = true
+						binding.btnPull.setIconResource(R.drawable.ic_download)
 						binding.pullProgress.visibility = View.GONE
 						val message =
 							state.message ?: state.errorResId?.let { resId ->
@@ -551,13 +687,12 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 									getString(resId)
 								}
 							}
-						val dialog =
-							MaterialAlertDialogBuilder(requireContext())
-								.setTitle(R.string.pull_failed)
-								.setMessage(message)
-								.setPositiveButton(android.R.string.ok, null)
-								.create()
-						dialog.show()
+						MaterialAlertDialogBuilder(requireContext())
+							.setTitle(R.string.pull_failed)
+							.setMessage(message)
+							.setPositiveButton(android.R.string.ok, null)
+							.create()
+							.show()
 					}
 				}
 			}
@@ -670,18 +805,47 @@ class GitBottomSheetFragment : Fragment(R.layout.fragment_git_bottom_sheet) {
 
 	private fun checkUnsavedChangesAndProceed(action: () -> Unit) {
 		val handler = requireActivity() as? IEditorHandler
-		if (handler?.areFilesModified() == true) {
-			val dialog =
-				MaterialAlertDialogBuilder(requireContext())
-					.setTitle(R.string.title_files_unsaved)
-					.setMessage(R.string.msg_save_before_git_action)
-					.setPositiveButton(R.string.save_before_git_action) { _, _ ->
-						handler.saveAllAsync { action() }
-					}.setNegativeButton(R.string.no_save_before_git_action) { _, _ ->
-						action()
-					}.setNeutralButton(android.R.string.cancel, null)
-					.create()
-			dialog.show()
+		// hasUnsavedWritableFiles(), matching the post-save check below. areFilesModified() is a cached
+		// flag that counts read-only archive tabs no save can ever write, so with a .zip or .apk open it
+		// raised this "save before the git action?" prompt on every commit, pull and push even with
+		// nothing actually dirty -- and the save it offered could not clear it.
+		if (handler?.hasUnsavedWritableFiles() == true) {
+			MaterialAlertDialogBuilder(requireContext())
+				.setTitle(R.string.title_files_unsaved)
+				.setMessage(R.string.msg_save_before_git_action)
+				.setPositiveButton(R.string.save_before_git_action) { _, _ ->
+					handler.saveAllAsync { succeeded ->
+						// saveAllAsync is owned by the activity's lifecycle and can still invoke this
+						// callback after onDestroyView() clears _binding -- the user navigating away while
+						// the save is in flight -- and action() dereferences binding, so bail out first.
+						if (_binding == null) {
+							return@saveAllAsync
+						}
+						// succeeded means saveAll() did not throw, not that every write landed: a silent
+						// per-file failure (disk full, say) leaves a file modified with succeeded still
+						// true, and running a commit or pull then operates on a tree whose edits were
+						// never written.
+						//
+						// hasUnsavedWritableFiles(), not areFilesModified(): the latter is a cached flag
+						// that counts read-only archive tabs, which no save ever writes, so with a .zip or
+						// .apk tab open it stays true forever and every git action here would be refused
+						// with no way for the user to clear it. Same question EditorHandlerActivity asks
+						// itself after its own saves.
+						if (succeeded && !handler.hasUnsavedWritableFiles()) {
+							action()
+						} else {
+							// The String overload, not flashError(Int): the Int one shows a ~1s
+							// auto-dismissing bar, and a user who looked away would never learn the git
+							// action was abandoned and their edits are still unwritten. Matches the
+							// reasoning EditorHandlerActivity spells out on its own save-failure path.
+							flashError(getString(R.string.save_failed))
+						}
+					}
+				}.setNegativeButton(R.string.no_save_before_git_action) { _, _ ->
+					action()
+				}.setNeutralButton(android.R.string.cancel, null)
+				.create()
+				.show()
 		} else {
 			action()
 		}

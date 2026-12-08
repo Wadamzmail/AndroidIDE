@@ -51,7 +51,7 @@ open class BaseApplication : Application() {
         _prefManager = PreferenceManager(this)
         JavaCharacter.initMap()
 
-        if (!VMUtils.isJvm()) {
+        if (!VMUtils.isJvm) {
             ToolsManager.init(this, null)
         }
     }

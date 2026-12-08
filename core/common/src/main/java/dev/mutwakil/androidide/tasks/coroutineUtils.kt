@@ -21,10 +21,13 @@ import dev.mutwakil.androidide.flashbar.Flashbar
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.utils.flashProgress
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -36,25 +39,49 @@ import kotlin.coroutines.EmptyCoroutineContext
  * An [ICancelChecker] which when cancelled, cancels the corresponding [Job].
  */
 class JobCancelChecker @JvmOverloads constructor(
-  var job: Job? = null
+	job: Job? = null
 ) : ICancelChecker.Default() {
 
-  override fun cancel() {
-    job?.cancel("Cancelled by user")
-    job = null
-    super.cancel()
-  }
+	/**
+	 * The job this checker follows. Cancelling the job cancels the checker, so
+	 * [isCancelled] and [invokeOnCancel] listeners see cancellations that did not
+	 * originate from [cancel].
+	 */
+	var job: Job? = null
+		set(value) {
+			field = value
+			// onCancelling: the analysis to abort runs synchronously inside the job body,
+			// so waiting for completion would signal only after that work finished.
+			// Also fires on failure, which is intended: a failed job's work is over.
+			@OptIn(InternalCoroutinesApi::class)
+			value?.invokeOnCompletion(onCancelling = true, invokeImmediately = true) { cause ->
+				if (cause != null) cancel()
+			}
+		}
 
-  override fun abortIfCancelled() {
-    job?.ensureActive()
-  }
+	init {
+		this.job = job
+	}
+
+	override fun cancel() {
+		val cancelled = job
+		// The flag goes up before the job is detached, so abortIfCancelled never sees neither.
+		super.cancel()
+		cancelled?.cancel("Cancelled by user")
+		job = null
+	}
+
+	override fun abortIfCancelled() {
+		// The flag first: cancellation is terminal even if an active job was assigned after it.
+		super.abortIfCancelled()
+		job?.ensureActive()
+	}
 }
 
 /**
  * Create an [ICancelChecker] for the current [Job].
  */
-suspend fun createJobCancelChecker() =
-  JobCancelChecker(currentCoroutineContext()[Job])
+suspend fun createJobCancelChecker() = JobCancelChecker(currentCoroutineContext()[Job])
 
 /**
  * Calls [CoroutineScope.cancel] only if a job is active in the scope.
@@ -64,7 +91,7 @@ suspend fun createJobCancelChecker() =
  * @see cancelIfActive
  */
 fun CoroutineScope.cancelIfActive(message: String, cause: Throwable? = null) =
-  cancelIfActive(CancellationException(message, cause))
+	cancelIfActive(CancellationException(message, cause))
 
 /**
  * Calls [CoroutineScope.cancel] only if a job is active in the scope.
@@ -72,12 +99,11 @@ fun CoroutineScope.cancelIfActive(message: String, cause: Throwable? = null) =
  * @param exception Optional cause of the cancellation.
  */
 fun CoroutineScope.cancelIfActive(exception: CancellationException? = null) {
-  val job = coroutineContext[Job]
-  job?.cancel(exception)
+	val job = coroutineContext[Job]
+	job?.cancel(exception)
 }
 
-suspend fun ensureCoroutineContextActive() =
-  currentCoroutineContext().ensureActive()
+suspend fun ensureCoroutineContextActive() = currentCoroutineContext().ensureActive()
 
 /**
  * Launches a new coroutine without blocking the current thread. This method shows a progress
@@ -90,29 +116,36 @@ suspend fun ensureCoroutineContextActive() =
  * @param action The action to be executed.
  * @see CoroutineScope.launch
  */
-inline fun CoroutineScope.launchAsyncWithProgress(
-  context: CoroutineContext = EmptyCoroutineContext,
-  start: CoroutineStart = CoroutineStart.DEFAULT,
-  crossinline configureFlashbar: (Flashbar.Builder, ICancelChecker) -> Unit = { _, _ -> },
-  crossinline invokeOnCompletion: (Throwable?) -> Unit = {},
-  crossinline action: suspend CoroutineScope.(flashbar: Flashbar, cancelChecker: ICancelChecker) -> Unit
-): Job? {
+suspend inline fun doAsyncWithProgress(
+	context: CoroutineContext = EmptyCoroutineContext,
+	start: CoroutineStart = CoroutineStart.DEFAULT,
+	crossinline configureFlashbar: (Flashbar.Builder, ICancelChecker) -> Unit = { _, _ -> },
+	crossinline invokeOnCompletion: (Throwable?) -> Unit = {},
+	crossinline action: suspend CoroutineScope.(flashbar: Flashbar, cancelChecker: ICancelChecker) -> Unit
+): Job? = coroutineScope {
+	val cancelChecker = JobCancelChecker()
+	val flashbar = flashProgress {
+		configureFlashbar(this, cancelChecker)
+	}
 
-  val cancelChecker = JobCancelChecker()
+	if (flashbar == null) {
+		return@coroutineScope null
+	}
 
-  return flashProgress({
-    configureFlashbar(this, cancelChecker)
-  }) { flashbar ->
-    return@flashProgress launch(context = context, start = start) {
-      cancelChecker.job = coroutineContext[Job]
-      action(flashbar, cancelChecker)
-    }.also { job ->
-      job.invokeOnCompletion { throwable ->
-        runOnUiThread { flashbar.dismiss() }
-        invokeOnCompletion(throwable)
-      }
-    }
-  }
+	val job = launch(context = context, start = start) {
+		cancelChecker.job = coroutineContext[Job]
+		action(flashbar, cancelChecker)
+	}
+
+	job.invokeOnCompletion { throwable ->
+		launch(context = Dispatchers.Main.immediate) {
+			flashbar.dismiss()
+		}
+
+		invokeOnCompletion(throwable)
+	}
+
+	return@coroutineScope job
 }
 
 /**
@@ -122,14 +155,14 @@ inline fun CoroutineScope.launchAsyncWithProgress(
  * @param action The action to run if this [Throwable] was cancelled or interrupted.
  */
 inline fun Throwable.ifCancelledOrInterrupted(suppress: Boolean = false, action: () -> Unit) {
-  when (this) {
-    is CancellationException,
-    is InterruptedException,
-    is InterruptedIOException -> {
-      action()
-      if (!suppress) {
-        throw this
-      }
-    }
-  }
+	when (this) {
+		is CancellationException,
+		is InterruptedException,
+		is InterruptedIOException -> {
+			action()
+			if (!suppress) {
+				throw this
+			}
+		}
+	}
 }

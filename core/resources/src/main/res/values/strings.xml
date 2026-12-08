@@ -660,6 +660,7 @@
     <string name="git_clone_success">Git clone successful</string>
     <string name="git_clone_failed">Failed to clone git repository</string>
     <string name="git_title">Git</string>
+    <string name="git_refresh">Refresh</string>
     <string name="repository_url">Repository URL</string>
     <string name="local_path">Local Path</string>
     <string name="use_authentication">Use Authentication</string>
@@ -700,6 +701,10 @@
     <string name="checkout_conflict_message">Checkout conflict: Please commit or stash your local changes before pulling. Conflicting files:\n%1$s</string>
     <string name="initialize_repository">Initialize Repository</string>
     <string name="git_init_failed">Failed to initialize Git repository</string>
+    <string name="add_commit_watermark">Add commit message watermark</string>
+    <string name="made_with_code_on_the_go" translatable="false">Made with AndroidIDE-Dev (github.com/Wadamzmail/AndroidIDE)</string>
+    <string name="git_watermark_disabled_globally">Disabled globally in Preferences</string>
+    <string name="git_watermark_save_failed">Failed to update watermark setting</string>
 
     <!-- Git Preferences -->
     <string name="idepref_git_title">Git</string>
@@ -711,6 +716,9 @@
     <string name="idepref_git_user_email_title">User Email</string>
     <string name="idepref_git_user_email_summary">Used as author email in commits</string>
     <string name="idepref_git_author_missing_warning">Configure Git author in Preferences to enable commits.\nClick on the avatar for more info.</string>
+    <string name="idepref_git_add_commit_watermark">Add watermark to commits</string>
+    <string name="idepref_git_add_commit_watermark_summary">Automatically adds a Code on the Go credit to Git commits. You can disable it for individual projects in the Git tab.</string>
+    <string name="idepref_git_commit_watermark_title">Commit watermark</string>
     <string name="git_committing_as">Committing as %1$s</string>
     <string name="git_committing_email">Email - %1$s</string>
     <string name="git_update_config_in_preferences">You can update your Git configuration in Preferences.</string>
@@ -1041,5 +1049,54 @@
     <string name="idepref_editor_category_kotlin">Kotlin</string>
     <string name="idepref_kotlin_lspEnabled_title">Kotlin LSP enabled</string>
     <string name="idepref_kotlin_lspEnabled_summary">Enable kotlin LSP features (Completions ,Diagnostics, Code Formatting)</string>
+    
+    <string name="title_document_outline">Outline</string>
+	<string name="outline_no_file_open">No file open</string>
+	<string name="outline_unsupported">No outline available for %1$s</string>
+	<string name="outline_empty">No symbols found in this file</string>
+	<string name="outline_loading">Building outline...</string>
+	<string name="cd_outline_expand">Expand</string>
+	<string name="cd_outline_collapse">Collapse</string>
+	<string name="cd_outline_kind_class">Class</string>
+	<string name="cd_outline_kind_interface">Interface</string>
+	<string name="cd_outline_kind_enum">Enum</string>
+	<string name="cd_outline_kind_enum_member">Enum member</string>
+	<string name="cd_outline_kind_record">Record</string>
+	<string name="cd_outline_kind_annotation">Annotation</string>
+	<string name="cd_outline_kind_object">Object</string>
+	<string name="cd_outline_kind_companion">Companion object</string>
+	<string name="cd_outline_kind_type_alias">Type alias</string>
+	<string name="cd_outline_kind_constructor">Constructor</string>
+	<string name="cd_outline_kind_method">Method</string>
+	<string name="cd_outline_kind_field">Field</string>
+	<string name="cd_outline_kind_property">Property</string>
+	<string name="cd_outline_kind_element">Element</string>
+	<string name="initialize_git_repository">Initialize Git Repository</string>
+	
+	<string name="log_filter_hint">Filter lines</string>
+	<string name="log_action_filter">Filter</string>
+	<string name="log_action_search">Search</string>
+	<string name="log_action_share">Share</string>
+	<string name="log_action_clear">Clear</string>
+	<string name="log_filter_hide">Hide filter bar</string>
+	<string name="log_filter_level_verbose">Verbose</string>
+	<string name="log_filter_level_debug">Debug</string>
+	<string name="log_filter_level_info">Info</string>
+	<string name="log_filter_level_warning">Warning</string>
+	<string name="log_filter_level_error">Error</string>
+	<string name="log_filter_line_numbers">Line numbers</string>
+	<string name="log_filter_timestamps">Timestamps</string>
+	<string name="log_filter_deltas">Time deltas</string>
+	<string name="tooltip_search_output">Search in output</string>
+	<string name="tooltip_filter_output">Filter output</string>
+	
+	<!-- Output actions content descriptions -->
+	<string name="cd_enable_word_wrap">Enable word wrap</string>
+	<string name="cd_disable_word_wrap">Disable word wrap</string>
+	<string name="cd_output_view_options">View options</string>
+	
+	<string name="msg_no_search_matches">No search matches found.</string>
+	<string name="msg_stack_frame_source_not_found">No project source found for %1$s</string>
+	<string name="msg_stack_frame_open_failed">Could not open the source for %1$s</string>
 
 </resources>

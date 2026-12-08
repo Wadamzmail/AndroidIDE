@@ -7,7 +7,6 @@ import dev.mutwakil.androidide.actions.requireContext
 import dev.mutwakil.androidide.actions.requireEditor
 import dev.mutwakil.androidide.actions.requireFile
 import dev.mutwakil.androidide.lsp.kotlin.KotlinLanguageServer
-import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.ScheduledCancelChecker
 import dev.mutwakil.androidide.lsp.kotlin.refactor.KOTLIN_NAME_MESSAGES
 import dev.mutwakil.androidide.lsp.kotlin.refactor.candidateFor
 import dev.mutwakil.androidide.lsp.kotlin.refactor.toMethodCandidateViews
@@ -46,7 +45,7 @@ class ExtractMethodAction : BaseKotlinCodeAction() {
 	}
 
 	override var titleTextRes: Int = R.string.action_extract_method
-
+	
 	override val id: String = ID
 	override var label: String = ""
 
@@ -76,7 +75,7 @@ class ExtractMethodAction : BaseKotlinCodeAction() {
 			selectionEnd = maxOf(cursor.left, cursor.right),
 			documentVersion = documentVersionOf(nioPath),
 			// Ties the analysis to this action's coroutine: cancelling the action aborts the analysis.
-			cancelChecker = ScheduledCancelChecker(createJobCancelChecker()),
+			cancelChecker = createJobCancelChecker(),
 		)
 	}
 

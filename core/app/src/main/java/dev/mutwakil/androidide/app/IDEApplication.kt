@@ -87,7 +87,7 @@ class IDEApplication : TermuxApplication() {
   private var ideLogcatReader: IDELogcatReader? = null
 
   init {
-    if (!VMUtils.isJvm()) {
+    if (!VMUtils.isJvm) {
       TreeSitter.loadLibrary()
     }
 

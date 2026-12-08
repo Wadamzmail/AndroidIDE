@@ -37,7 +37,7 @@ import dev.mutwakil.androidide.fragments.onboarding.StatisticsFragment
 import dev.mutwakil.androidide.models.JdkDistribution
 import dev.mutwakil.androidide.preferences.internal.StatPreferences
 import dev.mutwakil.androidide.preferences.internal.prefManager
-import dev.mutwakil.androidide.tasks.launchAsyncWithProgress
+import dev.mutwakil.androidide.tasks.doAsyncWithProgress
 import dev.mutwakil.androidide.ui.themes.IThemeManager
 import dev.mutwakil.androidide.utils.Environment
 import com.termux.shared.android.PackageUtils
@@ -47,6 +47,7 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withContext
 
@@ -195,7 +196,7 @@ class OnboardingActivity : AppIntro2() {
   private inline fun reloadJdkDistInfo(crossinline distConsumer: (List<JdkDistribution>) -> Unit) {
     listJdkInstallationsJob?.cancel("Reloading JDK distributions")
 
-    listJdkInstallationsJob = activityScope.launchAsyncWithProgress(Dispatchers.Default,
+    listJdkInstallationsJob = activityScope.launch{ doAsyncWithProgress(Dispatchers.Default,
       configureFlashbar = { builder, _ ->
         builder.message(string.please_wait)
       }) { _, _ ->
@@ -209,6 +210,7 @@ class OnboardingActivity : AppIntro2() {
         listJdkInstallationsJob = null
       }
     }
+   }
   }
 
   private fun isInstalledOnSdCard(): Boolean {

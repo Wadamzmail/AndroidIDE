@@ -7,7 +7,6 @@ import dev.mutwakil.androidide.actions.requireContext
 import dev.mutwakil.androidide.actions.requireEditor
 import dev.mutwakil.androidide.actions.requireFile
 import dev.mutwakil.androidide.lsp.kotlin.KotlinLanguageServer
-import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.ScheduledCancelChecker
 import dev.mutwakil.androidide.lsp.kotlin.refactor.ui.InlineVariableSheet
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.InlineMode
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.InlineRefusal
@@ -75,7 +74,7 @@ class InlineVariableAction : BaseKotlinCodeAction() {
 			offset = minOf(cursor.left, cursor.right),
 			documentVersion = documentVersionOf(nioPath),
 			// Ties the analysis to this action's coroutine: cancelling the action aborts the analysis.
-			cancelChecker = ScheduledCancelChecker(createJobCancelChecker()),
+			cancelChecker = createJobCancelChecker(),
 		)
 	}
 

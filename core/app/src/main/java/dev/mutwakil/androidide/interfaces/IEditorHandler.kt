@@ -39,6 +39,18 @@ interface IEditorHandler {
   fun openFileAndGetIndex(file: File, selection: Range?) : Int
   
   fun areFilesModified(): Boolean
+  
+  /**
+	 * Whether any open file still holds unsaved edits *that a save could actually have written*.
+	 *
+	 * Not the same question as [areFilesModified], which is a cached flag recomputed only as a side
+	 * effect of a successful per-file write, and which counts read-only archive tabs (.zip/.apk and
+	 * friends) that `CodeEditorView.save()` never writes. Asking [areFilesModified] after a save to
+	 * decide whether the save worked therefore answers "still modified" forever whenever such a tab
+	 * is open, which is why this exists.
+	 */
+  fun hasUnsavedWritableFiles(): Boolean
+	
   fun areFilesSaving(): Boolean
 
   /**
@@ -67,7 +79,7 @@ interface IEditorHandler {
     requestSync: Boolean = true,
     processResources: Boolean = false,
     progressConsumer: ((progress: Int, total: Int) -> Unit)? = null,
-    runAfter: (() -> Unit)? = null
+    runAfter: ((succeeded: Boolean) -> Unit)? = null,
   )
 
   /**

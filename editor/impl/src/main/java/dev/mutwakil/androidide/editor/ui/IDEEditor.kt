@@ -73,7 +73,7 @@ import dev.mutwakil.androidide.syntax.colorschemes.DynamicColorScheme
 import dev.mutwakil.androidide.syntax.colorschemes.SchemeAndroidIDE
 import dev.mutwakil.androidide.tasks.JobCancelChecker
 import dev.mutwakil.androidide.tasks.cancelIfActive
-import dev.mutwakil.androidide.tasks.launchAsyncWithProgress
+import dev.mutwakil.androidide.tasks.doAsyncWithProgress
 import dev.mutwakil.androidide.utils.DocumentUtils
 import dev.mutwakil.androidide.utils.flashError
 import io.github.rosemoe.sora.event.ContentChangeEvent
@@ -876,9 +876,14 @@ open class IDEEditor @JvmOverloads constructor(
             return null
         }
 
-        return editorScope.launchAsyncWithProgress(configureFlashbar = { builder, cancelChecker ->
-            configureFlashbar(builder, message, cancelChecker)
-        }, action = action)
+        return editorScope.launch {
+				doAsyncWithProgress(
+					action = action,
+					configureFlashbar = { builder, cancelChecker ->
+						configureFlashbar(builder, message, cancelChecker)
+					},
+				)
+			}
     }
 
     protected open suspend fun onFindDefinitionResult(

@@ -46,7 +46,7 @@ public class JavaServerSettings extends PrefBasedServerSettings {
 
   @Override
   public boolean diagnosticsEnabled() {
-    return VMUtils.isJvm() || JavaPreferences.INSTANCE.isJavaDiagnosticsEnabled();
+    return JavaPreferences.INSTANCE.isJavaDiagnosticsEnabled();
   }
 
   public JavaFormatterOptions getFormatterOptions() {

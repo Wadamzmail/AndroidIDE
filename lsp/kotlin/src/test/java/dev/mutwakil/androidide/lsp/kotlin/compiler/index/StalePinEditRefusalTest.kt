@@ -11,8 +11,10 @@ import dev.mutwakil.androidide.lsp.kotlin.actions.NullSafetyAction
 import dev.mutwakil.androidide.lsp.kotlin.actions.OrganizeImportsAction
 import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.ExtractionRefusal
+import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.InlineRefusal
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.buildExtractMethodPlan
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.buildExtractionPlan
+import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.buildInlineVariablePlan
 import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.FileManager
@@ -121,6 +123,22 @@ internal class StalePinEditRefusalTest : KtLspTest() {
 		val empty = whileHoldingAStalePin(path, content, plan)
 
 		assertTrue(empty.candidates.isEmpty())
+	}
+
+	@Test
+	fun `inline-variable refuses to replace references from a joined stale pin`() {
+		val original = "fun demo(): Int { val answer = 42; return answer }"
+		val edited = "// offset shift\n$original"
+		val path = openDocument("Inline.kt", original)
+		val offset = original.lastIndexOf("answer")
+		val plan = { buildInlineVariablePlan(env, path, offset, 2, ICancelChecker.NOOP) }
+
+		assertFalse(plan().modes.isEmpty())
+
+		val refused = whileHoldingAStalePin(path, edited, plan)
+
+		assertEquals(InlineRefusal.CouldNotAnalyse, refused.refusal)
+		assertTrue(refused.modes.isEmpty())
 	}
 
 	@Test

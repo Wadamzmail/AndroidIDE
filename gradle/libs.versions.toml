@@ -34,6 +34,8 @@ sentry-gradle-plugin = "5.12.2"
 compose-bom = "2026.05.01"
 fragment = "1.8.8"
 lifecycleViewmodelKtx = "2.10.0"
+material-icons-core = "1.7.8"
+material-icons-extended = "1.7.8"
 
 securityCrypto = "1.1.0"
 
@@ -75,6 +77,12 @@ compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview"
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-activity = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+compose-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleViewmodelKtx" }
+# For standard icons (Home, Add, Close, etc.)
+compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
+# OR for the full icon set (if core doesn't include your icon)
+compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
+
 
 #Koin
 koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin-bom" }

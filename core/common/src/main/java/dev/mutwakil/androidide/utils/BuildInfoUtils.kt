@@ -9,8 +9,28 @@ import dev.mutwakil.androidide.buildinfo.BuildInfo
  */
 object BasicBuildInfo {
 
-    /**
-     * Basic info, includes internal app name and version name.
-     */
-    const val BASIC_INFO = "${BuildInfo.INTERNAL_NAME} (${BuildInfo.VERSION_NAME_SIMPLE})"
+	/**
+	 * Basic info, includes internal app name and version name.
+	 *
+	 * Not a `const val`: [BuildInfo.VERSION_NAME_SIMPLE] changes between builds, and a
+	 * `const val` would inline it here and put it back in this module's ABI. See ADR 0012.
+	 */
+	@JvmField
+	val BASIC_INFO = "${BuildInfo.INTERNAL_NAME} (${BuildInfo.VERSION_NAME_SIMPLE})"
+
+	val hasReleaseVersion: Boolean
+		get() = BuildInfo.VERSION_NAME.isNotBlank()
+
+	fun formatVersion(
+		releaseVersion: String = BuildInfo.VERSION_NAME,
+		simpleVersion: String = BuildInfo.VERSION_NAME_SIMPLE,
+	): String = if (releaseVersion.isNotBlank()) "$releaseVersion ($simpleVersion)" else simpleVersion
+
+	@JvmStatic
+	@JvmOverloads
+	fun shareableBuildInfo(
+		internalName: String = BuildInfo.INTERNAL_NAME,
+		releaseVersion: String = BuildInfo.VERSION_NAME,
+		simpleVersion: String = BuildInfo.VERSION_NAME_SIMPLE,
+	): String = "$internalName ${formatVersion(releaseVersion, simpleVersion)}"
 }

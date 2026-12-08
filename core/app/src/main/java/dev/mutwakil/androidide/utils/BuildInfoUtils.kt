@@ -34,7 +34,7 @@ import com.termux.shared.termux.TermuxUtils
  */
 object BuildInfoUtils {
 
-  const val BASIC_INFO = BasicBuildInfo.BASIC_INFO
+  val BASIC_INFO = BasicBuildInfo.BASIC_INFO
 
   private val BUILD_INFO_HEADER by lazy {
     val map = mapOf(

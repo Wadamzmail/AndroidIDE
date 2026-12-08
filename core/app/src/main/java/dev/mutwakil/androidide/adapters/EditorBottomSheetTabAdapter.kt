@@ -275,4 +275,6 @@ class EditorBottomSheetTabAdapter(
         ) : this(title, fragmentClass, itemId.toLong())
     }
     
+    fun isGitTab(position: Int): Boolean = tabs.getOrNull(position)?.itemId == TAB_GIT.toLong()
+    
 }

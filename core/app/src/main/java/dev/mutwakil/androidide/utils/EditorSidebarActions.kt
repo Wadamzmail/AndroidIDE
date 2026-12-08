@@ -47,6 +47,7 @@ import dev.mutwakil.androidide.actions.sidebar.AssetStudioSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.BuildVariantsSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.CloseProjectSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.FileTreeSidebarAction
+import dev.mutwakil.androidide.actions.sidebar.OutlineSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.PreferencesSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.SubModuleSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.TerminalSidebarAction
@@ -71,6 +72,7 @@ internal object EditorSidebarActions {
 
         @Suppress("KotlinConstantConditions")
         registry.registerAction(FileTreeSidebarAction(context, ++order))
+        registry.registerAction(OutlineSidebarAction(context, ++order))
         registry.registerAction(BuildVariantsSidebarAction(context, ++order))
         registry.registerAction(AssetStudioSidebarAction(context, ++order))
         registry.registerAction(SubModuleSidebarAction(context, ++order))
@@ -82,7 +84,7 @@ internal object EditorSidebarActions {
     @JvmStatic
     fun setup(sidebarFragment: EditorSidebarFragment) {
         val binding = sidebarFragment.getBinding() ?: return
-        val controller = binding.fragmentContainer.getFragment<NavHostFragment>().navController
+        val controller = binding.editorSidebarFragmentContainer.getFragment<NavHostFragment>().navController
         val context = sidebarFragment.requireContext()
         val rail = binding.navigation
 
@@ -103,8 +105,8 @@ internal object EditorSidebarActions {
 
         val titleRef = WeakReference(binding.title)
         val fileTreeSearchRef = WeakReference(binding.fileTreeSearch)
-        binding.fileTreeSearch.setOnClickListener {
-            val navHostFragment = binding.fragmentContainer.getFragment<NavHostFragment>()
+        binding.fileTreeSearch?.setOnClickListener {
+            val navHostFragment = binding.editorSidebarFragmentContainer.getFragment<NavHostFragment>()
             val fileTreeFragment =
                 navHostFragment.childFragmentManager.primaryNavigationFragment as? FileTreeFragment
             fileTreeFragment?.toggleSearch()
@@ -244,6 +246,6 @@ internal object EditorSidebarActions {
 }
 
 inline fun <reified T : Fragment> FragmentEditorSidebarBinding.getSidebarFragment(): T? {
-    val navHostFragment = fragmentContainer.getFragment<NavHostFragment>()
+    val navHostFragment = editorSidebarFragmentContainer.getFragment<NavHostFragment>()
     return navHostFragment.childFragmentManager.primaryNavigationFragment as? T
 }
