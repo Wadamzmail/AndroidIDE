@@ -42,14 +42,14 @@ class EditorSidebarFragment : FragmentWithBinding<FragmentEditorSidebarBinding>(
 
   internal fun onApplyWindowInsets(insets: Insets) {
     _binding?.apply {
-      header.updateLayoutParams<MarginLayoutParams> {
+      header?.updateLayoutParams<MarginLayoutParams> {
         updateMarginsRelative(
-          top = header.marginTop + insets.top,
+          top = header!!.marginTop + insets.top,
         )
       }
-      fragmentContainer.updateLayoutParams<MarginLayoutParams> {
+      editorSidebarFragmentContainer.updateLayoutParams<MarginLayoutParams> {
         updateMarginsRelative(
-          bottom = fragmentContainer.marginBottom + insets.bottom,
+          bottom = editorSidebarFragmentContainer.marginBottom + insets.bottom,
         )
       }
       navigation.updatePadding(

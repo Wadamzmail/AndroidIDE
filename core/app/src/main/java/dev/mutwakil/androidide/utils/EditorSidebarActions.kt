@@ -84,7 +84,7 @@ internal object EditorSidebarActions {
     @JvmStatic
     fun setup(sidebarFragment: EditorSidebarFragment) {
         val binding = sidebarFragment.getBinding() ?: return
-        val controller = binding.fragmentContainer.getFragment<NavHostFragment>().navController
+        val controller = binding.editorSidebarFragmentContainer.getFragment<NavHostFragment>().navController
         val context = sidebarFragment.requireContext()
         val rail = binding.navigation
 
@@ -105,8 +105,8 @@ internal object EditorSidebarActions {
 
         val titleRef = WeakReference(binding.title)
         val fileTreeSearchRef = WeakReference(binding.fileTreeSearch)
-        binding.fileTreeSearch.setOnClickListener {
-            val navHostFragment = binding.fragmentContainer.getFragment<NavHostFragment>()
+        binding.fileTreeSearch?.setOnClickListener {
+            val navHostFragment = binding.editorSidebarFragmentContainer.getFragment<NavHostFragment>()
             val fileTreeFragment =
                 navHostFragment.childFragmentManager.primaryNavigationFragment as? FileTreeFragment
             fileTreeFragment?.toggleSearch()
@@ -246,6 +246,6 @@ internal object EditorSidebarActions {
 }
 
 inline fun <reified T : Fragment> FragmentEditorSidebarBinding.getSidebarFragment(): T? {
-    val navHostFragment = fragmentContainer.getFragment<NavHostFragment>()
+    val navHostFragment = editorSidebarFragmentContainer.getFragment<NavHostFragment>()
     return navHostFragment.childFragmentManager.primaryNavigationFragment as? T
 }
