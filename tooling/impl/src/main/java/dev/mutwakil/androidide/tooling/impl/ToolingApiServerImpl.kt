@@ -270,7 +270,9 @@ internal class ToolingApiServerImpl(
 			builder.setStandardError(out)
 			builder.setStandardOutput(out)
 			builder.forTasks(*message.tasks.filter { it.isNotBlank() }.toTypedArray())
-			builder.configureFrom(message)
+			//builder.configureFrom(message)
+			// Tasks go in the arguments, not forTasks, so a task option in buildParams binds to them.
+			builder.configureFrom(message, message.tasks)
 
 			this.buildCancellationToken = GradleConnector.newCancellationTokenSource()
 			builder.withCancellationToken(this.buildCancellationToken!!.token())

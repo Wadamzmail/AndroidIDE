@@ -285,6 +285,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.common.kotlin.coroutines.android)
+    implementation(libs.compose.lifecycle.runtime)
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    
+    implementation(projects.subprojects.commonCompose)
 
     implementation(projects.core.common)
     implementation(projects.editor.impl)
@@ -292,4 +296,5 @@ dependencies {
     implementation(projects.core.resources)
     implementation(projects.logging.logger)
     implementation(projects.subprojects.projects)
+    implementation(projects.tooling.api)
 }

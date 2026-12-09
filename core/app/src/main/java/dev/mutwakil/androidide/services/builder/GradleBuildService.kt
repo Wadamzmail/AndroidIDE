@@ -55,6 +55,7 @@ import dev.mutwakil.androidide.tooling.api.messages.result.BuildResult
 import dev.mutwakil.androidide.tooling.api.messages.result.GradleWrapperCheckResult
 import dev.mutwakil.androidide.tooling.api.messages.result.InitializeResult
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
+import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.BUILD_IN_PROGRESS
 import dev.mutwakil.androidide.tooling.api.models.ToolingServerMetadata
 import dev.mutwakil.androidide.tooling.events.ProgressEvent
 import dev.mutwakil.androidide.utils.Environment
@@ -78,6 +79,7 @@ import java.util.Objects
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import org.greenrobot.eventbus.EventBus 
 
 /**
@@ -90,8 +92,10 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
 
   private var mBinder: GradleServiceBinder? = null
   private var isToolingServerStarted = false
-  override var isBuildInProgress = false
-    private set
+  // Atomic: two callers may race for the slot, and Quick Build's pre-check reads it cross-thread.
+  private val buildSlot = AtomicBoolean(false)
+  override val isBuildInProgress: Boolean
+		get() = buildSlot.get()
 
   /**
    * We do not provide direct access to GradleBuildService instance to the Tooling API launcher as
@@ -444,12 +448,14 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
     params: InitializeProjectParams): CompletableFuture<InitializeResult> {
     checkServerStarted()
     Objects.requireNonNull(params)
-    return performBuildTasks(server!!.initialize(params))
+    return performBuildTasks(refused = InitializeResult.Failure(BUILD_IN_PROGRESS)) { server!!.initialize(params) }
   }
 
   override fun executeTasks(message: TaskExecutionMessage): CompletableFuture<TaskExecutionResult> {
     checkServerStarted()
-    return performBuildTasks(server!!.executeTasks(message))
+    return performBuildTasks(refused = TaskExecutionResult(false, BUILD_IN_PROGRESS)) {
+				server!!.executeTasks(message)
+			}
   }
 
   override fun cancelCurrentBuild(): CompletableFuture<BuildCancellationRequestResult> {
@@ -457,24 +463,34 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
     return server!!.cancelCurrentBuild()
   }
 
-  private fun <T> performBuildTasks(future: CompletableFuture<T>): CompletableFuture<T> {
-    return CompletableFuture.runAsync(this::onPrepareBuildRequest).handleAsync { _, _ ->
+  private fun <T> performBuildTasks(
+		refused: T,
+		dispatch: () -> CompletableFuture<T>,
+  ): CompletableFuture<T> {
+		// Claimed before the request is sent and released only by the build that claimed it, so a
+		// refused request can neither reach the tooling server nor free another build's slot.
+		if (!buildSlot.compareAndSet(false, true)) {
+			logBuildInProgress()
+			// Not null: markBuildAsFinished turns a failed build into null, and callers must tell a
+			// build that never started from one that failed.
+			return CompletableFuture.completedFuture(refused)
+		}
+		val future =
+			try {
+				dispatch()
+			} catch (e: Throwable) {
+				buildSlot.set(false)
+				throw e
+			}
+    return CompletableFuture
+			.runAsync { ensureTmpdir() }
+			.handleAsync { _, _ ->
       try {
         return@handleAsync future.get()
       } catch (e: Throwable) {
         throw CompletionException(e)
       }
     }.handle(this::markBuildAsFinished)
-  }
-
-  private fun onPrepareBuildRequest() {
-    checkServerStarted()
-    ensureTmpdir()
-    if (isBuildInProgress) {
-      logBuildInProgress()
-      throw BuildInProgressException()
-    }
-    isBuildInProgress = true
   }
 
   @Throws(ToolingServerNotStartedException::class)
@@ -494,7 +510,7 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
 
   @Suppress("UNUSED_PARAMETER")
   private fun <T> markBuildAsFinished(result: T, throwable: Throwable?): T {
-    isBuildInProgress = false
+    buildSlot.set(false)
     return result
   }
 

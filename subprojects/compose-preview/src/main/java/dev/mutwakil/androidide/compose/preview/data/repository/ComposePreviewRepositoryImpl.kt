@@ -6,6 +6,7 @@ import dev.mutwakil.androidide.compose.preview.compiler.CompilerDaemon
 import dev.mutwakil.androidide.compose.preview.compiler.ComposeClasspathManager
 import dev.mutwakil.androidide.compose.preview.compiler.ComposeCompiler
 import dev.mutwakil.androidide.compose.preview.compiler.ComposeDexCompiler
+import dev.mutwakil.androidide.compose.preview.compiler.SharedCompilerDaemon
 import dev.mutwakil.androidide.compose.preview.compiler.DexCache
 import dev.mutwakil.androidide.compose.preview.data.source.ProjectContext
 import dev.mutwakil.androidide.compose.preview.data.source.ProjectContextSource
@@ -85,7 +86,7 @@ class ComposePreviewRepositoryImpl(
 
     private fun initializeInfrastructure(context: Context): ComposeClasspathManager {
         val cacheDir = context.cacheDir
-        val work = File(cacheDir, "compose_preview_work").apply { mkdirs() }
+        val work = SharedCompilerDaemon.workDirFor(context)
         workDir = work
 
         dexCache = DexCache(File(cacheDir, "compose_dex_cache"))
@@ -93,7 +94,7 @@ class ComposePreviewRepositoryImpl(
         val cpManager = ComposeClasspathManager(context)
         classpathManager = cpManager
         compiler = ComposeCompiler(cpManager, work)
-        compilerDaemon = CompilerDaemon(cpManager, work)
+        compilerDaemon = SharedCompilerDaemon.get(cpManager, work)
         dexCompiler = ComposeDexCompiler(cpManager)
         return cpManager
     }
@@ -136,21 +137,22 @@ class ComposePreviewRepositoryImpl(
                 val generatedClassName = "${fileName}Kt"
                 val fullClassName = "${parsedSource.packageName}.$generatedClassName"
 
-                val sourceHash = cache.computeSourceHash(source)
+                val projectDex = projectClassesDex(context, cache, compilerDaemon, workDir)
+                val startedAt = System.currentTimeMillis()
+                val projectDexFiles = projectDex.files + context.projectDexFiles
+                val sourceHash = cache.computeSourceHash(source + '\u0000' + projectDex.signature)
 
                 val cached = cache.getCachedDex(sourceHash)
                 if (cached != null) {
                     LOG.info(
                         "Using cached DEX for hash: {}, runtimeDex={}, projectDexFiles={}",
-                        sourceHash,
-                        runtimeDex.size,
-                        context.projectDexFiles.size,
-                    )
+                        sourceHash, runtimeDex?.size ?: "null", projectDexFiles.size)
+                        
                     return@runCatching CompilationResult(
                         dexFile = cached.dexFile,
                         className = fullClassName,
                         runtimeDex = runtimeDex,
-                        projectDexFiles = context.projectDexFiles,
+                        projectDexFiles = projectDexFiles
                     )
                 }
 
@@ -161,7 +163,10 @@ class ComposePreviewRepositoryImpl(
                 val sourceFile = File(packageDir, "$fileName.kt")
                 sourceFile.writeText(source)
 
-                val classesDir = File(workDir, "classes").apply { mkdirs() }
+                val classesDir = File(workDir, "classes").apply {
+                deleteRecursively()
+                mkdirs()
+                }
 
                 LOG.debug("Compiling source: {}", sourceFile.absolutePath)
                 LOG.info(
@@ -232,7 +237,8 @@ class ComposePreviewRepositoryImpl(
                         diagnostics = compileResult.diagnostics,
                     )
                 }
-
+                
+                val compiledAt = System.currentTimeMillis()
                 val dexDir = File(workDir, "dex").apply { mkdirs() }
 
                 LOG.debug("Converting to DEX")
@@ -275,21 +281,53 @@ class ComposePreviewRepositoryImpl(
                     LOG.warn("Failed to cache DEX file (non-fatal): {}", e.message)
                 }
 
-                LOG.info(
-                    "Preview ready: {} with {} previews, {} project DEX files",
-                    fullClassName,
-                    parsedSource.previewConfigs.size,
-                    context.projectDexFiles.size,
-                )
+                val finishedAt = System.currentTimeMillis()
+                LOG.info("Preview ready: {} with {} previews, {} project DEX files; kotlinc {} ms, d8 {} ms, total {} ms",
+                fullClassName, parsedSource.previewConfigs.size, projectDexFiles.size,
+                compiledAt - startedAt, finishedAt - compiledAt, finishedAt - startedAt)
 
                 CompilationResult(
                     dexFile = dexFile,
                     className = fullClassName,
                     runtimeDex = runtimeDex,
-                    projectDexFiles = context.projectDexFiles,
+                    projectDexFiles = projectDexFiles,
                 )
             }
         }
+    
+    private data class ProjectDex(val signature: String, val files: List<File>)
+    private suspend fun projectClassesDex(
+        context: ProjectContext,
+        cache: DexCache,
+        daemon: CompilerDaemon?,
+        workDir: File
+    ): ProjectDex {
+        val inputs = context.intermediateClasspaths
+            .flatMap { root ->
+                if (root.isDirectory) root.walkTopDown().filter { it.extension == "class" }.toList() else listOf(root)
+            }
+            .filter { it.isFile }
+            .sortedBy { it.absolutePath }
+        val signature = cache.computeSourceHash(
+            inputs.joinToString("|") { "${it.absolutePath}:${it.lastModified()}:${it.length()}" }
+        )
+        if (inputs.isEmpty() || daemon == null) return ProjectDex(signature, emptyList())
+        val root = File(workDir, "project-dex")
+        val outDir = File(root, signature)
+        val done = File(outDir, "done")
+        if (!done.exists()) {
+            root.deleteRecursively()
+            val startedAt = System.currentTimeMillis()
+            val result = daemon.dex(inputs, outDir, context.compileClasspaths)
+            if (!result.success) {
+                LOG.warn("Could not dex the project's compiled classes: {}", result.errorOutput)
+                return ProjectDex(signature, emptyList())
+            }
+            done.createNewFile()
+            LOG.info("Dexed {} project class inputs in {} ms", inputs.size, System.currentTimeMillis() - startedAt)
+        }
+        return ProjectDex(signature, outDir.listFiles { file -> file.extension == "dex" }.orEmpty().sortedBy { it.name })
+    }        
 
     override fun computeSourceHash(source: String): String {
         val cache = dexCache
@@ -301,7 +339,7 @@ class ComposePreviewRepositoryImpl(
     }
 
     override fun reset() {
-        compilerDaemon?.shutdown()
+        //compilerDaemon?.shutdown()
         classpathManager = null
         compiler = null
         compilerDaemon = null

@@ -61,6 +61,7 @@ import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.F
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.PROJECT_DIRECTORY_INACCESSIBLE
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.PROJECT_NOT_DIRECTORY
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.PROJECT_NOT_FOUND
+import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.BUILD_IN_PROGRESS 
 import dev.mutwakil.androidide.tooling.api.messages.result.failure
 import dev.mutwakil.androidide.tooling.api.messages.result.isSuccessful
 import dev.mutwakil.androidide.tooling.api.models.BuildVariantInfo
@@ -89,6 +90,7 @@ import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.regex.Pattern
 import java.util.stream.Collectors
+import dev.mutwakil.androidide.compose.preview.compiler.SharedCompilerDaemon
 
 /** @author Akash Yadav */
 @Suppress("MemberVisibilityCanBePrivate")
@@ -249,6 +251,7 @@ abstract class ProjectHandlerActivity :
     private fun closeProjectSession() {
 		stopLanguageServers()
 		closeProjectState()
+		SharedCompilerDaemon.shutdown()
 	}
 
 	private fun closeProjectState() {
@@ -680,6 +683,7 @@ abstract class ProjectHandlerActivity :
                     PROJECT_NOT_DIRECTORY -> string.msg_file_is_not_dir
                     PROJECT_NOT_FOUND -> string.msg_project_dir_doesnt_exist
                     CACHE_READ_ERROR -> string.msg_project_cache_read_failure
+                    BUILD_IN_PROGRESS -> string.build_in_progress_warning
                     else -> null
                 }?.let {
                     "$initFailed: ${getString(it)}"
