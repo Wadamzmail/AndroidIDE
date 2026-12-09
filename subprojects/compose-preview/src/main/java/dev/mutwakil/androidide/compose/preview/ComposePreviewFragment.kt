@@ -225,8 +225,7 @@ class ComposePreviewFragment : Fragment() {
                 buildTriggered = false
                 when {
                     error == null && result.isSuccessful -> viewModel.refreshAfterBuild(previewContext)
-                    //result is TaskExecutionResult.Failure.BUILD_IN_PROGRESS -> {
-                    result == TaskExecutionResult.Failure.BUILD_FAILED -> {
+                    result.failure is TaskExecutionResult.Failure.BUILD_IN_PROGRESS -> {
                         LOG.error("Compose preview build refused: {}", result.failure.toString())
                         viewModel.setBuildFailed(result.failure.toString())
                     }

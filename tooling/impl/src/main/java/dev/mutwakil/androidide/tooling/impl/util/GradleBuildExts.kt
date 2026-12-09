@@ -12,7 +12,8 @@ import java.nio.charset.StandardCharsets
 private val logger = LoggerFactory.getLogger("GradleBuildExts")
 
 fun ConfigurableLauncher<*>.configureFrom(
-	buildParams: GradleBuildParams? = null
+	buildParams: GradleBuildParams? = null,
+	tasks: List<String> = emptyList()
 ) {
 	val out = LoggingOutputStream()
 	setStandardError(out)
@@ -25,6 +26,8 @@ fun ConfigurableLauncher<*>.configureFrom(
 		logger.debug("Client Gradle args: {}", clientGradleArgs)
 		addArguments(clientGradleArgs)
 	}
+	
+	addArguments(tasks.filter(String::isNotBlank))
 
 	if (buildParams != null) {
 		val gradleArgs = buildParams.gradleArgs.filter(String::isNotBlank)

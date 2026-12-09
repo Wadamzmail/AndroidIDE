@@ -15,8 +15,15 @@ import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 import kotlin.coroutines.cancellation.CancellationException
+import dev.mutwakil.androidide.resources.R
+import dev.mutwakil.androidide.app.BaseApplication
 
-class BuildViewModel : ViewModel() {
+class BuildViewModel(
+ private val projectManager: () -> IProjectManager = { IProjectManager.getInstance() },
+ private val buildInProgressMessage: () -> String = {
+		BaseApplication.baseInstance.getString(R.string.build_in_progress_warning)
+	},
+) : ViewModel() {
 
     private val log = LoggerFactory.getLogger(BuildViewModel::class.java)
 
@@ -44,7 +51,21 @@ class BuildViewModel : ViewModel() {
                 val result = buildService.executeTasks(message).await()
 
                 if (result == null || !result.isSuccessful) {
-                    throw RuntimeException("Task execution failed.")
+                  	// A build the user stopped is not a failure, and it does not arrive as a
+					// CancellationException -- the catch below only recognises the coroutine kind.
+					// It comes back as a result carrying BUILD_CANCELLED, so without this the
+					// user's own Stop finished as BuildState.Error("Task execution failed:
+					// BUILD_CANCELLED"), with the enum name shown to them.
+					if (result?.failure == TaskExecutionResult.Failure.BUILD_CANCELLED) {
+						log.info("Build was cancelled by the user.")
+						reporter.finish(BuildState.Idle)
+						return@launch
+					}
+					// Another build claimed the slot after this action's isBuildInProgress check.
+					if (result?.failure == TaskExecutionResult.Failure.BUILD_IN_PROGRESS) {
+						throw RuntimeException(buildInProgressMessage())
+					}
+                    throw RuntimeException("Task execution failed: ${result?.failure}")
                 }
 
                 val outputListingFile = variant.mainArtifact.assembleTaskOutputListingFile

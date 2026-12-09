@@ -51,5 +51,6 @@ data class TaskExecutionResult(val isSuccessful: Boolean, val failure: Failure?)
     CONNECTION_CLOSED,
     CACHE_READ_ERROR,
     CACHE_WRITE_ERROR,
+    BUILD_IN_PROGRESS
   }
 }
