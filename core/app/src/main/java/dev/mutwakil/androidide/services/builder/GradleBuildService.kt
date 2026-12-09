@@ -79,6 +79,7 @@ import java.util.Objects
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import org.greenrobot.eventbus.EventBus 
 
 /**
@@ -452,7 +453,7 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
 
   override fun executeTasks(message: TaskExecutionMessage): CompletableFuture<TaskExecutionResult> {
     checkServerStarted()
-    return performBuildTasks(refused = TaskExecutionResult(false, BUILD_IN_PROGRESS)) {Expand commentComment on line R841ResolvedExpand commentComment on line R841Resolved
+    return performBuildTasks(refused = TaskExecutionResult(false, BUILD_IN_PROGRESS)) {
 				server!!.executeTasks(message)
 			}
   }

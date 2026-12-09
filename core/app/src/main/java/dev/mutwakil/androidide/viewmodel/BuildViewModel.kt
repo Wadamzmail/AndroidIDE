@@ -5,10 +5,12 @@ import androidx.lifecycle.viewModelScope
 import dev.mutwakil.androidide.lookup.Lookup
 import dev.mutwakil.androidide.models.ApkMetadata
 import dev.mutwakil.androidide.project.AndroidModels
+import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.api.AndroidModule
 import dev.mutwakil.androidide.projects.builder.BuildService
 import dev.mutwakil.androidide.projects.models.assembleTaskOutputListingFile
 import dev.mutwakil.androidide.tooling.api.messages.TaskExecutionMessage
+import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.future.await
@@ -30,18 +32,23 @@ class BuildViewModel(
     private val _buildState = MutableStateFlow<BuildState>(BuildState.Idle)
     val buildState: StateFlow<BuildState> = _buildState
 
-    fun runQuickBuild(module: AndroidModule, variant: AndroidModels.AndroidVariant, launchInDebugMode: Boolean) {
+    fun runQuickBuild(module: AndroidModule,
+      variant: AndroidModels.AndroidVariant,
+      launchInDebugMode: Boolean,
+      onTerminalState: ((BuildState) -> Unit)? = null,
+    ) {
         if (_buildState.value is BuildState.InProgress) {
             log.warn("Build is already in progress. Ignoring new request.")
             return
         }
 
         viewModelScope.launch {
+            val reporter = RunReporter(onTerminalState)
             _buildState.value = BuildState.InProgress
 
             val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
             if (buildService == null) {
-                _buildState.value = BuildState.Error("Build service not found.")
+                reporter.finish(BuildState.Error("Build service not found."))
                 return@launch
             }
 
@@ -91,6 +98,20 @@ class BuildViewModel(
             }
         }
     }
+    
+    private inner class RunReporter(
+		private val onTerminalState: ((BuildState) -> Unit)?,
+	) {
+		private var reported = false
+
+		fun finish(state: BuildState) {
+			_buildState.value = state
+			if (!reported) {
+				reported = true
+				onTerminalState?.invoke(state)
+			}
+		}
+	}
 
     /** Call this after the installation attempt to reset the state. */
     fun installationAttempted() {
