@@ -1,33 +1,34 @@
 
 package dev.mutwakil.androidide.compose.preview
 
+import android.view.View
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import dev.mutwakil.androidide.app.BaseIDEActivity
 import dev.mutwakil.androidide.compose.preview.databinding.ActivityComposePreviewBinding
-import dev.mutwakil.androidide.ui.themes.IThemeManager
 
-class ComposePreviewActivity : AppCompatActivity() {
+class ComposePreviewActivity : BaseIDEActivity() {
 
-    private lateinit var binding: ActivityComposePreviewBinding
+    private var binding: ActivityComposePreviewBinding? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        IThemeManager.getInstance().applyTheme(this)
-
-        binding = ActivityComposePreviewBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
         if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(
-                    R.id.composePreviewContainer,
-                    ComposePreviewFragment()
-                )
-                .commit()
+            loadFragment(ComposePreviewFragment(),R.id.composePreviewContainer)
         }
+    }
+    
+    override fun bindLayout(): View {
+        this.binding = ActivityComposePreviewBinding.inflate(layoutInflater)
+        return binding!!.root
+    }
+      
+    override fun onDestroy() {
+        super.onDestroy()
+        this.binding = null
     }
 
     companion object {
