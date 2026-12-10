@@ -51,10 +51,11 @@ class LaunchAppAction(context: Context, override val order: Int) : EditorActivit
 
   override fun prepare(data: ActionData) {
     super.prepare(data)
-    data.getActivity() ?: run {
-      markInvisible()
-      return
-    }
+    data.getActivity()
+        ?: run {
+          markInvisible()
+          return
+        }
 
     visible = true
     val projectManager = IProjectManager.getInstance()

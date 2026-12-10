@@ -26,8 +26,8 @@ import dev.mutwakil.androidide.actions.EditorActivityAction
 import dev.mutwakil.androidide.resources.R
 
 /** @author Akash Yadav */
-class FindActionMenu(context: Context, override val order: Int) : EditorActivityAction(),
-  ActionMenu {
+class FindActionMenu(context: Context, override val order: Int) :
+    EditorActivityAction(), ActionMenu {
 
   override val children: MutableSet<ActionItem> = mutableSetOf()
   override val id: String = "ide.editor.find"
@@ -38,7 +38,7 @@ class FindActionMenu(context: Context, override val order: Int) : EditorActivity
 
     addAction(FindInFileAction(context, 0))
     addAction(FindInProjectAction(context, 1))
-    addAction(ReplaceInProjectAction(context,2))
+    addAction(ReplaceInProjectAction(context, 2))
   }
 
   override fun prepare(data: ActionData) {
