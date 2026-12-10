@@ -53,7 +53,7 @@ class EditorSidebarFragment : FragmentWithBinding<FragmentEditorSidebarBinding>(
         )
       }
       navigation.updatePadding(
-        top = navigation.paddingTop + insets.top,
+       // top = navigation.paddingTop + insets.top,
         bottom = navigation.paddingBottom + insets.bottom,
         left = navigation.paddingLeft + insets.left,
       )

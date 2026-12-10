@@ -61,13 +61,13 @@ class BuildOutputViewModel(
 	val filterText = MutableStateFlow("")
 
 	/** Toggle for showing wall-clock timestamps `[HH:mm:ss.SSS]` in editor view. */
-	val showTimestamps = MutableStateFlow(/*EditorPreferences.outputTimestamps*/ false)
+	val showTimestamps = MutableStateFlow(EditorPreferences.outputTimestamps)
 
 	/** Toggle for showing step time deltas `ΔXms` in editor view. */
-	val showDeltas = MutableStateFlow(/*EditorPreferences.outputDeltas*/ false)
+	val showDeltas = MutableStateFlow(EditorPreferences.outputDeltas)
 
 	/** Toggle for showing gutter line numbers in editor view. */
-	val showLineNumbers = MutableStateFlow(/*EditorPreferences.outputLineNumbers*/ false)
+	val showLineNumbers = MutableStateFlow(EditorPreferences.outputLineNumbers)
 
 	/**
 	 * Thread-safe snapshot of content for synchronous [getShareableContent] without blocking.
