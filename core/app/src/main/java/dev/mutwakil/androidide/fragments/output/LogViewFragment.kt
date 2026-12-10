@@ -40,6 +40,7 @@ import dev.mutwakil.androidide.models.LogLine
 import dev.mutwakil.androidide.models.Position
 import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.preferences.internal.EditorPreferences
+import dev.mutwakil.androidide.tasks.runOnUiThread
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.utils.BasicBuildInfo
@@ -218,12 +219,12 @@ abstract class LogViewFragment<V : LogViewModel> :
 		viewModel.uiEvents.collect { event ->
 			when (event) {
 				is LogViewModel.UiEvent.SetText -> {
-					setText(event.text)
+					runOnUiThread { setText(event.text) }
 				}
 
 				is LogViewModel.UiEvent.Append -> {
 					if (append(event.text)) {
-						trimLinesAtStart()
+						runOnUiThread { trimLinesAtStart() }
 					}
 				}
 			}
