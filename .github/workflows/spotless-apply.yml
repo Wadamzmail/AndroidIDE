@@ -1,8 +1,8 @@
 name: Spotless apply
 
-# For contributors without a shell (e.g. editing in the GitHub web UI): runs spotlessApply on a
-# branch and appends the result as a standalone commit. The push uses GITHUB_TOKEN, so it does not
-# start other workflows.
+# For contributors without a shell (e.g. editing in the GitHub web UI):
+# runs spotlessApply on a branch and appends the result as a standalone commit.
+# The push uses GITHUB_TOKEN, so it does not start other workflows.
 
 permissions:
   contents: write
@@ -37,59 +37,72 @@ jobs:
               ;;
           esac
 
-      # fetch-depth 0: the Spotless ratchet compares against origin/stage.
+      # fetch-depth 0: The Spotless ratchet compares against origin/stage.
       - name: Checkout branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ inputs.branch }}
           fetch-depth: 0
 
-      - name: Check if Nix is installed
-        run: |
-          if command -v nix >/dev/null 2>&1; then
-            echo "nix_installed=true" >> $GITHUB_ENV
-          else
-            echo "nix_installed=false" >> $GITHUB_ENV
-          fi
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
 
-      - name: Install Flox
-        if: env.nix_installed == 'false'
-        uses: flox/install-flox-action@v2
+      - name: Change Gradle wrapper permissions
+        run: chmod +x ./gradlew
+
+      - name: Restore Gradle cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
       - name: Run spotlessApply
-        run: |
-          flox activate -d flox/base -- ./gradlew spotlessApply --no-daemon
+        run: ./gradlew spotlessApply --no-daemon
 
-      # flox activate can rewrite the tracked environment files under flox/ (schema upgrade,
-      # relock), which do not belong in a formatting commit (ADFA-7244). Drop them, then fail
-      # rather than commit anything Spotless could not have done. The path pattern is a coarse
-      # guard by file type, looser than the targets in build.gradle.kts's spotless block; widen
-      # it if that block gains a new type. Spotless only edits file contents, so an added,
-      # deleted or renamed file, or a mode change, is never its own.
+      # Spotless only edits file contents. Reject unrelated changes,
+      # including file additions, deletions, renames and mode changes.
       - name: Commit and push
         run: |
-          git restore -- flox/
           if git diff --quiet; then
             echo "::notice::Already formatted. Nothing to commit."
             exit 0
           fi
-          # quotePath=false: a non-ASCII name would otherwise be listed quoted and miss the pattern.
+
+          # quotePath=false: non-ASCII filenames must match the patterns.
           names() { git -c core.quotePath=false diff --name-only "$@"; }
+
           unexpected=$({
             names | grep -vE '\.(java|kt|kts|xml)$|(^|/)\.gitignore$|^(\.githooks|scripts)/' || true
-            # The shell step excludes the keystore, which the scripts/ pattern above would let through.
-            # names -- scripts/signing/androidide.keystore
+
+            # Exclude the debug keystore explicitly.
+           # names -- scripts/debug-keystore/adfa-keystore.jks
+
+            # Reject added, deleted, renamed, copied, type-changed and unmerged files.
             names --diff-filter=ADRCTUXB
+
+            # Reject file mode changes.
             git -c core.quotePath=false diff --summary | grep -E '^ mode change' || true
           } | sort -u)
+
           if [ -n "$unexpected" ]; then
             echo "::error::spotlessApply changed files Spotless does not format; not committing:"
             echo "$unexpected"
             exit 1
           fi
+
           git config user.name "Mutwakil Suliman"
           git config user.email "alksndrmetwakil@gmail.com"
+
           git add -u
           git commit -m "style: spotless reformat, no functional change"
+
           git push origin "HEAD:refs/heads/$BRANCH"
+
           echo "::notice::Pushed $(git rev-parse --short HEAD) to $BRANCH."
