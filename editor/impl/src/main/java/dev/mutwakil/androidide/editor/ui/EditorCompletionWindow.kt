@@ -211,5 +211,13 @@ class EditorCompletionWindow(val editor: IDEEditor) : EditorAutoCompletion(edito
 
     completionThread.start()
   }
+  
+  public void resetScrollPosition() {
+    var list = layout.completionList
+    if (list.firstVisiblePosition > 0 || (list.childCount > 0 
+           && list.getChildAt(0).top < list.paddingTop)) { 
+        list.adapter = this.adapter
+    } 
+  }
 
 }
