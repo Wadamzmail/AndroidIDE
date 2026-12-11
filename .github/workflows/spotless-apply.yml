@@ -50,9 +50,6 @@ jobs:
           java-version: '21'
           distribution: temurin
 
-      - name: Change Gradle wrapper permissions
-        run: chmod +x ./gradlew
-
       - name: Restore Gradle cache
         uses: actions/cache@v5
         with:
@@ -64,7 +61,7 @@ jobs:
             ${{ runner.os }}-gradle-
 
       - name: Run spotlessApply
-        run: ./gradlew spotlessApply --no-daemon
+        run: bash ./gradlew spotlessApply --no-daemon
 
       # Spotless only edits file contents. Reject unrelated changes,
       # including file additions, deletions, renames and mode changes.
