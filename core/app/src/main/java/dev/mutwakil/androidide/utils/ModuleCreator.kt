@@ -158,7 +158,7 @@ class ModuleCreator {
             if (
                 language == dev.mutwakil.androidide.fragments.sidebar.SubModuleFragment.ModuleLanguage.KOTLIN
             )
-              "java" // "kotlin"
+              "kotlin"
             else "java",
         )
     val resourcesDir = File(srcMainDir, "resources")
