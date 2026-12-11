@@ -22,7 +22,7 @@ concurrency:
 jobs:
   spotless_apply:
     name: Run spotlessApply and commit
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       BRANCH: ${{ inputs.branch }}
