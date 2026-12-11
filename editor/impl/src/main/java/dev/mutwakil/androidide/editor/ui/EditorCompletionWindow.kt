@@ -189,6 +189,7 @@ class EditorCompletionWindow(val editor: IDEEditor) : EditorAutoCompletion(edito
           editor.getComponent(EditorAutoCompletion::class.java)
             .updateCompletionWindowPosition()
           setSize(width, min(newHeight, maxHeight.toFloat()).toInt())
+          resetScrollPosition()
           if (!isShowing) {
             show()
           }
@@ -213,7 +214,7 @@ class EditorCompletionWindow(val editor: IDEEditor) : EditorAutoCompletion(edito
   }
   
   fun resetScrollPosition() {
-    var list = layout.completionList ?: super.resetScrollPosition()
+    var list = layout.completionList ?: return
     if (list.firstVisiblePosition > 0 || (list.childCount > 0 
            && list.getChildAt(0).top < list.paddingTop)) { 
         list.adapter = this.adapter
