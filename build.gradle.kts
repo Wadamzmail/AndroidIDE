@@ -31,64 +31,64 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    id("build-logic.root-project")
-    alias(libs.plugins.android.application) apply false
-    alias(libs.plugins.android.library) apply false
-    alias(libs.plugins.kotlin.android) apply false
-    alias(libs.plugins.kotlin.jvm) apply false
-    alias(libs.plugins.maven.publish) apply false
-    alias(libs.plugins.gradle.publish) apply false
-    alias(libs.plugins.protobuf) apply false
-    alias(libs.plugins.benchmark) apply false
-    alias(libs.plugins.spotless)
+	id("build-logic.root-project")
+	alias(libs.plugins.android.application) apply false
+	alias(libs.plugins.android.library) apply false
+	alias(libs.plugins.kotlin.android) apply false
+	alias(libs.plugins.kotlin.jvm) apply false
+	alias(libs.plugins.maven.publish) apply false
+	alias(libs.plugins.gradle.publish) apply false
+	alias(libs.plugins.protobuf) apply false
+	alias(libs.plugins.benchmark) apply false
+	alias(libs.plugins.spotless)
 }
 
 buildscript {
-    dependencies {
-        classpath(libs.kotlin.gradle.plugin)
-        classpath(libs.nav.safe.args.gradle.plugin)
-    }
+	dependencies {
+		classpath(libs.kotlin.gradle.plugin)
+		classpath(libs.nav.safe.args.gradle.plugin)
+	}
 }
 
 // Root project has 'dev.mutwakil.androidide' as the group ID
 project.group = MVN_GROUP_ID
 
 subprojects {
-    if (project != rootProject) {
-        var group = project.parent!!.group
-        if (project.parent != rootProject) {
-            group = "${group}.${project.parent!!.name}"
-        }
-        project.group = group
-    }
+	if (project != rootProject) {
+		var group = project.parent!!.group
+		if (project.parent != rootProject) {
+			group = "$group.${project.parent!!.name}"
+		}
+		project.group = group
+	}
 
-    // Always load the F-Droid config
-    FDroidConfig.load(project)
+	// Always load the F-Droid config
+	FDroidConfig.load(project)
 
-    afterEvaluate {
-        apply { plugin(AndroidIDEPlugin::class.java) }
-    }
+	afterEvaluate {
+		apply { plugin(AndroidIDEPlugin::class.java) }
+	}
 
-    project.version = rootProject.version
+	project.version = rootProject.version
 
-    plugins.withId("com.android.application") {
-        configureAndroidModule(libs.androidx.libDesugaring)
-    }
-    plugins.withId("com.android.library") {
-        configureAndroidModule(libs.androidx.libDesugaring)
-    }
-    plugins.withId("java-library") { configureJavaModule() }
-    plugins.withId("com.vanniktech.maven.publish.base") { configureMavenPublish() }
+	plugins.withId("com.android.application") {
+		configureAndroidModule(libs.androidx.libDesugaring)
+	}
+	plugins.withId("com.android.library") {
+		configureAndroidModule(libs.androidx.libDesugaring)
+	}
+	plugins.withId("java-library") { configureJavaModule() }
+	plugins.withId("com.vanniktech.maven.publish.base") { configureMavenPublish() }
 
-    plugins.withId("com.gradle.plugin-publish") {
-        configure<GradlePluginDevelopmentExtension> {
-            version = project.publishingVersion
-        }
-    }
+	plugins.withId("com.gradle.plugin-publish") {
+		configure<GradlePluginDevelopmentExtension> {
+			version = project.publishingVersion
+		}
+	}
 
-    tasks.withType<KotlinCompile>().configureEach {
-        compilerOptions.jvmTarget.set(JvmTarget.fromTarget(BuildConfig.JAVA_VERSION.majorVersion))
-    }
+	tasks.withType<KotlinCompile>().configureEach {
+		compilerOptions.jvmTarget.set(JvmTarget.fromTarget(BuildConfig.JAVA_VERSION.majorVersion))
+	}
 }
 
 spotless {
@@ -273,13 +273,12 @@ spotless {
 			".githooks/**/*",
 			"scripts/**/*",
 		)
-		//targetExclude("signing/androidide.keystore")
+		// targetExclude("signing/androidide.keystore")
 	}
 }
 
-
 tasks.named<Delete>("clean") {
-        doLast {
-                delete(rootProject.layout.buildDirectory)
-        }
+	doLast {
+		delete(rootProject.layout.buildDirectory)
+	}
 }
