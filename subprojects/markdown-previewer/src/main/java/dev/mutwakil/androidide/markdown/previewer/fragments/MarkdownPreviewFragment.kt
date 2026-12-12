@@ -345,7 +345,8 @@ class MarkdownPreviewFragment : Fragment() {
             </style></head><body>${markdownToInnerHtml(markdown)}</body></html>
         """.trimIndent()
     }
-
+    
+    @Suppress("ktlint:standard:if-else-wrapping")
     private fun markdownToInnerHtml(markdown: String): String {
         var html = markdown
 
