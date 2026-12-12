@@ -43,130 +43,140 @@ import org.slf4j.LoggerFactory
  * @author Akash Yadav
  */
 abstract class EdgeToEdgeIDEActivity : IDEActivity() {
+	/**
+	 * Whether edge-to-edge should be applied to the activity.
+	 */
+	protected open var edgeToEdgeEnabled = true
 
-  /**
-   * Whether edge-to-edge should be applied to the activity.
-   */
-  protected open var edgeToEdgeEnabled = true
+	/**
+	 * Whether the decor view padding should be updated to match the system bars in landscape orientation.
+	 */
+	protected open var eteUpdateDecorViewPaddingInLandscape = true
 
-  /**
-   * Whether the decor view padding should be updated to match the system bars in landscape orientation.
-   */
-  protected open var eteUpdateDecorViewPaddingInLandscape = true
+	/**
+	 * Style for the status bar.
+	 */
+	protected open val statusBarStyle = EdgeToEdgeUtils.DEFAULT_STATUS_BAR_STYLE!!
 
-  /**
-   * Style for the status bar.
-   */
-  protected open val statusBarStyle = EdgeToEdgeUtils.DEFAULT_STATUS_BAR_STYLE!!
+	/**
+	 * Style for the navigation bar.
+	 */
+	protected open val navigationBarStyle = EdgeToEdgeUtils.DEFAULT_NAVIGATION_BAR_STYLE!!
 
-  /**
-   * Style for the navigation bar.
-   */
-  protected open val navigationBarStyle = EdgeToEdgeUtils.DEFAULT_NAVIGATION_BAR_STYLE!!
+	/**
+	 * Original padding of the window's decor view.
+	 */
+	protected open var decorViewPadding: Rect? = null
 
-  /**
-   * Original padding of the window's decor view.
-   */
-  protected open var decorViewPadding: Rect? = null
+	/**
+	 * Last window insets.
+	 */
+	protected open var systemBarInsets: Insets? = null
 
-  /**
-   * Last window insets.
-   */
-  protected open var systemBarInsets: Insets? = null
+	override var enableSystemBarTheming: Boolean
+		get() = false
+		set(
+			@Suppress("UNUSED_PARAMETER") value,
+		) {
+			throw UnsupportedOperationException("Use edgeToEdgeEnabled and systemBarStyles instead")
+		}
 
-  override var enableSystemBarTheming: Boolean
-    get() = false
-    set(@Suppress("UNUSED_PARAMETER") value) {
-      throw UnsupportedOperationException("Use edgeToEdgeEnabled and systemBarStyles instead")
-    }
+	private val log = LoggerFactory.getLogger(EdgeToEdgeIDEActivity::class.java)
 
-  private val log = LoggerFactory.getLogger(EdgeToEdgeIDEActivity::class.java)
+	@SuppressLint("WrongConstant")
+	private val onApplyWindowInsetsListener =
+		OnApplyWindowInsetsListener { v, insets ->
+			onApplyWindowInsets(insets)
+			if (!eteUpdateDecorViewPaddingInLandscape ||
+				v.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+			) {
+				decorViewPadding?.also { p ->
+					// when switching from landscape to portrait, restore the original padding
+					v.setPadding(p.left, p.top, p.right, p.bottom)
+				}
+				return@OnApplyWindowInsetsListener insets
+			}
 
-  @SuppressLint("WrongConstant")
-  private val onApplyWindowInsetsListener = OnApplyWindowInsetsListener { v, insets ->
-    onApplyWindowInsets(insets)
-    if (!eteUpdateDecorViewPaddingInLandscape ||
-      v.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
-    ) {
-      decorViewPadding?.also { p ->
-        // when switching from landscape to portrait, restore the original padding
-        v.setPadding(p.left, p.top, p.right, p.bottom)
-      }
-      return@OnApplyWindowInsetsListener insets
-    }
+			if (decorViewPadding == null) {
+				Rect()
+					.apply {
+						left = v.paddingLeft
+						top = v.paddingTop
+						right = v.paddingRight
+						bottom = v.paddingBottom
+					}.also { paddings ->
+						decorViewPadding = paddings
+					}
+			}
 
-    if (decorViewPadding == null) {
-      Rect().apply {
-        left = v.paddingLeft
-        top = v.paddingTop
-        right = v.paddingRight
-        bottom = v.paddingBottom
-      }.also { paddings ->
-        decorViewPadding = paddings
-      }
-    }
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+				val systemBarInsets = insets.getInsets(WindowInsets.Type.systemBars())
+				v.setPadding(
+					systemBarInsets.left,
+					0,
+					systemBarInsets.right,
+					systemBarInsets.bottom,
+				)
+			} else {
+				@Suppress("DEPRECATION")
+				v.setPadding(
+					insets.stableInsetLeft,
+					0,
+					insets.stableInsetRight,
+					insets.stableInsetBottom,
+				)
+			}
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      val systemBarInsets = insets.getInsets(WindowInsets.Type.systemBars())
-      v.setPadding(
-        systemBarInsets.left,
-        0,
-        systemBarInsets.right,
-        systemBarInsets.bottom
-      )
-    } else {
-      @Suppress("DEPRECATION")
-      v.setPadding(
-        insets.stableInsetLeft,
-        0,
-        insets.stableInsetRight,
-        insets.stableInsetBottom
-      )
-    }
+			insets
+		}
 
-    insets
-  }
+	override fun onCreate(savedInstanceState: Bundle?) {
+		applyEdgeToEdge()
+		super.onCreate(savedInstanceState)
+	}
 
-  override fun onCreate(savedInstanceState: Bundle?) {
-    applyEdgeToEdge()
-    super.onCreate(savedInstanceState)
-  }
+	override fun onCreate(
+		savedInstanceState: Bundle?,
+		persistentState: PersistableBundle?,
+	) {
+		applyEdgeToEdge()
+		super.onCreate(savedInstanceState, persistentState)
+	}
 
-  override fun onCreate(savedInstanceState: Bundle?, persistentState: PersistableBundle?) {
-    applyEdgeToEdge()
-    super.onCreate(savedInstanceState, persistentState)
-  }
+	@SuppressLint("RestrictedApi")
+	private fun applyEdgeToEdge() {
+		this.window!!.apply {
+			addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+			@Suppress("DEPRECATION")
+			clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
+		}
 
-  @SuppressLint("RestrictedApi")
-  private fun applyEdgeToEdge() {
-    this.window!!.apply {
-      addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-      @Suppress("DEPRECATION")
-      clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-    }
+		EdgeToEdgeUtils.applyEdgeToEdge(this, this.statusBarStyle, this.navigationBarStyle)
 
-    EdgeToEdgeUtils.applyEdgeToEdge(this, this.statusBarStyle, this.navigationBarStyle)
+		ViewCompat.setOnApplyWindowInsetsListener(
+			this.window.decorView,
+			this.onApplyWindowInsetsListener,
+		)
 
-    ViewCompat.setOnApplyWindowInsetsListener(
-      this.window.decorView,
-      this.onApplyWindowInsetsListener
-    )
+		this.window.decorView.doOnAttach { view ->
+			view.post {
+				if (!isDestroyed) onApplySystemBarInsets(getSystemBarInsets(view))
+			}
+		}
+	}
 
-    this.window.decorView.doOnAttach { onApplySystemBarInsets(getSystemBarInsets(it)) }
-  }
+	/**
+	 * Called when the window insets change.
+	 *
+	 * @param insets The window insets. These insets are not expected to be consumed.
+	 */
+	@CallSuper
+	protected open fun onApplyWindowInsets(insets: WindowInsetsCompat) {
+		this.systemBarInsets = getSystemBarInsets(insets)
+	}
 
-  /**
-   * Called when the window insets change.
-   *
-   * @param insets The window insets. These insets are not expected to be consumed.
-   */
-  @CallSuper
-  protected open fun onApplyWindowInsets(insets: WindowInsetsCompat) {
-    this.systemBarInsets = getSystemBarInsets(insets)
-  }
-
-  /**
-   * Called with the system bar insets when the decor view is attached to the window.
-   */
-  protected open fun onApplySystemBarInsets(insets: Insets) {}
+	/**
+	 * Called with the system bar insets when the decor view is attached to the window.
+	 */
+	protected open fun onApplySystemBarInsets(insets: Insets) {}
 }

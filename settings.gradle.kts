@@ -20,233 +20,238 @@
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
-  includeBuild("composite-builds/build-logic") {
-    name = "build-logic"
-  }
+	includeBuild("composite-builds/build-logic") {
+		name = "build-logic"
+	}
 
-  repositories {
-    gradlePluginPortal()
-    google()
-    mavenCentral()
-    maven { url = uri("https://repo.eclipse.org/content/repositories/ee4j-snapshots/") }
-    mavenLocal()
-    maven { url = uri("https://jitpack.io") }
-    maven { url = uri("https://repo.gradle.org/gradle/libs-releases") }
-    maven { url = uri("https://www.jetbrains.com/intellij-repository/releases") }
-    maven { url = uri("https://repo.gradle.org/gradle/libs-releases") } 
-    maven { url = uri("https://central.sonatype.com/repository/maven-snapshots") } 
-  }
+	repositories {
+		gradlePluginPortal()
+		google()
+		mavenCentral()
+		maven { url = uri("https://repo.eclipse.org/content/repositories/ee4j-snapshots/") }
+		mavenLocal()
+		maven { url = uri("https://jitpack.io") }
+		maven { url = uri("https://repo.gradle.org/gradle/libs-releases") }
+		maven { url = uri("https://www.jetbrains.com/intellij-repository/releases") }
+		maven { url = uri("https://repo.gradle.org/gradle/libs-releases") }
+		maven { url = uri("https://central.sonatype.com/repository/maven-snapshots") }
+	}
 }
 plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "0.10.0"
+	id("org.gradle.toolchains.foojay-resolver-convention") version "0.10.0"
 }
 
 dependencyResolutionManagement {
-  val dependencySubstitutions = mapOf(
-    "build-deps" to arrayOf(
-      "appintro",
-      "fuzzysearch",
-      "google-java-format",
-      "java-compiler",
-      "javac",
-      "javapoet",
-      "jaxp",
-      "jdk-compiler",
-      "jdk-jdeps",
-      "jdt",
-      "layoutlib-api",
-      "logback-core"
-    ),
+	val dependencySubstitutions =
+		mapOf(
+			"build-deps" to
+				arrayOf(
+					"appintro",
+					"fuzzysearch",
+					"google-java-format",
+					"java-compiler",
+					"javac",
+					"javapoet",
+					"jaxp",
+					"jdk-compiler",
+					"jdk-jdeps",
+					"jdt",
+					"layoutlib-api",
+					"logback-core",
+				),
+			"build-deps-common" to
+				arrayOf(
+					"desugaring-core",
+				),
+		)
 
-    "build-deps-common" to arrayOf(
-      "desugaring-core"
-    )
-  )
+	for ((build, modules) in dependencySubstitutions) {
+		includeBuild("composite-builds/$build") {
+			this.name = build
+			dependencySubstitution {
+				for (module in modules) {
+					substitute(module("dev.mutwakil.androidide.build:$module"))
+						.using(project(":$module"))
+				}
+			}
+		}
+	}
 
-  for ((build, modules) in dependencySubstitutions) {
-    includeBuild("composite-builds/${build}") {
-      this.name = build
-      dependencySubstitution {
-        for (module in modules) {
-          substitute(module("dev.mutwakil.androidide.build:${module}"))
-            .using(project(":${module}"))
-        }
-      }
-    }
-  }
-
-  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-  repositories {
-    google()
-    mavenCentral()
-    maven { url = uri("https://jitpack.io") }
-    maven { url = uri("https://repo.eclipse.org/content/repositories/ee4j-snapshots/") }
-    mavenLocal()
-    maven { url = uri("https://repo.gradle.org/gradle/libs-releases") }
-    maven { url = uri("https://www.jetbrains.com/intellij-repository/releases") }
-    maven { url = uri("https://repo.gradle.org/gradle/libs-releases") }
-    maven { url = uri("https://central.sonatype.com/repository/maven-snapshots") } 
-  }
+	repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+	repositories {
+		google()
+		mavenCentral()
+		maven { url = uri("https://jitpack.io") }
+		maven { url = uri("https://repo.eclipse.org/content/repositories/ee4j-snapshots/") }
+		mavenLocal()
+		maven { url = uri("https://repo.gradle.org/gradle/libs-releases") }
+		maven { url = uri("https://www.jetbrains.com/intellij-repository/releases") }
+		maven { url = uri("https://repo.gradle.org/gradle/libs-releases") }
+		maven { url = uri("https://central.sonatype.com/repository/maven-snapshots") }
+	}
 }
 
 buildscript {
-  repositories {
-    mavenCentral()
-  }
-  dependencies {
-    classpath("com.mooltiverse.oss.nyx:gradle:2.5.2")
-  }
+	repositories {
+		mavenCentral()
+	}
+	dependencies {
+		classpath("com.mooltiverse.oss.nyx:gradle:2.5.2")
+	}
 }
 
 val isGitRepo by lazy {
-  cmdOutput("git", "rev-parse", "--is-inside-work-tree").trim() == "true"
+	cmdOutput("git", "rev-parse", "--is-inside-work-tree").trim() == "true"
 }
 
-private fun cmdOutput(vararg args: String): String {
-  return ProcessBuilder(*args)
-    .directory(File("."))
-    .redirectErrorStream(true)
-    .start()
-    .inputStream
-    .bufferedReader()
-    .readText()
-    .trim()
-}
+private fun cmdOutput(vararg args: String): String =
+	ProcessBuilder(*args)
+		.directory(File("."))
+		.redirectErrorStream(true)
+		.start()
+		.inputStream
+		.bufferedReader()
+		.readText()
+		.trim()
 
 FDroidConfig.load(rootDir)
 
 if (FDroidConfig.hasRead && FDroidConfig.isFDroidBuild) {
-  gradle.rootProject {
-    val regex = Regex("^v\\d+\\.?\\d+\\.?\\d+-\\w+")
+	gradle.rootProject {
+		val regex = Regex("^v\\d+\\.?\\d+\\.?\\d+-\\w+")
 
-    val simpleVersion = regex.find(FDroidConfig.fDroidVersionName!!)?.value
-      ?: throw IllegalArgumentException("Invalid version '${FDroidConfig.fDroidVersionName}. Version name must have semantic version format.'")
+		val simpleVersion =
+			regex.find(FDroidConfig.fDroidVersionName!!)?.value
+				?: throw IllegalArgumentException(
+					"Invalid version '${FDroidConfig.fDroidVersionName}. Version name must have semantic version format.'",
+				)
 
-    project.setProperty("version", simpleVersion)
-  }
-} else if(isGitRepo) {
-  apply {
-    plugin("com.mooltiverse.oss.nyx")
-  }
+		project.setProperty("version", simpleVersion)
+	}
+} else if (isGitRepo) {
+	apply {
+		plugin("com.mooltiverse.oss.nyx")
+	}
 }
 
 rootProject.name = "AndroidIDE"
 
 // keep this sorted alphabetically
 include(
-  ":annotation:annotations",
-  ":annotation:processors",
-  ":annotation:processors-ksp",
-  ":core:actions",
-  ":core:app",
-  ":core:common",
-  ":core:indexing-api",
-  ":core:indexing-core",
-  ":core:lsp-api",
-  ":core:lsp-models",
-  ":core:resources",
-  ":editor:api",
-  ":editor:impl",
-  ":editor:lexers",
-  ":editor:treesitter",
-  ":event:eventbus",
-  ":event:eventbus-android",
-  ":event:eventbus-events",
-  ":java:javac-services",
-  ":java:lsp",
-  ":logging:idestats",
-  ":logging:logger",
-  ":logging:logsender",
-  ":logging:logsender-sample",
-  ":termux:application",
-  ":termux:emulator",
-  ":termux:shared",
-  ":termux:view",
-  ":testing:androidTest",
-  ":testing:benchmarks",
-  ":testing:commonTest",
-  ":testing:gradleToolingTest",
-  ":testing:lspTest",
-  ":testing:unitTest",
-  ":tooling:api",
-  ":tooling:builder-model-impl",
-  ":tooling:events",
-  ":tooling:impl",
-  ":tooling:model",
-  ":tooling:plugin",
-  ":tooling:plugin-config",
-  ":utilities:build-info",
-  ":utilities:flashbar",
-  ":utilities:framework-stubs",
-  ":utilities:lookup",
-  ":utilities:preferences",
-  ":utilities:shared",
-  ":utilities:templates-api",
-  ":utilities:templates-impl",
-  ":utilities:treeview",
-  ":utilities:uidesigner",
-  ":utilities:xml-inflater",
-  ":xml:aaptcompiler",
-  ":xml:dom",
-  ":xml:lsp",
-  ":xml:utils",
-  ":lsp:indexing",
-  ":lsp:jvm-symbol-index",
-  ":lsp:jvm-symbol-models",
-  ":lsp:kotlin",
-  ":lsp:refactor-core",
-  ":lsp:ui",
-  ":subprojects:aapt2-proto",
-  ":subprojects:kotlin-analysis-api", 
-  ":subprojects:compose-preview", 
-  ":subprojects:project-models", 
-  ":subprojects:project-serialization", 
-  ":subprojects:projects",
-  ":subprojects:git-core",
-  ":subprojects:common-compose", 
-  ":subprojects:layout-editor",
-  ":subprojects:vectormaster", 
-  ":subprojects:ide-configurations", 
-  ":subprojects:ide-provider", 
-  ":subprojects:atc"
+	":annotation:annotations",
+	":annotation:processors",
+	":annotation:processors-ksp",
+	":core:actions",
+	":core:app",
+	":core:common",
+	":core:indexing-api",
+	":core:indexing-core",
+	":core:lsp-api",
+	":core:lsp-models",
+	":core:resources",
+	":editor:api",
+	":editor:impl",
+	":editor:lexers",
+	":editor:treesitter",
+	":event:eventbus",
+	":event:eventbus-android",
+	":event:eventbus-events",
+	":java:javac-services",
+	":java:lsp",
+	":logging:idestats",
+	":logging:logger",
+	":logging:logsender",
+	":logging:logsender-sample",
+	":termux:application",
+	":termux:emulator",
+	":termux:shared",
+	":termux:view",
+	":testing:androidTest",
+	":testing:benchmarks",
+	":testing:commonTest",
+	":testing:gradleToolingTest",
+	":testing:lspTest",
+	":testing:unitTest",
+	":tooling:api",
+	":tooling:builder-model-impl",
+	":tooling:events",
+	":tooling:impl",
+	":tooling:model",
+	":tooling:plugin",
+	":tooling:plugin-config",
+	":utilities:build-info",
+	":utilities:flashbar",
+	":utilities:framework-stubs",
+	":utilities:lookup",
+	":utilities:preferences",
+	":utilities:shared",
+	":utilities:templates-api",
+	":utilities:templates-impl",
+	":utilities:treeview",
+	":utilities:uidesigner",
+	":utilities:xml-inflater",
+	":xml:aaptcompiler",
+	":xml:dom",
+	":xml:lsp",
+	":xml:utils",
+	":lsp:indexing",
+	":lsp:jvm-symbol-index",
+	":lsp:jvm-symbol-models",
+	":lsp:kotlin",
+	":lsp:refactor-core",
+	":lsp:ui",
+	":subprojects:aapt2-proto",
+	":subprojects:kotlin-analysis-api",
+	":subprojects:compose-preview",
+	":subprojects:project-models",
+	":subprojects:project-serialization",
+	":subprojects:projects",
+	":subprojects:git-core",
+	":subprojects:common-compose",
+	":subprojects:layout-editor",
+	":subprojects:vectormaster",
+	":subprojects:ide-configurations",
+	":subprojects:ide-provider",
+	":subprojects:atc",
+	":subprojects:markdown-previewer",
 )
 
 object FDroidConfig {
+	var hasRead: Boolean = false
+		private set
 
-  var hasRead: Boolean = false
-    private set
+	var isFDroidBuild: Boolean = false
+		private set
 
-  var isFDroidBuild: Boolean = false
-    private set
+	var fDroidVersionName: String? = null
+		private set
 
-  var fDroidVersionName: String? = null
-    private set
+	var fDroidVersionCode: Int? = null
+		private set
 
-  var fDroidVersionCode: Int? = null
-    private set
+	const val PROP_FDROID_BUILD = "ide.build.fdroid"
+	const val PROP_FDROID_BUILD_VERSION = "ide.build.fdroid.version"
+	const val PROP_FDROID_BUILD_VERCODE = "ide.build.fdroid.vercode"
 
-  const val PROP_FDROID_BUILD = "ide.build.fdroid"
-  const val PROP_FDROID_BUILD_VERSION = "ide.build.fdroid.version"
-  const val PROP_FDROID_BUILD_VERCODE = "ide.build.fdroid.vercode"
+	fun load(rootDir: File) {
+		val propsFile = File(rootDir, "fdroid.properties")
+		if (!propsFile.exists() || !propsFile.isFile) {
+			hasRead = true
+			isFDroidBuild = false
+			return
+		}
 
-  fun load(rootDir: File) {
-    val propsFile = File(rootDir, "fdroid.properties")
-    if (!propsFile.exists() || !propsFile.isFile) {
-      hasRead = true
-      isFDroidBuild = false
-      return
-    }
+		val properties =
+			propsFile.let { props ->
+				java.util.Properties().also {
+					it.load(props.reader())
+				}
+			}
 
-    val properties = propsFile.let { props ->
-      java.util.Properties().also {
-        it.load(props.reader())
-      }
-    }
+		hasRead = true
+		isFDroidBuild = properties.getProperty(PROP_FDROID_BUILD, null).toBoolean()
 
-    hasRead = true
-    isFDroidBuild = properties.getProperty(PROP_FDROID_BUILD, null).toBoolean()
-
-    fDroidVersionName = properties.getProperty(PROP_FDROID_BUILD_VERSION, null)
-    fDroidVersionCode =  properties.getProperty(PROP_FDROID_BUILD_VERCODE, null)?.toInt()
-  }
+		fDroidVersionName = properties.getProperty(PROP_FDROID_BUILD_VERSION, null)
+		fDroidVersionCode = properties.getProperty(PROP_FDROID_BUILD_VERCODE, null)?.toInt()
+	}
 }

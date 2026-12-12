@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="md_plugin_title">File Preview</string>
+    <string name="md_plugin_description">Preview Markdown and HTML files with live rendering</string>
+
+    <!-- Buttons -->
+    <string name="md_select_from_project">Project</string>
+    <string name="md_select_from_storage">Storage</string>
+    <string name="md_refresh">Refresh</string>
+    <string name="md_view_source">Source</string>
+    <string name="md_view_preview">Preview</string>
+
+    <!-- Empty State -->
+    <string name="md_empty_state_title">No File Selected</string>
+    <string name="md_empty_state_subtitle">Select a file from your project or device storage to preview</string>
+    <string name="md_supported_formats">Supported: .md, .markdown, .html, .htm</string>
+
+    <!-- Status Messages -->
+    <string name="md_loading">Loading…</string>
+    <string name="md_no_project">No project is open. Open a project, or use Storage to pick a file.</string>
+    <string name="md_no_files_found">This project has no Markdown or HTML files. Files under build/ and hidden folders are skipped; use Storage to open one of those.</string>
+    <string name="md_file_not_found">File not found</string>
+    <string name="md_cannot_read_file">Cannot read file</string>
+
+    <!-- Menu Items -->
+    <string name="md_preview_file">Preview File</string>
+    <string name="md_preview_markdown">Preview Markdown</string>
+    <string name="md_preview_html">Preview HTML</string>
+
+    <!-- Off-device content -->
+    <string name="md_remote_image_blocked">Remote image not loaded</string>
+    <string name="md_open_link_title">Open link outside Code on the Go?</string>
+    <string name="md_open_link_message">This link leaves your device:\n\n%1$s</string>
+    <string name="md_open_link_proceed">Open</string>
+    <string name="md_open_link_no_app">No app can open this link</string>
+</resources>
