@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="MdPluginTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/md_plugin_primary</item>
+        <item name="colorOnPrimary">@color/md_plugin_on_primary</item>
+        <item name="colorPrimaryContainer">@color/md_plugin_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/md_plugin_on_primary_container</item>
+        <item name="android:colorPrimary">@color/md_plugin_primary</item>
+        <item name="android:colorAccent">@color/md_plugin_primary</item>
+    </style>
+</resources>

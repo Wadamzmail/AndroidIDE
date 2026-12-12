@@ -208,7 +208,8 @@ include(
   ":subprojects:vectormaster", 
   ":subprojects:ide-configurations", 
   ":subprojects:ide-provider", 
-  ":subprojects:atc"
+  ":subprojects:atc",
+  ":subprojects:markdown-previewer"
 )
 
 object FDroidConfig {

@@ -15,10 +15,7 @@ class ComposePreviewActivity : BaseIDEActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        if (savedInstanceState == null) {
-            loadFragment(ComposePreviewFragment(),R.id.composePreviewContainer)
-        }
+        loadFragment(ComposePreviewFragment(),R.id.composePreviewContainer)
     }
     
     override fun bindLayout(): View {
@@ -37,8 +34,8 @@ class ComposePreviewActivity : BaseIDEActivity() {
 
         fun start(context: Context, sourceCode: String? = null, filePath: String? = null) {
             val intent = Intent(context, ComposePreviewActivity::class.java).apply {
-                putExtra(EXTRA_SOURCE_CODE, sourceCode!!)
-                putExtra(EXTRA_FILE_PATH, filePath!!)
+                putExtra(EXTRA_SOURCE_CODE, sourceCode)
+                putExtra(EXTRA_FILE_PATH, filePath)
             }
             context.startActivity(intent)
         }

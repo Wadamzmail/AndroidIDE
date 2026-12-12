@@ -290,6 +290,7 @@ dependencies {
 	implementation(projects.subprojects.ideConfigurations)
 	implementation(projects.subprojects.ideProvider)
 	implementation(projects.subprojects.atc)
+	implementation(projects.subprojects.markdownPreviewer)
 	
 	implementation(libs.external.customizable.cardview)
 

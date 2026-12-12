@@ -152,7 +152,9 @@ abstract class EdgeToEdgeIDEActivity : IDEActivity() {
       this.onApplyWindowInsetsListener
     )
 
-    this.window.decorView.doOnAttach { onApplySystemBarInsets(getSystemBarInsets(it)) }
+    this.window.decorView.doOnAttach { view ->
+      view.post { onApplySystemBarInsets(getSystemBarInsets(view)) }
+    }
   }
 
   /**

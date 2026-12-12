@@ -41,6 +41,7 @@ import dev.mutwakil.androidide.layouteditor.editor.convert.ConvertImportedXml
 import dev.mutwakil.androidide.layouteditor.tools.ValidationResult
 import dev.mutwakil.androidide.layouteditor.tools.XmlLayoutParser
 import dev.mutwakil.androidide.layouteditor.utils.Constants
+import dev.mutwakil.androidide.markdown.previewer.MarkdownPreviewerActivity
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.utils.Environment
@@ -63,6 +64,7 @@ class PreviewLayoutAction(context: Context, override val order: Int) : EditorRel
     NONE,
     XML_LAYOUT,
     COMPOSE,
+    MARKDOWN,
   }
 
   companion object {
@@ -138,6 +140,17 @@ class PreviewLayoutAction(context: Context, override val order: Int) : EditorRel
         markInvisible()
       }
     }
+    // previewers that doesn't require project initialization
+    if (
+          file != null && MarkdownPreviewerActivity.isSupportedFile(file)
+    ) {
+        previewType = PreviewType.MARKDOWN
+        visible = true
+        enabled = false
+    } else {
+        markInvisible()
+    }
+    
   }
 
   private fun isComposePreviewSource(fileName: String, source: String): Boolean =
@@ -204,6 +217,16 @@ class PreviewLayoutAction(context: Context, override val order: Int) : EditorRel
         ComposePreviewState.set(file.absolutePath, source)
         activity.showComposePreviewSheet(file, source)
       }
+      PreviewType.MARKDOWN -> {
+        val editor = data.getEditor() ?: return
+        val file = editor.file ?: return
+        val source = editor.text.toString()
+        if (file == null || source == null || !MarkdownPreviewerActivity.isSupportedFile(file)) {
+          LOG.warn("Markdown Previewer requires a not empty valid file")
+          return
+        }
+        activity.showMarkdownPreviewerSheet(file, source) 
+      }
       PreviewType.NONE -> {}
     }
   }
@@ -217,6 +240,10 @@ class PreviewLayoutAction(context: Context, override val order: Int) : EditorRel
 
   private fun EditorHandlerActivity.showComposePreviewSheet(file: File, sourceCode: String) {
     ComposePreviewActivity.start(this, sourceCode, file.absolutePath)
+  }
+  
+  private fun EditorHandlerActivity.showMarkdownPreviewerSheet(file: File, sourceCode: String) {
+    MarkdownPreviewerActivity.start(this, sourceCode, file.absolutePath)
   }
 
   private fun ActionData.requireEditor(): IDEEditor {
