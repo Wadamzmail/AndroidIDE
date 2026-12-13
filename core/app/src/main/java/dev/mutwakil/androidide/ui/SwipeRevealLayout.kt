@@ -26,6 +26,7 @@ import android.view.ViewGroup
 import androidx.annotation.CallSuper
 import androidx.annotation.FloatRange
 import androidx.annotation.IdRes
+import androidx.core.content.withStyledAttributes
 import androidx.customview.widget.ViewDragHelper
 import com.google.android.material.shape.MaterialShapeDrawable
 import dev.mutwakil.androidide.R
@@ -37,322 +38,360 @@ import kotlin.math.min
  *
  * @author Akash Yadav
  */
-open class SwipeRevealLayout @JvmOverloads constructor(
-  context: Context,
-  attrs: AttributeSet? = null,
-  defStyleAttr: Int = 0,
-  defStyleRes: Int = 0,
-) : ViewGroup(context, attrs, defStyleAttr, defStyleRes) {
+open class SwipeRevealLayout
+	@JvmOverloads
+	constructor(
+		context: Context,
+		attrs: AttributeSet? = null,
+		defStyleAttr: Int = 0,
+		defStyleRes: Int = 0,
+	) : ViewGroup(context, attrs, defStyleAttr, defStyleRes) {
+		/**
+		 * Interface for listening to drag events.
+		 */
+		interface OnDragListener {
+			/**
+			 * Called when the drag state changes.
+			 */
+			fun onDragStateChanged(
+				swipeRevealLayout: SwipeRevealLayout,
+				state: Int,
+			)
 
-  /**
-   * Interface for listening to drag events.
-   */
-  interface OnDragListener {
+			/**
+			 * Called when the drag progress changes.
+			 */
+			fun onDragProgress(
+				swipeRevealLayout: SwipeRevealLayout,
+				progress: Float,
+			)
+		}
 
-    /**
-     * Called when the drag state changes.
-     */
-    fun onDragStateChanged(swipeRevealLayout: SwipeRevealLayout, state: Int)
+		private var isVerticalDragEnabled = true
 
-    /**
-     * Called when the drag progress changes.
-     */
-    fun onDragProgress(swipeRevealLayout: SwipeRevealLayout, progress: Float)
-  }
+		/**
+		 * Whether the most recent touch-down landed within the configured drag handle. The vertical
+		 * drag-to-reveal gesture is only captured when this is `true`, so that scroll gestures starting
+		 * in the middle of the overlapping content (e.g. the editor) are not stolen.
+		 */
+		private var isDownInDragHandle = false
 
-  private val dragHelperCallback = object : ViewDragHelper.Callback() {
-    override fun tryCaptureView(child: View, pointerId: Int): Boolean {
-      return child === overlappingContent
-    }
+		/** Scratch for [View.getLocationOnScreen] while testing a touch against the handle's bounds. */
+		private val dragHandleLocation = IntArray(2)
 
-    override fun onViewPositionChanged(changedView: View, left: Int, top: Int, dx: Int, dy: Int) {
-      draggingViewTop = top
-      onDragProgress(min(1f, top.toFloat() / dragHeightMax.toFloat()))
-    }
+		private val dragHelperCallback =
+			object : ViewDragHelper.Callback() {
+				override fun tryCaptureView(
+					child: View,
+					pointerId: Int,
+				): Boolean = isVerticalDragEnabled && isDownInDragHandle && child === overlappingContent
 
-    override fun getViewVerticalDragRange(child: View): Int {
-      return dragHeightMax
-    }
+				override fun onViewPositionChanged(
+					changedView: View,
+					left: Int,
+					top: Int,
+					dx: Int,
+					dy: Int,
+				) {
+					draggingViewTop = top
+					onDragProgress(min(1f, top.toFloat() / dragHeightMax.toFloat()))
+				}
 
-    override fun getOrderedChildIndex(index: Int): Int {
-      return OVERLAPPING_CONTENT_INDEX
-    }
+				override fun getViewVerticalDragRange(child: View): Int = if (isVerticalDragEnabled) dragHeightMax else 0
 
-    override fun clampViewPositionVertical(child: View, top: Int, dy: Int): Int {
-      return min(max(top, paddingTop), dragHeightMax)
-    }
+				override fun getOrderedChildIndex(index: Int): Int = OVERLAPPING_CONTENT_INDEX
 
-    override fun onViewDragStateChanged(state: Int) {
-      if (state == draggingState) {
-        return
-      }
+				override fun clampViewPositionVertical(
+					child: View,
+					top: Int,
+					dy: Int,
+				): Int = min(max(top, paddingTop), dragHeightMax)
 
-      if (isDragging && state == ViewDragHelper.STATE_IDLE) {
-        isOpen = draggingViewTop >= dragHeightMax
-      }
+				override fun onViewDragStateChanged(state: Int) {
+					if (state == draggingState) {
+						return
+					}
 
-      onDragStateChanged(state)
-    }
+					if (isDragging && state == ViewDragHelper.STATE_IDLE) {
+						isOpen = draggingViewTop >= dragHeightMax
+					}
 
-    override fun onViewReleased(releasedChild: View, xvel: Float, yvel: Float) {
-      if (draggingViewTop == 0) {
-        isOpen = false
-        return
-      }
+					onDragStateChanged(state)
+				}
 
-      if (draggingViewTop >= dragHeightMax) {
-        isOpen = true
-        return
-      }
+				override fun onViewReleased(
+					releasedChild: View,
+					xvel: Float,
+					yvel: Float,
+				) {
+					if (draggingViewTop == 0) {
+						isOpen = false
+						return
+					}
 
-      // whether the view should settle to open or close
-      val settleDestY = if (yvel > AUTO_OPEN_VELOCITY_LIM || draggingViewTop > dragHeightMax / 2) {
-        dragHeightMax
-      } else {
-        paddingTop
-      }
+					if (draggingViewTop >= dragHeightMax) {
+						isOpen = true
+						return
+					}
 
-      if (dragHelper.settleCapturedViewAt(0, settleDestY)) {
-        this@SwipeRevealLayout.postInvalidateOnAnimation()
-      }
-    }
-  }
+					// whether the view should settle to open or close
+					val settleDestY =
+						if (yvel > AUTO_OPEN_VELOCITY_LIM || draggingViewTop > dragHeightMax / 2) {
+							dragHeightMax
+						} else {
+							paddingTop
+						}
 
-  private var dragHandleView: View? = null
-    get() {
-      if (field == null) {
-        field = findViewById(dragHandleViewId)
-      }
-      return field
-    }
+					if (dragHelper.settleCapturedViewAt(0, settleDestY)) {
+						this@SwipeRevealLayout.postInvalidateOnAnimation()
+					}
+				}
+			}
 
-  private val hiddenContent: View
-    get() = getChildAt(HIDDEN_CONTENT_INDEX)!!
+		private val hiddenContent: View
+			get() = getChildAt(HIDDEN_CONTENT_INDEX)!!
 
-  private val overlappingContent: View
-    get() = getChildAt(OVERLAPPING_CONTENT_INDEX)!!
+		private val overlappingContent: View
+			get() = getChildAt(OVERLAPPING_CONTENT_INDEX)!!
 
-  private var initialDragX = 0f
-  private var initialDragY = 0f
-  private var draggingState = -1
-  private var draggingViewTop = 0
-  private val dragHeightMax
-    get() = hiddenContent.height
+		private var draggingState = -1
+		private var draggingViewTop = 0
+		private val dragHeightMax
+			get() = hiddenContent.height
 
-  private lateinit var dragHelper: ViewDragHelper
+		private lateinit var dragHelper: ViewDragHelper
 
-  /**
-   * Whether the view is currently in 'dragging' state.
-   */
-  val isDragging: Boolean
-    get() = draggingState == ViewDragHelper.STATE_DRAGGING ||
-        draggingState == ViewDragHelper.STATE_SETTLING
+		/**
+		 * Whether the view is currently in 'dragging' state.
+		 */
+		val isDragging: Boolean
+			get() =
+				draggingState == ViewDragHelper.STATE_DRAGGING ||
+					draggingState == ViewDragHelper.STATE_SETTLING
 
-  /**
-   * The ID of the view which will be dragged to reveal the content.
-   */
-  @IdRes
-  var dragHandleViewId = 0
+		/**
+		 * The ID of the view which will be dragged to reveal the content.
+		 */
+		@IdRes
+		var dragHandleViewId = 0
 
-  /**
-   * The current drag progress.
-   */
-  @FloatRange(from = 0.0, to = 1.0)
-  var dragProgress = 0.0f
-    private set
+		/**
+		 * The current drag progress.
+		 */
+		@FloatRange(from = 0.0, to = 1.0)
+		var dragProgress = 0.0f
+			private set
 
-  /**
-   * Listener for drag events.
-   */
-  var dragListener: OnDragListener? = null
+		/**
+		 * Listener for drag events.
+		 */
+		var dragListener: OnDragListener? = null
 
-  /**
-   * Whether the view is open.
-   */
-  var isOpen = false
-    protected set
+		/**
+		 * Whether the view is open.
+		 */
+		var isOpen = false
+			protected set
 
-  companion object {
+		companion object {
+			private const val HIDDEN_CONTENT_INDEX = 0
+			private const val OVERLAPPING_CONTENT_INDEX = 1
 
-    private const val HIDDEN_CONTENT_INDEX = 0
-    private const val OVERLAPPING_CONTENT_INDEX = 1
+			@Suppress("UNUSED")
+			const val STATE_IDLE = ViewDragHelper.STATE_IDLE
 
-    @Suppress("UNUSED")
-    const val STATE_IDLE = ViewDragHelper.STATE_IDLE
+			@Suppress("UNUSED")
+			const val STATE_DRAGGING = ViewDragHelper.STATE_DRAGGING
 
-    @Suppress("UNUSED")
-    const val STATE_DRAGGING = ViewDragHelper.STATE_DRAGGING
+			@Suppress("UNUSED")
+			const val STATE_SETTLING = ViewDragHelper.STATE_SETTLING
 
-    @Suppress("UNUSED")
-    const val STATE_SETTLING = ViewDragHelper.STATE_SETTLING
+			const val AUTO_OPEN_VELOCITY_LIM = 800.0
+		}
 
-    const val AUTO_OPEN_VELOCITY_LIM = 800.0
-  }
+		init {
+			if (attrs != null) {
+				context.withStyledAttributes(
+					attrs,
+					R.styleable.SwipeRevealLayout,
+					defStyleAttr,
+					defStyleRes,
+				) {
+					dragHandleViewId =
+						getResourceId(
+							R.styleable.SwipeRevealLayout_dragHandle,
+							dragHandleViewId,
+						)
+				}
+			}
+		}
 
-  init {
-    if (attrs != null) {
-      val typedArray = context.obtainStyledAttributes(attrs, R.styleable.SwipeRevealLayout,
-        defStyleAttr, defStyleRes)
-      dragHandleViewId = typedArray.getResourceId(R.styleable.SwipeRevealLayout_dragHandle,
-        dragHandleViewId)
-      typedArray.recycle()
-    }
-  }
+		override fun onFinishInflate() {
+			super.onFinishInflate()
+			this.dragHelper = ViewDragHelper.create(this, dragHelperCallback)
+			this.isOpen = false
 
-  override fun onFinishInflate() {
-    super.onFinishInflate()
-    this.dragHelper = ViewDragHelper.create(this, dragHelperCallback)
-    this.isOpen = false
+			check(childCount == 2) {
+				"SwipeRevealLayout must have exactly two children; the hidden content and the overlapping content"
+			}
+		}
 
-    check(childCount == 2) {
-      "SwipeRevealLayout must have exactly two children; the hidden content and the overlapping content"
-    }
-  }
+		override fun onMeasure(
+			widthMeasureSpec: Int,
+			heightMeasureSpec: Int,
+		) {
+			measureChildren(widthMeasureSpec, heightMeasureSpec)
 
-  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-    measureChildren(widthMeasureSpec, heightMeasureSpec)
+			val maxWidth = MeasureSpec.getSize(widthMeasureSpec)
+			val maxHeight = MeasureSpec.getSize(heightMeasureSpec)
 
-    val maxWidth = MeasureSpec.getSize(widthMeasureSpec)
-    val maxHeight = MeasureSpec.getSize(heightMeasureSpec)
+			setMeasuredDimension(
+				resolveSizeAndState(maxWidth, widthMeasureSpec, 0),
+				resolveSizeAndState(maxHeight, heightMeasureSpec, 0),
+			)
+		}
 
-    setMeasuredDimension(resolveSizeAndState(maxWidth, widthMeasureSpec, 0),
-      resolveSizeAndState(maxHeight, heightMeasureSpec, 0))
-  }
+		override fun onLayout(
+			changed: Boolean,
+			l: Int,
+			t: Int,
+			r: Int,
+			b: Int,
+		) {
+			hiddenContent.layout(0, paddingTop, r, paddingTop + hiddenContent.measuredHeight)
 
-  override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-    hiddenContent.layout(0, paddingTop, r, paddingTop + hiddenContent.measuredHeight)
+			val olapTop = paddingTop + (hiddenContent.height * dragProgress).toInt()
+			// Ensure overlappingContent extends to bottom to fill available space
+			overlappingContent.layout(0, olapTop, r, b)
+		}
 
-    val olapTop = paddingTop + (hiddenContent.height * dragProgress).toInt()
-    overlappingContent.layout(0, olapTop, r, b)
-  }
+		override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+			val action = ev.actionMasked
+			if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
+				dragHelper.cancel()
+				return false
+			}
+			if (action == MotionEvent.ACTION_DOWN) {
+				isDownInDragHandle = isTouchInDragHandle(ev)
+			}
+			return dragHelper.shouldInterceptTouchEvent(ev)
+		}
 
-  override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-    return isViewHit(dragHandleView!!, ev.x.toInt(),
-      ev.y.toInt()) && dragHelper.shouldInterceptTouchEvent(ev)
-  }
+		@SuppressLint("ClickableViewAccessibility")
+		override fun onTouchEvent(event: MotionEvent): Boolean {
+			dragHelper.processTouchEvent(event)
+			return true
+		}
 
-  @SuppressLint("ClickableViewAccessibility")
-  override fun onTouchEvent(event: MotionEvent): Boolean {
-    dragHelper.processTouchEvent(event)
+		/**
+		 * Returns whether the given touch event falls within the bounds of the configured drag handle
+		 * (see [dragHandleViewId] / the `app:dragHandle` attribute). When no drag handle is configured,
+		 * the whole overlapping content acts as the handle (legacy behavior).
+		 */
+		private fun isTouchInDragHandle(ev: MotionEvent): Boolean {
+			if (dragHandleViewId == 0) {
+				return true
+			}
 
-    val x = event.x
-    val xInt = x.toInt()
-    val y = event.y
-    val yInt = y.toInt()
-    val isInHandle = dragHelper.isViewUnder(dragHandleView, xInt, yInt)
+			val handle = findViewById<View>(dragHandleViewId)
+			if (handle == null || handle.visibility != VISIBLE) {
+				return false
+			}
 
-    when (event.actionMasked) {
-      MotionEvent.ACTION_DOWN -> {
-        initialDragX = x
-        initialDragY = y
-      }
+			handle.getLocationOnScreen(dragHandleLocation)
+			val left = dragHandleLocation[0]
+			val top = dragHandleLocation[1]
+			val right = left + handle.width
+			val bottom = top + handle.height
+			val x = ev.rawX
+			val y = ev.rawY
+			return x >= left && x <= right && y >= top && y <= bottom
+		}
 
-      MotionEvent.ACTION_UP -> {
-        val dx = x - initialDragX
-        val dy = y - initialDragY
-        val slop = dragHelper.touchSlop
-        if (dx * dx + dy * dy < slop * slop && isInHandle) {
-          smoothSlideTo(if (dragProgress == 0f) 0f else 1f)
-        }
-      }
-    }
+		override fun computeScroll() {
+			if (dragHelper.continueSettling(true)) {
+				postInvalidateOnAnimation()
+			}
+		}
 
-    return isInHandle && isViewHit(hiddenContent, xInt, yInt) || isViewHit(overlappingContent, xInt,
-      yInt)
-  }
+		/**
+		 * Internal callback. Invoked when the drag state changes.
+		 */
+		@CallSuper
+		protected open fun onDragStateChanged(state: Int) {
+			draggingState = state
+			dragListener?.onDragStateChanged(this, state)
+		}
 
-  override fun computeScroll() {
-    if (dragHelper.continueSettling(true)) {
-      postInvalidateOnAnimation()
-    }
-  }
+		/**
+		 * Internal callback. Invoked when the drag progress changes.
+		 */
+		@CallSuper
+		protected open fun onDragProgress(progress: Float) {
+			if (dragProgress == progress) {
+				return
+			}
 
-  /**
-   * Internal callback. Invoked when the drag state changes.
-   */
-  @CallSuper
-  protected open fun onDragStateChanged(state: Int) {
-    draggingState = state
-    dragListener?.onDragStateChanged(this, state)
-  }
+			dragProgress = progress
+			applyDragProgress(progress)
+			dragListener?.onDragProgress(this, progress)
+		}
 
-  /**
-   * Internal callback. Invoked when the drag progress changes.
-   */
-  @CallSuper
-  protected open fun onDragProgress(progress: Float) {
-    if (dragProgress == progress) {
-      return
-    }
+		/**
+		 * Applies the drag progress to the content.
+		 */
+		protected open fun applyDragProgress(progress: Float) {
+			val min = 0.97f
+			val max = 1f
+			val scale = min + (max - min) * (1 - progress)
+			overlappingContent.scaleX = scale
+			overlappingContent.scaleY = scale
+			(overlappingContent.background as? MaterialShapeDrawable?)?.interpolation = progress
+		}
 
-    dragProgress = progress
-    applyDragProgress(progress)
-    dragListener?.onDragProgress(this, progress)
-  }
+		/**
+		 * Toggles the state of the view.
+		 */
+		fun toggleState(isOpen: Boolean) {
+			if (isOpen) {
+				open()
+			} else {
+				close()
+			}
+		}
 
-  /**
-   * Applies the drag progress to the content.
-   */
-  protected open fun applyDragProgress(progress: Float) {
-    val min = 0.97f
-    val max = 1f
-    val scale = min + (max - min) * (1 - progress)
-    overlappingContent.scaleX = scale
-    overlappingContent.scaleY = scale
-    (overlappingContent.background as? MaterialShapeDrawable?)?.interpolation = progress
-  }
+		/**
+		 * Opens the view.
+		 */
+		fun open() {
+			if (isOpen) {
+				return
+			}
+			smoothSlideTo(1f)
+		}
 
-  /**
-   * Toggles the state of the view.
-   */
-  fun toggleState(isOpen: Boolean) {
-    if (isOpen) {
-      open()
-    } else {
-      close()
-    }
-  }
+		/**
+		 * Closes the view.
+		 */
+		fun close() {
+			if (!isOpen) {
+				return
+			}
 
-  /**
-   * Opens the view.
-   */
-  fun open() {
-    if (isOpen) {
-      return
-    }
-    smoothSlideTo(1f)
-  }
+			smoothSlideTo(0f)
+		}
 
-  /**
-   * Closes the view.
-   */
-  fun close() {
-    if (!isOpen) {
-      return
-    }
+		fun setVerticalDragEnabled(enabled: Boolean) {
+			this.isVerticalDragEnabled = enabled
+			if (!enabled && isOpen) {
+				close()
+			}
+		}
 
-    smoothSlideTo(0f)
-  }
-
-  private fun smoothSlideTo(offset: Float) {
-    val y = paddingTop + offset * dragHeightMax
-    if (dragHelper.smoothSlideViewTo(overlappingContent, overlappingContent.left, y.toInt())) {
-      postInvalidateOnAnimation()
-    }
-  }
-
-  /**
-   * Whether the given motion event lies within the target view.
-   */
-  private fun isViewHit(view: View, x: Int, y: Int): Boolean {
-    val viewLoc = IntArray(2)
-    view.getLocationOnScreen(viewLoc)
-    val parentLoc = IntArray(2)
-    getLocationOnScreen(parentLoc)
-
-    val scrX = parentLoc[0] + x
-    val scrY = parentLoc[1] + y
-    return scrX >= viewLoc[0] && scrX < viewLoc[0] + view.width &&
-        scrY >= viewLoc[1] && scrY < viewLoc[1] + view.height
-  }
-}
+		private fun smoothSlideTo(offset: Float) {
+			val y = paddingTop + offset * dragHeightMax
+			if (dragHelper.smoothSlideViewTo(overlappingContent, overlappingContent.left, y.toInt())) {
+				postInvalidateOnAnimation()
+			}
+		}
+	}

@@ -19,6 +19,7 @@ package dev.mutwakil.androidide.tooling.impl
 
 import dev.mutwakil.androidide.tooling.api.IToolingApiClient
 import dev.mutwakil.androidide.tooling.api.IToolingApiServer
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
 import dev.mutwakil.androidide.tooling.api.messages.GradleDistributionParams
 import dev.mutwakil.androidide.tooling.api.messages.GradleDistributionType
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
@@ -149,8 +150,7 @@ internal class ToolingApiServerImpl(
 				return@runBuild doInitialize(params)
 			} catch (err: Throwable) {
 				log.error("Failed to initialize project", err)
-				notifyBuildFailure(emptyList())
-				return@runBuild InitializeResult.Failure(getTaskFailureType(err))
+				return@runBuild InitializeResult.Failure(notifyBuildFailure(tasks = emptyList(), error = err))
 			}
 		}
 	}
@@ -216,7 +216,16 @@ internal class ToolingApiServerImpl(
 					jvmArgs = params.jvmArgs,
 				)
 
-			RootModelBuilder.build(params, modelBuilderParams)
+			try {
+				RootModelBuilder.build(params, modelBuilderParams)
+			} finally {
+				// The sync path never cleared this on any outcome -- only shutdown() and an actual
+				// Stop did. So after every sync a token for a finished build sat here: the next
+				// Stop cancelled that dead source and answered wasEnqueued = true with no build
+				// running, and the check at the top of this method cancelled it again on the next
+				// initialize. The sibling of the same omission in executeTasks.
+				buildCancellationToken = null
+			}
 			notifyBuildSuccess(emptyList())
 		}
 
@@ -270,7 +279,7 @@ internal class ToolingApiServerImpl(
 			builder.setStandardError(out)
 			builder.setStandardOutput(out)
 			builder.forTasks(*message.tasks.filter { it.isNotBlank() }.toTypedArray())
-			//builder.configureFrom(message)
+			// builder.configureFrom(message)
 			// Tasks go in the arguments, not forTasks, so a task option in buildParams binds to them.
 			builder.configureFrom(message, message.tasks)
 
@@ -281,13 +290,27 @@ internal class ToolingApiServerImpl(
 
 			try {
 				builder.run()
-				this.buildCancellationToken = null
-				notifyBuildSuccess(message.tasks)
-				return@runBuild TaskExecutionResult.SUCCESS
 			} catch (error: Throwable) {
-				notifyBuildFailure(message.tasks)
-				return@runBuild TaskExecutionResult(false, getTaskFailureType(error))
+				log.error("Failed to run tasks: {}", message.tasks, error)
+				return@runBuild TaskExecutionResult(
+					false,
+					notifyBuildFailure(tasks = message.tasks, error = error),
+				)
+			} finally {
+				// On both paths. Only the success path cleared it, so every failed build left a
+				// token behind for a source that was already finished. The next Stop then
+				// cancelled that dead source and answered wasEnqueued = true while the live build
+				// ran on, and [initialize] -- which cancels first whenever one is set -- paid for
+				// a build that had ended long before.
+				this.buildCancellationToken = null
 			}
+			notifyBuildSuccess(
+				result =
+					BuildResult(
+						tasks = message.tasks,
+					),
+			)
+			return@runBuild TaskExecutionResult.SUCCESS
 		}
 	}
 
@@ -317,7 +340,7 @@ internal class ToolingApiServerImpl(
 			}
 		}
 	}
-	
+
 	/**
 	 * Finds the Gradle daemon and reports it to the client, so the memory chart can plot the process
 	 * that actually holds the build's heap (ADFA-5514).
@@ -327,9 +350,9 @@ internal class ToolingApiServerImpl(
 			newDaemonWatcher(
 				{ pid -> client?.onGradleDaemonStarted(pid) },
 				{ pid -> client?.onGradleDaemonExited(pid) },
-		)
-	}
-	
+			)
+		}
+
 	private val daemonWatcher by lazyDaemonWatcher
 
 	/**
@@ -363,12 +386,39 @@ internal class ToolingApiServerImpl(
 		watcher.onBuildStarted()
 	}
 
-	private fun notifyBuildFailure(tasks: List<String>) {
-		client?.onBuildFailed(BuildResult((tasks)))
+	/**
+	 * Tells the client a build failed, and answers with why.
+	 *
+	 * Both in one call on purpose. The classification and the notification used to be written
+	 * separately at each failure site, which is how the notified [BuildResult] came to carry
+	 * everything except the answer while the caller of the request got it (ADFA-5542). A site
+	 * cannot now report a failure without saying which, or say one thing to the client and another
+	 * to its caller.
+	 */
+	private fun notifyBuildFailure(
+		buildId: BuildId? = BuildId.Unknown,
+		tasks: List<String>,
+		startedAtMillis: Long = 0L,
+		error: Throwable,
+	): Failure {
+		val failure = getTaskFailureType(error)
+		client?.onBuildFailed(
+			BuildResult(
+				// buildId = buildId,
+				tasks = tasks,
+				// durationMs = System.currentTimeMillis() - startedAtMillis,
+				failure = failure,
+			),
+		)
+		return failure
 	}
 
 	private fun notifyBuildSuccess(tasks: List<String>) {
-		client?.onBuildSuccessful(BuildResult(tasks))
+		client?.onBuildSuccessful(BuildResult(tasks = tasks))
+	}
+
+	private fun notifyBuildSuccess(result: BuildResult) {
+		client?.onBuildSuccessful(result)
 	}
 
 	private fun notifyBeforeBuild(buildInfo: BuildInfo) {
@@ -405,7 +455,7 @@ internal class ToolingApiServerImpl(
 			log.info("Cancelling running builds...")
 			buildCancellationToken?.cancel()
 			buildCancellationToken = null
-			
+
 			// Early, and deliberately not "late enough to report the daemon's exit".
 			//
 			// The leaked thread is the defect: unstopped, an in-flight poll chain goes on scanning

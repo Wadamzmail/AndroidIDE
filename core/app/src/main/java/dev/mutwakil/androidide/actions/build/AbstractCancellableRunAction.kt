@@ -12,6 +12,7 @@ import dev.mutwakil.androidide.lookup.Lookup
 import dev.mutwakil.androidide.projects.builder.BuildService
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.utils.flashError
+import dev.mutwakil.androidide.utils.requestBuildCancellation
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -19,104 +20,83 @@ import org.slf4j.LoggerFactory
  * @author Akash Yadav
  */
 abstract class AbstractCancellableRunAction(
-    context: Context,
-    @StringRes private val labelRes: Int,
-    @DrawableRes private val iconRes: Int,
+	context: Context,
+	@StringRes private val labelRes: Int,
+	@DrawableRes private val iconRes: Int,
 ) : BaseBuildAction() {
-    // Execute on UI thread as this action might try to show dialogs to the user
-    final override var requiresUIThread: Boolean = true
+	// Execute on UI thread as this action might try to show dialogs to the user
+	final override var requiresUIThread: Boolean = true
 
-    init {
-        label = context.getString(labelRes)
-        icon = ContextCompat.getDrawable(context, iconRes)
-        enabled = false
-    }
+	init {
+		label = context.getString(labelRes)
+		icon = ContextCompat.getDrawable(context, iconRes)
+		enabled = false
+	}
 
-    override fun prepare(data: ActionData) {
-        super.prepare(data)
-        val context =
-            data.getActivity() ?: run {
-                markInvisible()
-                return
-            }
+	override fun prepare(data: ActionData) {
+		super.prepare(data)
+		val context =
+			data.getActivity() ?: run {
+				markInvisible()
+				return
+			}
 
-        if (data
-                .getActivity()
-                .isBuildInProgress() &&
-            id == QuickRunAction.ID
-        ) {
-            label = context.getString(R.string.title_cancel_build)
-            icon = ContextCompat.getDrawable(context, R.drawable.ic_stop_daemons)
-        } else {
-            label = context.getString(labelRes)
-            icon = ContextCompat.getDrawable(context, iconRes)
-        }
+		if (data
+				.getActivity()
+				.isBuildInProgress() &&
+			id == QuickRunAction.ID
+		) {
+			label = context.getString(R.string.title_cancel_build)
+			icon = ContextCompat.getDrawable(context, R.drawable.ic_stop_daemons)
+		} else {
+			label = context.getString(labelRes)
+			icon = ContextCompat.getDrawable(context, iconRes)
+		}
 
-        visible = true
-        enabled = true
-    }
+		visible = true
+		enabled = true
+	}
 
-    /**
-     * Called before the action is executed.
-     *
-     * @param data The action data.
-     * @return Whether to continue executing the action.
-     */
-    protected open suspend fun preExec(data: ActionData): Boolean = true
+	/**
+	 * Called before the action is executed.
+	 *
+	 * @param data The action data.
+	 * @return Whether to continue executing the action.
+	 */
+	protected open suspend fun preExec(data: ActionData): Boolean = true
 
-    final override suspend fun execAction(data: ActionData): Any {
-        if (!preExec(data)) return false
+	final override suspend fun execAction(data: ActionData): Any {
+		if (!preExec(data)) return false
 
-        if (data.getActivity().isBuildInProgress()) {
-            return cancelBuild()
-        }
+		if (data.getActivity().isBuildInProgress()) {
+			return cancelBuild()
+		}
 
-        return doExec(data)
-    }
+		return doExec(data)
+	}
 
-    protected abstract fun doExec(data: ActionData): Any
+	protected abstract fun doExec(data: ActionData): Any
 
-    protected fun cancelBuild(): Boolean {
-        log.info("Sending build cancellation request...")
-        val builder = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
-        if (builder?.isToolingServerStarted() != true) {
-            flashError(dev.mutwakil.androidide.projects.R.string.msg_tooling_server_unavailable)
-            return false
-        }
+	protected fun cancelBuild(): Boolean {
+		val builder = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
+		if (builder?.isToolingServerStarted() != true) {
+			flashError(dev.mutwakil.androidide.projects.R.string.msg_tooling_server_unavailable)
+			return false
+		}
 
-        builder.cancelCurrentBuild().whenComplete {
-                result,
-                error,
-            ->
-            if (error != null) {
-                log.error("Failed to send build cancellation request", error)
-                return@whenComplete
-            }
+		requestBuildCancellation(builder)
+		return true
+	}
 
-            if (!result.wasEnqueued) {
-                log.warn(
-                    "Unable to enqueue cancellation request reason={} reason.message={}",
-                    result.failureReason,
-                    result.failureReason!!.message,
-                )
-                return@whenComplete
-            }
+	companion object {
+		@JvmStatic
+		protected val log: Logger =
+			LoggerFactory.getLogger(AbstractCancellableRunAction::class.java)
 
-            log.info("Build cancellation request was successfully enqueued...")
-        }
-
-        return true
-    }
-
-    companion object {
-        @JvmStatic
-        protected val log: Logger =
-            LoggerFactory.getLogger(AbstractCancellableRunAction::class.java)
-
-        fun EditorHandlerActivity?.isBuildInProgress(): Boolean {
-            val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
-            return this?.editorViewModel?.let { it.isInitializing || it.isBuildInProgress } == true ||
-                    buildService?.isBuildInProgress == true
-        }
-    }
+		fun EditorHandlerActivity?.isBuildInProgress(): Boolean {
+			val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
+			return this?.editorViewModel?.let { it.isInitializing || it.isBuildInProgress } == true ||
+				buildService?.isBuildInProgress == true
+		}
+	}
 }

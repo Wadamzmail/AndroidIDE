@@ -17,6 +17,8 @@
 
 package dev.mutwakil.androidide.actions;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -29,26 +31,40 @@ import java.util.Objects;
  */
 public class ActionData {
 
-  private final Map<Class<?>, Object> instances = new HashMap<>();
+	/**
+	 * Creates a new {@link ActionData} instance.
+	 *
+	 * @param context
+	 *            The context to this instance is attached to.
+	 * @return A new {@link ActionData} instance.
+	 */
+	@NonNull
+	public static ActionData create(@NonNull Context context) {
+		final var data = new ActionData();
+		data.put(Context.class, context);
+		return data;
+	}
 
-  public <T> void put(@NonNull Class<T> type, @Nullable T object) {
-    Objects.requireNonNull(type);
-    this.instances.put(type, object);
-  }
+	private final Map<Class<?>, Object> instances = new HashMap<>();
 
-  @Nullable
-  public <T> T get(@NonNull Class<T> type) {
-    Objects.requireNonNull(type);
+	public void clear() {
+		this.instances.clear();
+	}
 
-    final var object = this.instances.get(type);
-    if (object == null) {
-      return null;
-    }
+	@Nullable
+	public <T> T get(@NonNull Class<T> type) {
+		Objects.requireNonNull(type);
 
-    return type.cast(object);
-  }
+		final var object = this.instances.get(type);
+		if (object == null) {
+			return null;
+		}
 
-  public void clear() {
-    this.instances.clear();
-  }
+		return type.cast(object);
+	}
+
+	public <T> void put(@NonNull Class<T> type, @Nullable T object) {
+		Objects.requireNonNull(type);
+		this.instances.put(type, object);
+	}
 }

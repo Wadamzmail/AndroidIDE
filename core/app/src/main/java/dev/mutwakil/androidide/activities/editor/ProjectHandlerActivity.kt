@@ -17,7 +17,7 @@
 
 package dev.mutwakil.androidide.activities.editor
 
-//import io.sentry.Sentry
+// import io.sentry.Sentry
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -32,6 +32,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.R.string
+import dev.mutwakil.androidide.compose.preview.compiler.SharedCompilerDaemon
 import dev.mutwakil.androidide.databinding.LayoutSearchProjectBinding
 import dev.mutwakil.androidide.flashbar.Flashbar
 import dev.mutwakil.androidide.fragments.sheets.ProgressSheet
@@ -57,11 +58,12 @@ import dev.mutwakil.androidide.tooling.api.messages.AndroidInitializationParams
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
 import dev.mutwakil.androidide.tooling.api.messages.result.InitializeResult
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
+import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.BUILD_CANCELLED
+import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.BUILD_IN_PROGRESS
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.CACHE_READ_ERROR
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.PROJECT_DIRECTORY_INACCESSIBLE
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.PROJECT_NOT_DIRECTORY
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.PROJECT_NOT_FOUND
-import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult.Failure.BUILD_IN_PROGRESS 
 import dev.mutwakil.androidide.tooling.api.messages.result.failure
 import dev.mutwakil.androidide.tooling.api.messages.result.isSuccessful
 import dev.mutwakil.androidide.tooling.api.models.BuildVariantInfo
@@ -75,6 +77,7 @@ import dev.mutwakil.androidide.utils.ProjectSearchOptions
 import dev.mutwakil.androidide.utils.RecursiveFileSearcher
 import dev.mutwakil.androidide.utils.dpToPx
 import dev.mutwakil.androidide.utils.flashError
+import dev.mutwakil.androidide.utils.flashInfo
 import dev.mutwakil.androidide.utils.flashSuccess
 import dev.mutwakil.androidide.utils.flashbarBuilder
 import dev.mutwakil.androidide.utils.resolveAttr
@@ -90,46 +93,45 @@ import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.regex.Pattern
 import java.util.stream.Collectors
-import dev.mutwakil.androidide.compose.preview.compiler.SharedCompilerDaemon
 
 /** @author Akash Yadav */
 @Suppress("MemberVisibilityCanBePrivate")
 abstract class ProjectHandlerActivity :
-    BaseEditorActivity(),
-    ReplaceHost {
-    protected val buildVariantsViewModel by viewModels<BuildVariantsViewModel>()
+	BaseEditorActivity(),
+	ReplaceHost {
+	protected val buildVariantsViewModel by viewModels<BuildVariantsViewModel>()
 
-    protected var mSearchingProgress: ProgressSheet? = null
-    protected var mFindInProjectDialog: AlertDialog? = null
-    protected var mReplaceInProjectDialog: AlertDialog? = null
-    private val replaceCoordinator by lazy {
-        ReplaceCoordinator(editorFor = { file ->
-            getEditorForFile(
-                file
-            )?.editor
-        })
-    }
-    protected var syncNotificationFlashbar: Flashbar? = null
-    private var replaceReportFlashbar: Flashbar? = null
+	protected var mSearchingProgress: ProgressSheet? = null
+	protected var mFindInProjectDialog: AlertDialog? = null
+	protected var mReplaceInProjectDialog: AlertDialog? = null
+	private val replaceCoordinator by lazy {
+		ReplaceCoordinator(editorFor = { file ->
+			getEditorForFile(
+				file,
+			)?.editor
+		})
+	}
+	protected var syncNotificationFlashbar: Flashbar? = null
+	private var replaceReportFlashbar: Flashbar? = null
 
-    private val buildViewModel by viewModels<BuildViewModel>()
-    protected var initializingFuture: CompletableFuture<out InitializeResult?>? = null
-    
-    private val sessionCloser =
+	private val buildViewModel by viewModels<BuildViewModel>()
+	protected var initializingFuture: CompletableFuture<out InitializeResult?>? = null
+
+	private val sessionCloser =
 		ProjectSessionCloser(
 			currentSession = { ProjectManagerImpl.getInstance().currentIndexingServiceManager },
 			teardown = ::closeProjectSession,
 		)
 
-    val findInProjectDialog: AlertDialog?
-        get() = createFindInProjectDialog()
+	val findInProjectDialog: AlertDialog?
+		get() = createFindInProjectDialog()
 
-    val replaceInProjectDialog: AlertDialog?
-        get() = createFindInProjectDialog(SearchMode.REPLACE)
+	val replaceInProjectDialog: AlertDialog?
+		get() = createFindInProjectDialog(SearchMode.REPLACE)
 
-    protected val mBuildEventListener = EditorBuildEventListener()
-    
-    // True once onCreate() has completed past its isFinishing check -- mirrors
+	protected val mBuildEventListener = EditorBuildEventListener()
+
+	// True once onCreate() has completed past its isFinishing check -- mirrors
 	// EditorHandlerActivity.didCompleteLiveOnCreate. super.onCreate() (BaseEditorActivity) may
 	// already have called finish() for a doomed instance spun up by a stale deep-link liveness
 	// check; finish() doesn't stop execution, so without this flag preDestroy() would unregister
@@ -137,107 +139,107 @@ abstract class ProjectHandlerActivity :
 	// actually-live sibling instance still depends on.
 	private var didCompleteLiveOnCreate = false
 
-    companion object {
-        const val STATE_KEY_FROM_SAVED_INSTANACE = "ide.editor.isFromSavedInstance"
-        const val STATE_KEY_SHOULD_INITIALIZE = "ide.editor.isInitializing"
-    }
+	companion object {
+		const val STATE_KEY_FROM_SAVED_INSTANACE = "ide.editor.isFromSavedInstance"
+		const val STATE_KEY_SHOULD_INITIALIZE = "ide.editor.isInitializing"
+	}
 
-    abstract fun doCloseAll()
+	abstract fun doCloseAll()
 
-    abstract fun saveOpenedFiles()
+	abstract fun saveOpenedFiles()
 
-    override fun doDismissSearchProgress() {
-        if (mSearchingProgress?.isShowing == true) {
-            mSearchingProgress!!.dismiss()
-        }
-    }
+	override fun doDismissSearchProgress() {
+		if (mSearchingProgress?.isShowing == true) {
+			mSearchingProgress!!.dismiss()
+		}
+	}
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        
-        if (isFinishing) {
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+
+		if (isFinishing) {
 			return
 		}
-        
-        didCompleteLiveOnCreate = true
 
-        editorViewModel._isSyncNeeded.observe(this) { isSyncNeeded ->
-            if (!isSyncNeeded) {
-                // dismiss if already showing
-                syncNotificationFlashbar?.dismiss()
-                return@observe
-            }
+		didCompleteLiveOnCreate = true
 
-            if (syncNotificationFlashbar?.isShowing() == true) {
-                // already shown
-                return@observe
-            }
+		editorViewModel._isSyncNeeded.observe(this) { isSyncNeeded ->
+			if (!isSyncNeeded) {
+				// dismiss if already showing
+				syncNotificationFlashbar?.dismiss()
+				return@observe
+			}
 
-            notifySyncNeeded()
-        }
+			if (syncNotificationFlashbar?.isShowing() == true) {
+				// already shown
+				return@observe
+			}
 
-        observeStates()
-        startServices()
-    }
+			notifySyncNeeded()
+		}
 
-    private fun observeStates() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    buildViewModel.buildState.collect { onBuildStateChanged(it) }
-                }
-            }
-        }
-    }
+		observeStates()
+		startServices()
+	}
 
-    private fun onBuildStateChanged(state: BuildState) {
-        editorViewModel.isBuildInProgress = (state is BuildState.InProgress)
-        when (state) {
-            is BuildState.Idle -> {
-                // Nothing to do, build is finished or not started.
-            }
+	private fun observeStates() {
+		lifecycleScope.launch {
+			repeatOnLifecycle(Lifecycle.State.STARTED) {
+				launch {
+					buildViewModel.buildState.collect { onBuildStateChanged(it) }
+				}
+			}
+		}
+	}
 
-            is BuildState.InProgress -> {
-                setStatus(getString(R.string.status_building))
-            }
+	private fun onBuildStateChanged(state: BuildState) {
+		editorViewModel.isBuildInProgress = (state is BuildState.InProgress)
+		when (state) {
+			is BuildState.Idle -> {
+				// Nothing to do, build is finished or not started.
+			}
 
-            is BuildState.Success -> {
-                flashSuccess(state.message)
-            }
+			is BuildState.InProgress -> {
+				setStatus(getString(R.string.status_building))
+			}
 
-            is BuildState.Error -> {
-                flashError(state.reason)
-            }
+			is BuildState.Success -> {
+				flashSuccess(state.message)
+			}
 
-            is BuildState.AwaitingInstall -> {
-                installApk(state)
-                buildViewModel.installationAttempted()
-            }
-        }
-        // Refresh the toolbar icons (e.g., the run/stop button).
-        invalidateOptionsMenu()
-    }
+			is BuildState.Error -> {
+				flashError(state.reason)
+			}
 
-    private fun installApk(state: BuildState.AwaitingInstall) {
-        apkInstallationViewModel.installApk(
-            context = this,
-            apk = state.apkFile,
-            launchInDebugMode = state.launchInDebugMode,
-        )
-    }
+			is BuildState.AwaitingInstall -> {
+				installApk(state)
+				buildViewModel.installationAttempted()
+			}
+		}
+		// Refresh the toolbar icons (e.g., the run/stop button).
+		invalidateOptionsMenu()
+	}
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.apply {
-            putBoolean(STATE_KEY_SHOULD_INITIALIZE, !editorViewModel.isInitializing)
-            putBoolean(STATE_KEY_FROM_SAVED_INSTANACE, true)
-        }
-    }
+	private fun installApk(state: BuildState.AwaitingInstall) {
+		apkInstallationViewModel.installApk(
+			context = this,
+			apk = state.apkFile,
+			launchInDebugMode = state.launchInDebugMode,
+		)
+	}
 
-    override fun onPause() {
-        super.onPause()
-        if (!isDestroying) return
-        if (didCompleteLiveOnCreate) {
+	override fun onSaveInstanceState(outState: Bundle) {
+		super.onSaveInstanceState(outState)
+		outState.apply {
+			putBoolean(STATE_KEY_SHOULD_INITIALIZE, !editorViewModel.isInitializing)
+			putBoolean(STATE_KEY_FROM_SAVED_INSTANACE, true)
+		}
+	}
+
+	override fun onPause() {
+		super.onPause()
+		if (!isDestroying) return
+		if (didCompleteLiveOnCreate) {
 			// The teardown below destroys the project, so a sync finishing after it must not set one up again.
 			initializingFuture?.cancel(true)
 			initializingFuture = null
@@ -246,9 +248,9 @@ abstract class ProjectHandlerActivity :
 			// A doomed instance must not stop the servers a live sibling uses; preDestroy gates them the same way.
 			closeProjectState()
 		}
-    }
-    
-    private fun closeProjectSession() {
+	}
+
+	private fun closeProjectSession() {
 		stopLanguageServers()
 		closeProjectState()
 		SharedCompilerDaemon.shutdown()
@@ -264,349 +266,356 @@ abstract class ProjectHandlerActivity :
 		editorViewModel.isBuildInProgress = false
 	}
 
-    override fun onResume() {
-        super.onResume()
+	override fun onResume() {
+		super.onResume()
 
-        val service =
-            Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as? GradleBuildService
-        editorViewModel.isBuildInProgress = service?.isBuildInProgress == true
-        editorViewModel.isInitializing = initializingFuture?.isDone == false
+		val service =
+			Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as? GradleBuildService
+		editorViewModel.isBuildInProgress = service?.isBuildInProgress == true
+		editorViewModel.isInitializing = initializingFuture?.isDone == false
 
-        invalidateOptionsMenu()
-    }
+		invalidateOptionsMenu()
+	}
 
-    override fun preDestroy() {
-        syncNotificationFlashbar?.dismiss()
-        syncNotificationFlashbar = null
-        discardReplaceUndo()
+	override fun preDestroy() {
+		syncNotificationFlashbar?.dismiss()
+		syncNotificationFlashbar = null
+		discardReplaceUndo()
 
-        if (didCompleteLiveOnCreate && isDestroying) {
-            releaseServerListener()
-            this.initializingFuture?.cancel(true)
-            this.initializingFuture = null
+		if (didCompleteLiveOnCreate && isDestroying) {
+			releaseServerListener()
+			this.initializingFuture?.cancel(true)
+			this.initializingFuture = null
 
-            doCloseAll()
-        }
+			doCloseAll()
+		}
 
-        if (didCompleteLiveOnCreate && IDELanguageClientImpl.isInitialized()) {
-            if (isDestroying) {
+		if (didCompleteLiveOnCreate && IDELanguageClientImpl.isInitialized()) {
+			if (isDestroying) {
 				IDELanguageClientImpl.shutdown()
 			} else {
 				IDELanguageClientImpl.getInstance().setActivity(null)
 			}
-        }
+		}
 
-        super.preDestroy()
-        
-        if (didCompleteLiveOnCreate && !isDestroying) {
+		super.preDestroy()
+
+		if (didCompleteLiveOnCreate && !isDestroying) {
 			editorViewModel.clearBuildServiceCallback()
 		}
 
-        if (didCompleteLiveOnCreate && isDestroying) {
-            sessionCloser.close()
+		if (didCompleteLiveOnCreate && isDestroying) {
+			sessionCloser.close()
 
-            try {
-                editorViewModel.unbindBuildService()
+			try {
+				editorViewModel.unbindBuildService()
 			} catch (err: IllegalArgumentException) {
 				log.error("Unable to unbind service", err)
-            } finally {
-                Lookup.getDefault().apply {
-                    (lookup(BuildService.KEY_BUILD_SERVICE) as? GradleBuildService?)
-                        ?.setEventListener(null)
+			} finally {
+				Lookup.getDefault().apply {
+					(lookup(BuildService.KEY_BUILD_SERVICE) as? GradleBuildService?)
+						?.setEventListener(null)
 
-                    unregister(BuildService.KEY_BUILD_SERVICE)
-                }
+					unregister(BuildService.KEY_BUILD_SERVICE)
+				}
 
-                mBuildEventListener.release()
-            }
-        }
-        if (mFindInProjectDialog?.isShowing == true) {
-            mFindInProjectDialog!!.dismiss()
-        }
-        if (mReplaceInProjectDialog?.isShowing == true) {
-            mReplaceInProjectDialog!!.dismiss()
-        }
+				mBuildEventListener.release()
+			}
+		}
+		if (mFindInProjectDialog?.isShowing == true) {
+			mFindInProjectDialog!!.dismiss()
+		}
+		if (mReplaceInProjectDialog?.isShowing == true) {
+			mReplaceInProjectDialog!!.dismiss()
+		}
 
-        mFindInProjectDialog = null // Create the dialog again if needed
-        mReplaceInProjectDialog = null
-    }
+		mFindInProjectDialog = null // Create the dialog again if needed
+		mReplaceInProjectDialog = null
+	}
 
-    fun setStatus(status: CharSequence) {
-        setStatus(status, Gravity.CENTER)
-    }
+	fun setStatus(status: CharSequence) {
+		setStatus(status, Gravity.CENTER)
+	}
 
-    fun setStatus(
-        status: CharSequence,
-        @GravityInt gravity: Int,
-    ) {
-        doSetStatus(status, gravity)
-    }
+	fun setStatus(
+		status: CharSequence,
+		@GravityInt gravity: Int,
+	) {
+		doSetStatus(status, gravity)
+	}
 
-    fun appendBuildOutput(str: String) {
-        if (_binding == null || isDestroyed || isFinishing) return
-        content.bottomSheet.appendBuildOut(str)
-    }
+	fun appendBuildOutput(str: String) {
+		if (_binding == null || isDestroyed || isFinishing) return
+		content.bottomSheet.appendBuildOut(str)
+	}
 
-    fun notifySyncNeeded() {
-        notifySyncNeeded { initializeProject(forceSync = true) }
-    }
+	fun notifySyncNeeded() {
+		notifySyncNeeded { initializeProject(forceSync = true) }
+	}
 
-    private fun notifySyncNeeded(onConfirm: () -> Unit) {
-        val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
-        if (buildService == null || editorViewModel.isInitializing || buildService.isBuildInProgress) return
+	private fun notifySyncNeeded(onConfirm: () -> Unit) {
+		val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
+		if (buildService == null || editorViewModel.isInitializing || buildService.isBuildInProgress) return
 
-        activityScope.launch(Dispatchers.Main.immediate) {
-            syncNotificationFlashbar?.dismiss()
-            syncNotificationFlashbar =
-                flashbarBuilder(
-                    duration = DURATION_INDEFINITE,
-                    backgroundColor = resolveAttr(R.attr.colorSecondaryContainer),
-                    messageColor = resolveAttr(R.attr.colorOnSecondaryContainer),
-                ).withIcon(
-                    R.drawable.ic_sync,
-                    colorFilter = resolveAttr(R.attr.colorOnSecondaryContainer),
-                ).message(string.msg_sync_needed)
-                    .positiveActionText(string.btn_sync)
-                    .positiveActionTapListener {
-                        onConfirm()
-                        it.dismiss()
-                    }.negativeActionText(string.btn_ignore_changes)
-                    .negativeActionTapListener(Flashbar::dismiss)
-                    .build()
+		activityScope.launch(Dispatchers.Main.immediate) {
+			syncNotificationFlashbar?.dismiss()
+			syncNotificationFlashbar =
+				flashbarBuilder(
+					duration = DURATION_INDEFINITE,
+					backgroundColor = resolveAttr(R.attr.colorSecondaryContainer),
+					messageColor = resolveAttr(R.attr.colorOnSecondaryContainer),
+				).withIcon(
+					R.drawable.ic_sync,
+					colorFilter = resolveAttr(R.attr.colorOnSecondaryContainer),
+				).message(string.msg_sync_needed)
+					.positiveActionText(string.btn_sync)
+					.positiveActionTapListener {
+						onConfirm()
+						it.dismiss()
+					}.negativeActionText(string.btn_ignore_changes)
+					.negativeActionTapListener(Flashbar::dismiss)
+					.build()
 
-            syncNotificationFlashbar?.showOnUiThread()
-        }
-    }
+			syncNotificationFlashbar?.showOnUiThread()
+		}
+	}
 
-    fun startServices() {
-        val service =
-            Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as GradleBuildService?
-        if (editorViewModel.isBoundToBuildSerice && service != null) {
-            log.info("Reusing already started Gradle build service")
-            attachLanguageClient()
-            onGradleBuildServiceConnected(service)
-            return
-        } else {
-            log.info("Binding to Gradle build service...")
-        }
+	fun startServices() {
+		val service =
+			Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as GradleBuildService?
+		if (editorViewModel.isBoundToBuildSerice && service != null) {
+			log.info("Reusing already started Gradle build service")
+			attachLanguageClient()
+			onGradleBuildServiceConnected(service)
+			return
+		} else {
+			log.info("Binding to Gradle build service...")
+		}
 
-        if (editorViewModel.bindBuildService(this, this::onGradleBuildServiceConnected)) {
-            log.info("Bind request for Gradle build service was successful...")
-        } else {
-            log.error("Gradle build service doesn't exist or the IDE is not allowed to access it.")
-        }
+		if (editorViewModel.bindBuildService(this, this::onGradleBuildServiceConnected)) {
+			log.info("Bind request for Gradle build service was successful...")
+		} else {
+			log.error("Gradle build service doesn't exist or the IDE is not allowed to access it.")
+		}
 
-        initLspClient()
-    }
+		initLspClient()
+	}
 
-    fun initializeProject(forceSync: Boolean = false) {
-        val currentVariants = buildVariantsViewModel._buildVariants.value
+	fun initializeProject(forceSync: Boolean = false) {
+		val currentVariants = buildVariantsViewModel._buildVariants.value
 
-        // no information about the build variants is available
-        // use the default variant selections
-        if (currentVariants == null) {
-            log.debug(
-                "No variant selection information available. " +
-                        "Default build variants will be selected.",
-            )
-            initializeProject(buildVariants = emptyMap(), forceSync = forceSync)
-            return
-        }
+		// no information about the build variants is available
+		// use the default variant selections
+		if (currentVariants == null) {
+			log.debug(
+				"No variant selection information available. " +
+					"Default build variants will be selected.",
+			)
+			initializeProject(buildVariants = emptyMap(), forceSync = forceSync)
+			return
+		}
 
-        // variant selection information is available
-        // but there are updated & unsaved variant selections
-        // use the updated variant selections to initialize the project
-        if (buildVariantsViewModel.updatedBuildVariants.isNotEmpty()) {
-            val newSelections = currentVariants.toMutableMap()
-            newSelections.putAll(buildVariantsViewModel.updatedBuildVariants)
+		// variant selection information is available
+		// but there are updated & unsaved variant selections
+		// use the updated variant selections to initialize the project
+		if (buildVariantsViewModel.updatedBuildVariants.isNotEmpty()) {
+			val newSelections = currentVariants.toMutableMap()
+			newSelections.putAll(buildVariantsViewModel.updatedBuildVariants)
 
-            val selectedVariants = newSelections.mapToSelectedVariants()
-            log.debug(
-                "Initializing project with new build variant selections: {}",
-                selectedVariants
-            )
+			val selectedVariants = newSelections.mapToSelectedVariants()
+			log.debug(
+				"Initializing project with new build variant selections: {}",
+				selectedVariants,
+			)
 
-            initializeProject(buildVariants = selectedVariants, forceSync = forceSync)
-            return
-        }
+			initializeProject(buildVariants = selectedVariants, forceSync = forceSync)
+			return
+		}
 
-        // variant selection information is available but no variant selections have been updated
-        // the user might be trying to sync the project from options menu
-        // initialize the project with the existing selected variants
-        val selectedVariants = currentVariants.mapToSelectedVariants()
-        log.debug("Re-initializing project with existing build variant selections")
-        initializeProject(buildVariants = selectedVariants, forceSync = forceSync)
-    }
+		// variant selection information is available but no variant selections have been updated
+		// the user might be trying to sync the project from options menu
+		// initialize the project with the existing selected variants
+		val selectedVariants = currentVariants.mapToSelectedVariants()
+		log.debug("Re-initializing project with existing build variant selections")
+		initializeProject(buildVariants = selectedVariants, forceSync = forceSync)
+	}
 
-    /**
-     * Initialize (sync) the project.
-     *
-     * @param buildVariants A map of project paths to the selected build variants.
-     */
-    fun initializeProject(
-        buildVariants: Map<String, String>,
-        forceSync: Boolean = false,
-    ) = activityScope.launch {
-        val manager = ProjectManagerImpl.getInstance()
-        val projectDir = File(manager.projectPath)
-        if (!projectDir.exists()) {
-            log.error("GradleProject directory does not exist. Cannot initialize project")
-            return@launch
-        }
+	/**
+	 * Initialize (sync) the project.
+	 *
+	 * @param buildVariants A map of project paths to the selected build variants.
+	 */
+	fun initializeProject(
+		buildVariants: Map<String, String>,
+		forceSync: Boolean = false,
+	) = activityScope.launch {
+		val manager = ProjectManagerImpl.getInstance()
+		val projectDir = File(manager.projectPath)
+		if (!projectDir.exists()) {
+			log.error("GradleProject directory does not exist. Cannot initialize project")
+			return@launch
+		}
 
-        val needsSync = forceSync || manager.isGradleSyncNeeded(projectDir)
+		val needsSync = forceSync || manager.isGradleSyncNeeded(projectDir)
 
-        withContext(Dispatchers.Main.immediate) {
-            preProjectInit()
-        }
+		withContext(Dispatchers.Main.immediate) {
+			preProjectInit()
+		}
 
-        val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
-        if (buildService == null) {
-            log.error("No build service found. Cannot initialize project.")
-            return@launch
-        }
+		val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
+		if (buildService == null) {
+			log.error("No build service found. Cannot initialize project.")
+			return@launch
+		}
 
-        if (!buildService.isToolingServerStarted()) {
-            flashError(string.msg_tooling_server_unavailable)
-            return@launch
-        }
+		if (!buildService.isToolingServerStarted()) {
+			flashError(string.msg_tooling_server_unavailable)
+			return@launch
+		}
 
-        log.info("Sending init request to tooling server (needs sync: {})...", needsSync)
-        initializingFuture = buildService.initializeProject(
-            params = createProjectInitParams(
-                projectDir,
-                buildVariants,
-                needsSync
-            )
-        )
+		log.info("Sending init request to tooling server (needs sync: {})...", needsSync)
+		initializingFuture =
+			buildService.initializeProject(
+				params =
+					createProjectInitParams(
+						projectDir,
+						buildVariants,
+						needsSync,
+					),
+			)
 
-        initializingFuture!!.whenCompleteAsync { result, error ->
-            releaseServerListener()
+		initializingFuture!!.whenCompleteAsync { result, error ->
+			releaseServerListener()
 
-            if (result == null || !result.isSuccessful || error != null) {
-                if (!CancelChecker.isCancelled(error)) {
-                    log.error("An error occurred initializing the project with Tooling API", error)
-                }
+			if (result == null || !result.isSuccessful || error != null) {
+				if (!CancelChecker.isCancelled(error)) {
+					log.error("An error occurred initializing the project with Tooling API", error)
+				}
 
-                activityScope.launch(context = Dispatchers.Main) {
-                    postProjectInit(isSuccessful = false, failure = result?.failure)
-                }
-                return@whenCompleteAsync
-            }
+				activityScope.launch(context = Dispatchers.Main) {
+					postProjectInit(isSuccessful = false, failure = result?.failure)
+				}
+				return@whenCompleteAsync
+			}
 
-            onProjectInitialized(result as InitializeResult.Success)
-        }
-    }
+			onProjectInitialized(result as InitializeResult.Success)
+		}
+	}
 
-    private fun createProjectInitParams(
-        projectDir: File,
-        buildVariants: Map<String, String>,
-        needsGradleSync: Boolean,
-    ): InitializeProjectParams =
-        InitializeProjectParams(
-            directory = projectDir.absolutePath,
-            gradleDistribution = gradleDistributionParams,
-            androidParams = createAndroidParams(buildVariants),
-            needsGradleSync = needsGradleSync,
-        )
+	private fun createProjectInitParams(
+		projectDir: File,
+		buildVariants: Map<String, String>,
+		needsGradleSync: Boolean,
+	): InitializeProjectParams =
+		InitializeProjectParams(
+			directory = projectDir.absolutePath,
+			gradleDistribution = gradleDistributionParams,
+			androidParams = createAndroidParams(buildVariants),
+			needsGradleSync = needsGradleSync,
+		)
 
-    private fun createAndroidParams(buildVariants: Map<String, String>): AndroidInitializationParams {
-        if (buildVariants.isEmpty()) {
-            return AndroidInitializationParams.DEFAULT
-        }
+	private fun createAndroidParams(buildVariants: Map<String, String>): AndroidInitializationParams {
+		if (buildVariants.isEmpty()) {
+			return AndroidInitializationParams.DEFAULT
+		}
 
-        return AndroidInitializationParams(buildVariants)
-    }
+		return AndroidInitializationParams(buildVariants)
+	}
 
-    private fun releaseServerListener() {
-        // Release reference to server listener in order to prevent memory leak
-        (Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as? GradleBuildService?)
-            ?.setServerListener(null)
-    }
+	private fun releaseServerListener() {
+		// Release reference to server listener in order to prevent memory leak
+		(Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as? GradleBuildService?)
+			?.setServerListener(null)
+	}
 
-    fun stopLanguageServers() {
-        try {
-            destroyLanguageServers(isChangingConfigurations)
-        } catch (err: Throwable) {
-            log.error("Unable to stop editor services. Please report this issue.", err)
-        }
-    }
+	fun stopLanguageServers() {
+		try {
+			destroyLanguageServers(isChangingConfigurations)
+		} catch (err: Throwable) {
+			log.error("Unable to stop editor services. Please report this issue.", err)
+		}
+	}
 
-    /**
-     * Re-adds the processes the service already knows about to this activity's memory watcher.
-     *
-     * A configuration change replaces the activity and its [MemoryUsageWatcher] but not the service
-     * or the processes it is driving, and both pids are reported on one-shot callbacks that a
-     * replacement listener has already missed -- the tooling server's on the start it did not
-     * request, the daemon's on the build that spawned it. Without this the chart came back after a
-     * rotation plotting the IDE alone, which is the smallest of the three.
-     */
-    private fun readoptWatchedProcesses(service: GradleBuildService) {
-        val tooling = service.toolingServerPid
-        val daemon = service.gradleDaemonPid
-        if (tooling == null && daemon == null) {
-            return
-        }
+	/**
+	 * Re-adds the processes the service already knows about to this activity's memory watcher.
+	 *
+	 * A configuration change replaces the activity and its [MemoryUsageWatcher] but not the service
+	 * or the processes it is driving, and both pids are reported on one-shot callbacks that a
+	 * replacement listener has already missed -- the tooling server's on the start it did not
+	 * request, the daemon's on the build that spawned it. Without this the chart came back after a
+	 * rotation plotting the IDE alone, which is the smallest of the three.
+	 */
+	private fun readoptWatchedProcesses(service: GradleBuildService) {
+		val tooling = service.toolingServerPid
+		val daemon = service.gradleDaemonPid
+		if (tooling == null && daemon == null) {
+			return
+		}
 
-        log.info(
-            "Re-adopting watched processes: tooling server {}, Gradle daemon {}",
-            tooling,
-            daemon
-        )
-        tooling?.let { memoryUsageWatcher.watchProcess(it, PROC_GRADLE_TOOLING) }
-        daemon?.let { memoryUsageWatcher.watchProcess(it, PROC_GRADLE_DAEMON) }
-        resetMemUsageChart()
-    }
+		log.info(
+			"Re-adopting watched processes: tooling server {}, Gradle daemon {}",
+			tooling,
+			daemon,
+		)
+		tooling?.let { memoryUsageWatcher.watchProcess(it, PROC_GRADLE_TOOLING) }
+		daemon?.let { memoryUsageWatcher.watchProcess(it, PROC_GRADLE_DAEMON) }
+		resetMemUsageChart()
+	}
 
-    protected fun onGradleBuildServiceConnected(service: GradleBuildService) {
-        log.info("Connected to Gradle build service")
+	protected fun onGradleBuildServiceConnected(service: GradleBuildService) {
+		log.info("Connected to Gradle build service")
 
-        editorViewModel.clearBuildServiceCallback()
-        editorViewModel.isBoundToBuildSerice = true
-        Lookup.getDefault().update(BuildService.KEY_BUILD_SERVICE, service)
-        service.setEventListener(mBuildEventListener)
-        readoptWatchedProcesses(service)
+		editorViewModel.clearBuildServiceCallback()
+		editorViewModel.isBoundToBuildSerice = true
+		Lookup.getDefault().update(BuildService.KEY_BUILD_SERVICE, service)
+		service.setEventListener(mBuildEventListener)
+		readoptWatchedProcesses(service)
 
-        if (service.isToolingServerStarted()) {
-            initializeProject()
-            return
-        }
+		if (service.isToolingServerStarted()) {
+			initializeProject()
+			return
+		}
 
-        service.startToolingServer { pid ->
-            memoryUsageWatcher.watchProcess(pid, PROC_GRADLE_TOOLING)
-            resetMemUsageChart()
+		service.startToolingServer { pid ->
+			memoryUsageWatcher.watchProcess(pid, PROC_GRADLE_TOOLING)
+			// The callback arrives on the tooling server's own thread, and the renderer is
+			// @UiThread: rebuild() clears and repopulates a non-thread-safe pid map that the
+			// once-a-second sample listener reads on the main thread, so racing it can plot one
+			// process's samples on another's line or throw out of the entry loop.
+			runOnUiThread { resetMemUsageChart() }
 
-            service.metadata().whenComplete { metadata, err ->
-                if (metadata == null || err != null) {
-                    log.error("Failed to get tooling server metadata")
-                    return@whenComplete
-                }
+			service.metadata().whenComplete { metadata, err ->
+				if (metadata == null || err != null) {
+					log.error("Failed to get tooling server metadata")
+					return@whenComplete
+				}
 
-                if (pid != metadata.pid) {
-                    log.warn(
-                        "Tooling server pid mismatch. Expected: {}, Actual: {}. Replacing memory watcher...",
-                        pid,
-                        metadata.pid,
-                    )
-                    memoryUsageWatcher.watchProcess(metadata.pid, PROC_GRADLE_TOOLING)
-                    resetMemUsageChart()
-                }
-            }
+				if (pid != metadata.pid) {
+					log.warn(
+						"Tooling server pid mismatch. Expected: {}, Actual: {}. Replacing memory watcher...",
+						pid,
+						metadata.pid,
+					)
+					memoryUsageWatcher.watchProcess(metadata.pid, PROC_GRADLE_TOOLING)
+					// A CompletableFuture completion thread, for the same reason as above.
+					runOnUiThread { resetMemUsageChart() }
+				}
+			}
 
-            initializeProject()
-        }
-    }
+			initializeProject()
+		}
+	}
 
-    protected open fun onProjectInitialized(result: InitializeResult.Success) {
-        // A callback queued before onPause cancelled the future still lands here after the teardown.
+	protected open fun onProjectInitialized(result: InitializeResult.Success) {
+		// A callback queued before onPause cancelled the future still lands here after the teardown.
 		if (!sessionCloser.record { ProjectManagerImpl.getInstance().indexingServiceManager }) {
 			log.info("Project closed before its initialization finished, skipping its setup")
 			return
 		}
-        Memprof.mark("sync_complete")
-        editorActivityScope.launch(Dispatchers.IO) {
-            val manager = ProjectManagerImpl.getInstance()
-            val gradleBuildResult =
+		Memprof.mark("sync_complete")
+		editorActivityScope.launch(Dispatchers.IO) {
+			val manager = ProjectManagerImpl.getInstance()
+			val gradleBuildResult =
 				Memprof.phase("Parse project model", "cache_parsed") { span ->
 					val startMs = if (span.isRecording) System.currentTimeMillis() else 0L
 					val parsed = ProjectSyncHelper.readGradleBuild(result.cacheFile)
@@ -623,416 +632,438 @@ abstract class ProjectHandlerActivity :
 					}
 					parsed
 				}
-            if (gradleBuildResult.isFailure) {
-                val error = gradleBuildResult.exceptionOrNull()
-                log.error("Failed to read project cache", error)
-                if (error != null) {
+			if (gradleBuildResult.isFailure) {
+				val error = gradleBuildResult.exceptionOrNull()
+				log.error("Failed to read project cache", error)
+				if (error != null) {
 //          Sentry.captureException(error)
-                }
+				}
 
-                withContext(Dispatchers.Main) { postProjectInit(false, CACHE_READ_ERROR) }
-                return@launch
-            }
+				withContext(Dispatchers.Main) { postProjectInit(false, CACHE_READ_ERROR) }
+				return@launch
+			}
 
-            manager.setup(gradleBuildResult.getOrThrow())
-            manager.notifyProjectUpdate()
-            updateBuildVariants(manager.androidBuildVariants)
+			manager.setup(gradleBuildResult.getOrThrow())
+			manager.notifyProjectUpdate()
+			updateBuildVariants(manager.androidBuildVariants)
 
-            withContext(Dispatchers.Main) {
-                postProjectInit(isSuccessful = true, failure = null)
-            }
-        }
-    }
+			withContext(Dispatchers.Main) {
+				postProjectInit(isSuccessful = true, failure = null)
+			}
+		}
+	}
 
-    protected open fun preProjectInit() {
-        setStatus(getString(string.msg_initializing_project))
-        editorViewModel.isInitializing = true
-    }
+	protected open fun preProjectInit() {
+		setStatus(getString(string.msg_initializing_project))
+		editorViewModel.isInitializing = true
+	}
 
-    protected open fun postProjectInit(
-        isSuccessful: Boolean,
-        failure: TaskExecutionResult.Failure?,
-    ) {
-        val manager = ProjectManagerImpl.getInstance()
-        if (!isSuccessful) {
-            // Get project name for error message
-            val projectName =
-                try {
-                    val project = manager.workspace?.rootProject
-                    if (project != null) {
-                        project.name.takeIf { it.isNotEmpty() }
-                            ?: manager.projectDir.name
-                    } else {
-                        manager.projectDir.name
-                    }
-                } catch (th: Throwable) {
-                    manager.projectDir.name
-                }
+	protected open fun postProjectInit(
+		isSuccessful: Boolean,
+		failure: TaskExecutionResult.Failure?,
+	) {
+		val manager = ProjectManagerImpl.getInstance()
+		if (!isSuccessful) {
+			// Before the project name is resolved, which the cancel path does not use: that lookup
+			// walks the workspace model and has a catch-Throwable around it, and a user who pressed
+			// Stop should not be waiting on it -- or be affected by it failing.
+			//
+			// A sync the user stopped is not a failure, and arrives here through the same callback
+			// as one. ADFA-5542 fixed that for builds and missed this path, which is the one a
+			// cancelled *sync* takes: the user pressed Stop and got an indefinite red "Project
+			// initialization failed" for doing so.
+			if (failure == BUILD_CANCELLED) {
+				val cancelled = getString(string.info_build_cancelled)
+				setStatus(cancelled)
+				flashInfo(cancelled)
+				editorViewModel.isInitializing = false
+				return
+			}
 
-            val initFailed =
-                if (projectName.isNotEmpty()) {
-                    getString(string.msg_project_initialization_failed_with_name, projectName)
-                } else {
-                    getString(string.msg_project_initialization_failed)
-                }
-            setStatus(initFailed)
+			// Get project name for error message
+			val projectName =
+				try {
+					val project = manager.workspace?.rootProject
+					if (project != null) {
+						project.name.takeIf { it.isNotEmpty() }
+							?: manager.projectDir.name
+					} else {
+						manager.projectDir.name
+					}
+				} catch (th: Throwable) {
+					manager.projectDir.name
+				}
 
-            val msg =
-                when (failure) {
-                    PROJECT_DIRECTORY_INACCESSIBLE -> string.msg_project_dir_inaccessible
-                    PROJECT_NOT_DIRECTORY -> string.msg_file_is_not_dir
-                    PROJECT_NOT_FOUND -> string.msg_project_dir_doesnt_exist
-                    CACHE_READ_ERROR -> string.msg_project_cache_read_failure
-                    BUILD_IN_PROGRESS -> string.build_in_progress_warning
-                    else -> null
-                }?.let {
-                    "$initFailed: ${getString(it)}"
-                }
+			val initFailed =
+				if (projectName.isNotEmpty()) {
+					getString(string.msg_project_initialization_failed_with_name, projectName)
+				} else {
+					getString(string.msg_project_initialization_failed)
+				}
+			setStatus(initFailed)
 
-            flashError(msg ?: initFailed)
+			val msg =
+				when (failure) {
+					PROJECT_DIRECTORY_INACCESSIBLE -> string.msg_project_dir_inaccessible
+					PROJECT_NOT_DIRECTORY -> string.msg_file_is_not_dir
+					PROJECT_NOT_FOUND -> string.msg_project_dir_doesnt_exist
+					CACHE_READ_ERROR -> string.msg_project_cache_read_failure
+					BUILD_IN_PROGRESS -> string.build_in_progress_warning
+					else -> null
+				}?.let {
+					"$initFailed: ${getString(it)}"
+				}
 
-            editorViewModel.isInitializing = false
-            return
-        }
+			flashError(msg ?: initFailed)
 
-        initialSetup()
-        setStatus(getString(string.msg_project_initialized))
-        editorViewModel.isInitializing = false
+			editorViewModel.isInitializing = false
+			return
+		}
 
-        if (mFindInProjectDialog?.isShowing == true) {
-            mFindInProjectDialog!!.dismiss()
-        }
+		initialSetup()
+		setStatus(getString(string.msg_project_initialized))
+		editorViewModel.isInitializing = false
 
-        mFindInProjectDialog = null // Create the dialog again if needed
-    }
+		if (mFindInProjectDialog?.isShowing == true) {
+			mFindInProjectDialog!!.dismiss()
+		}
 
-    private fun updateBuildVariants(buildVariants: Map<String, BuildVariantInfo>) {
-        // avoid using the 'runOnUiThread' method defined in the activity
-        dev.mutwakil.androidide.tasks.runOnUiThread {
-            buildVariantsViewModel.buildVariants = buildVariants
-            buildVariantsViewModel.resetUpdatedSelections()
-        }
-    }
+		mFindInProjectDialog = null // Create the dialog again if needed
+	}
 
-    protected open fun createFindInProjectDialog(mode: SearchMode = SearchMode.FIND): AlertDialog? {
-        val manager = ProjectManagerImpl.getInstance()
-        if (manager.workspace == null) {
-            log.warn("No root project model found. Is the project initialized?")
-            flashError(getString(string.msg_project_not_initialized))
-            return null
-        }
+	private fun updateBuildVariants(buildVariants: Map<String, BuildVariantInfo>) {
+		// avoid using the 'runOnUiThread' method defined in the activity
+		dev.mutwakil.androidide.tasks.runOnUiThread {
+			buildVariantsViewModel.buildVariants = buildVariants
+			buildVariantsViewModel.resetUpdatedSelections()
+		}
+	}
 
-        val moduleDirs =
-            try {
-                manager.gradleBuild!!
-                    .subProjectList
-                    .stream()
-                    .map { project -> project.projectDir }
-                    .collect(Collectors.toList())
-            } catch (_: Throwable) {
-                flashError(getString(string.msg_no_modules))
-                emptyList()
-            }
+	protected open fun createFindInProjectDialog(mode: SearchMode = SearchMode.FIND): AlertDialog? {
+		val manager = ProjectManagerImpl.getInstance()
+		if (manager.workspace == null) {
+			log.warn("No root project model found. Is the project initialized?")
+			flashError(getString(string.msg_project_not_initialized))
+			return null
+		}
 
-        return createFindInProjectDialog(moduleDirs, manager.projectDir, mode)
-    }
+		val moduleDirs =
+			try {
+				manager.gradleBuild!!
+					.subProjectList
+					.stream()
+					.map { project -> project.projectDir }
+					.collect(Collectors.toList())
+			} catch (_: Throwable) {
+				flashError(getString(string.msg_no_modules))
+				emptyList()
+			}
 
-    protected open fun createFindInProjectDialog(
-        moduleDirs: List<File>,
-        projectRoot: File,
-        mode: SearchMode,
-    ): AlertDialog? {
-        val isReplace = mode == SearchMode.REPLACE
-        val srcDirs = mutableListOf<File>()
-        val binding = LayoutSearchProjectBinding.inflate(layoutInflater)
-        binding.modulesContainer.removeAllViews()
-        binding.replacement.isVisible = isReplace
-        binding.matchCase.isChecked = isReplace
-        binding.wholeWord.isChecked = false
-        binding.projectFiles.isChecked = isReplace
+		return createFindInProjectDialog(moduleDirs, manager.projectDir, mode)
+	}
 
-        for (i in moduleDirs.indices) {
-            val module = moduleDirs[i]
-            val src = File(module, "src")
+	protected open fun createFindInProjectDialog(
+		moduleDirs: List<File>,
+		projectRoot: File,
+		mode: SearchMode,
+	): AlertDialog? {
+		val isReplace = mode == SearchMode.REPLACE
+		val srcDirs = mutableListOf<File>()
+		val binding = LayoutSearchProjectBinding.inflate(layoutInflater)
+		binding.modulesContainer.removeAllViews()
+		binding.replacement.isVisible = isReplace
+		binding.matchCase.isChecked = isReplace
+		binding.wholeWord.isChecked = false
+		binding.projectFiles.isChecked = isReplace
 
-            if (!module.exists() || !module.isDirectory || !src.exists() || !src.isDirectory) {
-                continue
-            }
+		for (i in moduleDirs.indices) {
+			val module = moduleDirs[i]
+			val src = File(module, "src")
 
-            val check = CheckBox(this)
-            check.text = module.name
-            check.isChecked = true
+			if (!module.exists() || !module.isDirectory || !src.exists() || !src.isDirectory) {
+				continue
+			}
 
-            val params = MarginLayoutParams(-2, -2)
-            params.bottomMargin = dpToPx(4f)
-            binding.modulesContainer.addView(check, params)
-            srcDirs.add(src)
-        }
+			val check = CheckBox(this)
+			check.text = module.name
+			check.isChecked = true
 
-        val builder = newMaterialDialogBuilder(this)
-        builder.setTitle(if (isReplace) string.menu_replace_project else string.menu_find_project)
-        builder.setView(binding.root)
-        builder.setCancelable(false)
-        builder.setPositiveButton(if (isReplace) string.btn_find_matches else string.menu_find) { dialog, _ ->
-            val text =
-                binding.input.editText!!
-                    .text
-                    .toString()
-                    .trim()
-            if (text.isEmpty()) {
-                flashError(string.msg_empty_search_query)
-                return@setPositiveButton
-            }
+			val params = MarginLayoutParams(-2, -2)
+			params.bottomMargin = dpToPx(4f)
+			binding.modulesContainer.addView(check, params)
+			srcDirs.add(src)
+		}
 
-            val searchDirs = mutableListOf<File>()
-            for (i in 0 until binding.modulesContainer.childCount) {
-                val check = binding.modulesContainer.getChildAt(i) as CheckBox
-                if (check.isChecked) {
-                    searchDirs.add(srcDirs[i])
-                }
-            }
+		val builder = newMaterialDialogBuilder(this)
+		builder.setTitle(if (isReplace) string.menu_replace_project else string.menu_find_project)
+		builder.setView(binding.root)
+		builder.setCancelable(false)
+		builder.setPositiveButton(if (isReplace) string.btn_find_matches else string.menu_find) { dialog, _ ->
+			val text =
+				binding.input.editText!!
+					.text
+					.toString()
+					.trim()
+			if (text.isEmpty()) {
+				flashError(string.msg_empty_search_query)
+				return@setPositiveButton
+			}
 
-            val extensions =
-                binding.filter.editText!!
-                    .text
-                    .toString()
-                    .trim()
-            val extensionList = mutableListOf<String>()
-            if (extensions.isNotEmpty()) {
-                if (extensions.contains("|")) {
-                    for (
-                    str in
-                    extensions
-                        .split(Pattern.quote("|").toRegex())
-                        .dropLastWhile { it.isEmpty() }
-                        .toTypedArray()
-                    ) {
-                        val token = str.trim()
-                        if (token.isEmpty()) {
-                            continue
-                        }
-                        // Trim so a pipe-split token keeps no surrounding space; the file-name
-                        // suffix test is endsWith(), which a stray " kt" would never satisfy.
-                        extensionList.add(token)
-                    }
-                } else {
-                    extensionList.add(extensions)
-                }
-            }
+			val searchDirs = mutableListOf<File>()
+			for (i in 0 until binding.modulesContainer.childCount) {
+				val check = binding.modulesContainer.getChildAt(i) as CheckBox
+				if (check.isChecked) {
+					searchDirs.add(srcDirs[i])
+				}
+			}
 
-            if (binding.projectFiles.isChecked) {
-                searchDirs.add(projectRoot)
-            }
+			val extensions =
+				binding.filter.editText!!
+					.text
+					.toString()
+					.trim()
+			val extensionList = mutableListOf<String>()
+			if (extensions.isNotEmpty()) {
+				if (extensions.contains("|")) {
+					for (
+					str in
+					extensions
+						.split(Pattern.quote("|").toRegex())
+						.dropLastWhile { it.isEmpty() }
+						.toTypedArray()
+					) {
+						val token = str.trim()
+						if (token.isEmpty()) {
+							continue
+						}
+						// Trim so a pipe-split token keeps no surrounding space; the file-name
+						// suffix test is endsWith(), which a stray " kt" would never satisfy.
+						extensionList.add(token)
+					}
+				} else {
+					extensionList.add(extensions)
+				}
+			}
 
-            if (searchDirs.isEmpty()) {
-                flashError(string.msg_select_search_modules)
-                return@setPositiveButton
-            }
+			if (binding.projectFiles.isChecked) {
+				searchDirs.add(projectRoot)
+			}
 
-            val options =
-                ProjectSearchOptions(
-                    matchCase = binding.matchCase.isChecked,
-                    wholeWord = binding.wholeWord.isChecked,
-                    bufferOverrides = openBufferSnapshots(),
-                    excludedDirNames =
-                        if (binding.projectFiles.isChecked) ProjectSearchOptions.PROJECT_ROOT_EXCLUDED_DIR_NAMES else emptySet(),
-                    nameExclusionRoot = if (binding.projectFiles.isChecked) projectRoot else null,
-                    excludedDirs = if (binding.projectFiles.isChecked) moduleDirs.map {
-                        File(
-                            it,
-                            "src"
-                        )
-                    }.toSet() else emptySet(),
-                )
-            val replacement =
-                binding.replacement.editText!!
-                    .text
-                    .toString()
-            dialog.dismiss()
-            discardReplaceUndo()
+			if (searchDirs.isEmpty()) {
+				flashError(string.msg_select_search_modules)
+				return@setPositiveButton
+			}
 
-            getProgressSheet(string.msg_searching_project)?.apply {
-                show(supportFragmentManager, "search_in_project_progress")
-            }
+			val options =
+				ProjectSearchOptions(
+					matchCase = binding.matchCase.isChecked,
+					wholeWord = binding.wholeWord.isChecked,
+					bufferOverrides = openBufferSnapshots(),
+					excludedDirNames =
+						if (binding.projectFiles.isChecked) ProjectSearchOptions.PROJECT_ROOT_EXCLUDED_DIR_NAMES else emptySet(),
+					nameExclusionRoot = if (binding.projectFiles.isChecked) projectRoot else null,
+					excludedDirs =
+						if (binding.projectFiles.isChecked) {
+							moduleDirs
+								.map {
+									File(
+										it,
+										"src",
+									)
+								}.toSet()
+						} else {
+							emptySet()
+						},
+				)
+			val replacement =
+				binding.replacement.editText!!
+					.text
+					.toString()
+			dialog.dismiss()
+			discardReplaceUndo()
 
-            RecursiveFileSearcher.searchRecursiveAsync(
-                text,
-                extensionList,
-                searchDirs,
-                options,
-            ) { results ->
-                if (isReplace) {
-                    onReplaceSearchResults(text, replacement, options, results)
-                    return@searchRecursiveAsync
-                }
-                handleSearchResults(results)
-            }
-        }
+			getProgressSheet(string.msg_searching_project)?.apply {
+				show(supportFragmentManager, "search_in_project_progress")
+			}
 
-        builder.setNegativeButton(android.R.string.cancel) { dialog, _ -> dialog.dismiss() }
-        val dialog = builder.create()
+			RecursiveFileSearcher.searchRecursiveAsync(
+				text,
+				extensionList,
+				searchDirs,
+				options,
+			) { results ->
+				if (isReplace) {
+					onReplaceSearchResults(text, replacement, options, results)
+					return@searchRecursiveAsync
+				}
+				handleSearchResults(results)
+			}
+		}
 
-        if (isReplace) {
-            mReplaceInProjectDialog = dialog
-        } else {
-            mFindInProjectDialog = dialog
-        }
-        return dialog
-    }
+		builder.setNegativeButton(android.R.string.cancel) { dialog, _ -> dialog.dismiss() }
+		val dialog = builder.create()
 
-    abstract fun getEditorForFile(file: File): CodeEditorView?
+		if (isReplace) {
+			mReplaceInProjectDialog = dialog
+		} else {
+			mFindInProjectDialog = dialog
+		}
+		return dialog
+	}
 
-    protected fun openBufferSnapshots(): Map<File, String> =
-        editorViewModel
-            .getOpenedFiles()
-            .mapNotNull { file ->
-                getEditorForFile(file)
-                    ?.editor
-                    ?.text
-                    ?.toString()
-                    ?.let { file.absoluteFile to it }
-            }.toMap()
+	abstract fun getEditorForFile(file: File): CodeEditorView?
 
-    private fun onReplaceSearchResults(
-        query: String,
-        replacement: String,
-        options: ProjectSearchOptions,
-        results: Map<File, List<SearchResult>>,
-    ) {
-        handleSearchResults(results)
-        if (results.isNotEmpty()) {
-            editorViewModel.startReplaceSession(
-                ReplaceSession(
-                    query,
-                    replacement,
-                    options,
-                    results
-                )
-            )
-        }
-    }
+	protected fun openBufferSnapshots(): Map<File, String> =
+		editorViewModel
+			.getOpenedFiles()
+			.mapNotNull { file ->
+				getEditorForFile(file)
+					?.editor
+					?.text
+					?.toString()
+					?.let { file.absoluteFile to it }
+			}.toMap()
 
-    override fun onReplaceRequested(session: ReplaceSession): Boolean {
-        if (replaceCoordinator.isBusy) {
-            flashError(string.msg_replace_busy)
-            return false
-        }
-        editorViewModel.onSearchResultsReady(emptyMap())
-        lifecycleScope.launch {
-            val report = replaceCoordinator.replace(session)
-            showReplaceReport(report, undone = false)
-        }
-        return true
-    }
+	private fun onReplaceSearchResults(
+		query: String,
+		replacement: String,
+		options: ProjectSearchOptions,
+		results: Map<File, List<SearchResult>>,
+	) {
+		handleSearchResults(results)
+		if (results.isNotEmpty()) {
+			editorViewModel.startReplaceSession(
+				ReplaceSession(
+					query,
+					replacement,
+					options,
+					results,
+				),
+			)
+		}
+	}
 
-    private fun discardReplaceUndo() {
-        replaceReportFlashbar?.dismiss()
-        replaceReportFlashbar = null
-        replaceCoordinator.discardUndo()
-    }
+	override fun onReplaceRequested(session: ReplaceSession): Boolean {
+		if (replaceCoordinator.isBusy) {
+			flashError(string.msg_replace_busy)
+			return false
+		}
+		editorViewModel.onSearchResultsReady(emptyMap())
+		lifecycleScope.launch {
+			val report = replaceCoordinator.replace(session)
+			showReplaceReport(report, undone = false)
+		}
+		return true
+	}
 
-    private fun showReplaceReport(
-        report: ReplaceCoordinator.Report,
-        undone: Boolean,
-    ) {
-        val issues = report.skipped.size + report.failed.size
-        val message =
-            when {
-                undone -> {
-                    getString(string.msg_replace_undone, report.changedFiles.size)
-                }
+	private fun discardReplaceUndo() {
+		replaceReportFlashbar?.dismiss()
+		replaceReportFlashbar = null
+		replaceCoordinator.discardUndo()
+	}
 
-                issues == 0 -> {
-                    getString(
-                        string.msg_replace_done,
-                        report.replacedMatches,
-                        report.changedFiles.size
-                    )
-                }
+	private fun showReplaceReport(
+		report: ReplaceCoordinator.Report,
+		undone: Boolean,
+	) {
+		val issues = report.skipped.size + report.failed.size
+		val message =
+			when {
+				undone -> {
+					getString(string.msg_replace_undone, report.changedFiles.size)
+				}
 
-                else -> {
-                    getString(
-                        string.msg_replace_done_with_issues,
-                        report.replacedMatches,
-                        report.changedFiles.size,
-                        report.skipped.size,
-                        report.failed.size,
-                    )
-                }
-            }
-        val canUndo = !undone && replaceCoordinator.canUndo
-        val builder =
-            flashbarBuilder(duration = if (canUndo) DURATION_INDEFINITE else DURATION_LONG).message(
-                message
-            )
-        if (canUndo) {
-            builder
-                .positiveActionText(string.undo)
-                .positiveActionTapListener { bar ->
-                    if (replaceCoordinator.isBusy) {
-                        flashError(string.msg_replace_busy)
-                        return@positiveActionTapListener
-                    }
-                    bar.dismiss()
-                    replaceReportFlashbar = null
-                    lifecycleScope.launch {
-                        val undoReport = replaceCoordinator.undo()
-                        showReplaceReport(undoReport, undone = true)
-                    }
-                }.negativeActionText(android.R.string.ok)
-                .negativeActionTapListener { _ ->
-                    discardReplaceUndo()
-                }
-        }
-        replaceReportFlashbar?.dismiss()
-        replaceReportFlashbar = builder.build().also { it.showOnUiThread() }
-        if (issues > 0) {
-            showReplaceIssues(report)
-        }
-    }
+				issues == 0 -> {
+					getString(
+						string.msg_replace_done,
+						report.replacedMatches,
+						report.changedFiles.size,
+					)
+				}
 
-    private fun showReplaceIssues(report: ReplaceCoordinator.Report) {
-        val lines =
-            report.skipped.map { (file, reason) ->
-                val reasonText =
-                    when (reason) {
-                        SkipReason.CHANGED_SINCE_SEARCH -> string.reason_changed_since_search
-                        SkipReason.CHANGED_SINCE_REPLACE -> string.reason_changed_since_replace
-                        SkipReason.TAB_CLOSED -> string.reason_tab_closed
-                    }
-                "${file.name}: ${getString(reasonText)}"
-            } + report.failed.map { "${it.file.name}: ${it.message}" }
-        newMaterialDialogBuilder(this)
-            .setTitle(string.title_replace_report)
-            .setMessage(lines.joinToString("\n"))
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-    }
+				else -> {
+					getString(
+						string.msg_replace_done_with_issues,
+						report.replacedMatches,
+						report.changedFiles.size,
+						report.skipped.size,
+						report.failed.size,
+					)
+				}
+			}
+		val canUndo = !undone && replaceCoordinator.canUndo
+		val builder =
+			flashbarBuilder(duration = if (canUndo) DURATION_INDEFINITE else DURATION_LONG).message(
+				message,
+			)
+		if (canUndo) {
+			builder
+				.positiveActionText(string.undo)
+				.positiveActionTapListener { bar ->
+					if (replaceCoordinator.isBusy) {
+						flashError(string.msg_replace_busy)
+						return@positiveActionTapListener
+					}
+					bar.dismiss()
+					replaceReportFlashbar = null
+					lifecycleScope.launch {
+						val undoReport = replaceCoordinator.undo()
+						showReplaceReport(undoReport, undone = true)
+					}
+				}.negativeActionText(android.R.string.ok)
+				.negativeActionTapListener { _ ->
+					discardReplaceUndo()
+				}
+		}
+		replaceReportFlashbar?.dismiss()
+		replaceReportFlashbar = builder.build().also { it.showOnUiThread() }
+		if (issues > 0) {
+			showReplaceIssues(report)
+		}
+	}
 
-    enum class SearchMode { FIND, REPLACE }
+	private fun showReplaceIssues(report: ReplaceCoordinator.Report) {
+		val lines =
+			report.skipped.map { (file, reason) ->
+				val reasonText =
+					when (reason) {
+						SkipReason.CHANGED_SINCE_SEARCH -> string.reason_changed_since_search
+						SkipReason.CHANGED_SINCE_REPLACE -> string.reason_changed_since_replace
+						SkipReason.TAB_CLOSED -> string.reason_tab_closed
+					}
+				"${file.name}: ${getString(reasonText)}"
+			} + report.failed.map { "${it.file.name}: ${it.message}" }
+		newMaterialDialogBuilder(this)
+			.setTitle(string.title_replace_report)
+			.setMessage(lines.joinToString("\n"))
+			.setPositiveButton(android.R.string.ok, null)
+			.show()
+	}
 
-    private fun initialSetup() {
-        val manager = ProjectManagerImpl.getInstance()
-        GeneralPreferences.lastOpenedProject = manager.projectDirPath
-        try {
-            val project = manager.workspace?.rootProject
-            if (project == null) {
-                log.warn("GradleProject not initialized. Skipping initial setup...")
-                return
-            }
+	enum class SearchMode { FIND, REPLACE }
 
-            var projectName = project.name
-            if (projectName.isEmpty()) {
-                projectName = manager.projectDir.name
-            }
+	private fun initialSetup() {
+		val manager = ProjectManagerImpl.getInstance()
+		GeneralPreferences.lastOpenedProject = manager.projectDirPath
+		try {
+			val project = manager.workspace?.rootProject
+			if (project == null) {
+				log.warn("GradleProject not initialized. Skipping initial setup...")
+				return
+			}
 
-            supportActionBar!!.subtitle = projectName
-        } catch (_: Throwable) {
-            // ignored
-        }
-    }
-    
-    private fun attachLanguageClient() {
+			var projectName = project.name
+			if (projectName.isEmpty()) {
+				projectName = manager.projectDir.name
+			}
+
+			supportActionBar!!.subtitle = projectName
+		} catch (_: Throwable) {
+			// ignored
+		}
+	}
+
+	private fun attachLanguageClient() {
 		val activity = this as EditorHandlerActivity
 		if (IDELanguageClientImpl.isInitialized()) {
 			IDELanguageClientImpl.getInstance().setActivity(activity)
@@ -1043,21 +1074,21 @@ abstract class ProjectHandlerActivity :
 		connectClient(IDELanguageClientImpl.getInstance())
 	}
 
-    private fun initLspClient() {
-        attachLanguageClient()
-        connectClient(IDELanguageClientImpl.getInstance())
-    }
+	private fun initLspClient() {
+		attachLanguageClient()
+		connectClient(IDELanguageClientImpl.getInstance())
+	}
 
-    open fun getProgressSheet(msg: Int): ProgressSheet? {
-        doDismissSearchProgress()
+	open fun getProgressSheet(msg: Int): ProgressSheet? {
+		doDismissSearchProgress()
 
-        mSearchingProgress =
-            ProgressSheet().also {
-                it.isCancelable = false
-                it.setMessage(getString(msg))
-                it.setSubMessageEnabled(false)
-            }
+		mSearchingProgress =
+			ProgressSheet().also {
+				it.isCancelable = false
+				it.setMessage(getString(msg))
+				it.setSubMessageEnabled(false)
+			}
 
-        return mSearchingProgress
-    }
+		return mSearchingProgress
+	}
 }

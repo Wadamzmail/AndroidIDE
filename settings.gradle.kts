@@ -214,6 +214,7 @@ include(
 	":subprojects:ide-provider",
 	":subprojects:atc",
 	":subprojects:markdown-previewer",
+	":subprojects:floating-window",
 )
 
 object FDroidConfig {
