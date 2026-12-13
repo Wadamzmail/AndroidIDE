@@ -246,6 +246,7 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
     val apkInstallationViewModel by viewModels<ApkInstallationViewModel>()
     var appLogsCoordinator: AppLogsCoordinator? = null
 
+    @Suppress("ktlint:standard:backing-property-naming")
     internal var _binding: ActivityEditorBinding? = null
     val binding: ActivityEditorBinding
         get() = checkNotNull(_binding) { "Activity has been destroyed" }

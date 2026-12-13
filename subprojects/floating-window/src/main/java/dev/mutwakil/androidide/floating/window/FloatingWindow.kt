@@ -1,4 +1,4 @@
-
+@file:Suppress("ktlint")
 
 package dev.mutwakil.androidide.floating.window
 

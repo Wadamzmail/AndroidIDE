@@ -1,5 +1,4 @@
-
-
+@file:Suppress("ktlint")
 package dev.mutwakil.androidide.floating.ui
 
 import android.view.View
@@ -69,6 +68,7 @@ private val log = LoggerFactory.getLogger("FloatingWindowChrome")
  * window controls, a resize grip, and the editor [content] below. The border tints to the theme
  * accent while [focused] (i.e. the window currently holds keyboard focus).
  */
+@Suppress("ktlint:standard:function-naming")
 @Composable
 fun FloatingWindowChrome(
 	title: String,

@@ -64,7 +64,8 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 
     private val log = LoggerFactory.getLogger(EditorBuildEventListener::class.java)
   }
-
+  
+  @Suppress("ktlint:standard:backing-property-naming")
   private val _activity: EditorHandlerActivity?
     get() = activityReference.get()
   private val activity: EditorHandlerActivity

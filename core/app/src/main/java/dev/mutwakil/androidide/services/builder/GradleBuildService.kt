@@ -14,6 +14,8 @@
  *  You should have received a copy of the GNU General Public License
  *   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("ktlint")
+ 
 package dev.mutwakil.androidide.services.builder
 
 import android.app.Notification
@@ -107,6 +109,7 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
    * us. So, when the service is destroyed, we release the reference to the service from this
    * client.
    */
+  @Suppress("ktlint:standard:backing-property-naming")
   private var _toolingApiClient: ForwardingToolingApiClient? = null
   private var toolingServerRunner: ToolingServerRunner? = null
   

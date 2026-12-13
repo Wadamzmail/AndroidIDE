@@ -29,6 +29,7 @@ private val AtkinsonHyperlegible: FontFamily =
  * Only the typography is local to this module; the color mapping is shared so every Compose surface
  * resolves theme attributes the same way.
  */
+@Suppress("ktlint:standard:function-naming")
 @Composable
 fun FloatingTheme(content: @Composable () -> Unit) {
 	val typography = remember { brandedTypography() }
