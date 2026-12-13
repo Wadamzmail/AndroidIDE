@@ -45,6 +45,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.view.updatePaddingRelative
+import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -52,11 +53,6 @@ import com.blankj.utilcode.constant.MemoryConstants
 import com.blankj.utilcode.util.ConvertUtils.byte2MemorySize
 import com.blankj.utilcode.util.FileUtils
 import com.blankj.utilcode.util.ThreadUtils
-import com.github.mikephil.charting.components.AxisBase
-import com.github.mikephil.charting.data.Entry
-import com.github.mikephil.charting.data.LineData
-import com.github.mikephil.charting.data.LineDataSet
-import com.github.mikephil.charting.formatter.IAxisValueFormatter
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
 import com.google.android.material.snackbar.Snackbar
@@ -128,6 +124,12 @@ import org.slf4j.LoggerFactory
 import java.io.File
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import dev.mutwakil.androidide.ui.MetricsCarouselController
+import dev.mutwakil.androidide.utils.MetricsAnnotationStore
+import dev.mutwakil.androidide.utils.MetricsCsv
+import dev.mutwakil.androidide.utils.MetricsCsvFile
+import dev.mutwakil.androidide.utils.MetricsSnapshotAssembler
+import dev.mutwakil.androidide.viewmodel.MetricsViewModel
 
 /**
  * Base class for EditorActivity which handles most of the view related things.
@@ -142,13 +144,89 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
     protected var diagnosticInfoBinding: LayoutDiagnosticInfoBinding? = null
     protected var filesTreeFragment: FileTreeFragment? = null
     protected var editorBottomSheet: BottomSheetBehavior<out View?>? = null
-    protected val memoryUsageWatcher = MemoryUsageWatcher()
-    protected val pidToDatasetIdxMap = MutableIntIntMap(initialCapacity = 3)
+    private val metricsViewModel by viewModels<MetricsViewModel>()
+
+	/**
+	 * Sample history lives in [MetricsViewModel] so it survives configuration changes and activity
+	 * recreation rather than depending on this activity's configChanges declaration (ADFA-5486).
+	 */
+	protected val memoryUsageWatcher get() = metricsViewModel.memoryUsageWatcher
+
+	protected val networkUsageWatcher get() = metricsViewModel.networkUsageWatcher
+
+	protected val powerUsageWatcher get() = metricsViewModel.powerUsageWatcher
+
+	protected val metricsCarousel by lazy {
+		MetricsCarouselController(
+			memoryUsageWatcher = memoryUsageWatcher,
+			networkUsageWatcher = networkUsageWatcher,
+			powerUsageWatcher = powerUsageWatcher,
+			lineColorFor = Companion::getMemUsageLineColorFor,
+			annotations = metricsViewModel.annotations,
+		)
+	}
+
+	/**
+	 * The metrics file to attach to feedback, or `null` when there is nothing to say (ADFA-5534).
+	 *
+	 * A report of "it got slow" arrives with no way to correlate it against anything; the session's
+	 * own samples turn that into something diagnosable.
+	 *
+	 * Assembled and written off the main thread: MetricsSnapshotAssembler is @AnyThread and takes
+	 * each watcher's own history lock, and the file is up to a megabyte and gzipped on the way out.
+	 * Returns null when nothing has been sampled, so feedback sent from a freshly started IDE
+	 * carries no empty attachment -- the writer would happily produce a header-only file, and
+	 * sending one is the caller's decision, not its.
+	 */
+	private suspend fun metricsAttachmentForFeedback(): File? {
+		// Off the main thread. MetricsSnapshotAssembler is @AnyThread precisely because a crash
+		// arrives on whatever thread threw -- every read inside takes the watcher's own history
+		// lock. Forcing it onto the UI thread allocated eleven LongArray(3600) and copied 39,600
+		// longs there, while contending for three locks the samplers hold.
+		val snapshot =
+			withContext(Dispatchers.IO) {
+				MetricsSnapshotAssembler.assemble(
+					context = this@BaseEditorActivity,
+					memory = memoryUsageWatcher,
+					network = networkUsageWatcher,
+					power = powerUsageWatcher,
+					annotations = metricsViewModel.annotations,
+				)
+			}
+		if (!snapshot.hasRows) {
+			return null
+		}
+		return withContext(Dispatchers.IO) {
+			MetricsCsvFile.writeForReport(applicationContext, snapshot)
+		}
+	}
+
+	/** Records a significant event for the charts to annotate (ADFA-5486). */
+	fun recordMetricsAnnotation(label: String) {
+		metricsViewModel.annotations.record(label)
+	}
+
+	/**
+	 * Marks a build outcome on the charts (ADFA-5509).
+	 *
+	 * Separate from [recordMetricsAnnotation] so a build outcome cannot be recorded as an ordinary
+	 * task marker, which the throttle is allowed to drop -- and so a task name cannot be recorded
+	 * as an outcome, which would give it an unthrottled marker in the error colour.
+	 */
+	fun recordBuildAnnotation(kind: MetricsAnnotationStore.Kind) {
+		metricsViewModel.annotations.recordBuild(kind)
+	}
     
     private val fileManagerViewModel by viewModels<FileManagerViewModel>()
 
     var isDestroying = false
         protected set
+        
+ 	/**
+	 * Whether the metrics samplers have been started this session. See
+	 * [startMetricsSamplingIfNeeded]; nothing samples until the carousel is first shown.
+	 */
+	private var metricsSamplingStarted = false   
 
     /**
      * Editor activity's [CoroutineScope] for executing tasks in the background.
@@ -199,34 +277,8 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
             }
         }
 
-    private val memoryUsageListener = MemoryUsageWatcher.MemoryUsageListener { memoryUsage ->
-        memoryUsage.forEachValue { proc ->
-            _binding?.memUsageView?.chart?.apply {
-                val dataset = (data.getDataSetByIndex(pidToDatasetIdxMap[proc.pid]) as LineDataSet?)
-                    ?: run {
-                        log.error("No dataset found for process: {}: {}", proc.pid, proc.pname)
-                        return@forEachValue
-                    }
-
-                dataset.entries.mapIndexed { index, entry ->
-                    entry.y =
-                        byte2MemorySize(proc.usageHistory[index], MemoryConstants.MB).toFloat()
-                }
-
-                dataset.label = "%s - %.2fMB".format(proc.pname, dataset.entries.last().y)
-                dataset.notifyDataSetChanged()
-                data.notifyDataChanged()
-                notifyDataSetChanged()
-                invalidate()
-            }
-        }
-    }
-
     private var isImeVisible = false
     private var contentCardRealHeight: Int? = null
-    private val editorSurfaceContainerBackground by lazy {
-        resolveAttr(R.attr.colorSurfaceDim)
-    }
     private val editorLayoutCorners by lazy {
         resources.getDimensionPixelSize(R.dimen.editor_container_corners).toFloat()
     }
@@ -234,15 +286,41 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
     private var optionsMenuInvalidator: Runnable? = null
 
     companion object {
+    
+		/**
+		 * The plot colour for a watched process.
+		 *
+		 * Lives on the companion, not on the activity: a bound reference to an activity method is
+		 * handed to [MetricsCarouselController], which is in turn handed to the floating window and
+		 * outlives an activity recreation. A pure function of the process name has no business
+		 * pinning an activity in memory, and this one is exactly that.
+		 *
+		 * An unrecognised name falls back rather than throwing. This is reached from the
+		 * once-a-second sample listener and from RecyclerView's bind pass, so a name nobody added a
+		 * colour for would take the editor down from a timer callback or mid-layout -- a crash for
+		 * the sake of a line colour. 5d00a796a and 4c65554e5 each established that; this branch
+		 * removed it again, so it is written down here rather than rediscovered a fourth time.
+		 */
+		@JvmStatic
+		protected val PROC_IDE = "IDE"
+		fun getMemUsageLineColorFor(proc: MemoryUsageWatcher.ProcessMemoryInfo): Int =
+			when (proc.pname) {
+				PROC_IDE -> Color.BLUE
+				PROC_GRADLE_TOOLING -> Color.RED
+				PROC_GRADLE_DAEMON -> Color.GREEN
+				else -> Color.GRAY
+			}
+
+		// Aliases, not copies. The names belong to the CSV, whose header is a published contract;
+		// see MetricsCsv.PROC_IDE for why they live there. Kept as protected members because
+		// subclasses use them.
+		protected val PROC_IDE = MetricsCsv.PROC_IDE
 
         @JvmStatic
-        protected val PROC_IDE = "IDE"
+        protected val PROC_GRADLE_TOOLING = MetricsCsv.PROC_GRADLE_TOOLING
 
-        @JvmStatic
-        protected val PROC_GRADLE_TOOLING = "Gradle Tooling"
-
-        @JvmStatic
-        protected val PROC_GRADLE_DAEMON = "Gradle Daemon"
+		@JvmStatic
+		protected val PROC_GRADLE_DAEMON = MetricsCsv.PROC_GRADLE_DAEMON
 
         @JvmStatic
         protected val log: Logger = LoggerFactory.getLogger(BaseEditorActivity::class.java)
@@ -270,6 +348,23 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 	private var didCompleteLiveOnCreate = false
 
     protected open fun preDestroy() {
+    
+    	// Same reasoning as onPause: a floating carousel is bound to the window, not to these
+		// views. On a real teardown the window goes with the editor, so releasing the controller
+		// then is correct -- but the window has to be told, first. Closing the controller under a
+		// window that is still on screen left frozen charts and dead camera and CSV buttons, with
+		// nothing saying the data source had gone; the watchers stop with MetricsViewModel anyway,
+		// so there is no version of this where the floating carousel outlives the editor usefully.
+		if (isDestroying) {
+			closeFloatingMetricsCarousel()
+		}
+		if (!isMetricsCarouselUndocked() || isDestroying) {
+			metricsCarousel.unbind()
+		}
+		if (isDestroying) {
+			metricsCarousel.close()
+		}
+		
         _binding = null
 
         optionsMenuInvalidator?.also {
@@ -284,8 +379,14 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
         apkInstallationViewModel.destroy(this)
 
         if (isDestroying) {
-            memoryUsageWatcher.stopWatching(true)
-            memoryUsageWatcher.listener = null
+            	// Sampling itself is stopped by MetricsViewModel.onCleared; the history has to outlive a
+			// recreation, so it must not be torn down whenever this activity goes away.
+			memoryUsageWatcher.listener = null
+			// The third one too. It was missed when the power page was added, and only
+			// metricsCarousel.unbind() a few lines above was releasing it -- under an identity
+			// check, and skipped entirely for an undocked carousel. Asymmetry here is what hides
+			// which watcher is holding a dead controller.
+			powerUsageWatcher.listener = null
             editorActivityScope.cancelIfActive("Activity is being destroyed")
         }
     }
@@ -413,7 +514,7 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
             this::handleUiDesignerResult
         )
 
-        setupMemUsageChart()
+        setupMetricsCarousel()
         watchMemory()
         observeFileOperations()
         
@@ -513,46 +614,107 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
             setupDependencyUpdater()
         }
     }
+    
+    /**
+	 * Starts the three samplers, once per session, when the carousel is first shown.
+	 *
+	 * The strip lives behind [SwipeRevealLayout] and is closed on launch, so a user who never drags
+	 * the app bar down never sees it -- and used to pay for it anyway: three loops reading /proc,
+	 * TrafficStats and the battery every tick, three listener chains, and three renderers redrawing
+	 * a chart underneath an opaque card. ADFA-5199 measured the single-chart version of this at
+	 * ~19% of a core with the editor idle; there are three watchers now.
+	 *
+	 * Starting late rather than pausing and resuming, because a pause would leave a hole in the
+	 * middle of the buffers and the renderer still positions samples by index rather than by their
+	 * recorded time (ADFA-5660). A later start shortens the history without breaking that
+	 * assumption, which is what `watchedSinceMillis` already exists to describe.
+	 */
+	private fun startMetricsSamplingIfNeeded() {
+		metricsSamplingStarted = true
+		if (!memoryUsageWatcher.isWatching) {
+			memoryUsageWatcher.startWatching()
+		}
+		// isSupported too: where TrafficStats has no per-UID counters the loop clears `watching`
+		// and breaks, so this gate alone relaunched a coroutine that sampled once, repainted a
+		// permanently-zero chart and died -- on every single resume, for the life of the session.
+		if (!networkUsageWatcher.isWatching && networkUsageWatcher.isSupported) {
+			networkUsageWatcher.startWatching()
+		}
+		if (!powerUsageWatcher.isWatching) {
+			powerUsageWatcher.startWatching()
+		}
+	}
 
     private fun onSwipeRevealDragProgress(progress: Float) {
+        if (progress > 0f) {
+			startMetricsSamplingIfNeeded()
+		}
         _binding?.apply {
             contentCard.progress = progress
             val insetsTop = systemBarInsets?.top ?: 0
             content.editorAppBarLayout.updatePadding(
                 top = (insetsTop * (1f - progress)).roundToInt()
             )
-            memUsageView.chart.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            metricsCarousel.pager?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 topMargin = (insetsTop * progress).roundToInt()
             }
         }
     }
 
-    private fun setupMemUsageChart() {
-        binding.memUsageView.chart.apply {
-            val colorAccent = resolveAttr(R.attr.colorAccent)
+    private fun setupMetricsCarousel() {
+		binding.memUsageView.root.onTwoFingerTap = ::onMetricsCarouselUndockRequested
+		binding.memUsageView.metricsUndockedMessage.setOnClickListener {
+			onMetricsCarouselRedockRequested()
+		}
 
-            isDragEnabled = false
-            description.isEnabled = false
-            xAxis.axisLineColor = colorAccent
-            axisRight.axisLineColor = colorAccent
+		// Ask where the carousel is before binding one here. Only one can be live at a time, and
+		// the floating one outlives this activity -- so an activity recreated while it is floating
+		// (a night-mode or locale change, or leaving the editor and coming back) used to bind a
+		// second carousel into the strip and leave the floating one attached to a destroyed
+		// activity's views, frozen, with the strip showing no sign that it had gone anywhere.
+		//
+		// [setMetricsCarouselUndocked] is the same call the undock request makes, so the strip
+		// shows the "tap to bring them back" message and tapping it re-docks onto *this*
+		// activity's controller.
+		setMetricsCarouselUndocked(isMetricsCarouselUndocked())
+	}
 
-            setPinchZoom(false)
-            setBackgroundColor(editorSurfaceContainerBackground)
-            setDrawGridBackground(true)
-            setScaleEnabled(true)
+	/**
+	 * A two-finger tap on the carousel asks for it to be floated. Overridden where the floating
+	 * window machinery lives; a no-op here.
+	 */
+	protected open fun onMetricsCarouselUndockRequested() = Unit
 
-            axisLeft.isEnabled = false
-            axisRight.valueFormatter = object :
-                IAxisValueFormatter {
-                override fun getFormattedValue(value: Float, axis: AxisBase?): String {
-                    return "%dMB".format(value.roundToLong())
-                }
-            }
+    /** Whether the carousel is currently floating rather than docked here. */
+	protected open fun isMetricsCarouselUndocked(): Boolean = false
+
+    /** Dismisses the floating carousel window, if one is up. Overridden where docking is wired. */
+	protected open fun closeFloatingMetricsCarousel() = Unit
+
+    /** A tap on the "tap to bring them back" message asks for the floating carousel to re-dock. */
+	protected open fun onMetricsCarouselRedockRequested() = Unit
+
+	/**
+	 * Swaps the carousel for the message explaining where it has gone, or back again.
+	 *
+	 * Only one carousel can be live at a time, so undocking moves it out of the editor. Without the
+	 * message the reveal would open on an empty strip, and a window dragged off screen would leave
+	 * no way back.
+	 */
+	@UiThread
+	protected fun setMetricsCarouselUndocked(undocked: Boolean) {
+		val view = _binding?.memUsageView ?: return
+		view.root.setUndocked(undocked)
+
+		if (undocked) {
+			metricsCarousel.unbind()
+		} else {
+			metricsCarousel.bind(view)
+			metricsCarousel.refresh()
         }
     }
 
     private fun watchMemory() {
-        memoryUsageWatcher.listener = memoryUsageListener
         memoryUsageWatcher.watchProcess(Process.myPid(), PROC_IDE)
         resetMemUsageChart()
     }
@@ -584,62 +746,29 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
         memoryUsageWatcher.unwatchProcess(pid)
         resetMemUsageChart()
     }
-
+    
+    /**
+	 * Rebuilds the memory chart for the currently watched processes. Call after starting or stopping
+	 * watching a process.
+	 */
     protected fun resetMemUsageChart() {
-        val processes = memoryUsageWatcher.getMemoryUsages()
-        val datasets = Array(processes.size) { index ->
-            LineDataSet(
-                List(MemoryUsageWatcher.MAX_USAGE_ENTRIES) { Entry(it.toFloat(), 0f) },
-                processes[index].pname
-            )
-        }
-
-        val bgColor = editorSurfaceContainerBackground
-        val textColor = resolveAttr(R.attr.colorOnSurface)
-
-        for ((index, proc) in processes.withIndex()) {
-            val dataset = datasets[index]
-            dataset.color = getMemUsageLineColorFor(proc)
-            dataset.setDrawIcons(false)
-            dataset.setDrawCircles(false)
-            dataset.setDrawCircleHole(false)
-            dataset.setDrawValues(false)
-            dataset.formLineWidth = 1f
-            dataset.formSize = 15f
-            dataset.isHighlightEnabled = false
-            pidToDatasetIdxMap[proc.pid] = index
-        }
-
-        binding.memUsageView.chart.setBackgroundColor(bgColor)
-
-        binding.memUsageView.chart.apply {
-            data = LineData(*datasets)
-            axisRight.textColor = textColor
-            axisLeft.textColor = textColor
-            legend.textColor = textColor
-
-            data.setValueTextColor(textColor)
-            setBackgroundColor(bgColor)
-            setGridBackgroundColor(bgColor)
-            notifyDataSetChanged()
-            invalidate()
-        }
-    }
-
-    private fun getMemUsageLineColorFor(proc: MemoryUsageWatcher.ProcessMemoryInfo): Int {
-        return when (proc.pname) {
-            PROC_IDE -> Color.BLUE
-            PROC_GRADLE_TOOLING -> Color.RED
-            PROC_GRADLE_DAEMON -> Color.GREEN
-            else -> throw IllegalArgumentException("Unknown process: $proc")
-        }
+        metricsCarousel.onWatchedProcessesChanged()
     }
 
     override fun onPause() {
         super.onPause()
-        memoryUsageWatcher.listener = null
-        memoryUsageWatcher.stopWatching(false)
-
+        
+		// Sampling continues while backgrounded so the history has no gaps; the x axis assumes
+		// evenly spaced samples and would otherwise misreport their age (ADFA-5486). Only the
+		// carousel goes, so nothing updates a chart nobody is looking at.
+		// Not while it is floating: the controller is then bound to the window's own views, and
+		// unbinding would clear the watcher listeners and detach the renderers -- leaving the
+		// overlay showing a chart that never updates again, which is the one state undocking
+		// exists for. onResume already guards its rebind the same way.
+		if (!isMetricsCarouselUndocked()) {
+			metricsCarousel.unbind()
+		}
+		
         this.isDestroying = isFinishing
         getFileTreeFragment()?.saveTreeState()
     }
@@ -648,8 +777,19 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
         super.onResume()
         invalidateOptionsMenu()
 
-        memoryUsageWatcher.listener = memoryUsageListener
-        memoryUsageWatcher.startWatching()
+        if (!isMetricsCarouselUndocked()) {
+			_binding?.let { metricsCarousel.bind(it.memUsageView) }
+		}
+		// Only what was already sampling, and the floating case, which shows the carousel without
+		// the strip ever being dragged open. Everything else waits for the first reveal.
+		if (metricsSamplingStarted || isMetricsCarouselUndocked()) {
+			startMetricsSamplingIfNeeded()
+		}
+
+		if (!isMetricsCarouselUndocked()) {
+			// Draw whatever was sampled while away, rather than waiting for the next tick.
+			metricsCarousel.refresh()
+		}
 
         apkInstallationViewModel.reloadStatus(this)
 

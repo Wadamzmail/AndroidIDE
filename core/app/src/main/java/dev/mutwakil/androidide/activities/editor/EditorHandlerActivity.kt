@@ -78,6 +78,13 @@ import dev.mutwakil.androidide.utils.DialogUtils.newMaterialDialogBuilder
 import dev.mutwakil.androidide.ui.ARCHIVE_EXTENSIONS 
 import org.koin.android.ext.android.inject
 import org.koin.core.qualifier.named
+import dev.mutwakil.androidide.editor.floating.MetricsCarouselDockableContent
+import dev.mutwakil.androidide.api.ActionContextProvider
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import java.util.function.Consumer
+import dev.mutwakil.androidide.projects.builder.BuildResult
 
 /**
  * Base class for EditorActivity. Handles logic for working with file editors.
@@ -85,6 +92,8 @@ import org.koin.core.qualifier.named
  * @author Akash Yadav
  */
 open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
+
+private val singleBuildListeners = CopyOnWriteArrayList<Consumer<BuildResult>>()
 
   protected val isOpenedFilesSaved = AtomicBoolean(false)
   
@@ -120,6 +129,10 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
     }
     editorViewModel.removeAllFiles()
   }
+  
+  private val floatingTabController by lazy {
+		dev.mutwakil.androidide.editor.floating.IdeFloatingTabController(this)
+	}
 
   override fun onCreate(savedInstanceState: Bundle?) {
     mBuildEventListener.setActivity(this)
@@ -130,6 +143,10 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
 	}
     
     didCompleteLiveOnCreate = true
+    
+    ActionContextProvider.setActivity(this)
+    
+    floatingTabController.start()
 
     editorViewModel._displayedFile.observe(
       this) { this.content.editorContainer.displayedChild = it }
@@ -185,9 +202,15 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
       saveOpenedFiles()
     }
   }
+  
+  	/** Undock the file tab at [fileIndex] into a floating window over other apps. */
+	fun undockFileTab(fileIndex: Int) {
+		floatingTabController.undock(fileIndex)
+	}
 
   override fun onResume() {
     super.onResume()
+    ActionContextProvider.setActivity(this)
     isOpenedFilesSaved.set(false)
     checkForExternalFileChanges()
   }
@@ -342,6 +365,28 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
   override fun getEditorAtIndex(index: Int): CodeEditorView? {
     return _binding?.content?.editorContainer?.getChildAt(index) as CodeEditorView?
   }
+  
+  override fun onMetricsCarouselUndockRequested() {
+		floatingTabController.floatMetricsCarousel(
+			controller = metricsCarousel,
+			title = getString(string.metrics_carousel_window_title),
+		) { setMetricsCarouselUndocked(true) }
+	}
+
+	override fun onMetricsCarouselRedockRequested() {
+		floatingTabController.redockMetricsCarousel()
+	}
+
+	override fun isMetricsCarouselUndocked(): Boolean = DockingManager.isFloating(MetricsCarouselDockableContent.ID)
+
+	override fun closeFloatingMetricsCarousel() {
+		DockingManager.close(MetricsCarouselDockableContent.ID)
+	}
+
+	/** The floating carousel has closed or re-docked; put the editor's own carousel back. */
+	fun onFloatingMetricsCarouselGone() {
+		setMetricsCarouselUndocked(false)
+	}
 
   override fun openFileAndSelect(file: File, selection: Range?) {
     openFile(file, selection)
@@ -497,6 +542,34 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
 					runAfter?.invoke(saveSucceeded)
 				}
 			}
+		}
+	}
+	
+	override fun onDestroy() {
+		super.onDestroy()
+		ActionContextProvider.clearActivity(this)
+		} 
+		
+		/**
+	 * Adds a one-time listener that will be invoked when the current build process finishes.
+	 * The listener will be automatically removed after being called.
+	 */
+	fun addOneTimeBuildResultListener(listener: Consumer<BuildResult>) {
+		singleBuildListeners.add(listener)
+	}
+
+	fun removeOneTimeBuildResultListener(listener: Consumer<BuildResult>) {
+		singleBuildListeners.remove(listener)
+	}
+
+	/**
+	 * Called by [EditorBuildEventListener] to notify all registered listeners of the build result.
+	 */
+	fun notifyBuildResult(result: BuildResult) {
+		// Ensure this runs on the main thread if UI updates are needed from listeners
+		runOnUiThread {
+			singleBuildListeners.forEach { it.accept(result) }
+			singleBuildListeners.clear()
 		}
 	}
 
