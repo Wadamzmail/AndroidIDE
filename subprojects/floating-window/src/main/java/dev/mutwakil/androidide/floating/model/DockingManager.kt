@@ -2,6 +2,9 @@
 
 package dev.mutwakil.androidide.floating.model
 
+import dev.mutwakil.androidide.floating.window.FloatingWindowState
+import dev.mutwakil.androidide.floating.window.WindowBounds
+import dev.mutwakil.androidide.floating.window.WindowMode
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -9,9 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import dev.mutwakil.androidide.floating.window.FloatingWindowState
-import dev.mutwakil.androidide.floating.window.WindowBounds
-import dev.mutwakil.androidide.floating.window.WindowMode
 
 /**
  * The single source of truth for which tabs are currently floating and the state of their windows.

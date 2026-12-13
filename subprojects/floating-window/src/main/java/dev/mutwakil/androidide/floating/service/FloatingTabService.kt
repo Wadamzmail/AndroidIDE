@@ -16,15 +16,15 @@ import android.view.Display
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import dev.mutwakil.androidide.floating.model.DockingManager
+import dev.mutwakil.androidide.floating.model.FloatingTab
+import dev.mutwakil.androidide.floating.window.FloatingWindow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import dev.mutwakil.androidide.floating.model.DockingManager
-import dev.mutwakil.androidide.floating.model.FloatingTab
-import dev.mutwakil.androidide.floating.window.FloatingWindow
 import org.slf4j.LoggerFactory
 import dev.mutwakil.androidide.resources.R as ResR
 

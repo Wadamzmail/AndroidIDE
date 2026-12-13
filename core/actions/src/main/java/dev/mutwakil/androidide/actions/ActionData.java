@@ -31,7 +31,7 @@ import java.util.Objects;
  */
 public class ActionData {
 
-    /**
+	/**
 	 * Creates a new {@link ActionData} instance.
 	 *
 	 * @param context
@@ -45,26 +45,26 @@ public class ActionData {
 		return data;
 	}
 
-  private final Map<Class<?>, Object> instances = new HashMap<>();
+	private final Map<Class<?>, Object> instances = new HashMap<>();
 
-  public <T> void put(@NonNull Class<T> type, @Nullable T object) {
-    Objects.requireNonNull(type);
-    this.instances.put(type, object);
-  }
+	public void clear() {
+		this.instances.clear();
+	}
 
-  @Nullable
-  public <T> T get(@NonNull Class<T> type) {
-    Objects.requireNonNull(type);
+	@Nullable
+	public <T> T get(@NonNull Class<T> type) {
+		Objects.requireNonNull(type);
 
-    final var object = this.instances.get(type);
-    if (object == null) {
-      return null;
-    }
+		final var object = this.instances.get(type);
+		if (object == null) {
+			return null;
+		}
 
-    return type.cast(object);
-  }
+		return type.cast(object);
+	}
 
-  public void clear() {
-    this.instances.clear();
-  }
+	public <T> void put(@NonNull Class<T> type, @Nullable T object) {
+		Objects.requireNonNull(type);
+		this.instances.put(type, object);
+	}
 }

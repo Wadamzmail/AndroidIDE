@@ -21,8 +21,8 @@ import android.os.Debug
 import android.os.Debug.MemoryInfo
 import android.os.Process
 import androidx.annotation.VisibleForTesting
-import dev.mutwakil.androidide.BuildConfig
 import com.termux.shared.reflection.ReflectionUtils
+import dev.mutwakil.androidide.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

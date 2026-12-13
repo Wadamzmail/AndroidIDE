@@ -18,6 +18,7 @@
 package dev.mutwakil.androidide.utils
 
 import androidx.annotation.VisibleForTesting
+import dev.mutwakil.androidide.tasks.cancelIfActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -30,7 +31,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
-import dev.mutwakil.androidide.tasks.cancelIfActive
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger

@@ -17,8 +17,8 @@
 
 package dev.mutwakil.androidide.utils
 
-import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.projects.builder.BuildService
+import dev.mutwakil.androidide.resources.R
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger("BuildCancellation")

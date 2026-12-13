@@ -63,7 +63,6 @@ class PowerUsageChartRenderer(
 		sampleIntervalMillis = sampleIntervalMillis,
 		annotations = annotations,
 	) {
-	
 	@UiThread
 	override fun rebuild() = rebuild(usageProvider())
 

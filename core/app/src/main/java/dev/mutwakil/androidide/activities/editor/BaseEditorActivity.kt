@@ -37,15 +37,16 @@ import androidx.activity.result.contract.ActivityResultContracts.StartActivityFo
 import androidx.activity.viewModels
 import androidx.annotation.GravityInt
 import androidx.annotation.StringRes
+import androidx.annotation.UiThread
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.collection.MutableIntIntMap
 import androidx.core.graphics.Insets
 import androidx.core.view.GravityCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.view.updatePaddingRelative
-import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -70,6 +71,7 @@ import dev.mutwakil.androidide.databinding.ContentEditorBinding
 import dev.mutwakil.androidide.databinding.LayoutDiagnosticInfoBinding
 import dev.mutwakil.androidide.events.InstallationResultEvent
 import dev.mutwakil.androidide.experimental.depsupdater.DependencyUpdaterDialog
+import dev.mutwakil.androidide.floating.model.DockingManager
 import dev.mutwakil.androidide.fragments.SearchResultFragment
 import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.fragments.sidebar.FileTreeFragment
@@ -89,6 +91,7 @@ import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.tasks.cancelIfActive
 import dev.mutwakil.androidide.ui.CodeEditorView
 import dev.mutwakil.androidide.ui.ContentTranslatingDrawerLayout
+import dev.mutwakil.androidide.ui.MetricsCarouselController
 import dev.mutwakil.androidide.ui.SwipeRevealLayout
 import dev.mutwakil.androidide.uidesigner.UIDesignerActivity
 import dev.mutwakil.androidide.utils.ActionMenuUtils.createMenu
@@ -97,6 +100,10 @@ import dev.mutwakil.androidide.utils.FlashType
 import dev.mutwakil.androidide.utils.InstallationResultHandler.onResult
 import dev.mutwakil.androidide.utils.IntentUtils
 import dev.mutwakil.androidide.utils.MemoryUsageWatcher
+import dev.mutwakil.androidide.utils.MetricsAnnotationStore
+import dev.mutwakil.androidide.utils.MetricsCsv
+import dev.mutwakil.androidide.utils.MetricsCsvFile
+import dev.mutwakil.androidide.utils.MetricsSnapshotAssembler
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashMessage
 import dev.mutwakil.androidide.utils.getSidebarFragment
@@ -108,6 +115,7 @@ import dev.mutwakil.androidide.viewmodel.BottomSheetViewModel
 import dev.mutwakil.androidide.viewmodel.EditorViewModel
 import dev.mutwakil.androidide.viewmodel.FileManagerViewModel
 import dev.mutwakil.androidide.viewmodel.FileOpResult
+import dev.mutwakil.androidide.viewmodel.MetricsViewModel
 import dev.mutwakil.androidide.viewmodel.RecentProjectsViewModel
 import dev.mutwakil.androidide.xml.resources.ResourceTableRegistry
 import dev.mutwakil.androidide.xml.versions.ApiVersionsRegistry
@@ -116,6 +124,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.appdevforall.codeonthego.indexing.service.IndexingState
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode.MAIN
@@ -124,15 +133,6 @@ import org.slf4j.LoggerFactory
 import java.io.File
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import dev.mutwakil.androidide.ui.MetricsCarouselController
-import dev.mutwakil.androidide.utils.MetricsAnnotationStore
-import dev.mutwakil.androidide.utils.MetricsCsv
-import dev.mutwakil.androidide.utils.MetricsCsvFile
-import dev.mutwakil.androidide.utils.MetricsSnapshotAssembler
-import dev.mutwakil.androidide.viewmodel.MetricsViewModel
-import kotlinx.coroutines.withContext
-import androidx.annotation.UiThread
-import dev.mutwakil.androidide.floating.model.DockingManager
 
 /**
  * Base class for EditorActivity which handles most of the view related things.
@@ -140,14 +140,15 @@ import dev.mutwakil.androidide.floating.model.DockingManager
  * @author Akash Yadav
  */
 @Suppress("MemberVisibilityCanBePrivate")
-abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSelectedListener,
-    DiagnosticClickListener {
-
-    protected val mLifecycleObserver = EditorActivityLifecyclerObserver()
-    protected var diagnosticInfoBinding: LayoutDiagnosticInfoBinding? = null
-    protected var filesTreeFragment: FileTreeFragment? = null
-    protected var editorBottomSheet: BottomSheetBehavior<out View?>? = null
-    private val metricsViewModel by viewModels<MetricsViewModel>()
+abstract class BaseEditorActivity :
+	EdgeToEdgeIDEActivity(),
+	TabLayout.OnTabSelectedListener,
+	DiagnosticClickListener {
+	protected val mLifecycleObserver = EditorActivityLifecyclerObserver()
+	protected var diagnosticInfoBinding: LayoutDiagnosticInfoBinding? = null
+	protected var filesTreeFragment: FileTreeFragment? = null
+	protected var editorBottomSheet: BottomSheetBehavior<out View?>? = null
+	private val metricsViewModel by viewModels<MetricsViewModel>()
 
 	/**
 	 * Sample history lives in [MetricsViewModel] so it survives configuration changes and activity
@@ -219,46 +220,45 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 	fun recordBuildAnnotation(kind: MetricsAnnotationStore.Kind) {
 		metricsViewModel.annotations.recordBuild(kind)
 	}
-    
-    private val fileManagerViewModel by viewModels<FileManagerViewModel>()
 
-    var isDestroying = false
-        protected set
-        
- 	/**
+	private val fileManagerViewModel by viewModels<FileManagerViewModel>()
+
+	var isDestroying = false
+		protected set
+
+	/**
 	 * Whether the metrics samplers have been started this session. See
 	 * [startMetricsSamplingIfNeeded]; nothing samples until the carousel is first shown.
 	 */
-	private var metricsSamplingStarted = false   
+	private var metricsSamplingStarted = false
 
-    /**
-     * Editor activity's [CoroutineScope] for executing tasks in the background.
-     */
-    protected val editorActivityScope = CoroutineScope(Dispatchers.Default)
+	/**
+	 * Editor activity's [CoroutineScope] for executing tasks in the background.
+	 */
+	protected val editorActivityScope = CoroutineScope(Dispatchers.Default)
 
+	var uiDesignerResultLauncher: ActivityResultLauncher<Intent>? = null
+	val editorViewModel by viewModels<EditorViewModel>()
+	val recentProjectsViewModel by viewModels<RecentProjectsViewModel>()
 
-    var uiDesignerResultLauncher: ActivityResultLauncher<Intent>? = null
-    val editorViewModel by viewModels<EditorViewModel>()
-    val recentProjectsViewModel by viewModels<RecentProjectsViewModel>()
+	val appLogsViewModel by viewModels<AppLogsViewModel>()
+	val bottomSheetViewModel by viewModels<BottomSheetViewModel>()
+	val apkInstallationViewModel by viewModels<ApkInstallationViewModel>()
+	var appLogsCoordinator: AppLogsCoordinator? = null
 
-    val appLogsViewModel by viewModels<AppLogsViewModel>()
-    val bottomSheetViewModel by viewModels<BottomSheetViewModel>()
-    val apkInstallationViewModel by viewModels<ApkInstallationViewModel>()
-    var appLogsCoordinator: AppLogsCoordinator? = null
+	@Suppress("ktlint:standard:backing-property-naming")
+	internal var _binding: ActivityEditorBinding? = null
+	val binding: ActivityEditorBinding
+		get() = checkNotNull(_binding) { "Activity has been destroyed" }
+	val content: ContentEditorBinding
+		get() = binding.content
 
-    @Suppress("ktlint:standard:backing-property-naming")
-    internal var _binding: ActivityEditorBinding? = null
-    val binding: ActivityEditorBinding
-        get() = checkNotNull(_binding) { "Activity has been destroyed" }
-    val content: ContentEditorBinding
-        get() = binding.content
+	override val subscribeToEvents: Boolean
+		get() = true
 
-    override val subscribeToEvents: Boolean
-        get() = true
+	private lateinit var dependencyUpdater: DependencyUpdaterDialog
 
-    private lateinit var dependencyUpdater: DependencyUpdaterDialog
-    
-    protected val contentOrNull: ContentEditorBinding?
+	protected val contentOrNull: ContentEditorBinding?
 		get() {
 			if (_binding == null || isDestroyed || isDestroying) {
 				return null
@@ -266,31 +266,30 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 			return _binding!!.content
 		}
 
-    private val onBackPressedCallback: OnBackPressedCallback =
-        object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (binding.root.isDrawerOpen(GravityCompat.START)) {
-                    binding.root.closeDrawer(GravityCompat.START)
-                } else if (bottomSheetViewModel.sheetState.value.sheetState != BottomSheetBehavior.STATE_COLLAPSED) {
-                    bottomSheetViewModel.setSheetState(BottomSheetBehavior.STATE_COLLAPSED)
-                } else if (binding.swipeReveal.isOpen) {
-                    binding.swipeReveal.close()
-                } else {
-                    doConfirmProjectClose()
-                }
-            }
-        }
+	private val onBackPressedCallback: OnBackPressedCallback =
+		object : OnBackPressedCallback(true) {
+			override fun handleOnBackPressed() {
+				if (binding.root.isDrawerOpen(GravityCompat.START)) {
+					binding.root.closeDrawer(GravityCompat.START)
+				} else if (bottomSheetViewModel.sheetState.value.sheetState != BottomSheetBehavior.STATE_COLLAPSED) {
+					bottomSheetViewModel.setSheetState(BottomSheetBehavior.STATE_COLLAPSED)
+				} else if (binding.swipeReveal.isOpen) {
+					binding.swipeReveal.close()
+				} else {
+					doConfirmProjectClose()
+				}
+			}
+		}
 
-    private var isImeVisible = false
-    private var contentCardRealHeight: Int? = null
-    private val editorLayoutCorners by lazy {
-        resources.getDimensionPixelSize(R.dimen.editor_container_corners).toFloat()
-    }
+	private var isImeVisible = false
+	private var contentCardRealHeight: Int? = null
+	private val editorLayoutCorners by lazy {
+		resources.getDimensionPixelSize(R.dimen.editor_container_corners).toFloat()
+	}
 
-    private var optionsMenuInvalidator: Runnable? = null
+	private var optionsMenuInvalidator: Runnable? = null
 
-    companion object {
-    
+	companion object {
 		/**
 		 * The plot colour for a watched process.
 		 *
@@ -319,40 +318,42 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 		// subclasses use them.
 		protected val PROC_IDE = MetricsCsv.PROC_IDE
 
-        @JvmStatic
-        protected val PROC_GRADLE_TOOLING = MetricsCsv.PROC_GRADLE_TOOLING
+		@JvmStatic
+		protected val PROC_GRADLE_TOOLING = MetricsCsv.PROC_GRADLE_TOOLING
 
 		@JvmStatic
 		protected val PROC_GRADLE_DAEMON = MetricsCsv.PROC_GRADLE_DAEMON
 
-        @JvmStatic
-        protected val log: Logger = LoggerFactory.getLogger(BaseEditorActivity::class.java)
+		@JvmStatic
+		protected val log: Logger = LoggerFactory.getLogger(BaseEditorActivity::class.java)
 
-        private const val OPTIONS_MENU_INVALIDATION_DELAY = 150L
+		private const val OPTIONS_MENU_INVALIDATION_DELAY = 150L
 
-        const val EDITOR_CONTAINER_SCALE_FACTOR = 0.87f
-        const val KEY_BOTTOM_SHEET_SHOWN = "editor_bottomSheetShown"
-        const val KEY_PROJECT_PATH = "saved_projectPath"
-    }
+		const val EDITOR_CONTAINER_SCALE_FACTOR = 0.87f
+		const val KEY_BOTTOM_SHEET_SHOWN = "editor_bottomSheetShown"
+		const val KEY_PROJECT_PATH = "saved_projectPath"
+	}
 
-    protected abstract fun provideCurrentEditor(): CodeEditorView?
+	protected abstract fun provideCurrentEditor(): CodeEditorView?
 
-    protected abstract fun provideEditorAt(index: Int): CodeEditorView?
+	protected abstract fun provideEditorAt(index: Int): CodeEditorView?
 
-    abstract fun doOpenFile(file: File, selection: Range?)
+	abstract fun doOpenFile(
+		file: File,
+		selection: Range?,
+	)
 
-    protected abstract fun doDismissSearchProgress()
+	protected abstract fun doDismissSearchProgress()
 
-    protected abstract fun getOpenedFiles(): List<OpenedFile>
+	protected abstract fun getOpenedFiles(): List<OpenedFile>
 
-    internal abstract fun doConfirmProjectClose()
-    
-    // whatever a genuinely live sibling instance set up instead.
+	internal abstract fun doConfirmProjectClose()
+
+	// whatever a genuinely live sibling instance set up instead.
 	private var didCompleteLiveOnCreate = false
 
-    protected open fun preDestroy() {
-    
-    	// Same reasoning as onPause: a floating carousel is bound to the window, not to these
+	protected open fun preDestroy() {
+		// Same reasoning as onPause: a floating carousel is bound to the window, not to these
 		// views. On a real teardown the window goes with the editor, so releasing the controller
 		// then is correct -- but the window has to be told, first. Closing the controller under a
 		// window that is still on screen left frozen charts and dead camera and CSV buttons, with
@@ -367,22 +368,22 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 		if (isDestroying) {
 			metricsCarousel.close()
 		}
-		
-        _binding = null
 
-        optionsMenuInvalidator?.also {
-            ThreadUtils.getMainHandler().removeCallbacks(it)
-        }
+		_binding = null
 
-        appLogsCoordinator?.also(lifecycle::removeObserver)
-        appLogsCoordinator = null
+		optionsMenuInvalidator?.also {
+			ThreadUtils.getMainHandler().removeCallbacks(it)
+		}
 
-        optionsMenuInvalidator = null
+		appLogsCoordinator?.also(lifecycle::removeObserver)
+		appLogsCoordinator = null
 
-        apkInstallationViewModel.destroy(this)
+		optionsMenuInvalidator = null
 
-        if (isDestroying) {
-            	// Sampling itself is stopped by MetricsViewModel.onCleared; the history has to outlive a
+		apkInstallationViewModel.destroy(this)
+
+		if (isDestroying) {
+			// Sampling itself is stopped by MetricsViewModel.onCleared; the history has to outlive a
 			// recreation, so it must not be torn down whenever this activity goes away.
 			memoryUsageWatcher.listener = null
 			// The third one too. It was missed when the power page was added, and only
@@ -390,73 +391,74 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 			// check, and skipped entirely for an undocked carousel. Asymmetry here is what hides
 			// which watcher is holding a dead controller.
 			powerUsageWatcher.listener = null
-            editorActivityScope.cancelIfActive("Activity is being destroyed")
-        }
-    }
+			editorActivityScope.cancelIfActive("Activity is being destroyed")
+		}
+	}
 
-    protected open fun postDestroy() {
-        if (didCompleteLiveOnCreate && isDestroying) {
-            Lookup.getDefault().unregisterAll()
-            ApiVersionsRegistry.getInstance().clear()
-            ResourceTableRegistry.getInstance().clear()
-            WidgetTableRegistry.getInstance().clear()
-        }
-    }
+	protected open fun postDestroy() {
+		if (didCompleteLiveOnCreate && isDestroying) {
+			Lookup.getDefault().unregisterAll()
+			ApiVersionsRegistry.getInstance().clear()
+			ResourceTableRegistry.getInstance().clear()
+			WidgetTableRegistry.getInstance().clear()
+		}
+	}
 
-    override fun bindLayout(): View {
-        this._binding = ActivityEditorBinding.inflate(layoutInflater)
-        this.diagnosticInfoBinding = this.content.diagnosticInfo
-        return this.binding.root
-    }
+	override fun bindLayout(): View {
+		this._binding = ActivityEditorBinding.inflate(layoutInflater)
+		this.diagnosticInfoBinding = this.content.diagnosticInfo
+		return this.binding.root
+	}
 
-    override fun onApplyWindowInsets(insets: WindowInsetsCompat) {
-        super.onApplyWindowInsets(insets)
-        val height = contentCardRealHeight ?: return
-        val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
+	override fun onApplyWindowInsets(insets: WindowInsetsCompat) {
+		super.onApplyWindowInsets(insets)
+		val height = contentCardRealHeight ?: return
+		val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
 
-        _binding?.content?.bottomSheet?.setImeVisible(imeInsets.bottom > 0)
-        _binding?.contentCard?.updateLayoutParams<ViewGroup.LayoutParams> {
-            this.height = height - imeInsets.bottom
-        }
+		_binding?.content?.bottomSheet?.setImeVisible(imeInsets.bottom > 0)
+		_binding?.contentCard?.updateLayoutParams<ViewGroup.LayoutParams> {
+			this.height = height - imeInsets.bottom
+		}
 
-        val isImeVisible = imeInsets.bottom > 0
-        if (this.isImeVisible != isImeVisible) {
-            this.isImeVisible = isImeVisible
-            onSoftInputChanged()
-        }
-    }
+		val isImeVisible = imeInsets.bottom > 0
+		if (this.isImeVisible != isImeVisible) {
+			this.isImeVisible = isImeVisible
+			onSoftInputChanged()
+		}
+	}
 
-    override fun onApplySystemBarInsets(insets: Insets) {
-        super.onApplySystemBarInsets(insets)
-        this._binding?.apply {
-            drawerSidebar.getFragment<EditorSidebarFragment>()
-                .onApplyWindowInsets(insets)
+	override fun onApplySystemBarInsets(insets: Insets) {
+		super.onApplySystemBarInsets(insets)
+		this._binding?.apply {
+			drawerSidebar
+				.getFragment<EditorSidebarFragment>()
+				.onApplyWindowInsets(insets)
 
-            content.apply {
-                editorAppBarLayout.updatePadding(
-                    top = insets.top
-                )
-                editorToolbar.updatePaddingRelative(
-                    start = editorToolbar.paddingStart + insets.left,
-                    end = editorToolbar.paddingEnd + insets.right
-                )
-            }
-        }
-    }
+			content.apply {
+				editorAppBarLayout.updatePadding(
+					top = insets.top,
+				)
+				editorToolbar.updatePaddingRelative(
+					start = editorToolbar.paddingStart + insets.left,
+					end = editorToolbar.paddingEnd + insets.right,
+				)
+			}
+		}
+	}
 
-    @Subscribe(threadMode = MAIN)
-    open fun onInstallationResult(event: InstallationResultEvent) {
-        val intent = event.intent
-        if (isDestroying) {
-            return
-        }
+	@Subscribe(threadMode = MAIN)
+	open fun onInstallationResult(event: InstallationResultEvent) {
+		val intent = event.intent
+		if (isDestroying) {
+			return
+		}
 
-        val packageName = onResult(this, intent) ?: return
+		val packageName = onResult(this, intent) ?: return
 
-        doLaunchApp(packageName)
-    }
-    
-    private fun doLaunchApp(
+		doLaunchApp(packageName)
+	}
+
+	private fun doLaunchApp(
 		packageName: String,
 		debug: Boolean = false,
 	) {
@@ -476,167 +478,173 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 			return
 		}
 
-		Snackbar.make(
-            content.realContainer,
-            string.msg_action_open_application,
-            Snackbar.LENGTH_LONG
-        )
-            .setAction(string.yes) { performLaunch() }.show()
+		Snackbar
+			.make(
+				content.realContainer,
+				string.msg_action_open_application,
+				Snackbar.LENGTH_LONG,
+			).setAction(string.yes) { performLaunch() }
+			.show()
 	}
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        // The OS can recreate EditorActivity after process death without routing through
-        // MainActivity, leaving the ProjectManagerImpl singleton's lateinit projectPath unset.
-        // Restore it from the saved state, the launch intent, or the last opened project.
-        val restoredProjectPath =
-            savedInstanceState?.getString(KEY_PROJECT_PATH)?.takeIf { it.isNotBlank() }
-                ?: intent?.getStringExtra("PROJECT_PATH")?.takeIf { it.isNotBlank() }
-                ?: GeneralPreferences.lastOpenedProject
-                    .takeIf { it.isNotBlank() && it != GeneralPreferences.NO_OPENED_PROJECT }
-        if (restoredProjectPath != null) {
-            ProjectManagerImpl.getInstance().projectPath = restoredProjectPath
-        }
-        super.onCreate(savedInstanceState)
+	override fun onCreate(savedInstanceState: Bundle?) {
+		// The OS can recreate EditorActivity after process death without routing through
+		// MainActivity, leaving the ProjectManagerImpl singleton's lateinit projectPath unset.
+		// Restore it from the saved state, the launch intent, or the last opened project.
+		val restoredProjectPath =
+			savedInstanceState?.getString(KEY_PROJECT_PATH)?.takeIf { it.isNotBlank() }
+				?: intent?.getStringExtra("PROJECT_PATH")?.takeIf { it.isNotBlank() }
+				?: GeneralPreferences.lastOpenedProject
+					.takeIf { it.isNotBlank() && it != GeneralPreferences.NO_OPENED_PROJECT }
+		if (restoredProjectPath != null) {
+			ProjectManagerImpl.getInstance().projectPath = restoredProjectPath
+		}
+		super.onCreate(savedInstanceState)
 
-        // If we still have no project path after every fallback, we cannot safely build the
-        // editor UI (setupToolbar -> getProjectName dereferences the project path). Route the
-        // user back to MainActivity instead of crashing.
-        if (ProjectManagerImpl.getInstance().projectDirPath.isBlank()) {
-            log.warn("No project path available in EditorActivity.onCreate(); returning to MainActivity")
-            startActivity(Intent(this, MainActivity::class.java))
-            finish()
-            return
-        }
+		// If we still have no project path after every fallback, we cannot safely build the
+		// editor UI (setupToolbar -> getProjectName dereferences the project path). Route the
+		// user back to MainActivity instead of crashing.
+		if (ProjectManagerImpl.getInstance().projectDirPath.isBlank()) {
+			log.warn("No project path available in EditorActivity.onCreate(); returning to MainActivity")
+			startActivity(Intent(this, MainActivity::class.java))
+			finish()
+			return
+		}
 
-        appLogsCoordinator =
-            AppLogsCoordinator(appLogsViewModel)
-                .also(lifecycle::addObserver)
+		appLogsCoordinator =
+			AppLogsCoordinator(appLogsViewModel)
+				.also(lifecycle::addObserver)
 
-        this.optionsMenuInvalidator = Runnable { super.invalidateOptionsMenu() }
+		this.optionsMenuInvalidator = Runnable { super.invalidateOptionsMenu() }
 
-        registerLanguageServers()
+		registerLanguageServers()
 
-        onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
-        lifecycle.addObserver(mLifecycleObserver)
+		onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
+		lifecycle.addObserver(mLifecycleObserver)
 
-        setSupportActionBar(content.editorToolbar)
+		setSupportActionBar(content.editorToolbar)
 
-        setupDrawers()
-        content.tabs.addOnTabSelectedListener(this)
+		setupDrawers()
+		content.tabs.addOnTabSelectedListener(this)
 
-        setupStateObservers()
-        setupViews()
+		setupStateObservers()
+		setupViews()
 
-        setupContainers()
-        setupDiagnosticInfo()
+		setupContainers()
+		setupDiagnosticInfo()
 
-        uiDesignerResultLauncher = registerForActivityResult(
-            StartActivityForResult(),
-            this::handleUiDesignerResult
-        )
+		uiDesignerResultLauncher =
+			registerForActivityResult(
+				StartActivityForResult(),
+				this::handleUiDesignerResult,
+			)
 
-        setupMetricsCarousel()
-        watchMemory()
-        observeFileOperations()
-        
-        didCompleteLiveOnCreate = true
-    }
+		setupMetricsCarousel()
+		watchMemory()
+		observeFileOperations()
 
-    private fun setupDependencyUpdater() {
-        if (BuildPreferences.isDependenciesUpdaterEnabled) {
-            val projectDir = File(ProjectManagerImpl.getInstance().projectDirPath)
+		didCompleteLiveOnCreate = true
+	}
 
-            val buildFile = findModuleBuildFile(projectDir)
-            val tomlFile = findLibsVersionsToml(projectDir)
+	private fun setupDependencyUpdater() {
+		if (BuildPreferences.isDependenciesUpdaterEnabled) {
+			val projectDir = File(ProjectManagerImpl.getInstance().projectDirPath)
 
-            if (buildFile == null) {
-                log.debug("No module-level build file found for dependency updater")
-                return
-            }
+			val buildFile = findModuleBuildFile(projectDir)
+			val tomlFile = findLibsVersionsToml(projectDir)
 
-            log.debug("Setting up dependency updater with build file: ${buildFile.absolutePath}")
+			if (buildFile == null) {
+				log.debug("No module-level build file found for dependency updater")
+				return
+			}
 
-            dependencyUpdater = DependencyUpdaterDialog(
-                context = this,
-                lifecycleOwner = this,
-                buildGradleFile = buildFile,
-                libsVersionsTomlFile = tomlFile,
-                onDependenciesUpdated = {
-                    val currentFile = provideCurrentEditor()?.file
-                    if (currentFile != null && currentFile.absolutePath == buildFile.absolutePath) {
-                        provideCurrentEditor()?.editor?.text?.let { text ->
-                            val updatedContent = buildFile.readText()
-                            text.delete(
-                                0,
-                                0,
-                                text.lineCount - 1,
-                                text.getColumnCount(text.lineCount - 1)
-                            )
-                            text.insert(0, 0, updatedContent)
-                        }
-                    }
-                }
-            )
+			log.debug("Setting up dependency updater with build file: ${buildFile.absolutePath}")
 
-            log.debug("Calling checkForUpdates()")
-            dependencyUpdater.checkForUpdates()
-        }
-    }
+			dependencyUpdater =
+				DependencyUpdaterDialog(
+					context = this,
+					lifecycleOwner = this,
+					buildGradleFile = buildFile,
+					libsVersionsTomlFile = tomlFile,
+					onDependenciesUpdated = {
+						val currentFile = provideCurrentEditor()?.file
+						if (currentFile != null && currentFile.absolutePath == buildFile.absolutePath) {
+							provideCurrentEditor()?.editor?.text?.let { text ->
+								val updatedContent = buildFile.readText()
+								text.delete(
+									0,
+									0,
+									text.lineCount - 1,
+									text.getColumnCount(text.lineCount - 1),
+								)
+								text.insert(0, 0, updatedContent)
+							}
+						}
+					},
+				)
 
-    private fun findModuleBuildFile(projectDir: File): File? {
-        val possibleNames = listOf("build.gradle.kts", "build.gradle")
+			log.debug("Calling checkForUpdates()")
+			dependencyUpdater.checkForUpdates()
+		}
+	}
 
-        projectDir.listFiles()?.forEach { file ->
-            if (file.isDirectory && !file.name.startsWith(".")) {
-                for (name in possibleNames) {
-                    val buildFile = File(file, name)
-                    if (buildFile.exists() && buildFile.isFile) {
-                        try {
-                            val content = buildFile.readText()
-                            if (content.contains("android {") &&
-                                (content.contains("namespace") || content.contains("applicationId"))
-                            ) {
-                                log.debug("Found module build file: ${buildFile.absolutePath}")
-                                return buildFile
-                            }
-                        } catch (e: Exception) {
-                            log.warn("Failed to read build file: ${buildFile.absolutePath}", e)
-                        }
-                    }
-                }
-            }
-        }
+	private fun findModuleBuildFile(projectDir: File): File? {
+		val possibleNames = listOf("build.gradle.kts", "build.gradle")
 
-        for (name in possibleNames) {
-            val buildFile = File(projectDir, name)
-            if (buildFile.exists() && buildFile.isFile) {
-                log.debug("Found root build file: ${buildFile.absolutePath}")
-                return buildFile
-            }
-        }
+		projectDir.listFiles()?.forEach { file ->
+			if (file.isDirectory && !file.name.startsWith(".")) {
+				for (name in possibleNames) {
+					val buildFile = File(file, name)
+					if (buildFile.exists() && buildFile.isFile) {
+						try {
+							val content = buildFile.readText()
+							if (content.contains("android {") &&
+								(content.contains("namespace") || content.contains("applicationId"))
+							) {
+								log.debug("Found module build file: ${buildFile.absolutePath}")
+								return buildFile
+							}
+						} catch (e: Exception) {
+							log.warn("Failed to read build file: ${buildFile.absolutePath}", e)
+						}
+					}
+				}
+			}
+		}
 
-        log.warn("No module-level build file found in project directory")
-        return null
-    }
+		for (name in possibleNames) {
+			val buildFile = File(projectDir, name)
+			if (buildFile.exists() && buildFile.isFile) {
+				log.debug("Found root build file: ${buildFile.absolutePath}")
+				return buildFile
+			}
+		}
 
-    private fun findLibsVersionsToml(projectDir: File): File? {
-        val tomlFile = File(projectDir, "gradle/libs.versions.toml")
-        if (tomlFile.exists() && tomlFile.isFile) {
-            log.debug("Found toml file: ${tomlFile.absolutePath}")
-            return tomlFile
-        }
-        log.debug("No libs.versions.toml file found")
-        return null
-    }
+		log.warn("No module-level build file found in project directory")
+		return null
+	}
 
-    protected fun onFileLoaded(editor: CodeEditorView, file: File) {
-        if (file.name == "build.gradle.kts" || file.name == "build.gradle") {
-            log.debug("Build file detected: ${file.name}, setting up dependency updater")
-            setupDependencyUpdater()
-        }
-    }
-    
-    /**
+	private fun findLibsVersionsToml(projectDir: File): File? {
+		val tomlFile = File(projectDir, "gradle/libs.versions.toml")
+		if (tomlFile.exists() && tomlFile.isFile) {
+			log.debug("Found toml file: ${tomlFile.absolutePath}")
+			return tomlFile
+		}
+		log.debug("No libs.versions.toml file found")
+		return null
+	}
+
+	protected fun onFileLoaded(
+		editor: CodeEditorView,
+		file: File,
+	) {
+		if (file.name == "build.gradle.kts" || file.name == "build.gradle") {
+			log.debug("Build file detected: ${file.name}, setting up dependency updater")
+			setupDependencyUpdater()
+		}
+	}
+
+	/**
 	 * Starts the three samplers, once per session, when the carousel is first shown.
 	 *
 	 * The strip lives behind [SwipeRevealLayout] and is closed on launch, so a user who never drags
@@ -666,23 +674,23 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 		}
 	}
 
-    private fun onSwipeRevealDragProgress(progress: Float) {
-        if (progress > 0f) {
+	private fun onSwipeRevealDragProgress(progress: Float) {
+		if (progress > 0f) {
 			startMetricsSamplingIfNeeded()
 		}
-        _binding?.apply {
-            contentCard.progress = progress
-            val insetsTop = systemBarInsets?.top ?: 0
-            content.editorAppBarLayout.updatePadding(
-                top = (insetsTop * (1f - progress)).roundToInt()
-            )
-            metricsCarousel.pager?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = (insetsTop * progress).roundToInt()
-            }
-        }
-    }
+		_binding?.apply {
+			contentCard.progress = progress
+			val insetsTop = systemBarInsets?.top ?: 0
+			content.editorAppBarLayout.updatePadding(
+				top = (insetsTop * (1f - progress)).roundToInt(),
+			)
+			metricsCarousel.pager?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+				topMargin = (insetsTop * progress).roundToInt()
+			}
+		}
+	}
 
-    private fun setupMetricsCarousel() {
+	private fun setupMetricsCarousel() {
 		binding.memUsageView.root.onTwoFingerTap = ::onMetricsCarouselUndockRequested
 		binding.memUsageView.metricsUndockedMessage.setOnClickListener {
 			onMetricsCarouselRedockRequested()
@@ -706,13 +714,13 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 	 */
 	protected open fun onMetricsCarouselUndockRequested() = Unit
 
-    /** Whether the carousel is currently floating rather than docked here. */
+	/** Whether the carousel is currently floating rather than docked here. */
 	protected open fun isMetricsCarouselUndocked(): Boolean = false
 
-    /** Dismisses the floating carousel window, if one is up. Overridden where docking is wired. */
+	/** Dismisses the floating carousel window, if one is up. Overridden where docking is wired. */
 	protected open fun closeFloatingMetricsCarousel() = Unit
 
-    /** A tap on the "tap to bring them back" message asks for the floating carousel to re-dock. */
+	/** A tap on the "tap to bring them back" message asks for the floating carousel to re-dock. */
 	protected open fun onMetricsCarouselRedockRequested() = Unit
 
 	/**
@@ -732,53 +740,53 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 		} else {
 			metricsCarousel.bind(view)
 			metricsCarousel.refresh()
-        }
-    }
+		}
+	}
 
-    private fun watchMemory() {
-        memoryUsageWatcher.watchProcess(Process.myPid(), PROC_IDE)
-        resetMemUsageChart()
-    }
+	private fun watchMemory() {
+		memoryUsageWatcher.watchProcess(Process.myPid(), PROC_IDE)
+		resetMemUsageChart()
+	}
 
-    /**
-     * Plots the Gradle daemon, reported by the tooling server once a build has spawned it.
-     *
-     * The daemon is the largest of the three watched processes -- larger than the IDE and the
-     * tooling server together on a Compose project -- and it is the likeliest reason a build is slow
-     * or is killed on a small device. Until ADFA-5514 it was the one process the chart did not show.
-     */
-    fun watchGradleDaemon(pid: Int) {
-        memoryUsageWatcher.watchProcess(pid, PROC_GRADLE_DAEMON)
-        resetMemUsageChart()
-    }
+	/**
+	 * Plots the Gradle daemon, reported by the tooling server once a build has spawned it.
+	 *
+	 * The daemon is the largest of the three watched processes -- larger than the IDE and the
+	 * tooling server together on a Compose project -- and it is the likeliest reason a build is slow
+	 * or is killed on a small device. Until ADFA-5514 it was the one process the chart did not show.
+	 */
+	fun watchGradleDaemon(pid: Int) {
+		memoryUsageWatcher.watchProcess(pid, PROC_GRADLE_DAEMON)
+		resetMemUsageChart()
+	}
 
-    /**
-     * Stops plotting the Gradle daemon [pid], which has exited.
-     *
-     * Not on build finish: a daemon outlives the build that spawned it and goes on holding its heap
-     * while idle, which is the number worth showing on a device that is short of memory.
-     *
-     * By pid rather than by name, so a late exit cannot take out its successor's line. Removing "the
-     * Gradle daemon" would: a daemon that dies as the next build starts one is two reports racing
-     * over one row, and [watchProcess]'s `unique` has already dropped the old pid by then, so this
-     * is a no-op in exactly the case where the name would have been wrong.
-     */
-    fun unwatchGradleDaemon(pid: Int) {
-        memoryUsageWatcher.unwatchProcess(pid)
-        resetMemUsageChart()
-    }
-    
-    /**
+	/**
+	 * Stops plotting the Gradle daemon [pid], which has exited.
+	 *
+	 * Not on build finish: a daemon outlives the build that spawned it and goes on holding its heap
+	 * while idle, which is the number worth showing on a device that is short of memory.
+	 *
+	 * By pid rather than by name, so a late exit cannot take out its successor's line. Removing "the
+	 * Gradle daemon" would: a daemon that dies as the next build starts one is two reports racing
+	 * over one row, and [watchProcess]'s `unique` has already dropped the old pid by then, so this
+	 * is a no-op in exactly the case where the name would have been wrong.
+	 */
+	fun unwatchGradleDaemon(pid: Int) {
+		memoryUsageWatcher.unwatchProcess(pid)
+		resetMemUsageChart()
+	}
+
+	/**
 	 * Rebuilds the memory chart for the currently watched processes. Call after starting or stopping
 	 * watching a process.
 	 */
-    protected fun resetMemUsageChart() {
-        metricsCarousel.onWatchedProcessesChanged()
-    }
+	protected fun resetMemUsageChart() {
+		metricsCarousel.onWatchedProcessesChanged()
+	}
 
-    override fun onPause() {
-        super.onPause()
-        
+	override fun onPause() {
+		super.onPause()
+
 		// Sampling continues while backgrounded so the history has no gaps; the x axis assumes
 		// evenly spaced samples and would otherwise misreport their age (ADFA-5486). Only the
 		// carousel goes, so nothing updates a chart nobody is looking at.
@@ -789,16 +797,16 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 		if (!isMetricsCarouselUndocked()) {
 			metricsCarousel.unbind()
 		}
-		
-        this.isDestroying = isFinishing
-        getFileTreeFragment()?.saveTreeState()
-    }
 
-    override fun onResume() {
-        super.onResume()
-        invalidateOptionsMenu()
+		this.isDestroying = isFinishing
+		getFileTreeFragment()?.saveTreeState()
+	}
 
-        if (!isMetricsCarouselUndocked()) {
+	override fun onResume() {
+		super.onResume()
+		invalidateOptionsMenu()
+
+		if (!isMetricsCarouselUndocked()) {
 			_binding?.let { metricsCarousel.bind(it.memUsageView) }
 		}
 		// Only what was already sampling, and the floating case, which shows the carousel without
@@ -812,208 +820,227 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 			metricsCarousel.refresh()
 		}
 
-        apkInstallationViewModel.reloadStatus(this)
+		apkInstallationViewModel.reloadStatus(this)
 
-        try {
-            getFileTreeFragment()?.listProjectFiles()
-        } catch (th: Throwable) {
-            log.error("Failed to update files list", th)
-            flashError(string.msg_failed_list_files)
-        }
-    }
+		try {
+			getFileTreeFragment()?.listProjectFiles()
+		} catch (th: Throwable) {
+			log.error("Failed to update files list", th)
+			flashError(string.msg_failed_list_files)
+		}
+	}
 
-    override fun onStop() {
-        super.onStop()
-        checkIsDestroying()
-    }
+	override fun onStop() {
+		super.onStop()
+		checkIsDestroying()
+	}
 
-    override fun onDestroy() {
-        checkIsDestroying()
-        preDestroy()
-        super.onDestroy()
-        postDestroy()
-    }
+	override fun onDestroy() {
+		checkIsDestroying()
+		preDestroy()
+		super.onDestroy()
+		postDestroy()
+	}
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString(KEY_PROJECT_PATH, IProjectManager.getInstance().projectDirPath)
-        super.onSaveInstanceState(outState)
-    }
+	override fun onSaveInstanceState(outState: Bundle) {
+		outState.putString(KEY_PROJECT_PATH, IProjectManager.getInstance().projectDirPath)
+		super.onSaveInstanceState(outState)
+	}
 
-    override fun invalidateOptionsMenu() {
-        val mainHandler = ThreadUtils.getMainHandler()
-        optionsMenuInvalidator?.also {
-            mainHandler.removeCallbacks(it)
-            mainHandler.postDelayed(it, OPTIONS_MENU_INVALIDATION_DELAY)
-        }
-    }
+	override fun invalidateOptionsMenu() {
+		val mainHandler = ThreadUtils.getMainHandler()
+		optionsMenuInvalidator?.also {
+			mainHandler.removeCallbacks(it)
+			mainHandler.postDelayed(it, OPTIONS_MENU_INVALIDATION_DELAY)
+		}
+	}
 
-    override fun onTabSelected(tab: Tab) {
-        val position = tab.position
-        editorViewModel.displayedFileIndex = position
+	override fun onTabSelected(tab: Tab) {
+		val position = tab.position
+		editorViewModel.displayedFileIndex = position
 
-        val editorView = provideEditorAt(position)!!
-        editorView.onEditorSelected()
+		val editorView = provideEditorAt(position)!!
+		editorView.onEditorSelected()
 
-        editorViewModel.setCurrentFile(position, editorView.file)
-        refreshSymbolInput(editorView)
-        invalidateOptionsMenu()
-    }
+		editorViewModel.setCurrentFile(position, editorView.file)
+		refreshSymbolInput(editorView)
+		invalidateOptionsMenu()
+	}
 
-    override fun onTabUnselected(tab: Tab) {}
+	override fun onTabUnselected(tab: Tab) {}
 
-    override fun onTabReselected(tab: Tab) {
-        createMenu(this, tab.view, EDITOR_FILE_TABS, true).show()
-    }
+	override fun onTabReselected(tab: Tab) {
+		createMenu(this, tab.view, EDITOR_FILE_TABS, true).show()
+	}
 
-    override fun onGroupClick(group: DiagnosticGroup?) {
-        if (group?.file?.exists() == true && FileUtils.isUtf8(group.file)) {
-            doOpenFile(group.file, null)
-            hideBottomSheet()
-        }
-    }
+	override fun onGroupClick(group: DiagnosticGroup?) {
+		if (group?.file?.exists() == true && FileUtils.isUtf8(group.file)) {
+			doOpenFile(group.file, null)
+			hideBottomSheet()
+		}
+	}
 
-    override fun onDiagnosticClick(file: File, diagnostic: DiagnosticItem) {
-        doOpenFile(file, diagnostic.range)
-        hideBottomSheet()
-    }
+	override fun onDiagnosticClick(
+		file: File,
+		diagnostic: DiagnosticItem,
+	) {
+		doOpenFile(file, diagnostic.range)
+		hideBottomSheet()
+	}
 
-    @JvmOverloads
-    open fun handleSearchResults(
-        map: Map<File, List<SearchResult>>?,
-        dismissProgress: Boolean = true,
-    ) {
-        val results = map ?: emptyMap()
-        editorViewModel.onSearchResultsReady(results)
+	@JvmOverloads
+	open fun handleSearchResults(
+		map: Map<File, List<SearchResult>>?,
+		dismissProgress: Boolean = true,
+	) {
+		val results = map ?: emptyMap()
+		editorViewModel.onSearchResultsReady(results)
 
-        bottomSheetViewModel.setSheetState(
-            sheetState = BottomSheetBehavior.STATE_HALF_EXPANDED,
-            currentTab = BottomSheetViewModel.TAB_SEARCH_RESULT,
-        )
-        // A pending plugin-search fan-out keeps the progress indicator up until it resolves,
-        // so a query the built-in text search misses does not flash a terminal empty state.
-        if (dismissProgress) {
-            doDismissSearchProgress()
-        }
-    }
+		bottomSheetViewModel.setSheetState(
+			sheetState = BottomSheetBehavior.STATE_HALF_EXPANDED,
+			currentTab = BottomSheetViewModel.TAB_SEARCH_RESULT,
+		)
+		// A pending plugin-search fan-out keeps the progress indicator up until it resolves,
+		// so a query the built-in text search misses does not flash a terminal empty state.
+		if (dismissProgress) {
+			doDismissSearchProgress()
+		}
+	}
 
-    open fun setSearchResultAdapter(adapter: SearchListAdapter) {
-        content.bottomSheet.setSearchResultAdapter(adapter)
-    }
+	open fun setSearchResultAdapter(adapter: SearchListAdapter) {
+		content.bottomSheet.setSearchResultAdapter(adapter)
+	}
 
-    open fun setDiagnosticsAdapter(adapter: DiagnosticsAdapter) {
-        content.bottomSheet.setDiagnosticsAdapter(adapter)
-    }
+	open fun setDiagnosticsAdapter(adapter: DiagnosticsAdapter) {
+		content.bottomSheet.setDiagnosticsAdapter(adapter)
+	}
 
-    open fun hideBottomSheet() {
-        if (editorBottomSheet?.state != BottomSheetBehavior.STATE_COLLAPSED) {
-            bottomSheetViewModel.setSheetState(sheetState = BottomSheetBehavior.STATE_COLLAPSED)
-        }
-    }
+	open fun hideBottomSheet() {
+		if (editorBottomSheet?.state != BottomSheetBehavior.STATE_COLLAPSED) {
+			bottomSheetViewModel.setSheetState(sheetState = BottomSheetBehavior.STATE_COLLAPSED)
+		}
+	}
 
-    open fun showSearchResults() {
-        if (editorBottomSheet?.state != BottomSheetBehavior.STATE_EXPANDED) {
-            editorBottomSheet?.state = BottomSheetBehavior.STATE_EXPANDED
-        }
+	open fun showSearchResults() {
+		if (editorBottomSheet?.state != BottomSheetBehavior.STATE_EXPANDED) {
+			editorBottomSheet?.state = BottomSheetBehavior.STATE_EXPANDED
+		}
 
-        val index = content.bottomSheet.pagerAdapter.findIndexOfFragmentByClass(
-            SearchResultFragment::class.java
-        )
+		val index =
+			content.bottomSheet.pagerAdapter.findIndexOfFragmentByClass(
+				SearchResultFragment::class.java,
+			)
 
-        if (index >= 0 && index < content.bottomSheet.binding.tabs.tabCount) {
-            content.bottomSheet.binding.tabs.getTabAt(index)?.select()
-        }
-    }
+		if (index >= 0 && index < content.bottomSheet.binding.tabs.tabCount) {
+			content.bottomSheet.binding.tabs
+				.getTabAt(index)
+				?.select()
+		}
+	}
 
-    open fun handleDiagnosticsResultVisibility(errorVisible: Boolean) {
-        content.bottomSheet.handleDiagnosticsResultVisibility(errorVisible)
-    }
+	open fun handleDiagnosticsResultVisibility(errorVisible: Boolean) {
+		content.bottomSheet.handleDiagnosticsResultVisibility(errorVisible)
+	}
 
-    open fun handleSearchResultVisibility(errorVisible: Boolean) {
-        content.bottomSheet.handleSearchResultVisibility(errorVisible)
-    }
+	open fun handleSearchResultVisibility(errorVisible: Boolean) {
+		content.bottomSheet.handleSearchResultVisibility(errorVisible)
+	}
 
-    open fun showFirstBuildNotice() {
-        newMaterialDialogBuilder(this).setPositiveButton(android.R.string.ok, null)
-            .setTitle(string.title_first_build).setMessage(string.msg_first_build)
-            .setCancelable(false)
-            .create().show()
-    }
+	open fun showFirstBuildNotice() {
+		newMaterialDialogBuilder(this)
+			.setPositiveButton(android.R.string.ok, null)
+			.setTitle(string.title_first_build)
+			.setMessage(string.msg_first_build)
+			.setCancelable(false)
+			.create()
+			.show()
+	}
 
-    open fun getFileTreeFragment(): FileTreeFragment? {
-        if (filesTreeFragment == null) {
-            val editorSidebarFragment = supportFragmentManager.findFragmentByTag(
-                EditorSidebarFragment.TAG
-            ) as EditorSidebarFragment?
-            filesTreeFragment =
-                editorSidebarFragment?.getBinding()?.getSidebarFragment<FileTreeFragment>()
-        }
-        return filesTreeFragment
-    }
+	open fun getFileTreeFragment(): FileTreeFragment? {
+		if (filesTreeFragment == null) {
+			val editorSidebarFragment =
+				supportFragmentManager.findFragmentByTag(
+					EditorSidebarFragment.TAG,
+				) as EditorSidebarFragment?
+			filesTreeFragment =
+				editorSidebarFragment?.getBinding()?.getSidebarFragment<FileTreeFragment>()
+		}
+		return filesTreeFragment
+	}
 
-    fun doSetStatus(text: CharSequence, @GravityInt gravity: Int) {
-        editorViewModel.statusText = text
-        editorViewModel.statusGravity = gravity
-    }
+	fun doSetStatus(
+		text: CharSequence,
+		@GravityInt gravity: Int,
+	) {
+		editorViewModel.statusText = text
+		editorViewModel.statusGravity = gravity
+	}
 
-    fun refreshSymbolInput() {
-        provideCurrentEditor()?.also { refreshSymbolInput(it) }
-    }
+	fun refreshSymbolInput() {
+		provideCurrentEditor()?.also { refreshSymbolInput(it) }
+	}
 
-    fun refreshSymbolInput(editor: CodeEditorView) {
-        content.bottomSheet.refreshSymbolInput(editor)
-    }
+	fun refreshSymbolInput(editor: CodeEditorView) {
+		content.bottomSheet.refreshSymbolInput(editor)
+	}
 
-    private fun checkIsDestroying() {
-        if (!isDestroying && isFinishing) {
-            isDestroying = true
-        }
-    }
+	private fun checkIsDestroying() {
+		if (!isDestroying && isFinishing) {
+			isDestroying = true
+		}
+	}
 
-    private fun handleUiDesignerResult(result: ActivityResult) {
-        if (result.resultCode != RESULT_OK || result.data == null) {
-            log.warn(
-                "UI Designer returned invalid result: resultCode={}, data={}", result.resultCode,
-                result.data
-            )
-            return
-        }
-        val generated = result.data!!.getStringExtra(UIDesignerActivity.RESULT_GENERATED_XML)
-        if (TextUtils.isEmpty(generated)) {
-            log.warn("UI Designer returned blank generated XML code")
-            return
-        }
-        val view = provideCurrentEditor()
-        val text = view?.editor?.text ?: run {
-            log.warn("No file opened to append UI designer result")
-            return
-        }
-        val endLine = text.lineCount - 1
-        text.replace(0, 0, endLine, text.getColumnCount(endLine), generated)
-    }
+	private fun handleUiDesignerResult(result: ActivityResult) {
+		if (result.resultCode != RESULT_OK || result.data == null) {
+			log.warn(
+				"UI Designer returned invalid result: resultCode={}, data={}",
+				result.resultCode,
+				result.data,
+			)
+			return
+		}
+		val generated = result.data!!.getStringExtra(UIDesignerActivity.RESULT_GENERATED_XML)
+		if (TextUtils.isEmpty(generated)) {
+			log.warn("UI Designer returned blank generated XML code")
+			return
+		}
+		val view = provideCurrentEditor()
+		val text =
+			view?.editor?.text ?: run {
+				log.warn("No file opened to append UI designer result")
+				return
+			}
+		val endLine = text.lineCount - 1
+		text.replace(0, 0, endLine, text.getColumnCount(endLine), generated)
+	}
 
-    private fun setupDrawers() {
-        val toggle = ActionBarDrawerToggle(
-            this, binding.editorDrawerLayout, content.editorToolbar,
-            string.app_name, string.app_name
-        )
+	private fun setupDrawers() {
+		val toggle =
+			ActionBarDrawerToggle(
+				this,
+				binding.editorDrawerLayout,
+				content.editorToolbar,
+				string.app_name,
+				string.app_name,
+			)
 
-        binding.editorDrawerLayout.addDrawerListener(toggle)
-        toggle.syncState()
-        binding.apply {
-            editorDrawerLayout.apply {
-                childId = contentCard.id
-                translationBehaviorStart = ContentTranslatingDrawerLayout.TranslationBehavior.FULL
-                translationBehaviorEnd = ContentTranslatingDrawerLayout.TranslationBehavior.FULL
-                setScrimColor(Color.TRANSPARENT)
-            }
-        }
-    }
+		binding.editorDrawerLayout.addDrawerListener(toggle)
+		toggle.syncState()
+		binding.apply {
+			editorDrawerLayout.apply {
+				childId = contentCard.id
+				translationBehaviorStart = ContentTranslatingDrawerLayout.TranslationBehavior.FULL
+				translationBehaviorEnd = ContentTranslatingDrawerLayout.TranslationBehavior.FULL
+				setScrimColor(Color.TRANSPARENT)
+			}
+		}
+	}
 
-    private fun onUpdateProgressBarVisibility() {
-        log.debug(
-            "onBuildStatusChanged: isInitializing: ${editorViewModel.isInitializing}, isBuildInProgress: ${editorViewModel.isBuildInProgress}, isIndexing: ${editorViewModel.isIndexing}",
-        )
-        val visible = isStatusOwnedElsewhere || editorViewModel.isIndexing
+	private fun onUpdateProgressBarVisibility() {
+		log.debug(
+			"onBuildStatusChanged: isInitializing: ${editorViewModel.isInitializing}, isBuildInProgress: ${editorViewModel.isBuildInProgress}, isIndexing: ${editorViewModel.isIndexing}",
+		)
+		val visible = isStatusOwnedElsewhere || editorViewModel.isIndexing
 		content.progressIndicator.visibility = if (visible) View.VISIBLE else View.GONE
 		invalidateOptionsMenu()
 	}
@@ -1025,8 +1052,8 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 	 */
 	private val isStatusOwnedElsewhere: Boolean
 		get() = editorViewModel.isBuildInProgress || editorViewModel.isInitializing
-		
-    private fun onIndexingStateChanged(state: IndexingState) {
+
+	private fun onIndexingStateChanged(state: IndexingState) {
 		val wasIndexing = editorViewModel.isIndexing
 		editorViewModel.onIndexingStateChanged(state)
 		if (editorViewModel.isIndexing != wasIndexing) {
@@ -1048,217 +1075,240 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 	 */
 	private fun postIndexingStatusUpdate() {
 		lifecycleScope.launch(Dispatchers.Main) { onUpdateIndexingStatus() }
-	}	
+	}
 
-    private fun setupStateObservers() {
-        editorViewModel._isBuildInProgress.observe(this) { 
-          onUpdateProgressBarVisibility()
-          postIndexingStatusUpdate()
-        }
-        editorViewModel._isInitializing.observe(this) {
-          onUpdateProgressBarVisibility()
-          postIndexingStatusUpdate()
-        }
-        editorViewModel._statusText.observe(this) {
-            content.bottomSheet.setStatus(
-                it.first,
-                it.second
-            )
-        }
+	private fun setupStateObservers() {
+		editorViewModel._isBuildInProgress.observe(this) {
+			onUpdateProgressBarVisibility()
+			postIndexingStatusUpdate()
+		}
+		editorViewModel._isInitializing.observe(this) {
+			onUpdateProgressBarVisibility()
+			postIndexingStatusUpdate()
+		}
+		editorViewModel._statusText.observe(this) {
+			content.bottomSheet.setStatus(
+				it.first,
+				it.second,
+			)
+		}
 
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    bottomSheetViewModel.sheetState.collectLatest { state ->
-                        updateBottomSheetState(state = state)
-                    }
-                }
-                launch {
+		lifecycleScope.launch {
+			repeatOnLifecycle(Lifecycle.State.STARTED) {
+				launch {
+					bottomSheetViewModel.sheetState.collectLatest { state ->
+						updateBottomSheetState(state = state)
+					}
+				}
+				launch {
 					ProjectManagerImpl
 						.getInstance()
 						.indexingServiceManager.state
 						.collect { state -> onIndexingStateChanged(state) }
 				}
-            }
-        }
+			}
+		}
 
-        editorViewModel.observeFiles(this) { files ->
-            content.apply {
-                if (files.isNullOrEmpty()) {
-                    tabs.visibility = View.GONE
-                    viewContainer.displayedChild = 1
-                } else {
-                    tabs.visibility = View.VISIBLE
-                    viewContainer.displayedChild = 0
-                }
-            }
+		editorViewModel.observeFiles(this) { files ->
+			content.apply {
+				if (files.isNullOrEmpty()) {
+					tabs.visibility = View.GONE
+					viewContainer.displayedChild = 1
+				} else {
+					tabs.visibility = View.VISIBLE
+					viewContainer.displayedChild = 0
+				}
+			}
 
-            invalidateOptionsMenu()
-        }
+			invalidateOptionsMenu()
+		}
 
-        if (!app.prefManager.getBoolean(
-                KEY_BOTTOM_SHEET_SHOWN
-            ) && editorBottomSheet?.state != BottomSheetBehavior.STATE_EXPANDED
-        ) {
-            editorBottomSheet?.state = BottomSheetBehavior.STATE_EXPANDED
-            ThreadUtils.runOnUiThreadDelayed({
-                editorBottomSheet?.state = BottomSheetBehavior.STATE_COLLAPSED
-                app.prefManager.putBoolean(KEY_BOTTOM_SHEET_SHOWN, true)
-            }, 1500)
-        }
+		if (!app.prefManager.getBoolean(
+				KEY_BOTTOM_SHEET_SHOWN,
+			) && editorBottomSheet?.state != BottomSheetBehavior.STATE_EXPANDED
+		) {
+			editorBottomSheet?.state = BottomSheetBehavior.STATE_EXPANDED
+			ThreadUtils.runOnUiThreadDelayed({
+				editorBottomSheet?.state = BottomSheetBehavior.STATE_COLLAPSED
+				app.prefManager.putBoolean(KEY_BOTTOM_SHEET_SHOWN, true)
+			}, 1500)
+		}
 
-        binding.contentCard.progress = 0f
-        binding.swipeReveal.dragListener = object : SwipeRevealLayout.OnDragListener {
-            override fun onDragStateChanged(swipeRevealLayout: SwipeRevealLayout, state: Int) {}
-            override fun onDragProgress(swipeRevealLayout: SwipeRevealLayout, progress: Float) {
-                onSwipeRevealDragProgress(progress)
-            }
-        }
-    }
+		binding.contentCard.progress = 0f
+		binding.swipeReveal.dragListener =
+			object : SwipeRevealLayout.OnDragListener {
+				override fun onDragStateChanged(
+					swipeRevealLayout: SwipeRevealLayout,
+					state: Int,
+				) {}
 
-    fun updateBottomSheetState(state: BottomSheetViewModel.SheetState = BottomSheetViewModel.SheetState.EMPTY) {
-        when (state.sheetState) {
-            BottomSheetBehavior.STATE_DRAGGING, BottomSheetBehavior.STATE_SETTLING -> return
-        }
-        log.debug("updateSheetState: {}", state)
-        content.bottomSheet.setCurrentTab(state.currentTab)
-        if (editorBottomSheet?.state != state.sheetState) {
-            editorBottomSheet?.state = state.sheetState
-        }
-    }
+				override fun onDragProgress(
+					swipeRevealLayout: SwipeRevealLayout,
+					progress: Float,
+				) {
+					onSwipeRevealDragProgress(progress)
+				}
+			}
+	}
 
-    private fun setupViews() {
-        setupNoEditorView()
-        setupBottomSheet()
-    }
+	fun updateBottomSheetState(state: BottomSheetViewModel.SheetState = BottomSheetViewModel.SheetState.EMPTY) {
+		when (state.sheetState) {
+			BottomSheetBehavior.STATE_DRAGGING, BottomSheetBehavior.STATE_SETTLING -> return
+		}
+		log.debug("updateSheetState: {}", state)
+		content.bottomSheet.setCurrentTab(state.currentTab)
+		if (editorBottomSheet?.state != state.sheetState) {
+			editorBottomSheet?.state = state.sheetState
+		}
+	}
 
-    private fun setupNoEditorView() {
-        content.noEditorSummary.movementMethod = LinkMovementMethod()
-        val filesSpan: ClickableSpan = object : ClickableSpan() {
-            override fun onClick(widget: View) {
-                binding.root.openDrawer(GravityCompat.START)
-            }
-        }
-        val bottomSheetSpan: ClickableSpan = object : ClickableSpan() {
-            override fun onClick(widget: View) {
-                editorBottomSheet?.state = BottomSheetBehavior.STATE_EXPANDED
-            }
-        }
-        val sb = SpannableStringBuilder()
-        appendClickableSpan(sb, string.msg_drawer_for_files, filesSpan)
-        appendClickableSpan(sb, string.msg_swipe_for_output, bottomSheetSpan)
-        content.noEditorSummary.text = sb
-    }
+	private fun setupViews() {
+		setupNoEditorView()
+		setupBottomSheet()
+	}
 
-    private fun appendClickableSpan(
-        sb: SpannableStringBuilder,
-        @StringRes textRes: Int,
-        span: ClickableSpan,
-    ) {
-        val str = getString(textRes)
-        val split = str.split("@@", limit = 3)
-        if (split.size != 3) {
-            // Not a valid format
-            sb.append(str)
-            sb.append('\n')
-            return
-        }
-        sb.append(split[0])
-        sb.append(split[1], span, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        sb.append(split[2])
-        sb.append('\n')
-    }
+	private fun setupNoEditorView() {
+		content.noEditorSummary.movementMethod = LinkMovementMethod()
+		val filesSpan: ClickableSpan =
+			object : ClickableSpan() {
+				override fun onClick(widget: View) {
+					binding.root.openDrawer(GravityCompat.START)
+				}
+			}
+		val bottomSheetSpan: ClickableSpan =
+			object : ClickableSpan() {
+				override fun onClick(widget: View) {
+					editorBottomSheet?.state = BottomSheetBehavior.STATE_EXPANDED
+				}
+			}
+		val sb = SpannableStringBuilder()
+		appendClickableSpan(sb, string.msg_drawer_for_files, filesSpan)
+		appendClickableSpan(sb, string.msg_swipe_for_output, bottomSheetSpan)
+		content.noEditorSummary.text = sb
+	}
 
-    private fun setupBottomSheet() {
-        editorBottomSheet = BottomSheetBehavior.from<View>(content.bottomSheet)
-        editorBottomSheet?.addBottomSheetCallback(object : BottomSheetCallback() {
-            override fun onStateChanged(bottomSheet: View, newState: Int) {
-                bottomSheetViewModel.setSheetState(sheetState = newState)
-                if (newState == BottomSheetBehavior.STATE_EXPANDED) {
-                    val editor = provideCurrentEditor()
-                    editor?.editor?.ensureWindowsDismissed()
-                }
-            }
+	private fun appendClickableSpan(
+		sb: SpannableStringBuilder,
+		@StringRes textRes: Int,
+		span: ClickableSpan,
+	) {
+		val str = getString(textRes)
+		val split = str.split("@@", limit = 3)
+		if (split.size != 3) {
+			// Not a valid format
+			sb.append(str)
+			sb.append('\n')
+			return
+		}
+		sb.append(split[0])
+		sb.append(split[1], span, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+		sb.append(split[2])
+		sb.append('\n')
+	}
 
-            override fun onSlide(bottomSheet: View, slideOffset: Float) {
-                content.apply {
-                    val editorScale = 1 - slideOffset * (1 - EDITOR_CONTAINER_SCALE_FACTOR)
-                    this.bottomSheet.onSlide()
-                    this.viewContainer.scaleX = editorScale
-                    this.viewContainer.scaleY = editorScale
-                }
-            }
-        })
+	private fun setupBottomSheet() {
+		editorBottomSheet = BottomSheetBehavior.from<View>(content.bottomSheet)
+		editorBottomSheet?.addBottomSheetCallback(
+			object : BottomSheetCallback() {
+				override fun onStateChanged(
+					bottomSheet: View,
+					newState: Int,
+				) {
+					bottomSheetViewModel.setSheetState(sheetState = newState)
+					if (newState == BottomSheetBehavior.STATE_EXPANDED) {
+						val editor = provideCurrentEditor()
+						editor?.editor?.ensureWindowsDismissed()
+					}
+				}
 
-        val observer: OnGlobalLayoutListener = object : OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                contentCardRealHeight = binding.contentCard.height
-                content.also {
-                    it.realContainer.pivotX = it.realContainer.width.toFloat() / 2f
-                    it.realContainer.pivotY =
-                        (it.realContainer.height.toFloat() / 2f) + (systemBarInsets?.run { bottom - top }
-                            ?: 0)
-                    it.viewContainer.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                }
-            }
-        }
+				override fun onSlide(
+					bottomSheet: View,
+					slideOffset: Float,
+				) {
+					content.apply {
+						val editorScale = 1 - slideOffset * (1 - EDITOR_CONTAINER_SCALE_FACTOR)
+						this.bottomSheet.onSlide()
+						this.viewContainer.scaleX = editorScale
+						this.viewContainer.scaleY = editorScale
+					}
+				}
+			},
+		)
 
-        content.apply {
-            viewContainer.viewTreeObserver.addOnGlobalLayoutListener(observer)
-            bottomSheet.setOffsetAnchor(editorAppBarLayout)
-        }
-    }
+		val observer: OnGlobalLayoutListener =
+			object : OnGlobalLayoutListener {
+				override fun onGlobalLayout() {
+					contentCardRealHeight = binding.contentCard.height
+					content.also {
+						it.realContainer.pivotX = it.realContainer.width.toFloat() / 2f
+						it.realContainer.pivotY =
+							(it.realContainer.height.toFloat() / 2f) + (
+								systemBarInsets?.run { bottom - top }
+									?: 0
+							)
+						it.viewContainer.viewTreeObserver.removeOnGlobalLayoutListener(this)
+					}
+				}
+			}
 
-    private fun setupDiagnosticInfo() {
-        val gd = GradientDrawable()
-        gd.shape = GradientDrawable.RECTANGLE
-        gd.setColor(-0xdededf)
-        gd.setStroke(1, -0x1)
-        gd.cornerRadius = 8f
-        diagnosticInfoBinding?.root?.background = gd
-        diagnosticInfoBinding?.root?.visibility = View.GONE
-    }
+		content.apply {
+			viewContainer.viewTreeObserver.addOnGlobalLayoutListener(observer)
+			bottomSheet.setOffsetAnchor(editorAppBarLayout)
+		}
+	}
 
-    private fun setupContainers() {
-        handleDiagnosticsResultVisibility(true)
-        handleSearchResultVisibility(true)
-    }
+	private fun setupDiagnosticInfo() {
+		val gd = GradientDrawable()
+		gd.shape = GradientDrawable.RECTANGLE
+		gd.setColor(-0xdededf)
+		gd.setStroke(1, -0x1)
+		gd.cornerRadius = 8f
+		diagnosticInfoBinding?.root?.background = gd
+		diagnosticInfoBinding?.root?.visibility = View.GONE
+	}
 
-    private fun onSoftInputChanged() {
-        if (!isDestroying) {
-            invalidateOptionsMenu()
-            content.bottomSheet.onSoftInputChanged()
-        }
-    }
-    
-    fun setEditorSearchModeActive(isActive: Boolean) {
+	private fun setupContainers() {
+		handleDiagnosticsResultVisibility(true)
+		handleSearchResultVisibility(true)
+	}
+
+	private fun onSoftInputChanged() {
+		if (!isDestroying) {
+			invalidateOptionsMenu()
+			content.bottomSheet.onSoftInputChanged()
+		}
+	}
+
+	fun setEditorSearchModeActive(isActive: Boolean) {
 		contentOrNull?.bottomSheet?.setSearchModeActive(isActive)
 	}
 
-    private fun showNeedHelpDialog() {
-        val builder = newMaterialDialogBuilder(this)
-        builder.setTitle(string.need_help)
-        builder.setMessage(string.msg_need_help)
-        builder.setPositiveButton(android.R.string.ok, null)
-        builder.create().show()
-    }
-    
-    private fun observeFileOperations() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                fileManagerViewModel.operationResult.collect { result ->
-                    when (result) {
-                        is FileOpResult.Success -> flashMessage(
-                            result.messageRes,
-                            FlashType.SUCCESS
-                        )
+	private fun showNeedHelpDialog() {
+		val builder = newMaterialDialogBuilder(this)
+		builder.setTitle(string.need_help)
+		builder.setMessage(string.msg_need_help)
+		builder.setPositiveButton(android.R.string.ok, null)
+		builder.create().show()
+	}
 
-                        is FileOpResult.Error -> flashMessage(result.messageRes, FlashType.ERROR)
-                    }
-                }
-            }
-        }
-    }
+	private fun observeFileOperations() {
+		lifecycleScope.launch {
+			repeatOnLifecycle(Lifecycle.State.STARTED) {
+				fileManagerViewModel.operationResult.collect { result ->
+					when (result) {
+						is FileOpResult.Success -> {
+							flashMessage(
+								result.messageRes,
+								FlashType.SUCCESS,
+							)
+						}
 
-
+						is FileOpResult.Error -> {
+							flashMessage(result.messageRes, FlashType.ERROR)
+						}
+					}
+				}
+			}
+		}
+	}
 }

@@ -38,17 +38,10 @@ import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
 import androidx.viewpager2.widget.ViewPager2
 import dev.mutwakil.androidide.R
-import dev.mutwakil.androidide.databinding.LayoutMemUsageBinding
-import dev.mutwakil.androidide.resources.R.string
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import dev.mutwakil.androidide.app.configuration.IDEBuildConfigProvider
+import dev.mutwakil.androidide.databinding.LayoutMemUsageBinding
 import dev.mutwakil.androidide.floating.window.OverlayDialogs
+import dev.mutwakil.androidide.resources.R.string
 import dev.mutwakil.androidide.utils.DialogUtils
 import dev.mutwakil.androidide.utils.IntentUtils
 import dev.mutwakil.androidide.utils.MemoryUsageWatcher
@@ -60,6 +53,13 @@ import dev.mutwakil.androidide.utils.MetricsSnapshot
 import dev.mutwakil.androidide.utils.MetricsSnapshotAssembler
 import dev.mutwakil.androidide.utils.NetworkUsageWatcher
 import dev.mutwakil.androidide.utils.PowerUsageWatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 
 /**
@@ -530,7 +530,7 @@ class MetricsCarouselController(
 				.setNegativeButton(string.cancel) { dismissable, _ -> dismissable.dismiss() }
 				// A dialog has no free surface to long-press, so help is a button here rather than a
 				// gesture. It does not dismiss: the point is to read it and then choose a rate.
-				//.setNeutralButton(string.help, null)
+				// .setNeutralButton(string.help, null)
 				.create()
 
 		// Not builder.show(): while the carousel is floating, `context` is the overlay window's
@@ -540,10 +540,10 @@ class MetricsCarouselController(
 		OverlayDialogs.show(dialog)
 
 		// After show: an AlertDialog has no buttons to reach before then.
-		//dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener { helpAnchor ->
-			// No haptic: this is a plain tap, and the default buzz is the platform's long-press
-			// feedback, which would mis-signal what the user just did.
-		//}
+		// dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener { helpAnchor ->
+		// No haptic: this is a plain tap, and the default buzz is the platform's long-press
+		// feedback, which would mis-signal what the user just did.
+		// }
 	}
 
 	/**

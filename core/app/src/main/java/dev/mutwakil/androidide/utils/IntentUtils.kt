@@ -145,9 +145,8 @@ object IntentUtils {
 				context.startActivity(launchIntent)
 				return true
 			}
-			//debug not supported
+			// debug not supported
 			return false
-
 		} catch (e: Throwable) {
 			flashError(R.string.msg_app_launch_failed)
 			return false

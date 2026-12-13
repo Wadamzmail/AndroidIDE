@@ -5,16 +5,16 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import dev.mutwakil.androidide.resources.R
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import dev.mutwakil.androidide.activities.editor.EditorHandlerActivity
 import dev.mutwakil.androidide.floating.model.DockingEvent
 import dev.mutwakil.androidide.floating.model.DockingManager
 import dev.mutwakil.androidide.floating.permission.OverlayPermission
 import dev.mutwakil.androidide.floating.service.FloatingTabService
 import dev.mutwakil.androidide.floating.window.InitialBounds
+import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.ui.MetricsCarouselController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 
 /**

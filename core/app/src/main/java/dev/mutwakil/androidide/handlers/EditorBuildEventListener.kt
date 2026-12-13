@@ -17,36 +17,35 @@
 
 package dev.mutwakil.androidide.handlers
 
+import androidx.annotation.VisibleForTesting
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.activities.editor.EditorHandlerActivity
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
+import dev.mutwakil.androidide.projects.builder.BuildResult
+import dev.mutwakil.androidide.projects.builder.LaunchResult
 import dev.mutwakil.androidide.resources.R.string
 import dev.mutwakil.androidide.services.builder.GradleBuildService
 import dev.mutwakil.androidide.tooling.api.messages.result.BuildInfo
+import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
 import dev.mutwakil.androidide.tooling.events.ProgressEvent
 import dev.mutwakil.androidide.tooling.events.configuration.ProjectConfigurationStartEvent
+import dev.mutwakil.androidide.tooling.events.task.TaskFinishEvent
 import dev.mutwakil.androidide.tooling.events.task.TaskStartEvent
+import dev.mutwakil.androidide.utils.MetricsAnnotationStore
 import dev.mutwakil.androidide.utils.flashError
+import dev.mutwakil.androidide.utils.flashInfo
 import dev.mutwakil.androidide.utils.flashSuccess
 import org.slf4j.LoggerFactory
 import java.lang.ref.WeakReference
-import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
-import dev.mutwakil.androidide.tooling.events.task.TaskFinishEvent
-import dev.mutwakil.androidide.utils.MetricsAnnotationStore
-import dev.mutwakil.androidide.utils.flashInfo
-import androidx.annotation.VisibleForTesting
-import dev.mutwakil.androidide.projects.builder.LaunchResult
-import dev.mutwakil.androidide.projects.builder.BuildResult
 
 /**
  * Handles events received from [GradleBuildService] updates [EditorHandlerActivity].
  * @author Akash Yadav
  */
 class EditorBuildEventListener : GradleBuildService.EventListener {
+	private var lastStatusLine: String = ""
 
-   private var lastStatusLine: String = ""
-
-  /**
+	/**
 	 * Whether the build now running drew a "Build started" marker.
 	 *
 	 * The outcome callbacks used to decide for themselves, from the task list they are handed --
@@ -56,32 +55,31 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 	 */
 	@VisibleForTesting
 	internal var annotatedBuild = false
-	
-  private var enabled = true
-  private var activityReference: WeakReference<EditorHandlerActivity> = WeakReference(null)
 
-  companion object {
+	private var enabled = true
+	private var activityReference: WeakReference<EditorHandlerActivity> = WeakReference(null)
 
-    private val log = LoggerFactory.getLogger(EditorBuildEventListener::class.java)
-  }
-  
-  @Suppress("ktlint:standard:backing-property-naming")
-  private val _activity: EditorHandlerActivity?
-    get() = activityReference.get()
-  private val activity: EditorHandlerActivity
-    get() = checkNotNull(activityReference.get()) { "Activity reference has been destroyed!" }
+	companion object {
+		private val log = LoggerFactory.getLogger(EditorBuildEventListener::class.java)
+	}
 
-  fun setActivity(activity: EditorHandlerActivity) {
-    this.activityReference = WeakReference(activity)
-    this.enabled = true
-  }
+	@Suppress("ktlint:standard:backing-property-naming")
+	private val _activity: EditorHandlerActivity?
+		get() = activityReference.get()
+	private val activity: EditorHandlerActivity
+		get() = checkNotNull(activityReference.get()) { "Activity reference has been destroyed!" }
 
-  fun release() {
-    activityReference.clear()
-    this.enabled = false
-  }
-  
-  override fun onGradleDaemonStarted(pid: Int) {
+	fun setActivity(activity: EditorHandlerActivity) {
+		this.activityReference = WeakReference(activity)
+		this.enabled = true
+	}
+
+	fun release() {
+		activityReference.clear()
+		this.enabled = false
+	}
+
+	override fun onGradleDaemonStarted(pid: Int) {
 		checkActivity("onGradleDaemonStarted") ?: return
 		activity.watchGradleDaemon(pid)
 	}
@@ -91,8 +89,8 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 		activity.unwatchGradleDaemon(pid)
 	}
 
-  override fun prepareBuild(buildInfo: BuildInfo) {
-    	// Before the activity check, not after: this listener outlives any one activity, so a
+	override fun prepareBuild(buildInfo: BuildInfo) {
+		// Before the activity check, not after: this listener outlives any one activity, so a
 		// build whose outcome arrived with none attached would otherwise leave the flag set for
 		// the next build to inherit and draw a finish for a build that never started.
 		annotatedBuild = false
@@ -109,28 +107,27 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 			annotatedBuild = true
 			act.recordBuildAnnotation(MetricsAnnotationStore.Kind.BUILD_STARTED)
 		}
-			
 
-    val isFirstBuild = GeneralPreferences.isFirstBuild
-    act
-      .setStatus(
-        act.getString(if (isFirstBuild) string.preparing_first else string.preparing)
-      )
+		val isFirstBuild = GeneralPreferences.isFirstBuild
+		act
+			.setStatus(
+				act.getString(if (isFirstBuild) string.preparing_first else string.preparing),
+			)
 
-    if (isFirstBuild) {
-      act.showFirstBuildNotice()
-    }
+		if (isFirstBuild) {
+			act.showFirstBuildNotice()
+		}
 
-    act.editorViewModel.isBuildInProgress = true
-    act.content.bottomSheet.clearBuildOutput()
+		act.editorViewModel.isBuildInProgress = true
+		act.content.bottomSheet.clearBuildOutput()
 
-    if (buildInfo.tasks.isNotEmpty()) {
-      act.content.bottomSheet.appendBuildOut(
-        act.getString(R.string.title_run_tasks) + " : " + buildInfo.tasks
-      )
-    }
-  }
-  
+		if (buildInfo.tasks.isNotEmpty()) {
+			act.content.bottomSheet.appendBuildOut(
+				act.getString(R.string.title_run_tasks) + " : " + buildInfo.tasks,
+			)
+		}
+	}
+
 	/**
 	 * Whether [failure] is the user's own Stop rather than something going wrong.
 	 *
@@ -179,22 +176,22 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 			MetricsAnnotationStore.Kind.BUILD_FAILED
 		}
 
-  override fun onBuildSuccessful(tasks: List<String?>) {
-    	val act = checkActivity("onBuildSuccessful") ?: return
+	override fun onBuildSuccessful(tasks: List<String?>) {
+		val act = checkActivity("onBuildSuccessful") ?: return
 
 		if (annotatedBuild) {
 			act.recordBuildAnnotation(MetricsAnnotationStore.Kind.BUILD_FINISHED)
 		}
 		annotatedBuild = false
 
-    analyzeCurrentFile()
+		analyzeCurrentFile()
 
-    GeneralPreferences.isFirstBuild = false
-    activity.editorViewModel.isBuildInProgress = false
+		GeneralPreferences.isFirstBuild = false
+		activity.editorViewModel.isBuildInProgress = false
 
-    activity.flashSuccess(R.string.build_status_sucess)
-    
-    val message =
+		activity.flashSuccess(R.string.build_status_sucess)
+
+		val message =
 			if (lastStatusLine.contains("BUILD SUCCESSFUL")) lastStatusLine else "Build completed successfully."
 
 		// Create a simulated LaunchResult because the build succeeded.
@@ -209,21 +206,21 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 				launchResult = launchResult,
 			),
 		)
-  }
+	}
 
-  override fun onProgressEvent(event: ProgressEvent) {
-    val act = checkActivity("onProgressEvent") ?: return
+	override fun onProgressEvent(event: ProgressEvent) {
+		val act = checkActivity("onProgressEvent") ?: return
 
-    if (event is ProjectConfigurationStartEvent || event is TaskStartEvent) {
-      act.setStatus(event.descriptor.displayName)
+		if (event is ProjectConfigurationStartEvent || event is TaskStartEvent) {
+			act.setStatus(event.descriptor.displayName)
 		}
 
 		if (isAnnotated(event)) {
 			act.recordMetricsAnnotation(event.descriptor.displayName)
-    }
-  }
+		}
+	}
 
-  	/**
+	/**
 	 * Whether [event] is one the metrics charts annotate (ADFA-5486).
 	 *
 	 * Task starts and stops, and nothing else. Gradle emits these far faster than a chart can show
@@ -239,10 +236,10 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 	override fun onBuildFailed(
 		tasks: List<String?>,
 		failure: TaskExecutionResult.Failure?,
-	) { 
-    val act = checkActivity("onBuildFailed") ?: return
-    
-    val cancelled = isCancelled(failure)
+	) {
+		val act = checkActivity("onBuildFailed") ?: return
+
+		val cancelled = isCancelled(failure)
 
 		if (annotatedBuild) {
 			// A build the user stopped arrives through this same callback. Marking it as a failure
@@ -251,12 +248,12 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 		}
 		annotatedBuild = false
 
-    analyzeCurrentFile()
+		analyzeCurrentFile()
 
-    GeneralPreferences.isFirstBuild = false
-    activity.editorViewModel.isBuildInProgress = false
+		GeneralPreferences.isFirstBuild = false
+		activity.editorViewModel.isBuildInProgress = false
 
-    	// Everything this method says, not only the chart marker. The annotation was fixed first
+		// Everything this method says, not only the chart marker. The annotation was fixed first
 		// and the three reports beside it were not, so a user who pressed Stop still got a red
 		// "Build failed" bar, a "Build failed" notification and an isSuccess=false result -- their
 		// own action read back to them as an error in every place but one.
@@ -271,43 +268,43 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 		} else {
 			act.flashError(R.string.build_status_failed)
 		}
-		
+
 		val message = failureMessage(failure, cancelledText)
 
 		act.notifyBuildResult(BuildResult(isSuccess = false, message = message, launchResult = null))
 
 		lastStatusLine = ""
-  }
+	}
 
-  override fun onOutput(line: String?) {
-    checkActivity("onOutput") ?: return
+	override fun onOutput(line: String?) {
+		checkActivity("onOutput") ?: return
 
-    line?.let { activity.appendBuildOutput(it) }
-    // TODO This can be handled better when ProgressEvents are received from Tooling API server
-    if (line!!.contains("BUILD SUCCESSFUL") || line.contains("BUILD FAILED")) {
-      activity.setStatus(line)
-      lastStatusLine = line
-    }
-  }
+		line?.let { activity.appendBuildOutput(it) }
+		// TODO This can be handled better when ProgressEvents are received from Tooling API server
+		if (line!!.contains("BUILD SUCCESSFUL") || line.contains("BUILD FAILED")) {
+			activity.setStatus(line)
+			lastStatusLine = line
+		}
+	}
 
-  private fun analyzeCurrentFile() {
-    checkActivity("analyzeCurrentFile") ?: return
+	private fun analyzeCurrentFile() {
+		checkActivity("analyzeCurrentFile") ?: return
 
-    val editorView = _activity?.getCurrentEditor()
-    if (editorView != null) {
-      val editor = editorView.editor
-      editor?.analyze()
-    }
-  }
+		val editorView = _activity?.getCurrentEditor()
+		if (editorView != null) {
+			val editor = editorView.editor
+			editor?.analyze()
+		}
+	}
 
-  private fun checkActivity(action: String): EditorHandlerActivity? {
-    if (!enabled) return null
+	private fun checkActivity(action: String): EditorHandlerActivity? {
+		if (!enabled) return null
 
-    return _activity.also {
-      if (it == null) {
-        log.warn("[{}] Activity reference has been destroyed!", action)
-        enabled = false
-      }
-    }
-  }
+		return _activity.also {
+			if (it == null) {
+				log.warn("[{}] Activity reference has been destroyed!", action)
+				enabled = false
+			}
+		}
+	}
 }

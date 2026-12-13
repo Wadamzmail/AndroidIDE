@@ -4,8 +4,8 @@ package dev.mutwakil.androidide.floating.model
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.view.View
-import kotlinx.coroutines.flow.StateFlow
 import dev.mutwakil.androidide.floating.window.FloatingWindowHost
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The contract a tab must satisfy to be hosted in a floating overlay window.

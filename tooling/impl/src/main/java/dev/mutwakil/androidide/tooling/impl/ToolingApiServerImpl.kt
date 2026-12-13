@@ -19,6 +19,7 @@ package dev.mutwakil.androidide.tooling.impl
 
 import dev.mutwakil.androidide.tooling.api.IToolingApiClient
 import dev.mutwakil.androidide.tooling.api.IToolingApiServer
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
 import dev.mutwakil.androidide.tooling.api.messages.GradleDistributionParams
 import dev.mutwakil.androidide.tooling.api.messages.GradleDistributionType
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
@@ -65,7 +66,6 @@ import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
-import dev.mutwakil.androidide.tooling.api.messages.BuildId
 
 /**
  * Implementation for the Gradle Tooling API server.
@@ -150,8 +150,7 @@ internal class ToolingApiServerImpl(
 				return@runBuild doInitialize(params)
 			} catch (err: Throwable) {
 				log.error("Failed to initialize project", err)
-				return@runBuild InitializeResult.Failure(
-					notifyBuildFailure(tasks = emptyList(),error = err))
+				return@runBuild InitializeResult.Failure(notifyBuildFailure(tasks = emptyList(), error = err))
 			}
 		}
 	}
@@ -216,9 +215,9 @@ internal class ToolingApiServerImpl(
 					gradleArgs = params.gradleArgs,
 					jvmArgs = params.jvmArgs,
 				)
-			
-		    try{
-			RootModelBuilder.build(params, modelBuilderParams)
+
+			try {
+				RootModelBuilder.build(params, modelBuilderParams)
 			} finally {
 				// The sync path never cleared this on any outcome -- only shutdown() and an actual
 				// Stop did. So after every sync a token for a finished build sat here: the next
@@ -280,7 +279,7 @@ internal class ToolingApiServerImpl(
 			builder.setStandardError(out)
 			builder.setStandardOutput(out)
 			builder.forTasks(*message.tasks.filter { it.isNotBlank() }.toTypedArray())
-			//builder.configureFrom(message)
+			// builder.configureFrom(message)
 			// Tasks go in the arguments, not forTasks, so a task option in buildParams binds to them.
 			builder.configureFrom(message, message.tasks)
 
@@ -288,7 +287,7 @@ internal class ToolingApiServerImpl(
 			builder.withCancellationToken(this.buildCancellationToken!!.token())
 
 			notifyBeforeBuild(BuildInfo(message.tasks))
-			
+
 			try {
 				builder.run()
 			} catch (error: Throwable) {
@@ -341,7 +340,7 @@ internal class ToolingApiServerImpl(
 			}
 		}
 	}
-	
+
 	/**
 	 * Finds the Gradle daemon and reports it to the client, so the memory chart can plot the process
 	 * that actually holds the build's heap (ADFA-5514).
@@ -351,9 +350,9 @@ internal class ToolingApiServerImpl(
 			newDaemonWatcher(
 				{ pid -> client?.onGradleDaemonStarted(pid) },
 				{ pid -> client?.onGradleDaemonExited(pid) },
-		)
-	}
-	
+			)
+		}
+
 	private val daemonWatcher by lazyDaemonWatcher
 
 	/**
@@ -405,9 +404,9 @@ internal class ToolingApiServerImpl(
 		val failure = getTaskFailureType(error)
 		client?.onBuildFailed(
 			BuildResult(
-			   // buildId = buildId,
+				// buildId = buildId,
 				tasks = tasks,
-				//durationMs = System.currentTimeMillis() - startedAtMillis,
+				// durationMs = System.currentTimeMillis() - startedAtMillis,
 				failure = failure,
 			),
 		)
@@ -417,7 +416,7 @@ internal class ToolingApiServerImpl(
 	private fun notifyBuildSuccess(tasks: List<String>) {
 		client?.onBuildSuccessful(BuildResult(tasks = tasks))
 	}
-	
+
 	private fun notifyBuildSuccess(result: BuildResult) {
 		client?.onBuildSuccessful(result)
 	}
@@ -456,7 +455,7 @@ internal class ToolingApiServerImpl(
 			log.info("Cancelling running builds...")
 			buildCancellationToken?.cancel()
 			buildCancellationToken = null
-			
+
 			// Early, and deliberately not "late enough to report the daemon's exit".
 			//
 			// The leaked thread is the defect: unstopped, an in-flight poll chain goes on scanning

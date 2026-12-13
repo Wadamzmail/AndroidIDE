@@ -64,7 +64,6 @@ class NetworkUsageChartRenderer(
 		sampleIntervalMillis = sampleInterval,
 		annotations = annotations,
 	) {
-
 	/**
 	 * Rebuilds both series from the full sample history.
 	 */

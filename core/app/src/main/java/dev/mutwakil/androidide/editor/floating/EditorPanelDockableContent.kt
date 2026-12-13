@@ -5,10 +5,6 @@ import android.content.Intent
 import android.view.View
 import android.widget.Toast
 import dev.mutwakil.androidide.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.withContext
 import dev.mutwakil.androidide.api.ActionContextProvider
 import dev.mutwakil.androidide.api.IDEApiFacade
 import dev.mutwakil.androidide.floating.model.DockAction
@@ -20,6 +16,10 @@ import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.projects.builder.BuildService
 import dev.mutwakil.androidide.ui.CodeEditorView
 import dev.mutwakil.androidide.utils.requestBuildCancellation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import java.io.File
 import dev.mutwakil.androidide.resources.R as ResR
 
