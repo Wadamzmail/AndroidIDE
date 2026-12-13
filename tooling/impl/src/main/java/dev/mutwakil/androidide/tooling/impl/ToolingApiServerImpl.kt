@@ -150,9 +150,9 @@ internal class ToolingApiServerImpl(
 				return@runBuild doInitialize(params)
 			} catch (err: Throwable) {
 				log.error("Failed to initialize project", err)
-				notifyBuildFailure(emptyList())
+				notifyBuildFailure(tasks = emptyList())
 				return@runBuild InitializeResult.Failure(
-					notifyBuildFailure(emptyList(), err))
+					notifyBuildFailure(tasks = emptyList(),error = err))
 			}
 		}
 	}
@@ -296,7 +296,7 @@ internal class ToolingApiServerImpl(
 				log.error("Failed to run tasks: {}", message.tasks, error)
 				return@runBuild TaskExecutionResult(
 					false,
-					notifyBuildFailure(message.tasks, error),
+					notifyBuildFailure(tasks = message.tasks, error = error),
 				)
 			} finally {
 				// On both paths. Only the success path cleared it, so every failed build left a
@@ -416,7 +416,11 @@ internal class ToolingApiServerImpl(
 	}
 
 	private fun notifyBuildSuccess(tasks: List<String>) {
-		client?.onBuildSuccessful(BuildResult(tasks))
+		client?.onBuildSuccessful(BuildResult(tasks = tasks))
+	}
+	
+	private fun notifyBuildSuccess(result: BuildResult) {
+		client?.onBuildSuccessful(result)
 	}
 
 	private fun notifyBeforeBuild(buildInfo: BuildInfo) {
