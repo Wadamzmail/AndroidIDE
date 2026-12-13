@@ -81,10 +81,10 @@ import org.koin.core.qualifier.named
 import dev.mutwakil.androidide.editor.floating.MetricsCarouselDockableContent
 import dev.mutwakil.androidide.api.ActionContextProvider
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.function.Consumer
 import dev.mutwakil.androidide.projects.builder.BuildResult
+import dev.mutwakil.androidide.floating.model.DockingManager
 
 /**
  * Base class for EditorActivity. Handles logic for working with file editors.

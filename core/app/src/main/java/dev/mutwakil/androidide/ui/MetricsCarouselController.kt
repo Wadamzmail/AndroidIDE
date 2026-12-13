@@ -60,7 +60,6 @@ import dev.mutwakil.androidide.utils.MetricsSnapshot
 import dev.mutwakil.androidide.utils.MetricsSnapshotAssembler
 import dev.mutwakil.androidide.utils.NetworkUsageWatcher
 import dev.mutwakil.androidide.utils.PowerUsageWatcher
-import dev.mutwakil.androidide.utils.clearLongPressHelp
 import org.slf4j.LoggerFactory
 
 /**
@@ -351,15 +350,6 @@ class MetricsCarouselController(
 		powerRenderer.onXAxisTap = null
 		binding?.metricsSnapshot?.setOnClickListener(null)
 		binding?.metricsExport?.setOnClickListener(null)
-		binding?.let { bound ->
-			helpTargets(bound)
-				// All but the undocked message: that view becomes visible *because* the carousel
-				// unbound, so clearing its listener here left the one control the user can still
-				// reach with no help at all.
-				.filterNot { (view, _) -> view === bound.metricsUndockedMessage }
-				.map { (view, _) -> view }
-				.forEach(View::clearLongPressHelp)
-		}
 		binding?.metricsPrevious?.setOnClickListener(null)
 		binding?.metricsNext?.setOnClickListener(null)
 		binding?.metricsPrevious?.let { ViewCompat.setAccessibilityDelegate(it, null) }
@@ -540,7 +530,7 @@ class MetricsCarouselController(
 				.setNegativeButton(string.cancel) { dismissable, _ -> dismissable.dismiss() }
 				// A dialog has no free surface to long-press, so help is a button here rather than a
 				// gesture. It does not dismiss: the point is to read it and then choose a rate.
-				.setNeutralButton(string.help, null)
+				//.setNeutralButton(string.help, null)
 				.create()
 
 		// Not builder.show(): while the carousel is floating, `context` is the overlay window's
@@ -550,10 +540,10 @@ class MetricsCarouselController(
 		OverlayDialogs.show(dialog)
 
 		// After show: an AlertDialog has no buttons to reach before then.
-		dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener { helpAnchor ->
+		//dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener { helpAnchor ->
 			// No haptic: this is a plain tap, and the default buzz is the platform's long-press
 			// feedback, which would mis-signal what the user just did.
-		}
+		//}
 	}
 
 	/**

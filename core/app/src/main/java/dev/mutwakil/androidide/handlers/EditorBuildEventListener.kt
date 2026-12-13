@@ -35,12 +35,16 @@ import dev.mutwakil.androidide.tooling.events.task.TaskFinishEvent
 import dev.mutwakil.androidide.utils.MetricsAnnotationStore
 import dev.mutwakil.androidide.utils.flashInfo
 import androidx.annotation.VisibleForTesting
+import dev.mutwakil.androidide.projects.builder.LaunchResult
+import dev.mutwakil.androidide.projects.builder.BuildResult
 
 /**
  * Handles events received from [GradleBuildService] updates [EditorHandlerActivity].
  * @author Akash Yadav
  */
 class EditorBuildEventListener : GradleBuildService.EventListener {
+
+   private var lastStatusLine: String = ""
 
   /**
 	 * Whether the build now running drew a "Build started" marker.
@@ -188,6 +192,22 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
     activity.editorViewModel.isBuildInProgress = false
 
     activity.flashSuccess(R.string.build_status_sucess)
+    
+    val message =
+			if (lastStatusLine.contains("BUILD SUCCESSFUL")) lastStatusLine else "Build completed successfully."
+
+		// Create a simulated LaunchResult because the build succeeded.
+		// We assume the action that triggered this was a "build and run".
+		val launchResult = LaunchResult(isSuccess = true, message = "Launch command issued.")
+
+		// Pass the new launchResult to the BuildResult constructor
+		act.notifyBuildResult(
+			BuildResult(
+				isSuccess = true,
+				message = message,
+				launchResult = launchResult,
+			),
+		)
   }
 
   override fun onProgressEvent(event: ProgressEvent) {
@@ -250,6 +270,12 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 		} else {
 			act.flashError(R.string.build_status_failed)
 		}
+		
+		val message = failureMessage(failure, cancelledText)
+
+		act.notifyBuildResult(BuildResult(isSuccess = false, message = message, launchResult = null))
+
+		lastStatusLine = ""
   }
 
   override fun onOutput(line: String?) {
@@ -259,6 +285,7 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
     // TODO This can be handled better when ProgressEvents are received from Tooling API server
     if (line!!.contains("BUILD SUCCESSFUL") || line.contains("BUILD FAILED")) {
       activity.setStatus(line)
+      lastStatusLine = line
     }
   }
 

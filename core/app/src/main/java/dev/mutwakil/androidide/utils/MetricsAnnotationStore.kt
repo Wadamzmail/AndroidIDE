@@ -19,7 +19,7 @@ package dev.mutwakil.androidide.utils
 
 import android.os.SystemClock
 import androidx.annotation.StringRes
-import com.itsaky.androidide.resources.R.string
+import dev.mutwakil.androidide.resources.R.string
 
 /**
  * Records significant events for the metrics charts to annotate (ADFA-5486).

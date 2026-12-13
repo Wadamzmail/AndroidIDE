@@ -93,23 +93,6 @@ class IdeFloatingTabController(
 		DockingManager.dock(MetricsCarouselDockableContent.ID)
 	}
 
-	fun floatPluginTab(
-		tabId: String,
-		title: String,
-		remove: () -> Unit,
-	) {
-		if (!OverlayPermission.canDrawOverlays(activity)) {
-			activity.startActivity(OverlayPermission.requestIntent(activity))
-			return
-		}
-		remove()
-		DockingManager.undock(
-			PluginTabDockableContent(tabId, title),
-			InitialBounds.cascaded(activity, undockCounter++),
-		)
-		FloatingTabService.ensureRunning(activity.applicationContext)
-	}
-
 	/**
 	 * Tears down every floating window because the project is closing: a docked plugin tab or file
 	 * panel is closed with the project, and an undocked one is the same tab in another window.
@@ -165,13 +148,6 @@ class IdeFloatingTabController(
 						bringIdeToFront()
 						activity.openFile(content.file, null)
 					}
-				}
-			}
-
-			is PluginTabDockableContent -> {
-				if (event is DockingEvent.Redock) {
-					bringIdeToFront()
-					activity.selectPluginTabById(content.tabId)
 				}
 			}
 

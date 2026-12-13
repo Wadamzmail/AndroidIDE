@@ -85,7 +85,7 @@ import androidx.annotation.VisibleForTesting
 import java.util.concurrent.atomic.AtomicLong
 import dev.mutwakil.androidide.tooling.api.messages.BuildId
 import java.util.UUID
-
+import dev.mutwakil.androidide.tooling.api.messages.BuildRunType
 /**
  * A foreground service that handles interaction with the Gradle Tooling API.
  *
@@ -165,10 +165,11 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
       return gradlew.exists() && gradleWrapperJar.exists() && gradleWrapperProps.exists()
     }
     
-    internal fun nextBuildId(): BuildId =
+    fun nextBuildId(runType: BuildRunType): BuildId =
 		BuildId(
 			buildSessionId = buildSessionId,
 			buildId = buildId.incrementAndGet(),
+			runType = runType,
 		)
 
   companion object {

@@ -1140,5 +1140,7 @@
 	<string name="floating_window_action_maximize">Maximize</string>
 	<string name="floating_window_action_dock">Dock to editor</string>
 	<string name="floating_window_action_close">Close</string>
-
+	<string name="msg_undock_save_failed">Couldn\'t save “%1$s”. Undock cancelled.</string>
+	<string name="msg_floating_close_save_failed">Couldn\'t save “%1$s”. Its unsaved changes were discarded with the project.</string>
+	
 </resources>
