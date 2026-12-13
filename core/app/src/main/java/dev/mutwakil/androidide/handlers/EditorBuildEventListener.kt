@@ -34,6 +34,7 @@ import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
 import dev.mutwakil.androidide.tooling.events.task.TaskFinishEvent
 import dev.mutwakil.androidide.utils.MetricsAnnotationStore
 import dev.mutwakil.androidide.utils.flashInfo
+import androidx.annotation.VisibleForTesting
 
 /**
  * Handles events received from [GradleBuildService] updates [EditorHandlerActivity].
@@ -218,7 +219,7 @@ class EditorBuildEventListener : GradleBuildService.EventListener {
 		tasks: List<String?>,
 		failure: TaskExecutionResult.Failure?,
 	) { 
-    act = checkActivity("onBuildFailed") ?: return
+    val act = checkActivity("onBuildFailed") ?: return
     
     val cancelled = isCancelled(failure)
 

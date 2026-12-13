@@ -52,17 +52,6 @@ class MetricsCarouselDockableContent(
 ) : DockableContent {
 	override val id: String = ID
 
-	/**
-	 * The window chrome's own help, the same handler the editor and plugin tabs install.
-	 *
-	 * Without it the undocked carousel was the one floating window whose minimize, maximize and
-	 * dock controls answered no long press -- and the dock control is the only way back, so it is
-	 * the one that most needs explaining. ADFA-5510 wired help to everything inside the carousel
-	 * and missed the frame around it.
-	 */
-	override val onChromeControlLongPress: (ChromeControl, View) -> Unit =
-		ChromeControlTooltips.handler
-
 	override fun onCreateView(
 		context: Context,
 		host: FloatingWindowHost,

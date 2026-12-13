@@ -130,6 +130,9 @@ import dev.mutwakil.androidide.utils.MetricsCsv
 import dev.mutwakil.androidide.utils.MetricsCsvFile
 import dev.mutwakil.androidide.utils.MetricsSnapshotAssembler
 import dev.mutwakil.androidide.viewmodel.MetricsViewModel
+import kotlinx.coroutines.withContext
+import androidx.annotation.UiThread
+import dev.mutwakil.androidide.floating.model.DockingManager
 
 /**
  * Base class for EditorActivity which handles most of the view related things.
@@ -302,7 +305,6 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 		 * removed it again, so it is written down here rather than rediscovered a fourth time.
 		 */
 		@JvmStatic
-		protected val PROC_IDE = "IDE"
 		fun getMemUsageLineColorFor(proc: MemoryUsageWatcher.ProcessMemoryInfo): Int =
 			when (proc.pname) {
 				PROC_IDE -> Color.BLUE
@@ -450,18 +452,36 @@ abstract class BaseEditorActivity : EdgeToEdgeIDEActivity(), TabLayout.OnTabSele
 
         val packageName = onResult(this, intent) ?: return
 
-        if (BuildPreferences.launchAppAfterInstall) {
-            IntentUtils.launchApp(this, packageName)
-            return
-        }
+        doLaunchApp(packageName)
+    }
+    
+    private fun doLaunchApp(
+		packageName: String,
+		debug: Boolean = false,
+	) {
+		val context = this
+		val performLaunch = {
+			activityScope.launch {
+				IntentUtils.launchApp(
+					context = context,
+					packageName = packageName,
+					debug = debug,
+				)
+			}
+		}
 
-        Snackbar.make(
+		if (BuildPreferences.launchAppAfterInstall) {
+			performLaunch()
+			return
+		}
+
+		Snackbar.make(
             content.realContainer,
             string.msg_action_open_application,
             Snackbar.LENGTH_LONG
         )
-            .setAction(string.yes) { IntentUtils.launchApp(this, packageName) }.show()
-    }
+            .setAction(string.yes) { performLaunch() }.show()
+	}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The OS can recreate EditorActivity after process death without routing through

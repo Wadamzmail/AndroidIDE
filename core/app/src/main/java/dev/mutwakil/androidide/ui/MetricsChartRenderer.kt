@@ -154,7 +154,8 @@ abstract class MetricsChartRenderer(
 	 */
 	@VisibleForTesting
 	internal var showHelp: (Context, SafeLineChart, String) -> Unit =
-		{ context, anchor, tag -> Unit.INSTANCE }
+		{ context, anchor, tag -> noOp() }
+	fun noOp(){}	
 
 	/**
 	 * The top inset last reserved, so an unchanged value costs nothing.

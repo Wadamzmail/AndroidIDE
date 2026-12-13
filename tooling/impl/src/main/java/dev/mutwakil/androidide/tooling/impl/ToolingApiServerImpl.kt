@@ -150,7 +150,6 @@ internal class ToolingApiServerImpl(
 				return@runBuild doInitialize(params)
 			} catch (err: Throwable) {
 				log.error("Failed to initialize project", err)
-				notifyBuildFailure(tasks = emptyList())
 				return@runBuild InitializeResult.Failure(
 					notifyBuildFailure(tasks = emptyList(),error = err))
 			}

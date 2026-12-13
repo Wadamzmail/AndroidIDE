@@ -29,6 +29,7 @@ import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.utils.IntentUtils
 import dev.mutwakil.androidide.utils.flashError
 import org.slf4j.LoggerFactory
+import kotlinx.coroutines.launch
 
 /**
  * An action to launch the already installed application on the device.
@@ -83,7 +84,9 @@ class LaunchAppAction(context: Context, override val order: Int) : EditorActivit
       log.info("Launching application: {}", applicationId)
 
       val activity = data.requireActivity()
-      IntentUtils.launchApp(activity, applicationId, logError = false)
+	  activity.activityScope.launch {
+        IntentUtils.launchApp(activity, applicationId, logError = false)
+      }
     }
   }
 
