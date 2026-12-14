@@ -1,3 +1,4 @@
+@file:Suppress("ktlint")
 package dev.mutwakil.androidide.compose.preview
 
 import android.content.ClipData
