@@ -39,7 +39,7 @@ class ToolingApiServerImplTest {
 	) = InitializeProjectParams(
 		// Required since ADFA-2784 added it, and never supplied here: this file has not compiled
 		// on stage since, and no workflow runs :subprojects: tests, so nothing said so.
-		// buildId = BuildId.Unknown,
+		 buildId = BuildId.Unknown,
 		directory = directory,
 		needsGradleSync = forceSync,
 	)

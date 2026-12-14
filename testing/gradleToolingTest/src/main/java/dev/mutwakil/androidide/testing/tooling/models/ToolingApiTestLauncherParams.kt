@@ -18,6 +18,7 @@
 package dev.mutwakil.androidide.testing.tooling.models
 
 import dev.mutwakil.androidide.testing.tooling.ToolingApiTestLauncher
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
 import dev.mutwakil.androidide.utils.FileProvider
 import org.slf4j.Logger
@@ -35,7 +36,8 @@ data class ToolingApiTestLauncherParams(
   val client: ToolingApiTestLauncher.MultiVersionTestClient = ToolingApiTestLauncher.MultiVersionTestClient(),
   val initParams: InitializeProjectParams = InitializeProjectParams(
     projectDir.pathString,
-    client.gradleDistParams
+    client.gradleDistParams,
+    buildId = BuildId.Unknown,
   ),
   val log: Logger = LoggerFactory.getLogger("BuildOutputLogger"),
   val sysProps: Map<String, String> = emptyMap(),

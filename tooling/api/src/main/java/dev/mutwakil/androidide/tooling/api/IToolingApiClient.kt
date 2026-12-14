@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.tooling.api
 
+import dev.mutwakil.androidide.tooling.api.messages.ClientGradleBuildConfig
 import dev.mutwakil.androidide.tooling.api.messages.LogMessageParams
 import dev.mutwakil.androidide.tooling.api.messages.result.BuildInfo
 import dev.mutwakil.androidide.tooling.api.messages.result.BuildResult
@@ -25,7 +26,7 @@ import dev.mutwakil.androidide.tooling.events.ProgressEvent
 import org.eclipse.lsp4j.jsonrpc.services.JsonNotification
 import org.eclipse.lsp4j.jsonrpc.services.JsonRequest
 import org.eclipse.lsp4j.jsonrpc.services.JsonSegment
-import java.util.concurrent.*
+import java.util.concurrent.CompletableFuture
 
 /**
  * A client consumes services provided by [IToolingApiServer].
@@ -49,8 +50,14 @@ interface IToolingApiClient {
    */
   @JsonNotification fun logOutput(line: String)
 
-  /** Called just before a build is started. */
-  @JsonNotification fun prepareBuild(buildInfo: BuildInfo)
+  /**
+	 * Called just before a build is started.
+	 *
+	 * @param buildInfo The build information.
+	 * @return The build configuration parameters for this build.
+	 */
+	@JsonRequest
+	fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleBuildConfig>
 
   /**
    * Called when a build is successful.
@@ -99,13 +106,6 @@ interface IToolingApiClient {
    * @param event The [ProgressEvent] model describing the event.
    */
   @JsonNotification fun onProgressEvent(event: ProgressEvent)
-
-  /**
-   * Get the extra build arguments that will be used for every build.
-   *
-   * @return The extra build arguments.
-   */
-  @JsonRequest fun getBuildArguments(): CompletableFuture<List<String>>
 
   /**
    * Tells the client to check if the Gradle wrapper files are available.

@@ -25,9 +25,9 @@ import dev.mutwakil.androidide.tooling.api.messages.BuildId
  * @author Akash Yadav
  */
 data class BuildResult(
-	val buildId: BuildId = BuildId.Unknown,
+	val buildId: BuildId,
 	val tasks: List<String>,
-	val durationMs: Long = 0L,
+	val durationMs: Long,
 	/**
 	 * Why the build failed.
 	 *

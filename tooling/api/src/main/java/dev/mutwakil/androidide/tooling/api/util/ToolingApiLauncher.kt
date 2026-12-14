@@ -21,9 +21,6 @@ import dev.mutwakil.androidide.builder.model.DefaultJavaCompileOptions
 import dev.mutwakil.androidide.builder.model.IJavaCompilerSettings
 import dev.mutwakil.androidide.tooling.api.IToolingApiClient
 import dev.mutwakil.androidide.tooling.api.IToolingApiServer
-import dev.mutwakil.androidide.tooling.api.messages.GradleBuildParams
-import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
-import dev.mutwakil.androidide.tooling.api.messages.TaskExecutionMessage
 import dev.mutwakil.androidide.tooling.api.messages.result.InitializeResult
 import dev.mutwakil.androidide.tooling.api.models.AndroidProjectMetadata
 import dev.mutwakil.androidide.tooling.api.models.AndroidVariantMetadata
@@ -116,11 +113,6 @@ object ToolingApiLauncher {
 			InitializeResult::class.java,
 			InitializeResult.Success::class.java,
 			InitializeResult.Failure::class.java,
-		)
-		builder.runtimeTypeAdapter(
-			GradleBuildParams::class.java,
-			InitializeProjectParams::class.java,
-			TaskExecutionMessage::class.java,
 		)
 
 		// some methods return BasicProjectMetadata while some return ProjectMetadata

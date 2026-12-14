@@ -66,6 +66,8 @@ import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+import dev.mutwakil.androidide.tooling.api.messages.ClientGradleBuildConfig
+import java.util.concurrent.TimeUnit
 
 /**
  * Implementation for the Gradle Tooling API server.
@@ -146,17 +148,18 @@ internal class ToolingApiServerImpl(
 
 	override fun initialize(params: InitializeProjectParams): CompletableFuture<InitializeResult> {
 		return runBuild {
+			val start = System.currentTimeMillis()
 			try {
-				return@runBuild doInitialize(params)
+				return@runBuild doInitialize(params, start)
 			} catch (err: Throwable) {
 				log.error("Failed to initialize project", err)
-				return@runBuild InitializeResult.Failure(notifyBuildFailure(tasks = emptyList(), error = err))
+				return@runBuild InitializeResult.Failure(notifyBuildFailure(params.buildId, emptyList(), start, err))
 			}
 		}
 	}
 
 	@VisibleForTesting
-	internal fun doInitialize(params: InitializeProjectParams): InitializeResult {
+	internal fun doInitialize(params: InitializeProjectParams, start: Long): InitializeResult {
 		log.debug("Received project initialization request with params: {}", params)
 
 		if (params.gradleDistribution.type == GradleDistributionType.GRADLE_WRAPPER) {
@@ -205,15 +208,15 @@ internal class ToolingApiServerImpl(
 		) {
 			val cancellationToken = GradleConnector.newCancellationTokenSource()
 			buildCancellationToken = cancellationToken
-			notifyBeforeBuild(BuildInfo(emptyList()))
+			val buildInfo = BuildInfo(params.buildId, emptyList())
+			val clientConfig = doPrepareBuild(buildInfo)
 			val modelBuilderParams =
 				RootProjectModelBuilderParams(
 					projectConnection = connection,
 					cancellationToken = cancellationToken.token(),
 					projectCacheFile = cacheFile,
 					projectSyncMetaFile = syncMetaFile,
-					gradleArgs = params.gradleArgs,
-					jvmArgs = params.jvmArgs,
+					clientConfig = clientConfig,
 				)
 
 			try {
@@ -226,11 +229,33 @@ internal class ToolingApiServerImpl(
 				// initialize. The sibling of the same omission in executeTasks.
 				buildCancellationToken = null
 			}
-			notifyBuildSuccess(emptyList())
+			notifyBuildSuccess(
+				BuildResult(
+					tasks = emptyList(),
+					buildId = params.buildId,
+					durationMs = System.currentTimeMillis() - start,
+				),
+			)
 		}
 
 		stopWatch.log()
 		return InitializeResult.Success(cacheFile)
+	}
+	
+	private fun doPrepareBuild(buildInfo: BuildInfo): ClientGradleBuildConfig? {
+		val clientConfig =
+			runCatching {
+				client?.prepareBuild(buildInfo)?.get(30, TimeUnit.SECONDS)
+			}.onFailure { err ->
+				log.error("An error occurred while preparing build", err)
+				if (err is InterruptedException) {
+					Thread.currentThread().interrupt()
+				}
+			}.getOrDefault(null)
+
+		log.debug("got client config: {} (client={})", clientConfig, client)
+
+		return clientConfig
 	}
 
 	@VisibleForTesting
@@ -246,6 +271,7 @@ internal class ToolingApiServerImpl(
 
 	override fun executeTasks(message: TaskExecutionMessage): CompletableFuture<TaskExecutionResult> {
 		return runBuild {
+		    val start = System.currentTimeMillis()
 			if (!isServerInitialized().get()) {
 				log.error("Cannot execute tasks: {}", PROJECT_NOT_INITIALIZED)
 				return@runBuild TaskExecutionResult(false, PROJECT_NOT_INITIALIZED)
@@ -271,6 +297,9 @@ internal class ToolingApiServerImpl(
 				}
 
 			val builder = connection.newBuild()
+			
+			val buildInfo = BuildInfo(message.buildId, message.tasks)
+			val clientConfig = doPrepareBuild(buildInfo) 
 
 			// System.in and System.out are used for communication between this server and the
 			// client.
@@ -278,15 +307,13 @@ internal class ToolingApiServerImpl(
 			builder.setStandardInput("NoOp".byteInputStream())
 			builder.setStandardError(out)
 			builder.setStandardOutput(out)
-			builder.forTasks(*message.tasks.filter { it.isNotBlank() }.toTypedArray())
+			//builder.forTasks(*message.tasks.filter { it.isNotBlank() }.toTypedArray())
 			// builder.configureFrom(message)
 			// Tasks go in the arguments, not forTasks, so a task option in buildParams binds to them.
-			builder.configureFrom(message, message.tasks)
+			builder.configureFrom(clientConfig, message.buildParams,message.tasks)
 
 			this.buildCancellationToken = GradleConnector.newCancellationTokenSource()
 			builder.withCancellationToken(this.buildCancellationToken!!.token())
-
-			notifyBeforeBuild(BuildInfo(message.tasks))
 
 			try {
 				builder.run()
@@ -294,7 +321,7 @@ internal class ToolingApiServerImpl(
 				log.error("Failed to run tasks: {}", message.tasks, error)
 				return@runBuild TaskExecutionResult(
 					false,
-					notifyBuildFailure(tasks = message.tasks, error = error),
+					notifyBuildFailure(buildId = message.buildId, tasks = message.tasks, startedAtMillis = start, error = error),
 				)
 			} finally {
 				// On both paths. Only the success path cleared it, so every failed build left a
@@ -308,6 +335,8 @@ internal class ToolingApiServerImpl(
 				result =
 					BuildResult(
 						tasks = message.tasks,
+						buildId = message.buildId,
+						durationMs = System.currentTimeMillis() - start,
 					),
 			)
 			return@runBuild TaskExecutionResult.SUCCESS
@@ -396,33 +425,25 @@ internal class ToolingApiServerImpl(
 	 * to its caller.
 	 */
 	private fun notifyBuildFailure(
-		buildId: BuildId? = BuildId.Unknown,
+		buildId: BuildId,
 		tasks: List<String>,
-		startedAtMillis: Long = 0L,
+		startedAtMillis: Long,
 		error: Throwable,
 	): Failure {
 		val failure = getTaskFailureType(error)
 		client?.onBuildFailed(
 			BuildResult(
-				// buildId = buildId,
+				buildId = buildId,
 				tasks = tasks,
-				// durationMs = System.currentTimeMillis() - startedAtMillis,
+				durationMs = System.currentTimeMillis() - startedAtMillis,
 				failure = failure,
 			),
 		)
 		return failure
 	}
 
-	private fun notifyBuildSuccess(tasks: List<String>) {
-		client?.onBuildSuccessful(BuildResult(tasks = tasks))
-	}
-
 	private fun notifyBuildSuccess(result: BuildResult) {
 		client?.onBuildSuccessful(result)
-	}
-
-	private fun notifyBeforeBuild(buildInfo: BuildInfo) {
-		client?.prepareBuild(buildInfo)
 	}
 
 	override fun cancelCurrentBuild(): CompletableFuture<BuildCancellationRequestResult> {

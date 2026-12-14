@@ -51,6 +51,12 @@ import kotlin.io.path.bufferedReader
 import kotlin.io.path.bufferedWriter
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.pathString
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
+import dev.mutwakil.androidide.tooling.api.messages.BuildRunType
+import dev.mutwakil.androidide.tooling.api.messages.ClientGradleBuildConfig
+import dev.mutwakil.androidide.tooling.api.messages.GradleBuildParams
+import kotlin.random.Random
+import java.util.UUID
 
 /**
  * Launches the Tooling API server in a separate JVM process.
@@ -85,6 +91,12 @@ object ToolingApiTestLauncher {
 			InitializeProjectParams(
 				projectDir.pathString,
 				client.gradleDistParams,
+				buildId =
+					BuildId(
+						buildSessionId = UUID.randomUUID().toString(),
+						buildId = Random.nextLong(),
+						runType = BuildRunType.ProjectSync,
+					),
 			),
 		log: Logger = LoggerFactory.getLogger("BuildOutputLogger"),
 		sysProps: Map<String, String> = emptyMap(),
@@ -304,7 +316,8 @@ object ToolingApiTestLauncher {
 			log.debug(trimmed)
 		}
 
-		override fun prepareBuild(buildInfo: BuildInfo) {
+		override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleBuildConfig> =
+			CompletableFuture.supplyAsync {
 			log.debug("---------- PREPARE BUILD ----------")
 			log.debug("AGP Version : ${this.agpVersion}")
 			log.debug("Gradle Version : ${this.gradleVersion}")
@@ -332,6 +345,17 @@ object ToolingApiTestLauncher {
 					"@@ANDROID_BLOCK_CONFIG@@" to androidBlockConfig,
 					"@@UNRESOLVED_DEPENDENCY@@" to unresolvedDependency,
 				)
+				
+				return@supplyAsync ClientGradleBuildConfig(
+					buildParams =
+						GradleBuildParams(
+							gradleArgs =
+								mutableListOf(
+									"--stacktrace",
+									"--info",
+								).also { it.addAll(extraArgs) },
+						),
+				)
 		}
 		
 		override fun onGradleDaemonStarted(pid: Int) {
@@ -358,11 +382,6 @@ object ToolingApiTestLauncher {
 		}
 
 		override fun onProgressEvent(event: ProgressEvent) {}
-
-		override fun getBuildArguments(): CompletableFuture<List<String>> =
-			CompletableFuture.completedFuture(
-				mutableListOf("--stacktrace", "--info").also { it.addAll(extraArgs) },
-			)
 
 		override fun checkGradleWrapperAvailability(): CompletableFuture<GradleWrapperCheckResult> =
 			CompletableFuture.completedFuture(GradleWrapperCheckResult(true))

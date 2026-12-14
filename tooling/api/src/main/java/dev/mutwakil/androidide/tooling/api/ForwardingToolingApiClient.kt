@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.tooling.api
 
+import dev.mutwakil.androidide.tooling.api.messages.ClientGradleBuildConfig
 import dev.mutwakil.androidide.tooling.api.messages.LogMessageParams
 import dev.mutwakil.androidide.tooling.api.messages.result.BuildInfo
 import dev.mutwakil.androidide.tooling.api.messages.result.BuildResult
@@ -39,9 +40,8 @@ class ForwardingToolingApiClient(var client: IToolingApiClient?) : IToolingApiCl
     client?.logOutput(line)
   }
 
-  override fun prepareBuild(buildInfo: BuildInfo) {
-    client?.prepareBuild(buildInfo)
-  }
+  override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleBuildConfig> =
+		client?.prepareBuild(buildInfo) ?: CompletableFuture.completedFuture(ClientGradleBuildConfig())
 
   override fun onBuildSuccessful(result: BuildResult) {
     client?.onBuildSuccessful(result)
@@ -63,12 +63,7 @@ class ForwardingToolingApiClient(var client: IToolingApiClient?) : IToolingApiCl
     client?.onProgressEvent(event)
   }
 
-  override fun getBuildArguments(): CompletableFuture<List<String>> {
-    return client?.getBuildArguments() ?: CompletableFuture.completedFuture(emptyList())
-  }
-
-  override fun checkGradleWrapperAvailability(): CompletableFuture<GradleWrapperCheckResult> {
-    return client?.checkGradleWrapperAvailability()
+  override fun checkGradleWrapperAvailability(): CompletableFuture<GradleWrapperCheckResult> =
+		client?.checkGradleWrapperAvailability()
       ?: CompletableFuture.completedFuture(GradleWrapperCheckResult(false))
-  }
 }

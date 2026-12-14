@@ -218,7 +218,7 @@ class ComposePreviewFragment : Fragment() {
         val task = if (modulePath.isNotEmpty()) "$modulePath:assemble$variant" else "assemble$variant"
         LOG.info("Compose preview triggering build: {}", task)
 
-        val tasks = TaskExecutionMessage(listOf(task))
+        val tasks = listOf(task)
 
         buildService.executeTasks(tasks).whenComplete { result, error ->
             view?.post {

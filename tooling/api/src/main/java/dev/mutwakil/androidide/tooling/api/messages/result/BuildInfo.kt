@@ -17,6 +17,8 @@
 
 package dev.mutwakil.androidide.tooling.api.messages.result
 
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
+
 /**
  * Information about a build sent to the client before the build is executed.
  *
@@ -24,5 +26,6 @@ package dev.mutwakil.androidide.tooling.api.messages.result
  * @author Akash Yadav
  */
 data class BuildInfo(
-    val tasks: List<String>,
+	val buildId: BuildId,
+	val tasks: List<String>,
 )

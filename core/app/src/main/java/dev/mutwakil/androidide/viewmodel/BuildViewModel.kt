@@ -9,7 +9,6 @@ import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.api.AndroidModule
 import dev.mutwakil.androidide.projects.builder.BuildService
 import dev.mutwakil.androidide.projects.models.assembleTaskOutputListingFile
-import dev.mutwakil.androidide.tooling.api.messages.TaskExecutionMessage
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +18,8 @@ import org.slf4j.LoggerFactory
 import kotlin.coroutines.cancellation.CancellationException
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.app.BaseApplication
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class BuildViewModel(
  private val projectManager: () -> IProjectManager = { IProjectManager.getInstance() },
@@ -54,8 +55,10 @@ class BuildViewModel(
 
             try {
                 val taskName = "${module.path}:${variant.mainArtifact.assembleTaskName}"
-                val message = TaskExecutionMessage(tasks = listOf(taskName))
-                val result = buildService.executeTasks(message).await()
+                val result =
+					withContext(Dispatchers.IO) {
+						buildService.executeTasks(tasks = listOf(taskName))
+					}.await()
 
                 if (result == null || !result.isSuccessful) {
                   	// A build the user stopped is not a failure, and it does not arrive as a

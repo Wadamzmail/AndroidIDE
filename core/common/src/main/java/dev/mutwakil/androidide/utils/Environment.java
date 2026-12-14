@@ -31,11 +31,13 @@ import java.util.Map;
 import java.util.UUID;
 
 import dev.mutwakil.androidide.javac.config.JavacConfigProvider;
+import dev.mutwakil.androidide.buildinfo.BuildInfo;
 
 @SuppressLint("SdCardPath")
 public final class Environment {
 
   public static final String PROJECTS_FOLDER = "AndroidIDEProjects";
+  public static final String DEFAULT_ROOT = "/data/data/" + BuildInfo.PACKAGE_NAME + "/files";
   private static final Logger LOG = LoggerFactory.getLogger(Environment.class);
   public static File ROOT;
   public static File PREFIX;

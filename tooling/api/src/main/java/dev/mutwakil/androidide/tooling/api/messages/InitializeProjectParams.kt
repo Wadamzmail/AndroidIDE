@@ -29,13 +29,12 @@ import java.io.Serializable
  * @author Akash Yadav
  */
 class InitializeProjectParams
-@JvmOverloads
-constructor(
-  val directory: String,
-  val gradleDistribution: GradleDistributionParams = GradleDistributionParams.WRAPPER,
-  val androidParams: AndroidInitializationParams = AndroidInitializationParams.DEFAULT,
-  val needsGradleSync: Boolean = true,
-  gradleArgs: List<String> = emptyList(),
-  jvmArgs: List<String> = emptyList(),
-) : GradleBuildParams(gradleArgs, jvmArgs),
-  Serializable
+	@JvmOverloads
+	constructor(
+		val directory: String,
+		val gradleDistribution: GradleDistributionParams = GradleDistributionParams.WRAPPER,
+		val androidParams: AndroidInitializationParams = AndroidInitializationParams.DEFAULT,
+		val needsGradleSync: Boolean = true,
+		val buildId: BuildId,
+		val buildParams: GradleBuildParams = GradleBuildParams(),
+	) : Serializable
