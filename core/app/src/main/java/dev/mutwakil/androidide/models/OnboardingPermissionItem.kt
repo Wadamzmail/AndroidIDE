@@ -32,4 +32,5 @@ data class OnboardingPermissionItem(
   val description: Int,
   var isGranted: Boolean,
   var isSupportedOnDevice: Boolean = true,
+  var isOptional: Boolean = false,
 )

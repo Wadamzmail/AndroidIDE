@@ -50,6 +50,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withContext
+import dev.mutwakil.androidide.utils.PermissionsHelper
 
 class OnboardingActivity : AppIntro2() {
 
@@ -125,7 +126,7 @@ class OnboardingActivity : AppIntro2() {
       StatPreferences.statConsentDialogShown = true
     }
 
-    if (!PermissionsFragment.areAllPermissionsGranted(this)) {
+    if (!PermissionsHelper.areAllPermissionsGranted(this)) {
       addSlide(PermissionsFragment.newInstance(this))
     }
 
@@ -180,7 +181,7 @@ class OnboardingActivity : AppIntro2() {
   private fun isSetupCompleted(): Boolean {
     return checkToolsIsInstalled()
         && StatPreferences.statConsentDialogShown
-        && PermissionsFragment.areAllPermissionsGranted(this)
+        && PermissionsHelper.areAllPermissionsGranted(this)
   }
 
   private fun tryNavigateToMainIfSetupIsCompleted(): Boolean {
