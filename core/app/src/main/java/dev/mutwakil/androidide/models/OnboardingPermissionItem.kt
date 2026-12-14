@@ -23,12 +23,12 @@ import androidx.annotation.StringRes
  * @author Akash Yadav
  */
 data class OnboardingPermissionItem(
-  val permission: String,
-
-  @StringRes
-  val title: Int,
-
-  @StringRes
-  val description: Int,
-  var isGranted: Boolean
+	val permission: String,
+	@StringRes
+	val title: Int,
+	@StringRes
+	val description: Int,
+	var isGranted: Boolean,
+	var isSupportedOnDevice: Boolean = true,
+	var isOptional: Boolean = false,
 )

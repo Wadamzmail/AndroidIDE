@@ -1146,4 +1146,20 @@
 	<string name="msg_undock_save_failed">Couldn\'t save “%1$s”. Undock cancelled.</string>
 	<string name="msg_floating_close_save_failed">Couldn\'t save “%1$s”. Its unsaved changes were discarded with the project.</string>
 	
+	<string name="permission_title_overlay_window">Overlay window</string>
+    <string name="permission_desc_overlay_window">Allow AndroidIDE-Dev to display overlay windows over other apps.</string>
+    <string name="err_no_activity_to_handle_action">No activity to handle action %1$s</string>
+    <string name="permission_overlay_restricted_dialog_title">Enable restricted settings</string>
+	<string name="permission_overlay_restricted_dialog_message">Android turned off the “Display over other apps” switch because AndroidIDE-Dev was installed from outside an app store. To turn it on:</string>
+	<string name="permission_overlay_open_app_info">Open App info</string>
+    <string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[On the <b>App info</b> screen, tap the three-dot menu (⋮) in the top corner.]]></item>
+		<item><![CDATA[Tap <b>Allow restricted settings</b>.]]></item>
+		<item><![CDATA[Open <b>Display over other apps</b> and turn it on for AndroidIDE-Dev.]]></item>
+	</string-array>
+	<string name="permission_title_notifications">Notifications</string>
+	<string name="permission_desc_notifications">Allow AndroidIDE-Dev display notifications.</string>
+	<string name="permission_overlay_unsupported_hint">Floating debugger is not available on this device.</string>
+	<string name="permission_overlay_restricted_settings_hint">If you can\'t enable this permission, display App info for Code on the Go, tap the three-dot menu, and enable restricted settings.</string>
+	
 </resources>

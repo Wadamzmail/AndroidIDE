@@ -25,6 +25,9 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.github.appintro.AppIntro2
 import com.github.appintro.AppIntroPageTransformerType
+import com.termux.shared.android.PackageUtils
+import com.termux.shared.markdown.MarkdownUtils
+import com.termux.shared.termux.TermuxConstants
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.R.string
 import dev.mutwakil.androidide.app.configuration.IDEBuildConfigProvider
@@ -40,223 +43,238 @@ import dev.mutwakil.androidide.preferences.internal.prefManager
 import dev.mutwakil.androidide.tasks.doAsyncWithProgress
 import dev.mutwakil.androidide.ui.themes.IThemeManager
 import dev.mutwakil.androidide.utils.Environment
-import com.termux.shared.android.PackageUtils
-import com.termux.shared.markdown.MarkdownUtils
-import com.termux.shared.termux.TermuxConstants
+import dev.mutwakil.androidide.utils.PermissionsHelper
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class OnboardingActivity : AppIntro2() {
+	private val terminalActivityCallback =
+		registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+			Log.d(TAG, "TerminalActivity: resultCode=${it.resultCode}")
+			if (!isFinishing) {
+				reloadJdkDistInfo {
+					tryNavigateToMainIfSetupIsCompleted()
+				}
+			}
+		}
 
-  private val terminalActivityCallback = registerForActivityResult(
-    ActivityResultContracts.StartActivityForResult()) {
-    Log.d(TAG, "TerminalActivity: resultCode=${it.resultCode}")
-    if (!isFinishing) {
-      reloadJdkDistInfo {
-        tryNavigateToMainIfSetupIsCompleted()
-      }
-    }
-  }
+	private val activityScope =
+		CoroutineScope(Dispatchers.Main + CoroutineName("OnboardingActivity"))
 
-  private val activityScope =
-    CoroutineScope(Dispatchers.Main + CoroutineName("OnboardingActivity"))
+	private var listJdkInstallationsJob: Job? = null
 
-  private var listJdkInstallationsJob: Job? = null
+	companion object {
+		private const val TAG = "OnboardingActivity"
+		private const val KEY_ARCHCONFIG_WARNING_IS_SHOWN = "ide.archConfig.experimentalWarning.isShown"
+	}
 
-  companion object {
+	override fun onCreate(savedInstanceState: Bundle?) {
+		IThemeManager.getInstance().applyTheme(this)
 
-    private const val TAG = "OnboardingActivity"
-    private const val KEY_ARCHCONFIG_WARNING_IS_SHOWN = "ide.archConfig.experimentalWarning.isShown"
-  }
+		super.onCreate(savedInstanceState)
 
-  override fun onCreate(savedInstanceState: Bundle?) {
-    IThemeManager.getInstance().applyTheme(this)
+		if (tryNavigateToMainIfSetupIsCompleted()) {
+			return
+		}
 
-    super.onCreate(savedInstanceState)
+		setSwipeLock(true)
+		setTransformer(AppIntroPageTransformerType.Fade)
+		setProgressIndicator()
+		showStatusBar(true)
+		isIndicatorEnabled = true
+		isWizardMode = true
 
-    if (tryNavigateToMainIfSetupIsCompleted()) {
-      return
-    }
+		addSlide(GreetingFragment())
 
-    setSwipeLock(true)
-    setTransformer(AppIntroPageTransformerType.Fade)
-    setProgressIndicator()
-    showStatusBar(true)
-    isIndicatorEnabled = true
-    isWizardMode = true
+		if (!PackageUtils.isCurrentUserThePrimaryUser(this)) {
+			val errorMessage =
+				getString(
+					string.bootstrap_error_not_primary_user_message,
+					MarkdownUtils.getMarkdownCodeForString(TermuxConstants.TERMUX_PREFIX_DIR_PATH, false),
+				)
+			addSlide(
+				OnboardingInfoFragment.newInstance(
+					getString(string.title_unsupported_user),
+					errorMessage,
+					R.drawable.ic_alert,
+					ContextCompat.getColor(this, R.color.color_error),
+				),
+			)
+			return
+		}
 
-    addSlide(GreetingFragment())
+		if (isInstalledOnSdCard()) {
+			val errorMessage =
+				getString(
+					string.bootstrap_error_installed_on_portable_sd,
+					MarkdownUtils.getMarkdownCodeForString(TermuxConstants.TERMUX_PREFIX_DIR_PATH, false),
+				)
+			addSlide(
+				OnboardingInfoFragment.newInstance(
+					getString(string.title_install_location_error),
+					errorMessage,
+					R.drawable.ic_alert,
+					ContextCompat.getColor(this, R.color.color_error),
+				),
+			)
+			return
+		}
 
-    if (!PackageUtils.isCurrentUserThePrimaryUser(this)) {
-      val errorMessage = getString(string.bootstrap_error_not_primary_user_message,
-        MarkdownUtils.getMarkdownCodeForString(TermuxConstants.TERMUX_PREFIX_DIR_PATH, false))
-      addSlide(OnboardingInfoFragment.newInstance(
-        getString(string.title_unsupported_user),
-        errorMessage,
-        R.drawable.ic_alert,
-        ContextCompat.getColor(this, R.color.color_error)
-      ))
-      return
-    }
+		if (!checkDeviceSupported()) {
+			return
+		}
 
-    if (isInstalledOnSdCard()) {
-      val errorMessage = getString(string.bootstrap_error_installed_on_portable_sd,
-        MarkdownUtils.getMarkdownCodeForString(TermuxConstants.TERMUX_PREFIX_DIR_PATH, false))
-      addSlide(OnboardingInfoFragment.newInstance(
-        getString(string.title_install_location_error),
-        errorMessage,
-        R.drawable.ic_alert,
-        ContextCompat.getColor(this, R.color.color_error)
-      ))
-      return
-    }
+		if (!StatPreferences.statConsentDialogShown) {
+			addSlide(StatisticsFragment.newInstance(this))
+			StatPreferences.statConsentDialogShown = true
+		}
 
-    if (!checkDeviceSupported()) {
-      return
-    }
+		if (!PermissionsHelper.areAllPermissionsGranted(this)) {
+			addSlide(PermissionsFragment.newInstance(this))
+		}
 
-    if (!StatPreferences.statConsentDialogShown) {
-      addSlide(StatisticsFragment.newInstance(this))
-      StatPreferences.statConsentDialogShown = true
-    }
+		if (!checkToolsIsInstalled()) {
+			addSlide(IdeSetupConfigurationFragment.newInstance(this))
+		}
+	}
 
-    if (!PermissionsFragment.areAllPermissionsGranted(this)) {
-      addSlide(PermissionsFragment.newInstance(this))
-    }
+	override fun onResume() {
+		super.onResume()
+		reloadJdkDistInfo {
+			tryNavigateToMainIfSetupIsCompleted()
+		}
+	}
 
-    if (!checkToolsIsInstalled()) {
-      addSlide(IdeSetupConfigurationFragment.newInstance(this))
-    }
-  }
+	override fun onDestroy() {
+		super.onDestroy()
+		activityScope.cancel("Activity is being destroyed")
+	}
 
-  override fun onResume() {
-    super.onResume()
-    reloadJdkDistInfo {
-      tryNavigateToMainIfSetupIsCompleted()
-    }
-  }
+	override fun onNextPressed(currentFragment: Fragment?) {
+		(currentFragment as? StatisticsFragment?)?.updateStatOptInStatus()
+	}
 
-  override fun onDestroy() {
-    super.onDestroy()
-    activityScope.cancel("Activity is being destroyed")
-  }
+	override fun onDonePressed(currentFragment: Fragment?) {
+		(currentFragment as? StatisticsFragment?)?.updateStatOptInStatus()
 
-  override fun onNextPressed(currentFragment: Fragment?) {
-    (currentFragment as? StatisticsFragment?)?.updateStatOptInStatus()
-  }
+		if (!IDEBuildConfigProvider.getInstance().supportsCpuAbi()) {
+			finishAffinity()
+			return
+		}
 
-  override fun onDonePressed(currentFragment: Fragment?) {
-    (currentFragment as? StatisticsFragment?)?.updateStatOptInStatus()
+		if (!checkToolsIsInstalled() && currentFragment is IdeSetupConfigurationFragment) {
+			val intent = Intent(this, TerminalActivity::class.java)
+			if (currentFragment.isAutoInstall()) {
+				intent.putExtra(TerminalActivity.EXTRA_ONBOARDING_RUN_IDESETUP, true)
+				intent.putExtra(
+					TerminalActivity.EXTRA_ONBOARDING_RUN_IDESETUP_ARGS,
+					currentFragment.buildIdeSetupArguments(),
+				)
+			}
+			terminalActivityCallback.launch(intent)
+			return
+		}
 
-    if (!IDEBuildConfigProvider.getInstance().supportsCpuAbi()) {
-      finishAffinity()
-      return
-    }
+		tryNavigateToMainIfSetupIsCompleted()
+	}
 
-    if (!checkToolsIsInstalled() && currentFragment is IdeSetupConfigurationFragment) {
-      val intent = Intent(this, TerminalActivity::class.java)
-      if (currentFragment.isAutoInstall()) {
-        intent.putExtra(TerminalActivity.EXTRA_ONBOARDING_RUN_IDESETUP, true)
-        intent.putExtra(TerminalActivity.EXTRA_ONBOARDING_RUN_IDESETUP_ARGS,
-          currentFragment.buildIdeSetupArguments())
-      }
-      terminalActivityCallback.launch(intent)
-      return
-    }
+	private fun checkToolsIsInstalled(): Boolean =
+		IJdkDistributionProvider.getInstance().installedDistributions.isNotEmpty() &&
+			Environment.ANDROID_HOME.exists()
 
-    tryNavigateToMainIfSetupIsCompleted()
-  }
+	private fun isSetupCompleted(): Boolean =
+		checkToolsIsInstalled() &&
+			StatPreferences.statConsentDialogShown &&
+			PermissionsHelper.areAllPermissionsGranted(this)
 
-  private fun checkToolsIsInstalled(): Boolean {
-    return IJdkDistributionProvider.getInstance().installedDistributions.isNotEmpty()
-        && Environment.ANDROID_HOME.exists()
-  }
+	private fun tryNavigateToMainIfSetupIsCompleted(): Boolean {
+		if (isSetupCompleted()) {
+			startActivity(Intent(this, MainActivity::class.java))
+			finish()
+			return true
+		}
 
-  private fun isSetupCompleted(): Boolean {
-    return checkToolsIsInstalled()
-        && StatPreferences.statConsentDialogShown
-        && PermissionsFragment.areAllPermissionsGranted(this)
-  }
+		return false
+	}
 
-  private fun tryNavigateToMainIfSetupIsCompleted(): Boolean {
-    if (isSetupCompleted()) {
-      startActivity(Intent(this, MainActivity::class.java))
-      finish()
-      return true
-    }
+	private inline fun reloadJdkDistInfo(crossinline distConsumer: (List<JdkDistribution>) -> Unit) {
+		listJdkInstallationsJob?.cancel("Reloading JDK distributions")
 
-    return false
-  }
+		listJdkInstallationsJob =
+			activityScope.launch {
+				doAsyncWithProgress(
+					Dispatchers.Default,
+					configureFlashbar = { builder, _ ->
+						builder.message(string.please_wait)
+					},
+				) { _, _ ->
+					val distributionProvider = IJdkDistributionProvider.getInstance()
+					distributionProvider.loadDistributions()
+					withContext(Dispatchers.Main) {
+						distConsumer(distributionProvider.installedDistributions)
+					}
+				}.also {
+					it?.invokeOnCompletion {
+						listJdkInstallationsJob = null
+					}
+				}
+			}
+	}
 
-  private inline fun reloadJdkDistInfo(crossinline distConsumer: (List<JdkDistribution>) -> Unit) {
-    listJdkInstallationsJob?.cancel("Reloading JDK distributions")
+	private fun isInstalledOnSdCard(): Boolean {
+		// noinspection SdCardPath
+		return PackageUtils.isAppInstalledOnExternalStorage(this) &&
+			TermuxConstants.TERMUX_FILES_DIR_PATH !=
+			filesDir.absolutePath
+				.replace("^/data/user/0/".toRegex(), "/data/data/")
+	}
 
-    listJdkInstallationsJob = activityScope.launch{ doAsyncWithProgress(Dispatchers.Default,
-      configureFlashbar = { builder, _ ->
-        builder.message(string.please_wait)
-      }) { _, _ ->
-      val distributionProvider = IJdkDistributionProvider.getInstance()
-      distributionProvider.loadDistributions()
-      withContext(Dispatchers.Main) {
-        distConsumer(distributionProvider.installedDistributions)
-      }
-    }.also {
-      it?.invokeOnCompletion {
-        listJdkInstallationsJob = null
-      }
-    }
-   }
-  }
+	private fun checkDeviceSupported(): Boolean {
+		val configProvider = IDEBuildConfigProvider.getInstance()
 
-  private fun isInstalledOnSdCard(): Boolean {
-    // noinspection SdCardPath
-    return PackageUtils.isAppInstalledOnExternalStorage(this) &&
-        TermuxConstants.TERMUX_FILES_DIR_PATH != filesDir.absolutePath
-      .replace("^/data/user/0/".toRegex(), "/data/data/")
-  }
+		if (!configProvider.supportsCpuAbi()) {
+			addSlide(
+				OnboardingInfoFragment.newInstance(
+					getString(string.title_unsupported_device),
+					getString(
+						string.msg_unsupported_device,
+						configProvider.cpuArch.abi,
+						configProvider.deviceArch.abi,
+					),
+					R.drawable.ic_alert,
+					ContextCompat.getColor(this, R.color.color_error),
+				),
+			)
+			return false
+		}
 
-  private fun checkDeviceSupported(): Boolean {
-    val configProvider = IDEBuildConfigProvider.getInstance()
+		if (configProvider.cpuArch != configProvider.deviceArch) {
+			// IDE's build flavor is NOT the primary arch of the device
+			// warn the user
+			if (!archConfigExperimentalWarningIsShown()) {
+				addSlide(
+					OnboardingInfoFragment.newInstance(
+						getString(string.title_experiment_flavor),
+						getString(
+							string.msg_experimental_flavor,
+							configProvider.cpuArch.abi,
+							configProvider.deviceArch.abi,
+						),
+						R.drawable.ic_alert,
+						ContextCompat.getColor(this, R.color.color_warning),
+					),
+				)
+				prefManager.putBoolean(KEY_ARCHCONFIG_WARNING_IS_SHOWN, true)
+			}
+		}
 
-    if (!configProvider.supportsCpuAbi()) {
-      addSlide(OnboardingInfoFragment.newInstance(
-        getString(string.title_unsupported_device),
-        getString(
-          string.msg_unsupported_device,
-          configProvider.cpuArch.abi,
-          configProvider.deviceArch.abi
-        ),
-        R.drawable.ic_alert,
-        ContextCompat.getColor(this, R.color.color_error)
-      ))
-      return false
-    }
+		return true
+	}
 
-    if (configProvider.cpuArch != configProvider.deviceArch) {
-      // IDE's build flavor is NOT the primary arch of the device
-      // warn the user
-      if (!archConfigExperimentalWarningIsShown()) {
-        addSlide(OnboardingInfoFragment.newInstance(
-          getString(string.title_experiment_flavor),
-          getString(string.msg_experimental_flavor,
-            configProvider.cpuArch.abi,
-            configProvider.deviceArch.abi
-          ),
-          R.drawable.ic_alert,
-          ContextCompat.getColor(this, R.color.color_warning)
-        ))
-        prefManager.putBoolean(KEY_ARCHCONFIG_WARNING_IS_SHOWN, true)
-      }
-    }
-
-    return true
-  }
-
-  private fun archConfigExperimentalWarningIsShown() =
-    prefManager.getBoolean(KEY_ARCHCONFIG_WARNING_IS_SHOWN, false)
+	private fun archConfigExperimentalWarningIsShown() = prefManager.getBoolean(KEY_ARCHCONFIG_WARNING_IS_SHOWN, false)
 }

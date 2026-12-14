@@ -20,144 +20,204 @@ package dev.mutwakil.androidide.fragments.onboarding
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.provider.Settings
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.Animation
+import android.view.animation.AnimationUtils
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
+import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
 import androidx.recyclerview.widget.RecyclerView
 import com.github.appintro.SlidePolicy
+import com.github.appintro.SlideSelectionListener
+import com.google.android.material.button.MaterialButton
 import dev.mutwakil.androidide.R
+import dev.mutwakil.androidide.activities.OnboardingActivity
 import dev.mutwakil.androidide.adapters.onboarding.OnboardingPermissionsAdapter
+import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.buildinfo.BuildInfo
-import dev.mutwakil.androidide.models.OnboardingPermissionItem
+import dev.mutwakil.androidide.tasks.doAsyncWithProgress
+import dev.mutwakil.androidide.utils.DialogUtils
+import dev.mutwakil.androidide.utils.OverlayPermissionGuide
+import dev.mutwakil.androidide.utils.PermissionsHelper
 import dev.mutwakil.androidide.utils.flashError
+import dev.mutwakil.androidide.utils.flashSuccess
 import dev.mutwakil.androidide.utils.isAtLeastR
+import dev.mutwakil.androidide.utils.isTestMode
+import dev.mutwakil.androidide.utils.viewLifecycleScope
+import dev.mutwakil.androidide.utils.viewLifecycleScopeOrNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.slf4j.LoggerFactory
 
 /**
  * @author Akash Yadav
  */
-class PermissionsFragment : OnboardingMultiActionFragment(), SlidePolicy {
+class PermissionsFragment :
+	OnboardingMultiActionFragment(),
+	SlidePolicy {
+	var adapter: OnboardingPermissionsAdapter? = null
 
-  var adapter: OnboardingPermissionsAdapter? = null
+	private val storagePermissionRequestLauncher =
+		registerForActivityResult(
+			ActivityResultContracts.RequestMultiplePermissions(),
+		) {
+			onPermissionsUpdated()
+		}
 
-  private val storagePermissionRequestLauncher = registerForActivityResult(
-    ActivityResultContracts.RequestMultiplePermissions()) {
-    onPermissionsUpdated()
-  }
+	private val settingsTogglePermissionRequestLauncher =
+		registerForActivityResult(
+			ActivityResultContracts.StartActivityForResult(),
+		) {
+			onPermissionsUpdated()
+		}
 
-  private val settingsTogglePermissionRequestLauncher = registerForActivityResult(
-    ActivityResultContracts.StartActivityForResult()) {
-    onPermissionsUpdated()
-  }
+	private val permissions by lazy {
+		PermissionsHelper.getRequiredPermissions(requireContext())
+	}
 
-  private val permissions by lazy {
-    getRequiredPermissions(requireContext())
-  }
+	private var privacyDialog: AlertDialog? = null
+	private var consentResolutionJob: Job? = null
 
-  companion object {
+	companion object {
+		private val logger = LoggerFactory.getLogger(PermissionsFragment::class.java)
 
-    @JvmStatic
-    fun newInstance(context: Context): PermissionsFragment {
-      return PermissionsFragment().apply {
-        arguments = Bundle().apply {
-          putCharSequence(KEY_ONBOARDING_TITLE,
-            context.getString(R.string.onboarding_title_permissions))
-          putCharSequence(KEY_ONBOARDING_SUBTITLE,
-            context.getString(R.string.onboarding_subtitle_permissions))
-        }
-      }
-    }
+		private var awaitingOverlayGrantResult = false
 
-    @JvmStatic
-    fun getRequiredPermissions(context: Context): List<OnboardingPermissionItem> {
-      val permissions = mutableListOf<OnboardingPermissionItem>()
+		@JvmStatic
+		fun newInstance(context: Context): PermissionsFragment =
+			PermissionsFragment().apply {
+				arguments =
+					Bundle().apply {
+						putCharSequence(
+							KEY_ONBOARDING_TITLE,
+							context.getString(R.string.onboarding_title_permissions),
+						)
+						putCharSequence(
+							KEY_ONBOARDING_SUBTITLE,
+							context.getString(R.string.onboarding_subtitle_permissions),
+						)
+					}
+			}
+	}
 
-      permissions.add(OnboardingPermissionItem(Manifest.permission_group.STORAGE,
-        R.string.permission_title_storage, R.string.permission_desc_storage,
-        isStoragePermissionGranted(context)))
+	override fun createAdapter(): RecyclerView.Adapter<*> =
+		OnboardingPermissionsAdapter(
+			permissions,
+			this::requestPermission,
+		).also { this.adapter = it }
 
-      permissions.add(OnboardingPermissionItem(Manifest.permission.REQUEST_INSTALL_PACKAGES,
-        R.string.permission_title_install_packages, R.string.permission_desc_install_packages,
-        canRequestPackageInstalls(context)))
+	private fun onPermissionsUpdated() {
+		permissions.forEach { it.isGranted = PermissionsHelper.isPermissionGranted(requireContext(), it.permission) }
+		recyclerView?.adapter = createAdapter()
+		handlePostOverlayPermissionState()
+	}
 
-      return permissions
-    }
+	private fun handlePostOverlayPermissionState() {
+		if (!awaitingOverlayGrantResult) {
+			return
+		}
+		awaitingOverlayGrantResult = false
 
-    @JvmStatic
-    fun areAllPermissionsGranted(context: Context) : Boolean = getRequiredPermissions(context).all { it.isGranted }
+		viewLifecycleScope.launch {
+			viewLifecycleOwner.withResumed {
+				if (!PermissionsHelper.canDrawOverlays(requireContext())) {
+					OverlayPermissionGuide.showRestrictedSettingsDialog(requireContext())
+				}
+			}
+		}
+	}
 
-    @JvmStatic
-    fun isStoragePermissionGranted(context: Context): Boolean {
-      if (isAtLeastR()) {
-        return Environment.isExternalStorageManager()
-      }
+	private fun requestPermission(permission: String) {
+		when (permission) {
+			Manifest.permission_group.STORAGE -> {
+				requestStoragePermission()
+			}
 
-      return checkSelfPermission(context,
-        Manifest.permission.READ_EXTERNAL_STORAGE) && checkSelfPermission(context,
-        Manifest.permission.WRITE_EXTERNAL_STORAGE)
-    }
+			Manifest.permission.REQUEST_INSTALL_PACKAGES -> {
+				requestSettingsTogglePermission(
+					Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+				)
+			}
 
-    @JvmStatic
-    fun canRequestPackageInstalls(context: Context): Boolean {
-      return context.packageManager.canRequestPackageInstalls()
-    }
+			Manifest.permission.SYSTEM_ALERT_WINDOW -> {
+				requestOverlayPermission()
+			}
 
-    @JvmStatic
-    fun isPermissionGranted(context: Context, permission: String): Boolean {
-      return when (permission) {
-        Manifest.permission_group.STORAGE -> isStoragePermissionGranted(context)
-        Manifest.permission.REQUEST_INSTALL_PACKAGES -> context.packageManager.canRequestPackageInstalls()
-        else -> checkSelfPermission(context, permission)
-      }
-    }
+			Manifest.permission.POST_NOTIFICATIONS -> {
+				requestSettingsTogglePermission(
+					Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+					setData = false,
+				)
+			}
+		}
+	}
 
-    @JvmStatic
-    fun checkSelfPermission(context: Context, permission: String): Boolean {
-      return ActivityCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-    }
-  }
+	private fun requestOverlayPermission() {
+		val state = PermissionsHelper.getOverlayPermissionState(requireContext())
 
-  override fun createAdapter(): RecyclerView.Adapter<*> {
-    return OnboardingPermissionsAdapter(permissions,
-      this::requestPermission).also { this.adapter = it }
-  }
+		when (state) {
+			PermissionsHelper.OverlayPermissionState.UNSUPPORTED -> {
+				flashError(getString(R.string.permission_overlay_unsupported_hint))
+			}
 
-  private fun onPermissionsUpdated() {
-    permissions.forEach { it.isGranted = isPermissionGranted(requireContext(), it.permission) }
-    recyclerView?.adapter = createAdapter()
-  }
+			PermissionsHelper.OverlayPermissionState.REQUESTABLE -> {
+				awaitingOverlayGrantResult = requestSettingsTogglePermission(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+			}
 
-  private fun requestPermission(permission: String) {
-    when (permission) {
-      Manifest.permission_group.STORAGE -> requestStoragePermission()
-      Manifest.permission.REQUEST_INSTALL_PACKAGES -> requestSettingsTogglePermission(
-        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-    }
-  }
+			PermissionsHelper.OverlayPermissionState.GRANTED -> {}
+		}
+	}
 
-  private fun requestStoragePermission() {
-    if (isAtLeastR()) {
-      requestSettingsTogglePermission(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-      return
-    }
+	private fun requestStoragePermission() {
+		if (isAtLeastR()) {
+			requestSettingsTogglePermission(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+			return
+		}
 
-    storagePermissionRequestLauncher.launch(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE,
-      Manifest.permission.WRITE_EXTERNAL_STORAGE))
-  }
+		storagePermissionRequestLauncher.launch(
+			arrayOf(
+				Manifest.permission.READ_EXTERNAL_STORAGE,
+				Manifest.permission.WRITE_EXTERNAL_STORAGE,
+			),
+		)
+	}
 
-  private fun requestSettingsTogglePermission(action: String) {
-    val intent = Intent(action)
-    intent.setData(Uri.fromParts("package", BuildInfo.PACKAGE_NAME, null))
-    settingsTogglePermissionRequestLauncher.launch(intent)
-  }
+	private fun requestSettingsTogglePermission(
+		action: String,
+		setData: Boolean = true,
+	): Boolean {
+		val intent = Intent(action)
+		intent.putExtra(Settings.EXTRA_APP_PACKAGE, BuildInfo.PACKAGE_NAME)
+		if (setData) {
+			intent.setData(Uri.fromParts("package", BuildInfo.PACKAGE_NAME, null))
+		}
+		return try {
+			settingsTogglePermissionRequestLauncher.launch(intent)
+			true
+		} catch (err: Throwable) {
+			logger.error("Failed to launch settings with intent {}", intent, err)
+			flashError(getString(R.string.err_no_activity_to_handle_action, action))
+			false
+		}
+	}
 
-  override val isPolicyRespected: Boolean
-    get() = permissions.all { it.isGranted }
+	override val isPolicyRespected: Boolean
+		get() = permissions.all { it.isOptional || it.isGranted }
 
-  override fun onUserIllegallyRequestedNextPage() {
-    activity?.flashError(R.string.msg_grant_permissions)
-  }
+	override fun onUserIllegallyRequestedNextPage() {
+		if (!permissions.all { it.isOptional || it.isGranted }) {
+			activity?.flashError(R.string.msg_grant_permissions)
+		}
+	}
 }
