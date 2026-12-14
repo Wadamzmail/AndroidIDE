@@ -63,8 +63,9 @@ import org.slf4j.LoggerFactory
 /**
  * @author Akash Yadav
  */
-class PermissionsFragment : OnboardingMultiActionFragment(), SlidePolicy {
-
+class PermissionsFragment :
+	OnboardingMultiActionFragment(),
+	SlidePolicy {
 	var adapter: OnboardingPermissionsAdapter? = null
 
 	private val storagePermissionRequestLauncher =
