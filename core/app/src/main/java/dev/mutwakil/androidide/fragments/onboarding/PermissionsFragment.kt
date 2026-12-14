@@ -35,6 +35,14 @@ import dev.mutwakil.androidide.buildinfo.BuildInfo
 import dev.mutwakil.androidide.models.OnboardingPermissionItem
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.isAtLeastR
+import dev.mutwakil.androidide.utils.viewLifecycleScope
+import dev.mutwakil.androidide.utils.viewLifecycleScopeOrNull
+import dev.mutwakil.androidide.utils.OverlayPermissionGuide
+import dev.mutwakil.androidide.utils.PermissionsHelper
+import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
 
 /**
  * @author Akash Yadav
@@ -58,6 +66,8 @@ class PermissionsFragment : OnboardingMultiActionFragment(), SlidePolicy {
   }
 
   companion object {
+  
+   private var awaitingOverlayGrantResult = false
 
     @JvmStatic
     fun newInstance(context: Context): PermissionsFragment {
@@ -82,9 +92,16 @@ class PermissionsFragment : OnboardingMultiActionFragment(), SlidePolicy {
       permissions.add(OnboardingPermissionItem(Manifest.permission.REQUEST_INSTALL_PACKAGES,
         R.string.permission_title_install_packages, R.string.permission_desc_install_packages,
         canRequestPackageInstalls(context)))
+        
+      permissions.add(OnboardingPermissionItem(Manifest.permission.SYSTEM_ALERT_WINDOW,
+        R.string.permission_title_overlay_window, R.string.permission_desc_overlay_window,
+        canDrawOverlays(context)))  
 
       return permissions
     }
+    
+    @JvmStatic
+    fun canDrawOverlays(context: Context) : Boolean = Settings.canDrawOverlays(context)
 
     @JvmStatic
     fun areAllPermissionsGranted(context: Context) : Boolean = getRequiredPermissions(context).all { it.isGranted }
@@ -110,6 +127,7 @@ class PermissionsFragment : OnboardingMultiActionFragment(), SlidePolicy {
       return when (permission) {
         Manifest.permission_group.STORAGE -> isStoragePermissionGranted(context)
         Manifest.permission.REQUEST_INSTALL_PACKAGES -> context.packageManager.canRequestPackageInstalls()
+        Manifest.permission.SYSTEM_ALERT_WINDOW -> canDrawOverlays(context)
         else -> checkSelfPermission(context, permission)
       }
     }
@@ -128,15 +146,53 @@ class PermissionsFragment : OnboardingMultiActionFragment(), SlidePolicy {
   private fun onPermissionsUpdated() {
     permissions.forEach { it.isGranted = isPermissionGranted(requireContext(), it.permission) }
     recyclerView?.adapter = createAdapter()
+    handlePostOverlayPermissionState()
   }
+  
+  private fun requestOverlayPermission() {
+		val state = PermissionsHelper.getOverlayPermissionState(requireContext())
+
+		when (state) {
+			PermissionsHelper.OverlayPermissionState.UNSUPPORTED -> {
+				flashError(getString(R.string.permission_overlay_unsupported_hint))
+			}
+
+			PermissionsHelper.OverlayPermissionState.REQUESTABLE -> {
+				awaitingOverlayGrantResult = requestSettingsTogglePermission(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+			}
+
+			PermissionsHelper.OverlayPermissionState.GRANTED -> {}
+		}
+	}
+  
+  private fun handlePostOverlayPermissionState() {
+		if (!awaitingOverlayGrantResult) {
+			return
+		}
+		awaitingOverlayGrantResult = false
+		if (PermissionsHelper.canDrawOverlays(requireContext())) {
+			return
+		}
+		flashError(getString(R.string.permission_overlay_restricted_settings_hint))
+		openAppInfoSettings()
+	}
 
   private fun requestPermission(permission: String) {
     when (permission) {
       Manifest.permission_group.STORAGE -> requestStoragePermission()
       Manifest.permission.REQUEST_INSTALL_PACKAGES -> requestSettingsTogglePermission(
         Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+      Manifest.permission.SYSTEM_ALERT_WINDOW -> requestOverlayPermission()
     }
   }
+  
+  private fun requestOverlayPermission() {
+		awaitingOverlayGrantResult = requestSettingsTogglePermission(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+	}
+
+	private fun openAppInfoSettings() {
+		requestSettingsTogglePermission(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+	}
 
   private fun requestStoragePermission() {
     if (isAtLeastR()) {
@@ -148,11 +204,24 @@ class PermissionsFragment : OnboardingMultiActionFragment(), SlidePolicy {
       Manifest.permission.WRITE_EXTERNAL_STORAGE))
   }
 
-  private fun requestSettingsTogglePermission(action: String) {
-    val intent = Intent(action)
-    intent.setData(Uri.fromParts("package", BuildInfo.PACKAGE_NAME, null))
-    settingsTogglePermissionRequestLauncher.launch(intent)
-  }
+  private fun requestSettingsTogglePermission(
+		action: String,
+		setData: Boolean = true,
+	): Boolean {
+		val intent = Intent(action)
+		intent.putExtra(Settings.EXTRA_APP_PACKAGE, BuildInfo.PACKAGE_NAME)
+		if (setData) {
+			intent.setData(Uri.fromParts("package", BuildInfo.PACKAGE_NAME, null))
+		}
+		return try {
+			settingsTogglePermissionRequestLauncher.launch(intent)
+			true
+		} catch (err: Throwable) {
+			logger.error("Failed to launch settings with intent {}", intent, err)
+			flashError(getString(R.string.err_no_activity_to_handle_action, action))
+			false
+		}
+	}
 
   override val isPolicyRespected: Boolean
     get() = permissions.all { it.isGranted }
