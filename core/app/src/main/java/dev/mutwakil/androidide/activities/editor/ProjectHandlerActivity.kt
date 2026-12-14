@@ -55,6 +55,8 @@ import dev.mutwakil.androidide.search.replace.SkipReason
 import dev.mutwakil.androidide.services.builder.GradleBuildService
 import dev.mutwakil.androidide.services.builder.gradleDistributionParams
 import dev.mutwakil.androidide.tooling.api.messages.AndroidInitializationParams
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
+import dev.mutwakil.androidide.tooling.api.messages.BuildRunType
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
 import dev.mutwakil.androidide.tooling.api.messages.result.InitializeResult
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
@@ -93,8 +95,6 @@ import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.regex.Pattern
 import java.util.stream.Collectors
-import dev.mutwakil.androidide.tooling.api.messages.BuildId
-import dev.mutwakil.androidide.tooling.api.messages.BuildRunType
 
 /** @author Akash Yadav */
 @Suppress("MemberVisibilityCanBePrivate")

@@ -220,7 +220,7 @@ object ToolingApiLauncher {
 		`in`: InputStream?,
 		out: OutputStream?,
 		executorService: ExecutorService = Executors.newCachedThreadPool(),
-	    wrapMessages: (MessageConsumer) -> MessageConsumer = { it },
+		wrapMessages: (MessageConsumer) -> MessageConsumer = { it },
 	): Launcher<Any> = newIoLauncher(arrayOf(client), arrayOf(IToolingApiServer::class.java), `in`, out, executorService, wrapMessages)
 
 	fun newIoLauncher(

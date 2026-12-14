@@ -174,7 +174,7 @@ private val isGradleWrapperAvailable: Boolean
 	val gradleWrapperProps = File(projectRoot, "gradle/wrapper/gradle-wrapper.properties")
 	return gradlew.exists() && gradleWrapperJar.exists() && gradleWrapperProps.exists()
 	}
-	
+
 	private fun getBuildType(tasks: List<String>): String =
 		tasks.firstOrNull()?.let { task ->
 			when {
@@ -389,7 +389,7 @@ override fun logOutput(line: String) {
 override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleBuildConfig> =
 		CompletableFuture.supplyAsync {
 	updateNotification(getString(R.string.build_status_in_progress), true)
-	
+
 	val projectPath = ProjectManagerImpl.getInstance().projectDirPath ?: "unknown"
 			val buildType = getBuildType(buildInfo.tasks)
 				val currentTuningConfig = tuningConfig
@@ -423,7 +423,7 @@ override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleB
 			if (buildParams == null) {
 				buildParams = GradleBuildParams(gradleArgs = extraArgs)
 			}
-			
+
 			EventBus.getDefault().post(BuildStartedEvent(buildInfo))
 			eventListener?.prepareBuild(buildInfo)
 

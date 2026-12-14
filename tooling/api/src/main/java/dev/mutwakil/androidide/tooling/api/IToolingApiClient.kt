@@ -35,22 +35,21 @@ import java.util.concurrent.CompletableFuture
  */
 @JsonSegment("client")
 interface IToolingApiClient {
+	/**
+	 * Log the given log message.
+	 *
+	 * @param params The parameters to log the message.
+	 */
+	@JsonNotification fun logMessage(params: LogMessageParams)
 
-  /**
-   * Log the given log message.
-   *
-   * @param params The parameters to log the message.
-   */
-  @JsonNotification fun logMessage(params: LogMessageParams)
+	/**
+	 * Log the build output received from Gradle.
+	 *
+	 * @param line The line of the build output to log.
+	 */
+	@JsonNotification fun logOutput(line: String)
 
-  /**
-   * Log the build output received from Gradle.
-   *
-   * @param line The line of the build output to log.
-   */
-  @JsonNotification fun logOutput(line: String)
-
-  /**
+	/**
 	 * Called just before a build is started.
 	 *
 	 * @param buildInfo The build information.
@@ -59,23 +58,23 @@ interface IToolingApiClient {
 	@JsonRequest
 	fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleBuildConfig>
 
-  /**
-   * Called when a build is successful.
-   *
-   * @param result The result containing the tasks that were run. Maybe an empty list if no tasks
-   * were specified or if the build was not related to any tasks.
-   */
-  @JsonNotification fun onBuildSuccessful(result: BuildResult)
+	/**
+	 * Called when a build is successful.
+	 *
+	 * @param result The result containing the tasks that were run. Maybe an empty list if no tasks
+	 * were specified or if the build was not related to any tasks.
+	 */
+	@JsonNotification fun onBuildSuccessful(result: BuildResult)
 
-  /**
-   * Called when a build fails.
-   *
-   * @param result The result containing the tasks that were run. Maybe an empty list if no tasks
-   * were specified or if the build was not related to any tasks.
-   */
-  @JsonNotification fun onBuildFailed(result: BuildResult)
-  
-  /**
+	/**
+	 * Called when a build fails.
+	 *
+	 * @param result The result containing the tasks that were run. Maybe an empty list if no tasks
+	 * were specified or if the build was not related to any tasks.
+	 */
+	@JsonNotification fun onBuildFailed(result: BuildResult)
+
+	/**
 	 * Called when the Gradle daemon this server drives has been identified.
 	 *
 	 * The daemon is a separate process, spawned by the Tooling API a moment after a build starts,
@@ -100,18 +99,18 @@ interface IToolingApiClient {
 	@JsonNotification
 	fun onGradleDaemonExited(pid: Int)
 
-  /**
-   * Called when a [ProgressEvent] is received from Gradle build.
-   *
-   * @param event The [ProgressEvent] model describing the event.
-   */
-  @JsonNotification fun onProgressEvent(event: ProgressEvent)
+	/**
+	 * Called when a [ProgressEvent] is received from Gradle build.
+	 *
+	 * @param event The [ProgressEvent] model describing the event.
+	 */
+	@JsonNotification fun onProgressEvent(event: ProgressEvent)
 
-  /**
-   * Tells the client to check if the Gradle wrapper files are available.
-   *
-   * @return A [CompletableFuture] which completes when the client is done checking the wrapper
-   * availability. The future provides a result which tells if the wrapper is available or not.
-   */
-  @JsonRequest fun checkGradleWrapperAvailability(): CompletableFuture<GradleWrapperCheckResult>
+	/**
+	 * Tells the client to check if the Gradle wrapper files are available.
+	 *
+	 * @return A [CompletableFuture] which completes when the client is done checking the wrapper
+	 * availability. The future provides a result which tells if the wrapper is available or not.
+	 */
+	@JsonRequest fun checkGradleWrapperAvailability(): CompletableFuture<GradleWrapperCheckResult>
 }

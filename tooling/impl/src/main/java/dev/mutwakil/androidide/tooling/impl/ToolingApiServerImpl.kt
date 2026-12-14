@@ -20,6 +20,7 @@ package dev.mutwakil.androidide.tooling.impl
 import dev.mutwakil.androidide.tooling.api.IToolingApiClient
 import dev.mutwakil.androidide.tooling.api.IToolingApiServer
 import dev.mutwakil.androidide.tooling.api.messages.BuildId
+import dev.mutwakil.androidide.tooling.api.messages.ClientGradleBuildConfig
 import dev.mutwakil.androidide.tooling.api.messages.GradleDistributionParams
 import dev.mutwakil.androidide.tooling.api.messages.GradleDistributionType
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
@@ -64,10 +65,9 @@ import org.jetbrains.annotations.VisibleForTesting
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
-import dev.mutwakil.androidide.tooling.api.messages.ClientGradleBuildConfig
-import java.util.concurrent.TimeUnit
 
 /**
  * Implementation for the Gradle Tooling API server.
@@ -159,7 +159,10 @@ internal class ToolingApiServerImpl(
 	}
 
 	@VisibleForTesting
-	internal fun doInitialize(params: InitializeProjectParams, start: Long): InitializeResult {
+	internal fun doInitialize(
+		params: InitializeProjectParams,
+		start: Long,
+	): InitializeResult {
 		log.debug("Received project initialization request with params: {}", params)
 
 		if (params.gradleDistribution.type == GradleDistributionType.GRADLE_WRAPPER) {
@@ -241,7 +244,7 @@ internal class ToolingApiServerImpl(
 		stopWatch.log()
 		return InitializeResult.Success(cacheFile)
 	}
-	
+
 	private fun doPrepareBuild(buildInfo: BuildInfo): ClientGradleBuildConfig? {
 		val clientConfig =
 			runCatching {
@@ -271,7 +274,7 @@ internal class ToolingApiServerImpl(
 
 	override fun executeTasks(message: TaskExecutionMessage): CompletableFuture<TaskExecutionResult> {
 		return runBuild {
-		    val start = System.currentTimeMillis()
+			val start = System.currentTimeMillis()
 			if (!isServerInitialized().get()) {
 				log.error("Cannot execute tasks: {}", PROJECT_NOT_INITIALIZED)
 				return@runBuild TaskExecutionResult(false, PROJECT_NOT_INITIALIZED)
@@ -297,9 +300,9 @@ internal class ToolingApiServerImpl(
 				}
 
 			val builder = connection.newBuild()
-			
+
 			val buildInfo = BuildInfo(message.buildId, message.tasks)
-			val clientConfig = doPrepareBuild(buildInfo) 
+			val clientConfig = doPrepareBuild(buildInfo)
 
 			// System.in and System.out are used for communication between this server and the
 			// client.
@@ -307,10 +310,10 @@ internal class ToolingApiServerImpl(
 			builder.setStandardInput("NoOp".byteInputStream())
 			builder.setStandardError(out)
 			builder.setStandardOutput(out)
-			//builder.forTasks(*message.tasks.filter { it.isNotBlank() }.toTypedArray())
+			// builder.forTasks(*message.tasks.filter { it.isNotBlank() }.toTypedArray())
 			// builder.configureFrom(message)
 			// Tasks go in the arguments, not forTasks, so a task option in buildParams binds to them.
-			builder.configureFrom(clientConfig, message.buildParams,message.tasks)
+			builder.configureFrom(clientConfig, message.buildParams, message.tasks)
 
 			this.buildCancellationToken = GradleConnector.newCancellationTokenSource()
 			builder.withCancellationToken(this.buildCancellationToken!!.token())
