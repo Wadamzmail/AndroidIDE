@@ -359,6 +359,9 @@
     <string name="pref_changelog">Changelog</string>
     <string name="msg_editor_font_size">Please choose default font size of editor :</string>
     <string name="msg_clear_cache">This will delete caches directory created by Gradle. If you delete it, the next build may take a bit longer than normal as Gradle will download required files again.\n\nAre you sure you want to delete caches?</string>
+    
+    <string name="idepref_gradle_auto_tune_title">Enable Gradle Auto Tuning</string>
+    <string name="idepref_gradle_auto_tune_summary">Automatically adjusts Gradle build settings based on your device\'s hardware capabilities and current thermal conditions.</string>
 
     <string name="idepref_dependencies_updater_title">Dependencies Updater</string>
     <string name="idepref_dependencies_updater_summary">

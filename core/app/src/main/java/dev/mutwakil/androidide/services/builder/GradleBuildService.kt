@@ -90,6 +90,7 @@ import java.util.UUID
 import dev.mutwakil.androidide.tooling.api.messages.BuildRunType
 import dev.mutwakil.androidide.tooling.api.messages.ClientGradleBuildConfig
 import dev.mutwakil.androidide.tooling.api.messages.GradleBuildParams
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isGradleAutoTuneEnabled
 
 /**
  * A foreground service that handles interaction with the Gradle Tooling API.
@@ -396,7 +397,7 @@ override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleB
 			val extraArgs = getGradleExtraArgs()
 
 			var buildParams =
-				if (/*is tunner enabled */ true) {
+				if (isGradleAutoTuneEnabled) {
 					runCatching {
 						newTuningConfig =
 							GradleBuildTuner.autoTune(

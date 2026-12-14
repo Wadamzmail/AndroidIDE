@@ -39,6 +39,8 @@ import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isStacktrac
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isWarningModeAllEnabled
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.javaHome
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.launchAppAfterInstall
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isGradleAutoTuneEnabled
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences.GRADLE_AUTO_TUNE
 import dev.mutwakil.androidide.resources.R.drawable
 import dev.mutwakil.androidide.resources.R.string
 import dev.mutwakil.androidide.tasks.executeAsync
@@ -78,6 +80,18 @@ private class DependenciesUpdater(
     )
 
 @Parcelize
+private class GradleAutoTune(
+    override val key: String = GRADLE_AUTO_TUNE,
+    override val title: Int = R.string.idepref_gradle_auto_tune_title,
+    override val summary: Int? = R.string.idepref_gradle_auto_tune_summary,
+    override val icon: Int? = R.drawable.ic_update,
+) :
+    SwitchPreference(
+        setValue = ::isGradleAutoTuneEnabled::set,
+        getValue = ::isGradleAutoTuneEnabled::get,
+    )    
+
+@Parcelize
 private class GradleOptions(
   override val key: String = "idepref_build_gradle",
   override val title: Int = string.gradle,
@@ -86,6 +100,7 @@ private class GradleOptions(
 
   init {
     addPreference(DependenciesUpdater())
+    addPreference(GradleAutoTune())
     addPreference(GradleCommands())
     addPreference(GradleDistrubution())
     addPreference(GradleJDKVersionPreference())

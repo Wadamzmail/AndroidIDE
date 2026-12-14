@@ -37,10 +37,18 @@ object BuildPreferences {
   const val LAUNCH_APP_AFTER_INSTALL = "ide.build.run.launchAppAfterInstall"
   const val PREF_JAVA_HOME = "ide.build.javaHome"
   const val DEPENDENCIES_UPDATER = "ide.build.enableDependenciesUpdater"
+  const val GRADLE_AUTO_TUNE = "idepref_build_gradleAutoTune"
   
   var isDependenciesUpdaterEnabled: Boolean
     get() = prefManager.getBoolean(DEPENDENCIES_UPDATER, true)
     set(value) = prefManager.putBoolean(DEPENDENCIES_UPDATER, value)
+  
+  /** Switch for Gradle Auto Tune. */
+  var isGradleAutoTuneEnabled: Boolean
+    get() = prefManager.getBoolean(GRADLE_AUTO_TUNE)
+    set(enabled) {
+      prefManager.putBoolean(GRADLE_AUTO_TUNE, enabled)
+    }    
 
   /** Switch for Gradle `--debug` option. */
   var isDebugEnabled: Boolean
