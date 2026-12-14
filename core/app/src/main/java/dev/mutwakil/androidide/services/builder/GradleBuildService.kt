@@ -88,6 +88,10 @@ import java.util.concurrent.atomic.AtomicLong
 import dev.mutwakil.androidide.tooling.api.messages.BuildId
 import java.util.UUID
 import dev.mutwakil.androidide.tooling.api.messages.BuildRunType
+import dev.mutwakil.androidide.tooling.api.messages.ClientGradleBuildConfig
+import dev.mutwakil.androidide.tooling.api.messages.GradleBuildParams
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isGradleAutoTuneEnabled
+
 /**
  * A foreground service that handles interaction with the Gradle Tooling API.
  *
@@ -146,6 +150,9 @@ private var eventListener: EventListener? = null
 private val buildSessionId = UUID.randomUUID().toString()
 	private val buildId = AtomicLong(0)
 
+	@Volatile
+	private var tuningConfig: GradleTuningConfig? = null
+
 private val buildServiceScope = CoroutineScope(
 	Dispatchers.Default + CoroutineName("GradleBuildService"))
 
@@ -167,6 +174,17 @@ private val isGradleWrapperAvailable: Boolean
 	val gradleWrapperProps = File(projectRoot, "gradle/wrapper/gradle-wrapper.properties")
 	return gradlew.exists() && gradleWrapperJar.exists() && gradleWrapperProps.exists()
 	}
+
+	private fun getBuildType(tasks: List<String>): String =
+		tasks.firstOrNull()?.let { task ->
+			when {
+				task.contains("assembleDebug") -> "debug"
+				task.contains("assembleRelease") -> "release"
+				task.contains("clean") -> "clean"
+				task.contains("build") -> "build"
+				else -> "custom"
+			}
+		} ?: "unknown"
 
 	fun nextBuildId(runType: BuildRunType): BuildId =
 		BuildId(
@@ -368,10 +386,50 @@ override fun logOutput(line: String) {
 	eventListener?.onOutput(line)
 }
 
-override fun prepareBuild(buildInfo: BuildInfo) {
+override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleBuildConfig> =
+		CompletableFuture.supplyAsync {
 	updateNotification(getString(R.string.build_status_in_progress), true)
-	EventBus.getDefault().post(BuildStartedEvent(buildInfo))
-	eventListener?.prepareBuild(buildInfo)
+
+	val projectPath = ProjectManagerImpl.getInstance().projectDirPath ?: "unknown"
+			val buildType = getBuildType(buildInfo.tasks)
+				val currentTuningConfig = tuningConfig
+			var newTuningConfig: GradleTuningConfig? = null
+			val extraArgs = getGradleExtraArgs()
+
+			var buildParams =
+				if (isGradleAutoTuneEnabled) {
+					runCatching {
+						newTuningConfig =
+							GradleBuildTuner.autoTune(
+								device = DeviceInfo.buildDeviceProfile(applicationContext),
+								build = BuildProfile(isDebugBuild = buildType == "debug"),
+								previousConfig = currentTuningConfig,
+								buildId = buildInfo.buildId,
+							)
+
+						tuningConfig = newTuningConfig
+						GradleBuildTuner
+							.toGradleBuildParams(tuningConfig = newTuningConfig)
+							.run {
+								copy(gradleArgs = gradleArgs + extraArgs)
+							}
+					}.onFailure { err ->
+						log.error("Failed to auto-tune Gradle build", err)
+					}.getOrDefault(null)
+				} else {
+					null
+				}
+
+			if (buildParams == null) {
+				buildParams = GradleBuildParams(gradleArgs = extraArgs)
+			}
+
+			EventBus.getDefault().post(BuildStartedEvent(buildInfo))
+			eventListener?.prepareBuild(buildInfo)
+
+			return@supplyAsync ClientGradleBuildConfig(
+				buildParams = buildParams,
+			)
 }
 
 override fun onGradleDaemonStarted(pid: Int) {
@@ -429,7 +487,7 @@ override fun onProgressEvent(event: ProgressEvent) {
 	eventListener?.onProgressEvent(event)
 }
 
-override fun getBuildArguments(): CompletableFuture<List<String>> {
+private fun getGradleExtraArgs(): List<String> {
 	val extraArgs = ArrayList<String>()
 	extraArgs.add("--init-script")
 	extraArgs.add(Environment.INIT_SCRIPT.absolutePath)
@@ -460,7 +518,7 @@ override fun getBuildArguments(): CompletableFuture<List<String>> {
 	if (BuildPreferences.isOfflineEnabled) {
 	extraArgs.add("--offline")
 	}
-	return CompletableFuture.completedFuture(extraArgs)
+	return extraArgs
 }
 
 override fun checkGradleWrapperAvailability(): CompletableFuture<GradleWrapperCheckResult> {
@@ -523,6 +581,15 @@ override fun initializeProject(
 	Objects.requireNonNull(params)
 	return performBuildTasks(refused = InitializeResult.Failure(BUILD_IN_PROGRESS)) { server!!.initialize(params) }
 }
+
+override fun executeTasks(tasks: List<String>): CompletableFuture<TaskExecutionResult> =
+		executeTasks(
+			message =
+				TaskExecutionMessage(
+					tasks = tasks,
+					buildId = nextBuildId(BuildRunType.TaskRun),
+				),
+		)
 
 override fun executeTasks(message: TaskExecutionMessage): CompletableFuture<TaskExecutionResult> {
 	checkServerStarted()

@@ -18,6 +18,7 @@
 package dev.mutwakil.androidide.testing.tooling.models
 
 import dev.mutwakil.androidide.testing.tooling.ToolingApiTestLauncher
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
 import dev.mutwakil.androidide.utils.FileProvider
 import org.slf4j.Logger
@@ -31,13 +32,15 @@ import kotlin.io.path.pathString
  * @author Akash Yadav
  */
 data class ToolingApiTestLauncherParams(
-  val projectDir: Path = FileProvider.testProjectRoot(),
-  val client: ToolingApiTestLauncher.MultiVersionTestClient = ToolingApiTestLauncher.MultiVersionTestClient(),
-  val initParams: InitializeProjectParams = InitializeProjectParams(
-    projectDir.pathString,
-    client.gradleDistParams
-  ),
-  val log: Logger = LoggerFactory.getLogger("BuildOutputLogger"),
-  val sysProps: Map<String, String> = emptyMap(),
-  val sysEnvs: Map<String, String> = emptyMap()
+	val projectDir: Path = FileProvider.testProjectRoot(),
+	val client: ToolingApiTestLauncher.MultiVersionTestClient = ToolingApiTestLauncher.MultiVersionTestClient(),
+	val initParams: InitializeProjectParams =
+		InitializeProjectParams(
+			projectDir.pathString,
+			client.gradleDistParams,
+			buildId = BuildId.Unknown,
+		),
+	val log: Logger = LoggerFactory.getLogger("BuildOutputLogger"),
+	val sysProps: Map<String, String> = emptyMap(),
+	val sysEnvs: Map<String, String> = emptyMap(),
 )

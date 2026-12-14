@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.tooling.api
 
+import dev.mutwakil.androidide.tooling.api.messages.ClientGradleBuildConfig
 import dev.mutwakil.androidide.tooling.api.messages.LogMessageParams
 import dev.mutwakil.androidide.tooling.api.messages.result.BuildInfo
 import dev.mutwakil.androidide.tooling.api.messages.result.BuildResult
@@ -29,29 +30,29 @@ import java.util.concurrent.CompletableFuture
  *
  * @author Akash Yadav
  */
-class ForwardingToolingApiClient(var client: IToolingApiClient?) : IToolingApiClient {
+class ForwardingToolingApiClient(
+	var client: IToolingApiClient?,
+) : IToolingApiClient {
+	override fun logMessage(params: LogMessageParams) {
+		client?.logMessage(params)
+	}
 
-  override fun logMessage(params: LogMessageParams) {
-    client?.logMessage(params)
-  }
+	override fun logOutput(line: String) {
+		client?.logOutput(line)
+	}
 
-  override fun logOutput(line: String) {
-    client?.logOutput(line)
-  }
+	override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleBuildConfig> =
+		client?.prepareBuild(buildInfo) ?: CompletableFuture.completedFuture(ClientGradleBuildConfig())
 
-  override fun prepareBuild(buildInfo: BuildInfo) {
-    client?.prepareBuild(buildInfo)
-  }
+	override fun onBuildSuccessful(result: BuildResult) {
+		client?.onBuildSuccessful(result)
+	}
 
-  override fun onBuildSuccessful(result: BuildResult) {
-    client?.onBuildSuccessful(result)
-  }
+	override fun onBuildFailed(result: BuildResult) {
+		client?.onBuildFailed(result)
+	}
 
-  override fun onBuildFailed(result: BuildResult) {
-    client?.onBuildFailed(result)
-  }
-  
-  override fun onGradleDaemonStarted(pid: Int) {
+	override fun onGradleDaemonStarted(pid: Int) {
 		client?.onGradleDaemonStarted(pid)
 	}
 
@@ -59,16 +60,11 @@ class ForwardingToolingApiClient(var client: IToolingApiClient?) : IToolingApiCl
 		client?.onGradleDaemonExited(pid)
 	}
 
-  override fun onProgressEvent(event: ProgressEvent) {
-    client?.onProgressEvent(event)
-  }
+	override fun onProgressEvent(event: ProgressEvent) {
+		client?.onProgressEvent(event)
+	}
 
-  override fun getBuildArguments(): CompletableFuture<List<String>> {
-    return client?.getBuildArguments() ?: CompletableFuture.completedFuture(emptyList())
-  }
-
-  override fun checkGradleWrapperAvailability(): CompletableFuture<GradleWrapperCheckResult> {
-    return client?.checkGradleWrapperAvailability()
-      ?: CompletableFuture.completedFuture(GradleWrapperCheckResult(false))
-  }
+	override fun checkGradleWrapperAvailability(): CompletableFuture<GradleWrapperCheckResult> =
+		client?.checkGradleWrapperAvailability()
+			?: CompletableFuture.completedFuture(GradleWrapperCheckResult(false))
 }

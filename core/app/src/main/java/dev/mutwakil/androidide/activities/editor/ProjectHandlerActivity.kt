@@ -55,6 +55,8 @@ import dev.mutwakil.androidide.search.replace.SkipReason
 import dev.mutwakil.androidide.services.builder.GradleBuildService
 import dev.mutwakil.androidide.services.builder.gradleDistributionParams
 import dev.mutwakil.androidide.tooling.api.messages.AndroidInitializationParams
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
+import dev.mutwakil.androidide.tooling.api.messages.BuildRunType
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
 import dev.mutwakil.androidide.tooling.api.messages.result.InitializeResult
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
@@ -462,7 +464,7 @@ abstract class ProjectHandlerActivity :
 			preProjectInit()
 		}
 
-		val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
+		val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as GradleBuildService
 		if (buildService == null) {
 			log.error("No build service found. Cannot initialize project.")
 			return@launch
@@ -481,6 +483,7 @@ abstract class ProjectHandlerActivity :
 						projectDir,
 						buildVariants,
 						needsSync,
+						buildService.nextBuildId(BuildRunType.ProjectSync),
 					),
 			)
 
@@ -506,12 +509,14 @@ abstract class ProjectHandlerActivity :
 		projectDir: File,
 		buildVariants: Map<String, String>,
 		needsGradleSync: Boolean,
+		buildId: BuildId,
 	): InitializeProjectParams =
 		InitializeProjectParams(
 			directory = projectDir.absolutePath,
 			gradleDistribution = gradleDistributionParams,
 			androidParams = createAndroidParams(buildVariants),
 			needsGradleSync = needsGradleSync,
+			buildId = buildId,
 		)
 
 	private fun createAndroidParams(buildVariants: Map<String, String>): AndroidInitializationParams {
