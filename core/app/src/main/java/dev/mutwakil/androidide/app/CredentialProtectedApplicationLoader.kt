@@ -1,8 +1,10 @@
 package dev.mutwakil.androidide.app
 
 import android.content.Intent
+import android.os.UserManager
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import androidx.work.WorkManager
 import com.blankj.utilcode.util.ThrowableUtils
 import com.google.android.material.color.DynamicColors
 import dev.mutwakil.androidide.activities.CrashHandlerActivity
@@ -11,16 +13,19 @@ import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
 import dev.mutwakil.androidide.eventbus.events.preferences.PreferenceChangeEvent
 import dev.mutwakil.androidide.managers.ToolsManager
 import dev.mutwakil.androidide.preferences.internal.DevOpsPreferences
-import dev.mutwakil.androidide.preferences.internal.StatPreferences
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
+import dev.mutwakil.androidide.preferences.internal.StatPreferences
 import dev.mutwakil.androidide.resources.localization.LocaleProvider
 import dev.mutwakil.androidide.ui.themes.IDETheme
 import dev.mutwakil.androidide.ui.themes.IThemeManager
+import dev.mutwakil.androidide.utils.Environment
 import dev.mutwakil.androidide.utils.FileUtil
 import dev.mutwakil.androidide.utils.VMUtils
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -28,11 +33,6 @@ import org.slf4j.LoggerFactory
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
-import dev.mutwakil.androidide.utils.Environment
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import android.os.UserManager
-import androidx.work.WorkManager
 
 /**
  * An [ApplicationLoader] which requires the credential protected storage
@@ -44,7 +44,6 @@ import androidx.work.WorkManager
  * @author Akash Yadav
  */
 internal object CredentialProtectedApplicationLoader : ApplicationLoader {
-
 	private val logger = LoggerFactory.getLogger(CredentialProtectedApplicationLoader::class.java)
 
 	private val _isLoaded = AtomicBoolean(false)
@@ -64,20 +63,19 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 		}
 
 		logger.info("Loading credential protected storage context components...")
-		
+
 		if (!isCredentialStorageReady(app)) {
-            logger.error("Credential protected storage is not ready. Skipping credential protected initialization.")
-            return
-        }
-		
-		
+			logger.error("Credential protected storage is not ready. Skipping credential protected initialization.")
+			return
+		}
+
 		// Storage is confirmed accessible here, so it's safe to warm IDEApplication.cachedFilesDir
 		// now for devices that were still locked (Direct Boot) when onCreate() ran its own warmup.
 		// by lazy caches the value, not a failure, so swallowing errors here just means the first
 		// real read pays the syscall - it never poisons the cache or blocks the retry.
 		runCatching { withContext(Dispatchers.IO) { IDEApplication.cachedFilesDir } }
 			.onFailure { logger.warn("Failed to warm cachedFilesDir; first read will hit disk", it) }
-		
+
 		if (!_isLoaded.compareAndSet(false, true)) {
 			// Another call already claimed initialization (e.g. a concurrent retry after
 			// user unlock); avoid running the rest of this method twice.
@@ -85,41 +83,41 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 			return
 		}
 		application = app
-        
-        try {
-			initializeWorkManagerSafely(app)
-		
-		Environment.init(app)
 
-		if (!EventBus.getDefault().isRegistered(this)) {
+		try {
+			initializeWorkManagerSafely(app)
+
+			Environment.init(app)
+
+			if (!EventBus.getDefault().isRegistered(this)) {
 				EventBus.getDefault().register(this)
 			}
 
-		// Load termux application
-		TermuxApplicationLoader.load(app)
+			// Load termux application
+			TermuxApplicationLoader.load(app)
 
-		if (DevOpsPreferences.dumpLogs) {
-			startLogcatReader()
-		}
-		withContext(Dispatchers.Main) {
-			AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
+			if (DevOpsPreferences.dumpLogs) {
+				startLogcatReader()
+			}
+			withContext(Dispatchers.Main) {
+				AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
 
-		AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
+				AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
 
-		if (IThemeManager.getInstance().getCurrentTheme() == IDETheme.MATERIAL_YOU) {
-			DynamicColors.applyToActivitiesIfAvailable(app)
-		}
-		}
+				if (IThemeManager.getInstance().getCurrentTheme() == IDETheme.MATERIAL_YOU) {
+					DynamicColors.applyToActivitiesIfAvailable(app)
+				}
+			}
 
-		app.coroutineScope.launch(Dispatchers.IO) {
-			// color schemes are stored in files
-			// initialize scheme provider on the IO dispatcher
-			IDEColorSchemeProvider.init()
-		}
+			app.coroutineScope.launch(Dispatchers.IO) {
+				// color schemes are stored in files
+				// initialize scheme provider on the IO dispatcher
+				IDEColorSchemeProvider.init()
+			}
 
-		if (!VMUtils.isJvm || VMUtils.isInstrumentedTest) {
-			ToolsManager.init(app, null)
-		}
+			if (!VMUtils.isJvm || VMUtils.isInstrumentedTest) {
+				ToolsManager.init(app, null)
+			}
 		} catch (e: Throwable) {
 			// Un-claim the load on failure/cancellation so a later retry (e.g. after user
 			// unlock) can attempt initialization again instead of being stuck "loaded" with
@@ -128,35 +126,35 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 			throw e
 		}
 	}
-	
+
 	private fun isCredentialStorageReady(app: IDEApplication): Boolean {
-        val userManager = app.getSystemService(UserManager::class.java)
+		val userManager = app.getSystemService(UserManager::class.java)
 
-        if (!userManager.isUserUnlocked) return false
+		if (!userManager.isUserUnlocked) return false
 
-        val filesDir = app.filesDir
-        val noBackupDir = app.noBackupFilesDir
+		val filesDir = app.filesDir
+		val noBackupDir = app.noBackupFilesDir
 
-        if (!filesDir.exists()) filesDir.mkdirs()
-        if (!noBackupDir.exists()) noBackupDir.mkdirs()
+		if (!filesDir.exists()) filesDir.mkdirs()
+		if (!noBackupDir.exists()) noBackupDir.mkdirs()
 
-        return filesDir.exists() &&
-            filesDir.isDirectory &&
-            noBackupDir.exists() &&
-            noBackupDir.isDirectory
-    }
+		return filesDir.exists() &&
+			filesDir.isDirectory &&
+			noBackupDir.exists() &&
+			noBackupDir.isDirectory
+	}
 
-    private fun initializeWorkManagerSafely(app: IDEApplication) {
-        runCatching {
-            WorkManager.getInstance(app)
-        }.onFailure { error ->
-            logger.error("Failed to get WorkManager instance after storage validation", error)
-        }
-    }
+	private fun initializeWorkManagerSafely(app: IDEApplication) {
+		runCatching {
+			WorkManager.getInstance(app)
+		}.onFailure { error ->
+			logger.error("Failed to get WorkManager instance after storage validation", error)
+		}
+	}
 
 	fun handleUncaughtException(
 		thread: Thread,
-		exception: Throwable
+		exception: Throwable,
 	) {
 		writeException(exception)
 
@@ -166,7 +164,7 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 			intent.action = CrashHandlerActivity.REPORT_ACTION
 			intent.putExtra(
 				CrashHandlerActivity.TRACE_KEY,
-				ThrowableUtils.getFullStackTrace(exception)
+				ThrowableUtils.getFullStackTrace(exception),
 			)
 			intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 			IDEApplication.instance.startActivity(intent)
@@ -181,14 +179,16 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 		exitProcess(EXIT_CODE_CRASH)
 	}
 
-	private fun writeException(throwable: Throwable?) = runCatching { // ignore errors
-		File(FileUtil.getExternalStorageDir(), "idelog.txt")
-			.writer()
-			.buffered()
-			.use { outputStream ->
-				outputStream.write(ThrowableUtils.getFullStackTrace(throwable))
-			}
-	}
+	private fun writeException(throwable: Throwable?) =
+		runCatching {
+			// ignore errors
+			File(FileUtil.getExternalStorageDir(), "idelog.txt")
+				.writer()
+				.buffered()
+				.use { outputStream ->
+					outputStream.write(ThrowableUtils.getFullStackTrace(throwable))
+				}
+		}
 
 	private fun startLogcatReader() {
 		if (ideLogcatReader != null) {
@@ -211,12 +211,12 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 	fun onPrefChanged(event: PreferenceChangeEvent) {
 		val enabled = event.value as? Boolean?
 		if (event.key == StatPreferences.STAT_OPT_IN) {
-      if (enabled == true) {
-        IDEApplication.instance.reportStatsIfNecessary()
-      } else {
-        IDEApplication.instance.cancelStatUploadWorker()
-      }
-     } 
+			if (enabled == true) {
+				IDEApplication.instance.reportStatsIfNecessary()
+			} else {
+				IDEApplication.instance.cancelStatUploadWorker()
+			}
+		}
 		if (event.key == DevOpsPreferences.KEY_DEVOPTS_DEBUGGING_DUMPLOGS) {
 			if (enabled == true) {
 				startLogcatReader()

@@ -303,7 +303,7 @@ dependencies {
 	compileOnly(projects.tooling.impl)
 
 	implementation(projects.logging.logsender)
-	
+
 	implementation(libs.libsu.core)
 
 	// Sentry Android SDK (core + replay for quality configuration)

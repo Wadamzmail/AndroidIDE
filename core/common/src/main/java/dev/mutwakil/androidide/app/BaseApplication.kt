@@ -17,16 +17,16 @@
 package dev.mutwakil.androidide.app
 
 import android.app.Application
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import androidx.core.os.UserManagerCompat
 import com.blankj.utilcode.util.ThrowableUtils
 import dev.mutwakil.androidide.buildinfo.BuildInfo
 import dev.mutwakil.androidide.common.R
-import android.content.SharedPreferences
 import dev.mutwakil.androidide.managers.NoopSharedPreferencesImpl
 import dev.mutwakil.androidide.managers.PreferenceManager
 import dev.mutwakil.androidide.managers.ToolsManager
@@ -35,32 +35,33 @@ import dev.mutwakil.androidide.utils.FileUtil
 import dev.mutwakil.androidide.utils.JavaCharacter
 import dev.mutwakil.androidide.utils.VMUtils
 import dev.mutwakil.androidide.utils.flashError
-import java.io.File
 import org.slf4j.LoggerFactory
+import java.io.File
 
 open class BaseApplication : Application() {
-    private var _prefManager: PreferenceManager? = null
-    
-    val isUserUnlocked: Boolean
+	private var _prefManager: PreferenceManager? = null
+
+	val isUserUnlocked: Boolean
 		get() = UserManagerCompat.isUserUnlocked(this)
 
-    val prefManager : PreferenceManager
-        get() = checkNotNull(_prefManager){
-            "PreferencesManager is not initialized"
-        }
+	val prefManager: PreferenceManager
+		get() =
+			checkNotNull(_prefManager) {
+				"PreferencesManager is not initialized"
+			}
 
-    init {
-        _baseInstance = this
-    }
+	init {
+		_baseInstance = this
+	}
 
-    override fun onCreate() {
-        super.onCreate()
+	override fun onCreate() {
+		super.onCreate()
 
-        _prefManager = PreferenceManager(this)
-        JavaCharacter.initMap()
-    }
-    
-    @JvmOverloads
+		_prefManager = PreferenceManager(this)
+		JavaCharacter.initMap()
+	}
+
+	@JvmOverloads
 	fun getSafeContext(deviceProtectedStorageContext: Boolean = false): Context {
 		if (isUserUnlocked && !deviceProtectedStorageContext) {
 			return this
@@ -83,85 +84,90 @@ open class BaseApplication : Application() {
 		}
 	}
 
-    fun writeException(th: Throwable?) {
-        FileUtil.writeFile(
-            File(FileUtil.getExternalStorageDir(), "idelog.txt").absolutePath,
-            ThrowableUtils.getFullStackTrace(th)
-        )
-    }
+	fun writeException(th: Throwable?) {
+		FileUtil.writeFile(
+			File(FileUtil.getExternalStorageDir(), "idelog.txt").absolutePath,
+			ThrowableUtils.getFullStackTrace(th),
+		)
+	}
 
-    val projectsDir: File?
-        get() = Environment.PROJECTS_DIR
+	val projectsDir: File?
+		get() = Environment.PROJECTS_DIR
 
-    fun openTelegramGroup() {
-        openTelegram(TELEGRAM_GROUP_URL)
-    }
+	fun openTelegramGroup() {
+		openTelegram(TELEGRAM_GROUP_URL)
+	}
 
-    fun openTelegramChannel() {
-        openTelegram(TELEGRAM_CHANNEL_URL)
-    }
+	fun openTelegramChannel() {
+		openTelegram(TELEGRAM_CHANNEL_URL)
+	}
 
-    fun openGitHub() {
-        openUrl(BuildInfo.REPO_URL)
-    }
+	fun openGitHub() {
+		openUrl(BuildInfo.REPO_URL)
+	}
 
-    fun openWebsite() {
-        openUrl(BuildInfo.PROJECT_SITE)
-    }
+	fun openWebsite() {
+		openUrl(BuildInfo.PROJECT_SITE)
+	}
 
-    fun openDonationsPage() {
-        openUrl(SPONSOR_URL)
-    }
+	fun openDonationsPage() {
+		openUrl(SPONSOR_URL)
+	}
 
-    fun openDocs() {
-        openUrl(DOCS_URL)
-    }
+	fun openDocs() {
+		openUrl(DOCS_URL)
+	}
 
-    fun emailUs() {
-        openUrl("mailto:" + EMAIL)
-    }
+	fun emailUs() {
+		openUrl("mailto:" + EMAIL)
+	}
 
-    fun openTelegram(url: String?) {
-        openUrl(url, "org.telegram.messenger")
-    }
+	fun openTelegram(url: String?) {
+		openUrl(url, "org.telegram.messenger")
+	}
 
-    @JvmOverloads
-    fun openUrl(url: String?, pkg: String? = null) {
-        try {
-            val open = Intent()
-            open.setAction(Intent.ACTION_VIEW)
-            open.setData(Uri.parse(url))
-            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (pkg != null) {
-                open.setPackage(pkg)
-            }
-            startActivity(open)
-        } catch (th: Throwable) {
-            if (pkg != null) {
-                openUrl(url)
-            } else if (th is ActivityNotFoundException) {
-                flashError(R.string.msg_app_unavailable_for_intent)
-            } else {
-                flashError(th.message)
-            }
-        }
-    }
+	@JvmOverloads
+	fun openUrl(
+		url: String?,
+		pkg: String? = null,
+	) {
+		try {
+			val open = Intent()
+			open.setAction(Intent.ACTION_VIEW)
+			open.setData(Uri.parse(url))
+			open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+			if (pkg != null) {
+				open.setPackage(pkg)
+			}
+			startActivity(open)
+		} catch (th: Throwable) {
+			if (pkg != null) {
+				openUrl(url)
+			} else if (th is ActivityNotFoundException) {
+				flashError(R.string.msg_app_unavailable_for_intent)
+			} else {
+				flashError(th.message)
+			}
+		}
+	}
 
-    companion object {
-    private val logger = LoggerFactory.getLogger(BaseApplication::class.java)
+	companion object {
+		private val logger = LoggerFactory.getLogger(BaseApplication::class.java)
 
-        const val NOTIFICATION_GRADLE_BUILD_SERVICE: String = "17571"
-        const val TELEGRAM_GROUP_URL: String = "https://t.me/androidide_discussions"
-        const val TELEGRAM_CHANNEL_URL: String = "https://t.me/AndroidIDEOfficial"
-        val SPONSOR_URL: String = BuildInfo.PROJECT_SITE + "/donate"
-        const val DOCS_URL: String = "https://docs.androidide.com"
-        val CONTRIBUTOR_GUIDE_URL: String = BuildInfo.REPO_URL + "/blob/dev/CONTRIBUTING.md"
-        const val EMAIL: String = "contact@androidide.com"
-        private var _baseInstance : BaseApplication? = null
-        @JvmStatic
-        val baseInstance: BaseApplication
-            get() = checkNotNull(_baseInstance){
-                "baseInstance is not set"
-            }
-    }
+		const val NOTIFICATION_GRADLE_BUILD_SERVICE: String = "17571"
+		const val TELEGRAM_GROUP_URL: String = "https://t.me/androidide_discussions"
+		const val TELEGRAM_CHANNEL_URL: String = "https://t.me/AndroidIDEOfficial"
+		val SPONSOR_URL: String = BuildInfo.PROJECT_SITE + "/donate"
+		const val DOCS_URL: String = "https://docs.androidide.com"
+		val CONTRIBUTOR_GUIDE_URL: String = BuildInfo.REPO_URL + "/blob/dev/CONTRIBUTING.md"
+		const val EMAIL: String = "contact@androidide.com"
+		private var _baseInstance: BaseApplication? = null
+
+		@JvmStatic
+		val baseInstance: BaseApplication
+			get() =
+				checkNotNull(_baseInstance) {
+					"baseInstance is not set"
+				}
+	}
 }

@@ -20,58 +20,59 @@ package dev.mutwakil.androidide.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.net.Uri
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import dev.mutwakil.androidide.BuildConfig
-import com.itsaky.androidide.treesitter.TreeSitter
-import dev.mutwakil.androidide.utils.RecyclableObjectPool
-import dev.mutwakil.androidide.utils.VMUtils
-import dev.mutwakil.androidide.utils.isAtLeastR
-import dev.mutwakil.androidide.utils.isTestMode
-import com.topjohnwu.superuser.Shell
-import kotlinx.coroutines.DelicateCoroutinesApi
-import org.lsposed.hiddenapibypass.HiddenApiBypass
-import org.slf4j.LoggerFactory
-import java.lang.Thread.UncaughtExceptionHandler
-import dev.mutwakil.androidide.stats.AndroidIDEStats
-import dev.mutwakil.androidide.stats.StatUploadWorker
-import dev.mutwakil.androidide.preferences.internal.StatPreferences
+import android.net.Uri
+import androidx.lifecycle.Observer
+import androidx.work.Configuration
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.Operation
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.itsaky.androidide.treesitter.TreeSitter
+import com.topjohnwu.superuser.Shell
+import dev.mutwakil.androidide.BuildConfig
+import dev.mutwakil.androidide.buildinfo.BuildInfo
+import dev.mutwakil.androidide.di.coreModule
+import dev.mutwakil.androidide.preferences.internal.StatPreferences
+import dev.mutwakil.androidide.stats.AndroidIDEStats
+import dev.mutwakil.androidide.stats.StatUploadWorker
+import dev.mutwakil.androidide.utils.RecyclableObjectPool
+import dev.mutwakil.androidide.utils.VMUtils
+import dev.mutwakil.androidide.utils.flashError
+import dev.mutwakil.androidide.utils.flashInfo
+import dev.mutwakil.androidide.utils.flashSuccess
+import dev.mutwakil.androidide.utils.isAtLeastR
+import dev.mutwakil.androidide.utils.isTestMode
+import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
-import dev.mutwakil.androidide.utils.flashError
-import dev.mutwakil.androidide.utils.flashSuccess
-import dev.mutwakil.androidide.utils.flashInfo
-import dev.mutwakil.androidide.buildinfo.BuildInfo
-import androidx.lifecycle.Observer
-import java.time.Duration
-import androidx.work.Configuration
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
-import dev.mutwakil.androidide.di.coreModule
-import kotlinx.coroutines.runBlocking
+import org.lsposed.hiddenapibypass.HiddenApiBypass
+import org.slf4j.LoggerFactory
 import java.io.File
+import java.lang.Thread.UncaughtExceptionHandler
+import java.time.Duration
 
 const val EXIT_CODE_CRASH = 1
 
-class IDEApplication : BaseApplication(), Configuration.Provider{
-
-    val coroutineScope = MainScope() + CoroutineName("ApplicationScope")
+class IDEApplication :
+	BaseApplication(),
+	Configuration.Provider {
+	val coroutineScope = MainScope() + CoroutineName("ApplicationScope")
 
 	internal var uncaughtExceptionHandler: UncaughtExceptionHandler? = null
 	private var currentActivity: Activity? = null
@@ -120,7 +121,7 @@ class IDEApplication : BaseApplication(), Configuration.Provider{
 
 			RecyclableObjectPool.DEBUG = BuildConfig.DEBUG
 		}
-		
+
 		/**
 		 * [Context.getFilesDir] does a real disk check (`File.exists()`) on every call, not just
 		 * the first - callers on the main thread (e.g. Koin's [pluginModule] resolving on first
@@ -171,7 +172,7 @@ class IDEApplication : BaseApplication(), Configuration.Provider{
 		// to ANRs when the IDE is launched after device reboot.
 		// https://appdevforall.atlassian.net/browse/ADFA-2026
 		// https://appdevforall-inc-9p.sentry.io/issues/6860179170/events/7177c576e7b3491c9e9746c76f806d37/
-		
+
 		// Warm cachedFilesDir on an IO thread before Koin starts, so pluginModule/templateModule
 		// (resolved on the main thread on first navigation to the Add-ons Manager) can never
 		// race the disk read - see cachedFilesDir's doc. The disk access itself runs off-main;
@@ -184,13 +185,13 @@ class IDEApplication : BaseApplication(), Configuration.Provider{
 			runCatching { runBlocking(Dispatchers.IO) { cachedFilesDir } }
 				.onFailure { logger.warn("Failed to warm cachedFilesDir; first read will hit disk", it) }
 		}
-		
+
 		ensureKoinStarted()
 
-        coroutineScope.launch(Dispatchers.Default) {
-	    	// load common stuff, which doesn't depend on access to
-		    // credential protected storage
-		    DeviceProtectedApplicationLoader.load(instance)
+		coroutineScope.launch(Dispatchers.Default) {
+			// load common stuff, which doesn't depend on access to
+			// credential protected storage
+			DeviceProtectedApplicationLoader.load(instance)
 
 			// if we can access credential-protected storage, then initialize
 			// other components right away, otherwise wait for the user to unlock
@@ -203,23 +204,23 @@ class IDEApplication : BaseApplication(), Configuration.Provider{
 			}
 		}
 	}
-	
+
 	override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder().build()
-      
-    private fun ensureKoinStarted() {
+		get() = Configuration.Builder().build()
+
+	private fun ensureKoinStarted() {
 		runCatching { GlobalContext.get() }.getOrNull()?.let { return }
 		startKoin {
 			androidContext(this@IDEApplication)
 			modules(coreModule)
 		}
-	}      
+	}
 
 	private fun handleUncaughtException(
 		thread: Thread,
 		exception: Throwable,
 	) {
-	    if (isNonFatalGcCleanupFailure(exception)) {
+		if (isNonFatalGcCleanupFailure(exception)) {
 			logger.warn("Non-fatal: ZipFile GC cleanup failed with I/O error", exception)
 			return
 		}
@@ -227,7 +228,7 @@ class IDEApplication : BaseApplication(), Configuration.Provider{
 		if (isFinalizerWatchdogTimeout(thread, exception)) {
 			logger.warn("Non-fatal: FinalizerWatchdogDaemon timeout (suppressed crash)", exception)
 			return
-		} 
+		}
 		if (isUserUnlocked) {
 			// we can access credential protected storage, delegate the job to
 			// to advanced crash handler
@@ -240,7 +241,7 @@ class IDEApplication : BaseApplication(), Configuration.Provider{
 		// delegate the job to the basic crash handler
 		DeviceProtectedApplicationLoader.handleUncaughtException(thread, exception)
 	}
-	
+
 	private fun isNonFatalGcCleanupFailure(exception: Throwable): Boolean {
 		if (exception !is java.io.UncheckedIOException) return false
 		return exception.stackTrace.any {
@@ -257,60 +258,71 @@ class IDEApplication : BaseApplication(), Configuration.Provider{
 		return thread.name.contains("FinalizerWatchdogDaemon") ||
 			exception.stackTrace.any { it.className.contains("Daemons\$FinalizerWatchdogDaemon") }
 	}
-	
+
 	fun showChangelog() {
-    val intent = Intent(Intent.ACTION_VIEW)
-    var version = BuildInfo.VERSION_NAME_SIMPLE
-    if (!version.startsWith('v')) {
-      version = "v${version}"
-    }
-    intent.data = Uri.parse("${BuildInfo.REPO_URL}/releases/tag/${version}")
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-      startActivity(intent)
-    } catch (th: Throwable) {
-      logger.error("Unable to start activity to show changelog", th)
-      flashError("Unable to start activity")
-    }
-  }
+		val intent = Intent(Intent.ACTION_VIEW)
+		var version = BuildInfo.VERSION_NAME_SIMPLE
+		if (!version.startsWith('v')) {
+			version = "v$version"
+		}
+		intent.data = Uri.parse("${BuildInfo.REPO_URL}/releases/tag/$version")
+		intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+		try {
+			startActivity(intent)
+		} catch (th: Throwable) {
+			logger.error("Unable to start activity to show changelog", th)
+			flashError("Unable to start activity")
+		}
+	}
 
-  fun reportStatsIfNecessary() {
+	fun reportStatsIfNecessary() {
+		if (!StatPreferences.statOptIn) {
+			logger.info("Stat collection is disabled.")
+			return
+		}
 
-    if (!StatPreferences.statOptIn) {
-      logger.info("Stat collection is disabled.")
-      return
-    }
+		val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+		val request =
+			PeriodicWorkRequestBuilder<StatUploadWorker>(Duration.ofHours(24))
+				.setInputData(
+					AndroidIDEStats.statData.toInputData(),
+				).setConstraints(constraints)
+				.addTag(StatUploadWorker.WORKER_WORK_NAME)
+				.build()
 
-    val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-    val request = PeriodicWorkRequestBuilder<StatUploadWorker>(Duration.ofHours(24)).setInputData(
-      AndroidIDEStats.statData.toInputData()
-    ).setConstraints(constraints)
-      .addTag(StatUploadWorker.WORKER_WORK_NAME).build()
+		val workManager = WorkManager.getInstance(this)
 
-    val workManager = WorkManager.getInstance(this)
+		logger.info("reportStatsIfNecessary: Enqueuing StatUploadWorker...")
+		val operation =
+			workManager.enqueueUniquePeriodicWork(
+				StatUploadWorker.WORKER_WORK_NAME,
+				ExistingPeriodicWorkPolicy.UPDATE,
+				request,
+			)
 
-    logger.info("reportStatsIfNecessary: Enqueuing StatUploadWorker...")
-    val operation = workManager.enqueueUniquePeriodicWork(
-      StatUploadWorker.WORKER_WORK_NAME,
-      ExistingPeriodicWorkPolicy.UPDATE, request
-    )
+		operation.state.observeForever(
+			object : Observer<Operation.State> {
+				override fun onChanged(value: Operation.State) {
+					operation.state.removeObserver(this)
+					logger.debug("reportStatsIfNecessary: WorkManager enqueue result: {}", value)
+				}
+			},
+		)
+	}
 
-    operation.state.observeForever(object : Observer<Operation.State> {
-      override fun onChanged(value: Operation.State) {
-        operation.state.removeObserver(this)
-        logger.debug("reportStatsIfNecessary: WorkManager enqueue result: {}", value)
-      }
-    })
-  }
-    fun cancelStatUploadWorker() {
-    logger.info("Opted-out of stat collection. Cancelling StatUploadWorker if enqueued...")
-    val operation = WorkManager.getInstance(this)
-      .cancelUniqueWork(StatUploadWorker.WORKER_WORK_NAME)
-    operation.state.observeForever(object : Observer<Operation.State> {
-      override fun onChanged(value: Operation.State) {
-        operation.state.removeObserver(this)
-        logger.info("StatUploadWorker: Cancellation result state: {}", value)
-      }
-    })
-  }
+	fun cancelStatUploadWorker() {
+		logger.info("Opted-out of stat collection. Cancelling StatUploadWorker if enqueued...")
+		val operation =
+			WorkManager
+				.getInstance(this)
+				.cancelUniqueWork(StatUploadWorker.WORKER_WORK_NAME)
+		operation.state.observeForever(
+			object : Observer<Operation.State> {
+				override fun onChanged(value: Operation.State) {
+					operation.state.removeObserver(this)
+					logger.info("StatUploadWorker: Cancellation result state: {}", value)
+				}
+			},
+		)
+	}
 }

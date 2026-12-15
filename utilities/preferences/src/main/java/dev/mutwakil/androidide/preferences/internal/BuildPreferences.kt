@@ -41,8 +41,8 @@ object BuildPreferences {
 	var isDependenciesUpdaterEnabled: Boolean
 		get() = prefManager.getBoolean(DEPENDENCIES_UPDATER, true)
 		set(enabled) {
-	        prefManager.putBoolean(DEPENDENCIES_UPDATER, enabled)
-	    }
+			prefManager.putBoolean(DEPENDENCIES_UPDATER, enabled)
+		}
 
 	/** Switch for Gradle Auto Tune. */
 	var isGradleAutoTuneEnabled: Boolean
