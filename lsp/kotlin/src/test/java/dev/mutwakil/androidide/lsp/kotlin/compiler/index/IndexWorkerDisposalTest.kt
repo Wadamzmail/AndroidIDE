@@ -7,12 +7,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.appdevforall.codeonthego.indexing.InMemoryIndex
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolDescriptor
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolIndex
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataDescriptor
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataIndex
-import org.appdevforall.codeonthego.indexing.util.BackgroundIndexer
+import dev.mutwakil.androidide.indexing.InMemoryIndex
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataDescriptor
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataIndex
+import dev.mutwakil.androidide.indexing.util.BackgroundIndexer
 import org.jetbrains.kotlin.com.intellij.openapi.application.ApplicationManager
 import org.junit.Test
 

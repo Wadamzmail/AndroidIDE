@@ -5,7 +5,7 @@ import dev.mutwakil.androidide.lsp.kotlin.utils.insertImport
 import dev.mutwakil.androidide.lsp.models.ClassCompletionData
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.TextEdit
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
 import org.jetbrains.kotlin.psi.KtFile
 
 internal class KotlinAutoImportEditHandler(

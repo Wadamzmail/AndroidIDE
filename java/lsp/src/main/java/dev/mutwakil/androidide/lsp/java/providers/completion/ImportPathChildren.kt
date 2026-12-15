@@ -3,7 +3,7 @@ package dev.mutwakil.androidide.lsp.java.providers.completion
 import dev.mutwakil.androidide.lsp.java.compiler.ClasspathPackages
 import dev.mutwakil.androidide.lsp.java.providers.completion.ImportCompletionProvider.RequireMemberCompletionException
 import dev.mutwakil.androidide.utils.ClassTrie
-import org.appdevforall.codeonthego.indexing.jvm.ModuleClasspathLookup.Child
+import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 
 /**
  * The packages and top-level classes that can continue an import path: those of a module's Java

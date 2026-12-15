@@ -3,9 +3,9 @@ package dev.mutwakil.androidide.lsp.java.compiler
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.projects.models.ArtifactScope
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.JvmVisibility
-import org.appdevforall.codeonthego.indexing.jvm.ModuleClasspathLookup
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmVisibility
+import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup
 
 /** The packages and top-level classes of one module's compile classpath, as import paths name them. */
 interface ClasspathPackages {

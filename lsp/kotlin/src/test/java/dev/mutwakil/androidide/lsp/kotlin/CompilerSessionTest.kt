@@ -13,8 +13,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.appdevforall.codeonthego.indexing.service.IndexRegistryClosedException
-import org.appdevforall.codeonthego.indexing.service.IndexingServiceManager
+import dev.mutwakil.androidide.indexing.service.IndexRegistryClosedException
+import dev.mutwakil.androidide.indexing.service.IndexingServiceManager
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

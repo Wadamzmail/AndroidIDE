@@ -19,10 +19,10 @@ import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.FileManager
 import kotlinx.coroutines.runBlocking
-import org.appdevforall.codeonthego.indexing.jvm.JvmClassInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmSourceLanguage
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

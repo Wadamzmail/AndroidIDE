@@ -1,7 +1,7 @@
 package dev.mutwakil.androidide.lsp.java.actions.diagnostics
 
 import com.google.common.truth.Truth.assertThat
-import org.appdevforall.codeonthego.indexing.service.IndexingState
+import dev.mutwakil.androidide.indexing.service.IndexingState
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4

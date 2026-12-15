@@ -2,15 +2,15 @@ package dev.mutwakil.androidide.lsp.kotlin.completion
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
-import org.appdevforall.codeonthego.indexing.InMemoryIndex
-import org.appdevforall.codeonthego.indexing.jvm.JvmClassInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmFunctionInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmSourceLanguage
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolDescriptor
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolIndex
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolKind
-import org.appdevforall.codeonthego.indexing.util.BackgroundIndexer
+import dev.mutwakil.androidide.indexing.InMemoryIndex
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.util.BackgroundIndexer
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4

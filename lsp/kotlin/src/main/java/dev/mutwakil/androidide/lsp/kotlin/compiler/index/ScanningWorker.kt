@@ -7,7 +7,7 @@ import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.isSourceModule
 import dev.mutwakil.androidide.lsp.kotlin.utils.toNioPathOrNull
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicInteger
 

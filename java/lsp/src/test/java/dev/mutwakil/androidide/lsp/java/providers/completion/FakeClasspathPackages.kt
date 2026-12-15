@@ -1,8 +1,8 @@
 package dev.mutwakil.androidide.lsp.java.providers.completion
 
 import dev.mutwakil.androidide.lsp.java.compiler.ClasspathClassNames
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.ModuleClasspathLookup.Child
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 
 /** A compile classpath holding the top-level [classes], answering package queries the way the class index does. */
 internal class FakeClasspathPackages(

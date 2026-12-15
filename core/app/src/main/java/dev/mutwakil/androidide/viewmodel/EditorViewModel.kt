@@ -44,7 +44,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.appdevforall.codeonthego.indexing.service.IndexingState
+import dev.mutwakil.androidide.indexing.service.IndexingState
 import java.io.File
 import java.io.IOException
 import java.util.Collections

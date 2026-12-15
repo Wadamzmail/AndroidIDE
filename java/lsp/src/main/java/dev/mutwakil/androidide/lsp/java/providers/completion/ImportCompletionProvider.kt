@@ -46,7 +46,7 @@ import openjdk.tools.javac.api.JavacTrees
 import openjdk.tools.javac.code.Symbol.MethodSymbol
 import openjdk.tools.javac.model.JavacTypes
 import openjdk.tools.javac.tree.JCTree.JCImport
-import org.appdevforall.codeonthego.indexing.jvm.ModuleClasspathLookup.Child
+import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 import java.nio.file.Path
 
 /**

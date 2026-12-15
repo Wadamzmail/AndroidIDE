@@ -4,12 +4,12 @@ import dev.mutwakil.androidide.lsp.kotlin.compiler.index.findSymbolBySimpleName
 import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
 import dev.mutwakil.androidide.lsp.models.TextEdit
 import kotlinx.coroutines.runBlocking
-import org.appdevforall.codeonthego.indexing.jvm.JvmClassInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmFunctionInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmSourceLanguage
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolKind
-import org.appdevforall.codeonthego.indexing.jvm.JvmVisibility
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.JvmVisibility
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,7 +31,7 @@ class AddImportActionTest : KtLspTest() {
 		pkg: String,
 		shortName: String,
 		kind: JvmSymbolKind,
-		data: org.appdevforall.codeonthego.indexing.jvm.JvmSymbolInfo,
+		data: dev.mutwakil.androidide.indexing.jvm.JvmSymbolInfo,
 	): JvmSymbol {
 		val internalName = "${pkg.replace('.', '/')}/$shortName"
 		return JvmSymbol(

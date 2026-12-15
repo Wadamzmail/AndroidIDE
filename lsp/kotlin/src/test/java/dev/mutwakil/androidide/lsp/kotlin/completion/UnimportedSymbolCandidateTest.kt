@@ -1,13 +1,13 @@
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
 import com.google.common.truth.Truth.assertThat
-import org.appdevforall.codeonthego.indexing.jvm.JvmClassInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmEnumEntryInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmFunctionInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmSourceLanguage
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmEnumEntryInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4

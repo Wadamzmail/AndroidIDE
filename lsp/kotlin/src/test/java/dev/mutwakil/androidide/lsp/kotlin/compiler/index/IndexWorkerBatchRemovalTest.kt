@@ -2,19 +2,19 @@ package dev.mutwakil.androidide.lsp.kotlin.compiler.index
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
-import org.appdevforall.codeonthego.indexing.InMemoryIndex
-import org.appdevforall.codeonthego.indexing.api.Index
-import org.appdevforall.codeonthego.indexing.api.IndexQuery
-import org.appdevforall.codeonthego.indexing.jvm.JvmClassInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmSourceLanguage
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolDescriptor
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolIndex
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolKind
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadata
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataDescriptor
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataIndex
-import org.appdevforall.codeonthego.indexing.util.BackgroundIndexer
+import dev.mutwakil.androidide.indexing.InMemoryIndex
+import dev.mutwakil.androidide.indexing.api.Index
+import dev.mutwakil.androidide.indexing.api.IndexQuery
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadata
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataDescriptor
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataIndex
+import dev.mutwakil.androidide.indexing.util.BackgroundIndexer
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -36,7 +36,7 @@ class IndexWorkerBatchRemovalTest {
 	 * probe: if the wiring regressed to calling [removeBySource] in a loop, the
 	 * `removeBySourceCalls` counter would climb and `removeBySourcesBatches` stay 0.
 	 */
-	private class CountingIndex<T : org.appdevforall.codeonthego.indexing.api.Indexable>(
+	private class CountingIndex<T : dev.mutwakil.androidide.indexing.api.Indexable>(
 		private val backing: Index<T>,
 	) : Index<T> by backing {
 		var removeBySourceCalls = 0

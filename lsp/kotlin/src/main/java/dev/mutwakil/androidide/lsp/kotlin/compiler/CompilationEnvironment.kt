@@ -28,11 +28,11 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import org.appdevforall.codeonthego.indexing.jvm.JVM_LIBRARY_SYMBOL_INDEX
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolIndex
-import org.appdevforall.codeonthego.indexing.jvm.KT_SOURCE_FILE_INDEX_KEY
-import org.appdevforall.codeonthego.indexing.jvm.KT_SOURCE_FILE_META_INDEX_KEY
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataIndex
+import dev.mutwakil.androidide.indexing.jvm.JVM_LIBRARY_SYMBOL_INDEX
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.KT_SOURCE_FILE_INDEX_KEY
+import dev.mutwakil.androidide.indexing.jvm.KT_SOURCE_FILE_META_INDEX_KEY
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataIndex
 import org.jetbrains.kotlin.analysis.api.KaImplementationDetail
 import org.jetbrains.kotlin.analysis.api.platform.modification.KaElementModificationType
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity

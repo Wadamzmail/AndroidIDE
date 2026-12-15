@@ -7,11 +7,11 @@ import dev.mutwakil.androidide.lsp.kotlin.compiler.index.UnpinnedKtFileAccess
 import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
 import dev.mutwakil.androidide.projects.FileManager
 import kotlinx.coroutines.runBlocking
-import org.appdevforall.codeonthego.indexing.jvm.JvmClassInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmSourceLanguage
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolDescriptor
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
 import org.junit.After
 import org.junit.Test
 import java.nio.file.Path

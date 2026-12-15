@@ -4,7 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.lsp.java.compiler.ClasspathPackages
 import dev.mutwakil.androidide.lsp.java.providers.completion.ImportCompletionProvider.RequireMemberCompletionException
 import dev.mutwakil.androidide.utils.ClassTrie
-import org.appdevforall.codeonthego.indexing.jvm.ModuleClasspathLookup.Child
+import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith

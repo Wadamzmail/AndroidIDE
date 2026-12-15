@@ -1,8 +1,8 @@
 package dev.mutwakil.androidide.lsp.kotlin.utils
 
 import dev.mutwakil.androidide.lsp.kotlin.compiler.services.ProjectStructureProvider
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.JvmVisibility
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmVisibility
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaModule
 import org.jetbrains.kotlin.analysis.api.projectStructure.allDirectDependencies
 import org.slf4j.LoggerFactory

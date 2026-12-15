@@ -1,7 +1,7 @@
 package dev.mutwakil.androidide.lsp.kotlin.compiler.index
 
 import com.google.common.truth.Truth.assertThat
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataWrite
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataWrite
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit

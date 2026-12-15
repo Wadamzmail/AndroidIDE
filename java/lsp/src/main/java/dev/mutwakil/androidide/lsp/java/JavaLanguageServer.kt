@@ -76,10 +76,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.appdevforall.codeonthego.indexing.jvm.JarIndexingService
-import org.appdevforall.codeonthego.indexing.jvm.JvmGeneratedIndexingService
-import org.appdevforall.codeonthego.indexing.jvm.JvmLibraryIndexingService
-import org.appdevforall.codeonthego.indexing.jvm.JvmModuleOutputIndexingService
+import dev.mutwakil.androidide.indexing.jvm.JarIndexingService
+import dev.mutwakil.androidide.indexing.jvm.JvmGeneratedIndexingService
+import dev.mutwakil.androidide.indexing.jvm.JvmLibraryIndexingService
+import dev.mutwakil.androidide.indexing.jvm.JvmModuleOutputIndexingService
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode

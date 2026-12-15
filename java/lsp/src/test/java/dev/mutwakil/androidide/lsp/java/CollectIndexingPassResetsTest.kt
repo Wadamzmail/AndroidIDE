@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
-import org.appdevforall.codeonthego.indexing.service.IndexingProgressTracker
+import dev.mutwakil.androidide.indexing.service.IndexingProgressTracker
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4

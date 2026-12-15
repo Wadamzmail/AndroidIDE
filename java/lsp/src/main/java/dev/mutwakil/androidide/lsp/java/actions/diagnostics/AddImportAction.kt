@@ -44,7 +44,7 @@ import jdkx.tools.Diagnostic
 import jdkx.tools.JavaFileObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.appdevforall.codeonthego.indexing.service.IndexingState
+import dev.mutwakil.androidide.indexing.service.IndexingState
 import org.slf4j.LoggerFactory
 
 /** @author Akash Yadav */

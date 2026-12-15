@@ -8,8 +8,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import org.appdevforall.codeonthego.indexing.service.IndexRegistryClosedException
-import org.appdevforall.codeonthego.indexing.service.IndexingServiceManager
+import dev.mutwakil.androidide.indexing.service.IndexRegistryClosedException
+import dev.mutwakil.androidide.indexing.service.IndexingServiceManager
 import org.slf4j.LoggerFactory
 
 /** The steps [CompilerSession] runs for each project update, on its own thread. */

@@ -1,12 +1,12 @@
 package dev.mutwakil.androidide.lsp.kotlin.compiler
 
 import com.google.common.truth.Truth.assertThat
-import org.appdevforall.codeonthego.indexing.InMemoryIndex
-import org.appdevforall.codeonthego.indexing.jvm.JVM_LIBRARY_SYMBOL_INDEX
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolDescriptor
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolIndex
-import org.appdevforall.codeonthego.indexing.service.IndexRegistry
-import org.appdevforall.codeonthego.indexing.util.BackgroundIndexer
+import dev.mutwakil.androidide.indexing.InMemoryIndex
+import dev.mutwakil.androidide.indexing.jvm.JVM_LIBRARY_SYMBOL_INDEX
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.service.IndexRegistry
+import dev.mutwakil.androidide.indexing.util.BackgroundIndexer
 import org.junit.Test
 
 class KotlinProjectModelIndexTest {

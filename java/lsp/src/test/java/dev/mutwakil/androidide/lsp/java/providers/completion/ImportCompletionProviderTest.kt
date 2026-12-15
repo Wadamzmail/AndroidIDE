@@ -17,7 +17,7 @@ import dev.mutwakil.androidide.utils.Environment
 import io.mockk.every
 import io.mockk.mockk
 import openjdk.source.util.TreePath
-import org.appdevforall.codeonthego.indexing.jvm.ModuleClasspathLookup.Child
+import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 import org.junit.After
 import org.junit.BeforeClass
 import org.junit.Test

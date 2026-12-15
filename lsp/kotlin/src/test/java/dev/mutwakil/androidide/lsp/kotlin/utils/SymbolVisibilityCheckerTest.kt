@@ -4,11 +4,11 @@ import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.lsp.kotlin.compiler.services.ProjectStructureProvider
 import io.mockk.every
 import io.mockk.mockk
-import org.appdevforall.codeonthego.indexing.jvm.JvmClassInfo
-import org.appdevforall.codeonthego.indexing.jvm.JvmSourceLanguage
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbol
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolKind
-import org.appdevforall.codeonthego.indexing.jvm.JvmVisibility
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.JvmVisibility
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaModule
 import org.junit.Test
 import org.junit.runner.RunWith

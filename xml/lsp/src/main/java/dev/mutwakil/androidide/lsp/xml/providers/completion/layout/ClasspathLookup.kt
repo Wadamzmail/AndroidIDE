@@ -19,7 +19,7 @@ package dev.mutwakil.androidide.lsp.xml.providers.completion.layout
 
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.api.ModuleProject
-import org.appdevforall.codeonthego.indexing.jvm.ModuleClasspathLookup
+import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup
 
 /**
  * The package and class children a layout tag completer reads from a module's compile classpath.

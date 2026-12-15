@@ -55,7 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import openjdk.source.tree.Tree;
 import openjdk.source.util.TreePath;
-import org.appdevforall.codeonthego.indexing.service.IndexingState;
+import dev.mutwakil.androidide.indexing.service.IndexingState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

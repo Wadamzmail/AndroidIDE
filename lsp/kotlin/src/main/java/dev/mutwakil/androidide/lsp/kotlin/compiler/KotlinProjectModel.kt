@@ -1,15 +1,15 @@
 package dev.mutwakil.androidide.lsp.kotlin.compiler
 
 import dev.mutwakil.androidide.projects.api.Workspace
-import org.appdevforall.codeonthego.indexing.jvm.JVM_GENERATED_SYMBOL_INDEX
-import org.appdevforall.codeonthego.indexing.jvm.JVM_LIBRARY_SYMBOL_INDEX
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolIndex
-import org.appdevforall.codeonthego.indexing.jvm.KT_SOURCE_FILE_INDEX_KEY
-import org.appdevforall.codeonthego.indexing.jvm.KT_SOURCE_FILE_META_INDEX_KEY
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataIndex
-import org.appdevforall.codeonthego.indexing.service.IndexKey
-import org.appdevforall.codeonthego.indexing.service.IndexRegistry
-import org.appdevforall.codeonthego.indexing.service.IndexRegistryClosedException
+import dev.mutwakil.androidide.indexing.jvm.JVM_GENERATED_SYMBOL_INDEX
+import dev.mutwakil.androidide.indexing.jvm.JVM_LIBRARY_SYMBOL_INDEX
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.KT_SOURCE_FILE_INDEX_KEY
+import dev.mutwakil.androidide.indexing.jvm.KT_SOURCE_FILE_META_INDEX_KEY
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataIndex
+import dev.mutwakil.androidide.indexing.service.IndexKey
+import dev.mutwakil.androidide.indexing.service.IndexRegistry
+import dev.mutwakil.androidide.indexing.service.IndexRegistryClosedException
 import org.jetbrains.kotlin.platform.TargetPlatform
 import org.jetbrains.kotlin.platform.jvm.JvmPlatforms
 import org.slf4j.LoggerFactory

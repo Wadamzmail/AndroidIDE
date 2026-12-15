@@ -27,7 +27,7 @@ import dev.mutwakil.androidide.lsp.xml.utils.XmlUtils.NodeType
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.utils.ClassTrie
 import dev.mutwakil.androidide.xml.widgets.WidgetTable
-import org.appdevforall.codeonthego.indexing.jvm.ModuleClasspathLookup
+import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup
 import org.eclipse.lemminx.dom.DOMDocument
 
 /**

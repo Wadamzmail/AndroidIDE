@@ -1,8 +1,8 @@
 package dev.mutwakil.androidide.lsp.kotlin.compiler.index
 
 import com.github.benmanes.caffeine.cache.Caffeine
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataWrite
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataWriteListener
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataWrite
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataWriteListener
 import java.util.concurrent.Executor
 import java.util.concurrent.ForkJoinPool
 

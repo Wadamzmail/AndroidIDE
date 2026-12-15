@@ -28,9 +28,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolIndex
-import org.appdevforall.codeonthego.indexing.jvm.JvmSymbolKind
-import org.appdevforall.codeonthego.indexing.jvm.KtFileMetadataIndex
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataIndex
 import org.checkerframework.checker.index.qual.NonNegative
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.platform.modification.KaElementModificationType
@@ -916,7 +916,7 @@ internal fun KtSymbolIndex.subpackageNames(packageFqn: String) = fileIndex.getSu
  * Returns source- and library-index symbols whose simple name equals [name].
  *
  * [limit] `<= 0` means unbounded, honoring the same convention as
- * [org.appdevforall.codeonthego.indexing.api.ReadableIndex.query] ("If IndexQuery.limit is 0, all
+ * [dev.mutwakil.androidide.indexing.api.ReadableIndex.query] ("If IndexQuery.limit is 0, all
  * matches are emitted"). A plain `take(limit)` would turn the common `limit = 0` call into
  * `take(0)`, silently yielding no results.
  *
