@@ -27,6 +27,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 import dev.mutwakil.androidide.resources.R as ResR
+import android.content.res.Configuration
 
 /**
  * Foreground service that owns the live floating overlay windows. It reconciles its set of
@@ -64,6 +65,11 @@ class FloatingTabService : Service() {
 	): Int = START_NOT_STICKY
 
 	override fun onBind(intent: Intent?): IBinder? = null
+	
+	override fun onConfigurationChanged(newConfig: Configuration) {
+		super.onConfigurationChanged(newConfig)
+		windows.values.forEach(FloatingWindow::onViewportChanged)
+	}
 
 	override fun onDestroy() {
 		collectJob?.cancel()
