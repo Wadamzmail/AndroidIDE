@@ -30,6 +30,7 @@ import com.termux.shared.markdown.MarkdownUtils
 import com.termux.shared.termux.TermuxConstants
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.R.string
+import dev.mutwakil.androidide.app.TermuxApplicationLoader
 import dev.mutwakil.androidide.app.configuration.IDEBuildConfigProvider
 import dev.mutwakil.androidide.app.configuration.IJdkDistributionProvider
 import dev.mutwakil.androidide.fragments.onboarding.GreetingFragment
@@ -195,6 +196,7 @@ class OnboardingActivity : AppIntro2() {
 	private fun tryNavigateToMainIfSetupIsCompleted(): Boolean {
 		if (isSetupCompleted()) {
 			startActivity(Intent(this, MainActivity::class.java))
+			TermuxApplicationLoader.trustProjectRepositoriesIfPrefixExists()
 			finish()
 			return true
 		}
