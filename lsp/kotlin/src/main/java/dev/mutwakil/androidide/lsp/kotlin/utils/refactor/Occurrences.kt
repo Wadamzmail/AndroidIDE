@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtForExpression
 import org.jetbrains.kotlin.psi.KtFunctionLiteral
 import org.jetbrains.kotlin.psi.KtParameter
+import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtPropertyAccessor
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtUnaryExpression
@@ -77,8 +78,8 @@ private fun KaSession.resolvesToSameDeclaration(
 	b: KtSimpleNameExpression,
 ): Boolean =
 	runCatching {
-		val symbolA = a.mainReference?.resolveToSymbols()?.firstOrNull() ?: return false
-		val symbolB = b.mainReference?.resolveToSymbols()?.firstOrNull() ?: return false
+		val symbolA = a.mainReference.resolveToSymbols().firstOrNull() ?: return false
+		val symbolB = b.mainReference.resolveToSymbols().firstOrNull() ?: return false
 		val psiA = symbolA.declarationPsi()
 		val psiB = symbolB.declarationPsi()
 		if (psiA != null || psiB != null) psiA === psiB else symbolA == symbolB
@@ -131,7 +132,7 @@ internal fun KaSession.referencedDeclarationCeiling(candidate: KtExpression): Ps
 	var deepest: PsiElement? = null
 	var deepestDepth = -1
 	for (reference in candidate.collectDescendantsOfType<KtSimpleNameExpression>()) {
-		val symbol = runCatching { reference.mainReference?.resolveToSymbols()?.firstOrNull() }.getOrNull() ?: continue
+		val symbol = runCatching { reference.mainReference.resolveToSymbols().firstOrNull() }.getOrNull() ?: continue
 		val body = constrainingBodyFor(reference, symbol) ?: continue
 		val depth = depthOf(body)
 		if (depth > deepestDepth) {
@@ -193,7 +194,7 @@ internal fun KaSession.writeOffsetsFor(
 			.collectDescendantsOfType<KtSimpleNameExpression>()
 			.mapNotNull { reference ->
 				runCatching {
-					(reference.mainReference?.resolveToSymbols()?.firstOrNull() as? KaVariableSymbol)
+					(reference.mainReference.resolveToSymbols().firstOrNull() as? KaVariableSymbol)
 						?.takeIf { !it.isVal }
 						?.psi
 				}.getOrNull()
@@ -206,8 +207,8 @@ internal fun KaSession.writeOffsetsFor(
 		.filter { reference ->
 			runCatching {
 				reference.mainReference
-					?.resolveToSymbols()
-					?.firstOrNull()
+					.resolveToSymbols()
+					.firstOrNull()
 					?.psi
 			}.getOrNull() in mutableDeclarations
 		}.map { it.textRange.startOffset }
@@ -215,11 +216,16 @@ internal fun KaSession.writeOffsetsFor(
 
 /** Whether this reference is being written to rather than read. */
 internal fun KtSimpleNameExpression.isWriteTarget(): Boolean {
-	val parent = parent
-	if (parent is KtBinaryExpression && parent.left === this && parent.operationToken in ASSIGNMENT_TOKENS) return true
+	val target = withEnclosingParentheses()
+	val parent = target.parent
+	if (parent is KtBinaryExpression && parent.left === target && parent.operationToken in ASSIGNMENT_TOKENS) return true
 	if (parent is KtUnaryExpression && parent.operationToken in INCREMENT_TOKENS) return true
 	return false
 }
+
+/** This expression together with any parentheses written around it: `(x)` for the `x` in `(x) = 1`. */
+internal fun KtExpression.withEnclosingParentheses(): KtExpression =
+	generateSequence(this) { it.parent as? KtParenthesizedExpression }.last()
 
 private val ASSIGNMENT_TOKENS =
 	setOf(KtTokens.EQ, KtTokens.PLUSEQ, KtTokens.MINUSEQ, KtTokens.MULTEQ, KtTokens.DIVEQ, KtTokens.PERCEQ)

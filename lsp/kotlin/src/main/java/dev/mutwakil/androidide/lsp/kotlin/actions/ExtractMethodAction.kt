@@ -13,6 +13,7 @@ import dev.mutwakil.androidide.lsp.kotlin.refactor.toMethodCandidateViews
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.ExtractMethodCandidate
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.ExtractMethodPlan
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.ExtractionRefusal
+import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.ExtractionRefusal.ReassignsOuterVar.Cause
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.HARD_KEYWORDS
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.buildExtractMethodPlan
 import dev.mutwakil.androidide.lsp.kotlin.utils.refactor.buildExtractMethodRewrites
@@ -45,7 +46,6 @@ class ExtractMethodAction : BaseKotlinCodeAction() {
 	}
 
 	override var titleTextRes: Int = R.string.action_extract_method
-	
 	override val id: String = ID
 	override var label: String = ""
 
@@ -213,7 +213,16 @@ class ExtractMethodAction : BaseKotlinCodeAction() {
 			}
 
 			is ExtractionRefusal.ReassignsOuterVar -> {
-				context.getString(R.string.msg_extract_method_reassigns_outer_var, refusal.name)
+				val message =
+					when (refusal.cause) {
+						Cause.VALUE_USED -> R.string.msg_extract_method_reassigns_outer_var_value_used
+						Cause.SHARED_WITH_CLOSURE -> R.string.msg_extract_method_reassigns_outer_var_closure
+						Cause.INSIDE_TRY -> R.string.msg_extract_method_reassigns_outer_var_try
+						Cause.INSIDE_CATCHING_CALL -> R.string.msg_extract_method_reassigns_outer_var_catching_call
+						Cause.SMART_CAST -> R.string.msg_extract_method_reassigns_outer_var_smart_cast
+						Cause.OTHER -> R.string.msg_extract_method_reassigns_outer_var
+					}
+				context.getString(message, refusal.name)
 			}
 
 			ExtractionRefusal.ExitsRegion -> {
@@ -222,6 +231,10 @@ class ExtractMethodAction : BaseKotlinCodeAction() {
 
 			ExtractionRefusal.AnonymousExtensionFunction -> {
 				context.getString(R.string.msg_extract_method_anonymous_extension_function)
+			}
+
+			ExtractionRefusal.PublicInlineFunction -> {
+				context.getString(R.string.msg_extract_method_public_inline_function)
 			}
 
 			is ExtractionRefusal.InnerImplicitReceiver -> {
@@ -246,6 +259,14 @@ class ExtractMethodAction : BaseKotlinCodeAction() {
 
 			is ExtractionRefusal.CapturedLocalDeclaration -> {
 				context.getString(R.string.msg_extract_method_captured_local_declaration, refusal.name)
+			}
+
+			is ExtractionRefusal.InlinedLambdaParameter -> {
+				context.getString(R.string.msg_extract_method_inlined_lambda_parameter, refusal.name)
+			}
+
+			is ExtractionRefusal.SmartCastLost -> {
+				context.getString(R.string.msg_extract_method_smart_cast_lost, refusal.name)
 			}
 		}
 
