@@ -40,7 +40,9 @@ object BuildPreferences {
 
 	var isDependenciesUpdaterEnabled: Boolean
 		get() = prefManager.getBoolean(DEPENDENCIES_UPDATER, true)
-		set(value) = prefManager.putBoolean(DEPENDENCIES_UPDATER, value)
+		set(enabled) {
+			prefManager.putBoolean(DEPENDENCIES_UPDATER, enabled)
+		}
 
 	/** Switch for Gradle Auto Tune. */
 	var isGradleAutoTuneEnabled: Boolean
@@ -100,7 +102,7 @@ object BuildPreferences {
 
 	/** Custom Gradle installation directory path. */
 	var gradleInstallationDir: String
-		get() = prefManager.getString(CUSTOM_GRADLE_INSTALLATION, "")
+		get() = prefManager.getString(CUSTOM_GRADLE_INSTALLATION, "")!!
 		set(value) {
 			prefManager.putString(CUSTOM_GRADLE_INSTALLATION, value)
 		}
@@ -118,7 +120,7 @@ object BuildPreferences {
 	 * The selected Java installation.
 	 */
 	var javaHome: String
-		get() = prefManager.getString(PREF_JAVA_HOME, "")
+		get() = prefManager.getString(PREF_JAVA_HOME, "")!!
 		set(value) {
 			prefManager.putString(PREF_JAVA_HOME, value)
 		}

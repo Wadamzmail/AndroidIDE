@@ -25,6 +25,7 @@ import dev.mutwakil.androidide.javac.config.JavacConfigProvider;
 import java.io.File;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,6 +62,8 @@ public final class Environment {
 
 	public static File ANDROIDIDE_GRADLE_PLUGIN_JAR;
 
+	private static final AtomicBoolean isInitialized = new AtomicBoolean(false);
+
 	public static File TOOLING_API_JAR;
 
 	public static File INIT_SCRIPT;
@@ -87,6 +90,9 @@ public final class Environment {
 	}
 
 	public static void init(Context context) {
+		if (isInitialized.get()) {
+			return;
+		}
 		ROOT = context.getFilesDir();
 		PREFIX = mkdirIfNotExists(new File(ROOT, "usr"));
 		HOME = mkdirIfNotExists(new File(ROOT, "home"));
@@ -125,6 +131,8 @@ public final class Environment {
 
 		System.setProperty("user.home", HOME.getAbsolutePath());
 		System.setProperty(JavacConfigProvider.PROP_ANDROIDIDE_JAVA_HOME, JAVA_HOME.getAbsolutePath());
+
+		isInitialized.set(true);
 	}
 
 	public static File mkdirIfNotExists(File in) {

@@ -304,6 +304,8 @@ dependencies {
 
 	implementation(projects.logging.logsender)
 
+	implementation(libs.libsu.core)
+
 	// Sentry Android SDK (core + replay for quality configuration)
 //  implementation(libs.sentry.core)
 //  implementation(libs.sentry.android.core)

@@ -55,6 +55,8 @@ spotless = "8.8.0"
 # compose-rules ktlint ruleset; 0.4.23 targets ktlint 1.5.0 (spotless 7.2.1's bundled ktlint)
 composeRulesKtlint = "0.4.23"
 
+libsu-core = "6.0.0"
+
 [libraries]
 
 # ktlint ruleset for Jetpack Compose (used by spotless via customRuleSets)
@@ -106,6 +108,8 @@ sentry-core = { module = "io.sentry:sentry",version.ref = "sentry"}
 sentry-android-core = { module = "io.sentry:sentry-android-core",version.ref = "sentry"}
 sentry-logback = { module = "io.sentry:sentry-logback",version.ref = "sentry"}
 sentry-android-replay = { module = "io.sentry:sentry-android-replay", version.ref = "sentry" }
+
+libsu-core = { module = "com.github.topjohnwu.libsu:core", version.ref = "libsu-core" }
 
 # AndroidIDE
 androidide-ts = { module = "com.itsaky.androidide.treesitter:android-tree-sitter", version.ref = "tree-sitter" }

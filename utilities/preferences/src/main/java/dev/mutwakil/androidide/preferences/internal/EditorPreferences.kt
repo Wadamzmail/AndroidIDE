@@ -24,138 +24,137 @@ package dev.mutwakil.androidide.preferences.internal
  */
 @Suppress("MemberVisibilityCanBePrivate")
 object EditorPreferences {
+	const val COMPLETIONS_MATCH_LOWER = "idepref_editor_completions_matchLower"
 
-  const val COMPLETIONS_MATCH_LOWER = "idepref_editor_completions_matchLower"
+	const val FLAG_WS_LEADING = "idepref_editor_wsLeading"
+	const val FLAG_WS_TRAILING = "idepref_editor_wsTrailing"
+	const val FLAG_WS_INNER = "idepref_editor_wsInner"
+	const val FLAG_WS_EMPTY_LINE = "idepref_editor_wsEmptyLine"
+	const val FLAG_LINE_BREAK = "idepref_editor_lineBreak"
+	const val FONT_SIZE = "idepref_editor_fontSize"
+	const val PRINTABLE_CHARS = "idepref_editor_nonPrintableFlags"
+	const val TAB_SIZE = "idepref_editor_tabSize"
+	const val AUTO_SAVE = "idepref_editor_autoSave"
+	const val FONT_LIGATURES = "idepref_editor_fontLigatures"
+	const val FLAG_PASSWORD = "idepref_editor_flagPassword"
+	const val WORD_WRAP = "idepref_editor_word_wrap"
+	const val OUTPUT_WORD_WRAP = "idepref_output_word_wrap"
+	const val OUTPUT_LINE_NUMBERS = "idepref_output_line_numbers"
+	const val OUTPUT_TIMESTAMPS = "idepref_output_timestamps"
+	const val OUTPUT_DELTAS = "idepref_output_deltas"
+	const val USE_MAGNIFER = "idepref_editor_use_magnifier"
+	const val USE_ICU = "idepref_editor_useIcu"
+	const val USE_SOFT_TAB = "idepref_editor_useSoftTab"
+	const val USE_CUSTOM_FONT = "idepref_editor_useCustomFont"
+	const val DELETE_EMPTY_LINES = "idepref_editor_deleteEmptyLines"
+	const val DELETE_TABS_ON_BACKSPACE = "idepref_editor_deleteTab"
+	const val STICKY_SCROLL_ENABLED = "idepref_editor_stickyScrollEnabled"
+	const val PIN_LINE_NUMBERS = "idepref_editor_pinLineNumbers"
 
-  const val FLAG_WS_LEADING = "idepref_editor_wsLeading"
-  const val FLAG_WS_TRAILING = "idepref_editor_wsTrailing"
-  const val FLAG_WS_INNER = "idepref_editor_wsInner"
-  const val FLAG_WS_EMPTY_LINE = "idepref_editor_wsEmptyLine"
-  const val FLAG_LINE_BREAK = "idepref_editor_lineBreak"
-  const val FONT_SIZE = "idepref_editor_fontSize"
-  const val PRINTABLE_CHARS = "idepref_editor_nonPrintableFlags"
-  const val TAB_SIZE = "idepref_editor_tabSize"
-  const val AUTO_SAVE = "idepref_editor_autoSave"
-  const val FONT_LIGATURES = "idepref_editor_fontLigatures"
-  const val FLAG_PASSWORD = "idepref_editor_flagPassword"
-  const val WORD_WRAP = "idepref_editor_word_wrap"
-  const val OUTPUT_WORD_WRAP = "idepref_output_word_wrap"
-  const val OUTPUT_LINE_NUMBERS = "idepref_output_line_numbers"
-  const val OUTPUT_TIMESTAMPS = "idepref_output_timestamps"
-  const val OUTPUT_DELTAS = "idepref_output_deltas"
-  const val USE_MAGNIFER = "idepref_editor_use_magnifier"
-  const val USE_ICU = "idepref_editor_useIcu"
-  const val USE_SOFT_TAB = "idepref_editor_useSoftTab"
-  const val USE_CUSTOM_FONT = "idepref_editor_useCustomFont"
-  const val DELETE_EMPTY_LINES = "idepref_editor_deleteEmptyLines"
-  const val DELETE_TABS_ON_BACKSPACE = "idepref_editor_deleteTab"
-  const val STICKY_SCROLL_ENABLED = "idepref_editor_stickyScrollEnabled"
-  const val PIN_LINE_NUMBERS = "idepref_editor_pinLineNumbers"
-  
-  const val COLOR_SCHEME = "idepref_editor_colorScheme"
-  const val SYNTAX_ENGINE = "idepref_editor_syntaxEngine"
-  const val DEFAULT_COLOR_SCHEME = "default"
-  
-  const val FONT_SIZE_MIN = 6f
-  const val FONT_SIZE_DEFAULT = 14f
-  const val FONT_SIZE_MAX = 32f
+	const val COLOR_SCHEME = "idepref_editor_colorScheme"
+	const val SYNTAX_ENGINE = "idepref_editor_syntaxEngine"
+	const val DEFAULT_COLOR_SCHEME = "default"
 
-  enum class SyntaxEngine {
-    TREE_SITTER,
-    TEXTMATE,
-  }
+	const val FONT_SIZE_MIN = 6f
+	const val FONT_SIZE_DEFAULT = 14f
+	const val FONT_SIZE_MAX = 32f
 
-  var syntaxEngine: SyntaxEngine
-    get() {
-      val stored = prefManager.getString(SYNTAX_ENGINE, SyntaxEngine.TREE_SITTER.name)
-      return runCatching { SyntaxEngine.valueOf(stored) }.getOrDefault(SyntaxEngine.TREE_SITTER)
-    }
-    set(value) {
-      prefManager.putString(SYNTAX_ENGINE, value.name)
-    }
+	enum class SyntaxEngine {
+		TREE_SITTER,
+		TEXTMATE,
+	}
 
-  var completionsMatchLower: Boolean
-    get() = prefManager.getBoolean(COMPLETIONS_MATCH_LOWER, false)
-    set(value) {
-      prefManager.putBoolean(COMPLETIONS_MATCH_LOWER, value)
-    }
+	var syntaxEngine: SyntaxEngine
+		get() {
+			val stored = prefManager.getString(SYNTAX_ENGINE, SyntaxEngine.TREE_SITTER.name)!!
+			return runCatching { SyntaxEngine.valueOf(stored) }.getOrDefault(SyntaxEngine.TREE_SITTER)
+		}
+		set(value) {
+			prefManager.putString(SYNTAX_ENGINE, value.name)
+		}
 
-  var drawLeadingWs: Boolean
-    get() = prefManager.getBoolean(FLAG_WS_LEADING, false)
-    set(value) {
-      prefManager.putBoolean(FLAG_WS_LEADING, value)
-    }
+	var completionsMatchLower: Boolean
+		get() = prefManager.getBoolean(COMPLETIONS_MATCH_LOWER, false)
+		set(value) {
+			prefManager.putBoolean(COMPLETIONS_MATCH_LOWER, value)
+		}
 
-  var drawTrailingWs: Boolean
-    get() = prefManager.getBoolean(FLAG_WS_TRAILING, false)
-    set(value) {
-      prefManager.putBoolean(FLAG_WS_TRAILING, value)
-    }
+	var drawLeadingWs: Boolean
+		get() = prefManager.getBoolean(FLAG_WS_LEADING, false)
+		set(value) {
+			prefManager.putBoolean(FLAG_WS_LEADING, value)
+		}
 
-  var drawInnerWs: Boolean
-    get() = prefManager.getBoolean(FLAG_WS_INNER, false)
-    set(value) {
-      prefManager.putBoolean(FLAG_WS_INNER, value)
-    }
+	var drawTrailingWs: Boolean
+		get() = prefManager.getBoolean(FLAG_WS_TRAILING, false)
+		set(value) {
+			prefManager.putBoolean(FLAG_WS_TRAILING, value)
+		}
 
-  var drawEmptyLineWs: Boolean
-    get() = prefManager.getBoolean(FLAG_WS_EMPTY_LINE, false)
-    set(value) {
-      prefManager.putBoolean(FLAG_WS_EMPTY_LINE, value)
-    }
+	var drawInnerWs: Boolean
+		get() = prefManager.getBoolean(FLAG_WS_INNER, false)
+		set(value) {
+			prefManager.putBoolean(FLAG_WS_INNER, value)
+		}
 
-  var drawLineBreak: Boolean
-    get() = prefManager.getBoolean(FLAG_LINE_BREAK, false)
-    set(value) {
-      prefManager.putBoolean(FLAG_LINE_BREAK, value)
-    }
+	var drawEmptyLineWs: Boolean
+		get() = prefManager.getBoolean(FLAG_WS_EMPTY_LINE, false)
+		set(value) {
+			prefManager.putBoolean(FLAG_WS_EMPTY_LINE, value)
+		}
 
-  var fontSize: Float
-    get() = prefManager.getFloat(FONT_SIZE, FONT_SIZE_DEFAULT)
-    set(value) {
-      prefManager.putFloat(FONT_SIZE, value)
-    }
-    
-  val effectiveFontSize: Float
+	var drawLineBreak: Boolean
+		get() = prefManager.getBoolean(FLAG_LINE_BREAK, false)
+		set(value) {
+			prefManager.putBoolean(FLAG_LINE_BREAK, value)
+		}
+
+	var fontSize: Float
+		get() = prefManager.getFloat(FONT_SIZE, FONT_SIZE_DEFAULT)
+		set(value) {
+			prefManager.putFloat(FONT_SIZE, value)
+		}
+
+	val effectiveFontSize: Float
 		get() {
 			val size = fontSize
 			return if (size !in FONT_SIZE_MIN..FONT_SIZE_MAX) FONT_SIZE_DEFAULT else size
 		}
 
-  val editorFontScale: Float
-        get() = effectiveFontSize / FONT_SIZE_DEFAULT  
+	val editorFontScale: Float
+		get() = effectiveFontSize / FONT_SIZE_DEFAULT
 
-  var tabSize: Int
-    get() = prefManager.getInt(TAB_SIZE, 4)
-    set(value) {
-      prefManager.putInt(TAB_SIZE, value)
-    }
+	var tabSize: Int
+		get() = prefManager.getInt(TAB_SIZE, 4)
+		set(value) {
+			prefManager.putInt(TAB_SIZE, value)
+		}
 
-  var autoSave: Boolean
-    get() = prefManager.getBoolean(AUTO_SAVE, false)
-    set(value) {
-      prefManager.putBoolean(AUTO_SAVE, value)
-    }
+	var autoSave: Boolean
+		get() = prefManager.getBoolean(AUTO_SAVE, false)
+		set(value) {
+			prefManager.putBoolean(AUTO_SAVE, value)
+		}
 
-  var fontLigatures: Boolean
-    get() = prefManager.getBoolean(FONT_LIGATURES, true)
-    set(value) {
-      prefManager.putBoolean(FONT_LIGATURES, value)
-    }
+	var fontLigatures: Boolean
+		get() = prefManager.getBoolean(FONT_LIGATURES, true)
+		set(value) {
+			prefManager.putBoolean(FONT_LIGATURES, value)
+		}
 
-  var visiblePasswordFlag: Boolean
-    get() = prefManager.getBoolean(FLAG_PASSWORD, true)
-    set(value) {
-      prefManager.putBoolean(FLAG_PASSWORD, value)
-    }
+	var visiblePasswordFlag: Boolean
+		get() = prefManager.getBoolean(FLAG_PASSWORD, true)
+		set(value) {
+			prefManager.putBoolean(FLAG_PASSWORD, value)
+		}
 
-  var wordwrap: Boolean
-    get() = prefManager.getBoolean(WORD_WRAP, false)
-    set(value) {
-      prefManager.putBoolean(WORD_WRAP, value)
-    }
-    
-  var outputWordWrap: Boolean
+	var wordwrap: Boolean
+		get() = prefManager.getBoolean(WORD_WRAP, false)
+		set(value) {
+			prefManager.putBoolean(WORD_WRAP, value)
+		}
+
+	var outputWordWrap: Boolean
 		get() = prefManager.getBoolean(OUTPUT_WORD_WRAP, false)
 		set(value) {
 			prefManager.putBoolean(OUTPUT_WORD_WRAP, value)
@@ -177,57 +176,59 @@ object EditorPreferences {
 		get() = prefManager.getBoolean(OUTPUT_DELTAS, false)
 		set(value) {
 			prefManager.putBoolean(OUTPUT_DELTAS, value)
-		}    
+		}
 
-  var useMagnifier: Boolean
-    get() = prefManager.getBoolean(USE_MAGNIFER, true)
-    set(value) {
-      prefManager.putBoolean(USE_MAGNIFER, value)
-    }
+	var useMagnifier: Boolean
+		get() = prefManager.getBoolean(USE_MAGNIFER, true)
+		set(value) {
+			prefManager.putBoolean(USE_MAGNIFER, value)
+		}
 
-  var useIcu: Boolean
-    get() = prefManager.getBoolean(USE_ICU, false)
-    set(value) {
-      prefManager.putBoolean(USE_ICU, value)
-    }
+	var useIcu: Boolean
+		get() = prefManager.getBoolean(USE_ICU, false)
+		set(value) {
+			prefManager.putBoolean(USE_ICU, value)
+		}
 
-  var useSoftTab: Boolean
-    get() = prefManager.getBoolean(USE_SOFT_TAB, true)
-    set(value) {
-      prefManager.putBoolean(USE_SOFT_TAB, value)
-    }
+	var useSoftTab: Boolean
+		get() = prefManager.getBoolean(USE_SOFT_TAB, true)
+		set(value) {
+			prefManager.putBoolean(USE_SOFT_TAB, value)
+		}
 
-  var useCustomFont: Boolean
-    get() = prefManager.getBoolean(USE_CUSTOM_FONT, false)
-    set(value) {
-      prefManager.putBoolean(USE_CUSTOM_FONT, value)
-    }
+	var useCustomFont: Boolean
+		get() = prefManager.getBoolean(USE_CUSTOM_FONT, false)
+		set(value) {
+			prefManager.putBoolean(USE_CUSTOM_FONT, value)
+		}
 
-  var colorScheme: String
-    get() = prefManager.getString(COLOR_SCHEME, DEFAULT_COLOR_SCHEME)
-    set(value) {
-      prefManager.putString(COLOR_SCHEME, value)
-    }
+	var colorScheme: String
+		get() = prefManager.getString(COLOR_SCHEME, DEFAULT_COLOR_SCHEME)!!
+		set(value) {
+			prefManager.putString(COLOR_SCHEME, value)
+		}
 
-  var deleteEmptyLines: Boolean
-    get() = prefManager.getBoolean(DELETE_EMPTY_LINES, true)
-    set(value) {
-      prefManager.putBoolean(DELETE_EMPTY_LINES, value)
-    }
+	var deleteEmptyLines: Boolean
+		get() = prefManager.getBoolean(DELETE_EMPTY_LINES, true)
+		set(value) {
+			prefManager.putBoolean(DELETE_EMPTY_LINES, value)
+		}
 
-  var deleteTabsOnBackspace: Boolean
-    get() = prefManager.getBoolean(DELETE_TABS_ON_BACKSPACE, true)
-    set(value) {
-      prefManager.putBoolean(DELETE_TABS_ON_BACKSPACE, value)
-    }
+	var deleteTabsOnBackspace: Boolean
+		get() = prefManager.getBoolean(DELETE_TABS_ON_BACKSPACE, true)
+		set(value) {
+			prefManager.putBoolean(DELETE_TABS_ON_BACKSPACE, value)
+		}
 
-  var stickyScrollEnabled: Boolean
-    get() = prefManager.getBoolean(STICKY_SCROLL_ENABLED, false)
-    set(value) {
-      prefManager.putBoolean(STICKY_SCROLL_ENABLED, value)
-    }
+	var stickyScrollEnabled: Boolean
+		get() = prefManager.getBoolean(STICKY_SCROLL_ENABLED, false)
+		set(value) {
+			prefManager.putBoolean(STICKY_SCROLL_ENABLED, value)
+		}
 
-  var pinLineNumbers: Boolean
-    get() = prefManager.getBoolean(PIN_LINE_NUMBERS, true)
-    set(value) = prefManager.putBoolean(PIN_LINE_NUMBERS, value)
+	var pinLineNumbers: Boolean
+		get() = prefManager.getBoolean(PIN_LINE_NUMBERS, true)
+		set(value) {
+			prefManager.putBoolean(PIN_LINE_NUMBERS, value)
+		}
 }

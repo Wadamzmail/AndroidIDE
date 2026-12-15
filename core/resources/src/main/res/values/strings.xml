@@ -1170,5 +1170,6 @@
 	<string name="msg_extract_method_public_inline_function">The selection is inside a public inline function, which cannot call the new private function</string>
 	<string name="msg_extract_method_smart_cast_lost">The code after the selection uses %1$s under a smart cast the selection makes, which a call to the new function would not carry</string>
 	<string name="msg_extract_method_inlined_lambda_parameter">The selection uses %1$s, a lambda parameter of this inline function, which can only be called here and not passed to a new function</string>
+	<string name="storage_not_accessible">Storage is not accessible. Please ensure the device is unlocked and try again.</string>
 	
 </resources>
