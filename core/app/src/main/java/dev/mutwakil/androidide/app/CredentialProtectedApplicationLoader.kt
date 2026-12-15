@@ -28,6 +28,11 @@ import org.slf4j.LoggerFactory
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
+import dev.mutwakil.androidide.utils.Environment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.os.UserManager
+import androidx.work.WorkManager
 
 /**
  * An [ApplicationLoader] which requires the credential protected storage
@@ -49,21 +54,46 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 		private set
 
 	val isLoaded: Boolean
-		get() = _isLoaded.acquire
+		get() = _isLoaded.get()
 
 	@OptIn(DelicateCoroutinesApi::class)
-	override fun load(app: IDEApplication) {
+	override suspend fun load(app: IDEApplication) {
 		if (isLoaded) {
 			logger.warn("Attempt to perform multiple loads of the application. Ignoring.")
 			return
 		}
 
-		_isLoaded.setRelease(true)
-
 		logger.info("Loading credential protected storage context components...")
+		
+		if (!isCredentialStorageReady(app)) {
+            logger.error("Credential protected storage is not ready. Skipping credential protected initialization.")
+            return
+        }
+		
+		
+		// Storage is confirmed accessible here, so it's safe to warm IDEApplication.cachedFilesDir
+		// now for devices that were still locked (Direct Boot) when onCreate() ran its own warmup.
+		// by lazy caches the value, not a failure, so swallowing errors here just means the first
+		// real read pays the syscall - it never poisons the cache or blocks the retry.
+		runCatching { withContext(Dispatchers.IO) { IDEApplication.cachedFilesDir } }
+			.onFailure { logger.warn("Failed to warm cachedFilesDir; first read will hit disk", it) }
+		
+		if (!_isLoaded.compareAndSet(false, true)) {
+			// Another call already claimed initialization (e.g. a concurrent retry after
+			// user unlock); avoid running the rest of this method twice.
+			logger.warn("Attempt to perform multiple loads of the application. Ignoring.")
+			return
+		}
 		application = app
+        
+        try {
+			initializeWorkManagerSafely(app)
+		
+		Environment.init(app)
 
-		EventBus.getDefault().register(this)
+		if (!EventBus.getDefault().isRegistered(this)) {
+				EventBus.getDefault().register(this)
+			}
 
 		// Load termux application
 		TermuxApplicationLoader.load(app)
@@ -71,21 +101,58 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 		if (DevOpsPreferences.dumpLogs) {
 			startLogcatReader()
 		}
+		withContext(Dispatchers.Main) {
+			AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
 
 		AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
 
 		if (IThemeManager.getInstance().getCurrentTheme() == IDETheme.MATERIAL_YOU) {
 			DynamicColors.applyToActivitiesIfAvailable(app)
 		}
+		}
 
-		GlobalScope.launch {
+		app.coroutineScope.launch(Dispatchers.IO) {
+			// color schemes are stored in files
+			// initialize scheme provider on the IO dispatcher
 			IDEColorSchemeProvider.init()
 		}
 
 		if (!VMUtils.isJvm || VMUtils.isInstrumentedTest) {
 			ToolsManager.init(app, null)
 		}
+		} catch (e: Throwable) {
+			// Un-claim the load on failure/cancellation so a later retry (e.g. after user
+			// unlock) can attempt initialization again instead of being stuck "loaded" with
+			// some components never actually initialized.
+			_isLoaded.set(false)
+			throw e
+		}
 	}
+	
+	private fun isCredentialStorageReady(app: IDEApplication): Boolean {
+        val userManager = app.getSystemService(UserManager::class.java)
+
+        if (!userManager.isUserUnlocked) return false
+
+        val filesDir = app.filesDir
+        val noBackupDir = app.noBackupFilesDir
+
+        if (!filesDir.exists()) filesDir.mkdirs()
+        if (!noBackupDir.exists()) noBackupDir.mkdirs()
+
+        return filesDir.exists() &&
+            filesDir.isDirectory &&
+            noBackupDir.exists() &&
+            noBackupDir.isDirectory
+    }
+
+    private fun initializeWorkManagerSafely(app: IDEApplication) {
+        runCatching {
+            WorkManager.getInstance(app)
+        }.onFailure { error ->
+            logger.error("Failed to get WorkManager instance after storage validation", error)
+        }
+    }
 
 	fun handleUncaughtException(
 		thread: Thread,

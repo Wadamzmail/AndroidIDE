@@ -21,6 +21,13 @@ import org.koin.core.component.inject
 import org.koin.core.context.startKoin
 import org.slf4j.LoggerFactory
 import kotlin.system.exitProcess
+import dev.mutwakil.androidide.utils.Environment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import dev.mutwakil.androidide.ui.themes.IThemeManager
+import dev.mutwakil.androidide.app.strictmode.StrictModeConfig
+import dev.mutwakil.androidide.app.strictmode.StrictModeManager
 
 /**
  * @author Akash Yadav
@@ -32,12 +39,20 @@ internal object DeviceProtectedApplicationLoader : ApplicationLoader, DefaultLif
 
 	private val crashEventSubscriber = CrashEventSubscriber()
 
-	override fun load(app: IDEApplication) {
+	override suspend fun load(app: IDEApplication) {
 		logger.info("Loading device protected storage context components...")
-
-		startKoin {
-			androidContext(app)
-			modules(coreModule)
+		
+		runCatching {
+			Environment.init(app)
+			
+	    // Enable StrictMode for debug builds
+		StrictModeManager.install(
+			StrictModeConfig(
+				enabled = BuildConfig.DEBUG,
+				isReprieveEnabled = true,
+			),
+		)
+		
 		}
 
 		EventBus
@@ -54,6 +69,11 @@ internal object DeviceProtectedApplicationLoader : ApplicationLoader, DefaultLif
 		EditorColorScheme.setDefault(SchemeAndroidIDE.newInstance(null))
 
 		ReflectionUtils.bypassHiddenAPIReflectionRestrictions()
+		
+		app.coroutineScope.launch(Dispatchers.IO) {
+			// early-init theme manager since it may need to perform disk reads
+			IThemeManager.getInstance()
+		}
 	}
 
 	fun handleUncaughtException(

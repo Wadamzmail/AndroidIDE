@@ -67,7 +67,7 @@ object EditorPreferences {
 
   var syntaxEngine: SyntaxEngine
     get() {
-      val stored = prefManager.getString(SYNTAX_ENGINE, SyntaxEngine.TREE_SITTER.name)
+      val stored = prefManager.getString(SYNTAX_ENGINE, SyntaxEngine.TREE_SITTER.name)!!
       return runCatching { SyntaxEngine.valueOf(stored) }.getOrDefault(SyntaxEngine.TREE_SITTER)
     }
     set(value) {
@@ -204,7 +204,7 @@ object EditorPreferences {
     }
 
   var colorScheme: String
-    get() = prefManager.getString(COLOR_SCHEME, DEFAULT_COLOR_SCHEME)
+    get() = prefManager.getString(COLOR_SCHEME, DEFAULT_COLOR_SCHEME)!!
     set(value) {
       prefManager.putString(COLOR_SCHEME, value)
     }
@@ -229,5 +229,7 @@ object EditorPreferences {
 
   var pinLineNumbers: Boolean
     get() = prefManager.getBoolean(PIN_LINE_NUMBERS, true)
-    set(value) = prefManager.putBoolean(PIN_LINE_NUMBERS, value)
+    set(value) {
+      prefManager.putBoolean(PIN_LINE_NUMBERS, value)
+    }
 }

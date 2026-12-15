@@ -59,26 +59,38 @@ import dev.mutwakil.androidide.utils.flashInfo
 import dev.mutwakil.androidide.buildinfo.BuildInfo
 import androidx.lifecycle.Observer
 import java.time.Duration
+import androidx.work.Configuration
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.GlobalContext
+import org.koin.core.context.startKoin
+import dev.mutwakil.androidide.di.coreModule
+import kotlinx.coroutines.runBlocking
+import java.io.File
 
 const val EXIT_CODE_CRASH = 1
 
-class IDEApplication : BaseApplication() {
+class IDEApplication : BaseApplication(), Configuration.Provider{
 
     val coroutineScope = MainScope() + CoroutineName("ApplicationScope")
 
 	internal var uncaughtExceptionHandler: UncaughtExceptionHandler? = null
 	private var currentActivity: Activity? = null
 
-	private val deviceUnlockReceiver = object : BroadcastReceiver() {
-		override fun onReceive(context: Context?, intent: Intent?) {
-			if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
-				runCatching { unregisterReceiver(this) }
-
-				logger.info("Device unlocked! Loading all components...")
-				CredentialProtectedApplicationLoader.load(this@IDEApplication)
+	private val deviceUnlockReceiver =
+		object : BroadcastReceiver() {
+			override fun onReceive(
+				context: Context?,
+				intent: Intent?,
+			) {
+				if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
+					runCatching { unregisterReceiver(this) }
+					coroutineScope.launch(Dispatchers.Default) {
+						logger.info("Device unlocked! Loading all components...")
+						CredentialProtectedApplicationLoader.load(this@IDEApplication)
+					}
+				}
 			}
 		}
-	}
 
 	companion object {
 		private val logger = LoggerFactory.getLogger(IDEApplication::class.java)
@@ -108,6 +120,17 @@ class IDEApplication : BaseApplication() {
 
 			RecyclableObjectPool.DEBUG = BuildConfig.DEBUG
 		}
+		
+		/**
+		 * [Context.getFilesDir] does a real disk check (`File.exists()`) on every call, not just
+		 * the first - callers on the main thread (e.g. Koin's [pluginModule] resolving on first
+		 * navigation to the Add-ons Manager) trip StrictMode's DiskReadViolation. Cache it once,
+		 * off-main, before Koin starts (see the `onCreate()` warmup) so later reads are a plain
+		 * field access instead of a syscall, and pluginModule/templateModule can never be the
+		 * first to trigger the underlying disk read.
+		 */
+		@JvmStatic
+		val cachedFilesDir: File by lazy { instance.filesDir }
 	}
 
 	/**
@@ -148,27 +171,63 @@ class IDEApplication : BaseApplication() {
 		// to ANRs when the IDE is launched after device reboot.
 		// https://appdevforall.atlassian.net/browse/ADFA-2026
 		// https://appdevforall-inc-9p.sentry.io/issues/6860179170/events/7177c576e7b3491c9e9746c76f806d37/
-
-
-		// load common stuff, which doesn't depend on access to
-		// credential protected storage
-		DeviceProtectedApplicationLoader.load(this)
-
-		// if we can access credential-protected storage, then initialize
-		// other components right away, otherwise wait for the user to unlock
-		// the device
+		
+		// Warm cachedFilesDir on an IO thread before Koin starts, so pluginModule/templateModule
+		// (resolved on the main thread on first navigation to the Add-ons Manager) can never
+		// race the disk read - see cachedFilesDir's doc. The disk access itself runs off-main;
+		// this only blocks onCreate() waiting for that fast, one-time result. Only safe when
+		// credential-protected storage is already unlocked - instance.filesDir uses the default
+		// (credential-protected) Context and throws during Direct Boot. When locked, the warmup
+		// instead runs from CredentialProtectedApplicationLoader.load(), which only proceeds once
+		// that storage is confirmed accessible.
 		if (isUserUnlocked) {
-			CredentialProtectedApplicationLoader.load(this)
-		} else {
-			logger.info("Device in Direct Boot Mode: postponing initialization...")
-			registerReceiver(deviceUnlockReceiver, IntentFilter(Intent.ACTION_USER_UNLOCKED))
+			runCatching { runBlocking(Dispatchers.IO) { cachedFilesDir } }
+				.onFailure { logger.warn("Failed to warm cachedFilesDir; first read will hit disk", it) }
+		}
+		
+		ensureKoinStarted()
+
+        coroutineScope.launch(Dispatchers.Default) {
+	    	// load common stuff, which doesn't depend on access to
+		    // credential protected storage
+		    DeviceProtectedApplicationLoader.load(instance)
+
+			// if we can access credential-protected storage, then initialize
+			// other components right away, otherwise wait for the user to unlock
+			// the device
+			if (isUserUnlocked) {
+				CredentialProtectedApplicationLoader.load(instance)
+			} else {
+				logger.info("Device in Direct Boot Mode: postponing initialization...")
+				registerReceiver(deviceUnlockReceiver, IntentFilter(Intent.ACTION_USER_UNLOCKED))
+			}
 		}
 	}
+	
+	override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
+      
+    private fun ensureKoinStarted() {
+		runCatching { GlobalContext.get() }.getOrNull()?.let { return }
+		startKoin {
+			androidContext(this@IDEApplication)
+			modules(coreModule)
+		}
+	}      
 
 	private fun handleUncaughtException(
 		thread: Thread,
 		exception: Throwable,
 	) {
+	    if (isNonFatalGcCleanupFailure(exception)) {
+			logger.warn("Non-fatal: ZipFile GC cleanup failed with I/O error", exception)
+			return
+		}
+
+		if (isFinalizerWatchdogTimeout(thread, exception)) {
+			logger.warn("Non-fatal: FinalizerWatchdogDaemon timeout (suppressed crash)", exception)
+			return
+		} 
 		if (isUserUnlocked) {
 			// we can access credential protected storage, delegate the job to
 			// to advanced crash handler
@@ -180,6 +239,23 @@ class IDEApplication : BaseApplication() {
 		// to show crash handler screen
 		// delegate the job to the basic crash handler
 		DeviceProtectedApplicationLoader.handleUncaughtException(thread, exception)
+	}
+	
+	private fun isNonFatalGcCleanupFailure(exception: Throwable): Boolean {
+		if (exception !is java.io.UncheckedIOException) return false
+		return exception.stackTrace.any {
+			it.className.contains("CleanableResource") ||
+				it.className.contains("PhantomCleanable")
+		}
+	}
+
+	private fun isFinalizerWatchdogTimeout(
+		thread: Thread,
+		exception: Throwable,
+	): Boolean {
+		if (exception !is java.util.concurrent.TimeoutException) return false
+		return thread.name.contains("FinalizerWatchdogDaemon") ||
+			exception.stackTrace.any { it.className.contains("Daemons\$FinalizerWatchdogDaemon") }
 	}
 	
 	fun showChangelog() {

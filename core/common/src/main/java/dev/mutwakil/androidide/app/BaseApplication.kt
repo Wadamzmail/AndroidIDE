@@ -54,7 +54,6 @@ open class BaseApplication : Application() {
     }
 
     override fun onCreate() {
-        Environment.init(this)
         super.onCreate()
 
         _prefManager = PreferenceManager(this)

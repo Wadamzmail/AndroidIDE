@@ -11,6 +11,8 @@ import com.termux.shared.termux.shell.am.TermuxAmSocketServer
 import com.termux.shared.termux.shell.command.environment.TermuxShellEnvironment
 import com.termux.shared.termux.theme.TermuxThemeUtils
 import org.slf4j.LoggerFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * [ApplicationLoader] used to load the Termux part of the IDE. Adapted from
@@ -22,7 +24,7 @@ object TermuxApplicationLoader : ApplicationLoader {
 
 	private val logger = LoggerFactory.getLogger(TermuxApplicationLoader::class.java)
 
-	override fun load(app: IDEApplication) {
+	override suspend fun load(app: IDEApplication) {
 
 		// Set log config for the app
 		setLogConfig(app)
@@ -41,6 +43,7 @@ object TermuxApplicationLoader : ApplicationLoader {
 
 		// Check and create termux files directory. If failed to access it like in case of secondary
 		// user or external sd card installation, then don't run files directory related code
+		withContext(Dispatchers.IO) {
 		var error = TermuxFileUtils.isTermuxFilesDirectoryAccessible(app, true, true)
 		val isTermuxFilesDirectoryAccessible = error == null
 		if (isTermuxFilesDirectoryAccessible) {
@@ -49,7 +52,7 @@ object TermuxApplicationLoader : ApplicationLoader {
 			error = TermuxFileUtils.isAppsTermuxAppDirectoryAccessible(true, true)
 			if (error != null) {
 				logger.error("Create apps/termux-app directory failed\n{}", error)
-				return
+				return@withContext
 			}
 
 			// Setup termux-am-socket server
@@ -64,13 +67,16 @@ object TermuxApplicationLoader : ApplicationLoader {
 		if (isTermuxFilesDirectoryAccessible) {
 			TermuxShellEnvironment.writeEnvironmentToFile(app)
 		}
+		}
 	}
 
-	private fun setLogConfig(context: Context) {
+	private suspend fun setLogConfig(context: Context) {
 		Logger.setDefaultLogTag(TermuxConstants.TERMUX_APP_NAME)
-
+		
+		withContext(Dispatchers.IO) {
 		// Load the log level from shared preferences and set it to the {@link Logger.CURRENT_LOG_LEVEL}
-		val preferences = TermuxAppSharedPreferences.build(context) ?: return
+		val preferences = TermuxAppSharedPreferences.build(context) ?: return@withContext
 		preferences.setLogLevel(null, preferences.logLevel)
+		}
 	}
 }

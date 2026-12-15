@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @SuppressLint("SdCardPath")
 public final class Environment {
@@ -60,6 +61,8 @@ public final class Environment {
 	private static final String ANDROID_JAR_HOME = ANDROID_HOME + "/platforms/android-37.0";
 
 	public static File ANDROIDIDE_GRADLE_PLUGIN_JAR;
+	
+	private static final AtomicBoolean isInitialized = new AtomicBoolean(false);
 
 	public static File TOOLING_API_JAR;
 
@@ -87,6 +90,9 @@ public final class Environment {
 	}
 
 	public static void init(Context context) {
+	    if (isInitialized.get()) {
+			return;
+		}
 		ROOT = context.getFilesDir();
 		PREFIX = mkdirIfNotExists(new File(ROOT, "usr"));
 		HOME = mkdirIfNotExists(new File(ROOT, "home"));
@@ -125,6 +131,8 @@ public final class Environment {
 
 		System.setProperty("user.home", HOME.getAbsolutePath());
 		System.setProperty(JavacConfigProvider.PROP_ANDROIDIDE_JAVA_HOME, JAVA_HOME.getAbsolutePath());
+		
+		isInitialized.set(true);
 	}
 
 	public static File mkdirIfNotExists(File in) {

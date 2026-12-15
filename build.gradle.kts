@@ -218,7 +218,7 @@ spotless {
 		suppressLintsFor {
 			// suppress the 'file name <some-file> should conform PascalCase' errors
 			step = "ktlint"
-			shortCode = "standard:filename"
+			//shortCode = "standard:filename"
 		}
 	}
 
