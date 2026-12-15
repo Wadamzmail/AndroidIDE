@@ -18,49 +18,34 @@
 
 package dev.mutwakil.androidide.app
 
-import android.content.Intent
+import android.annotation.SuppressLint
+import android.app.Activity
 import android.net.Uri
-import android.os.StrictMode
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
-import androidx.lifecycle.Observer
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import dev.mutwakil.androidide.BuildConfig
+import com.itsaky.androidide.treesitter.TreeSitter
+import dev.mutwakil.androidide.utils.RecyclableObjectPool
+import dev.mutwakil.androidide.utils.VMUtils
+import dev.mutwakil.androidide.utils.isAtLeastR
+import dev.mutwakil.androidide.utils.isTestMode
+import com.topjohnwu.superuser.Shell
+import kotlinx.coroutines.DelicateCoroutinesApi
+import org.lsposed.hiddenapibypass.HiddenApiBypass
+import org.slf4j.LoggerFactory
+import java.lang.Thread.UncaughtExceptionHandler
+import dev.mutwakil.androidide.stats.AndroidIDEStats
+import dev.mutwakil.androidide.stats.StatUploadWorker
+import dev.mutwakil.androidide.preferences.internal.StatPreferences
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.Operation
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.blankj.utilcode.util.ThrowableUtils.getFullStackTrace
-import com.google.android.material.color.DynamicColors
-import com.itsaky.androidide.treesitter.TreeSitter
-import com.termux.app.TermuxApplication
-import com.termux.shared.reflection.ReflectionUtils
-import dev.mutwakil.androidide.BuildConfig
-import dev.mutwakil.androidide.activities.CrashHandlerActivity
-import dev.mutwakil.androidide.activities.editor.IDELogcatReader
-import dev.mutwakil.androidide.buildinfo.BuildInfo
-import dev.mutwakil.androidide.di.coreModule
-import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
-import dev.mutwakil.androidide.eventbus.events.preferences.PreferenceChangeEvent
-import dev.mutwakil.androidide.events.AppEventsIndex
-import dev.mutwakil.androidide.events.EditorEventsIndex
-import dev.mutwakil.androidide.events.LspApiEventsIndex
-import dev.mutwakil.androidide.events.LspJavaEventsIndex
-import dev.mutwakil.androidide.preferences.internal.DevOpsPreferences
-import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
-import dev.mutwakil.androidide.preferences.internal.StatPreferences
-import dev.mutwakil.androidide.resources.localization.LocaleProvider
-import dev.mutwakil.androidide.stats.AndroidIDEStats
-import dev.mutwakil.androidide.stats.StatUploadWorker
-import dev.mutwakil.androidide.syntax.colorschemes.SchemeAndroidIDE
-import dev.mutwakil.androidide.ui.themes.IDETheme
-import dev.mutwakil.androidide.ui.themes.IThemeManager
-import dev.mutwakil.androidide.utils.RecyclableObjectPool
-import dev.mutwakil.androidide.utils.VMUtils
-import dev.mutwakil.androidide.utils.flashError
-import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -68,95 +53,136 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.plus
-import org.greenrobot.eventbus.EventBus
-import org.greenrobot.eventbus.Subscribe
-import org.greenrobot.eventbus.ThreadMode
-import org.koin.android.ext.koin.androidContext
-import org.koin.core.context.GlobalContext
-import org.koin.core.context.startKoin
-import org.slf4j.LoggerFactory
-import java.lang.Thread.UncaughtExceptionHandler
+import dev.mutwakil.androidide.utils.flashError
+import dev.mutwakil.androidide.utils.flashSuccess
+import dev.mutwakil.androidide.utils.flashInfo
+import dev.mutwakil.androidide.buildinfo.BuildInfo
+import androidx.lifecycle.Observer
 import java.time.Duration
-import kotlin.system.exitProcess
 
-class IDEApplication : TermuxApplication() {
+const val EXIT_CODE_CRASH = 1
 
-  val coroutineScope = MainScope() + CoroutineName("ApplicationScope")
+class IDEApplication : BaseApplication() {
 
-  private var uncaughtExceptionHandler: UncaughtExceptionHandler? = null
-  private var ideLogcatReader: IDELogcatReader? = null
+    val coroutineScope = MainScope() + CoroutineName("ApplicationScope")
 
-  init {
-    if (!VMUtils.isJvm) {
-      TreeSitter.loadLibrary()
-    }
+	internal var uncaughtExceptionHandler: UncaughtExceptionHandler? = null
+	private var currentActivity: Activity? = null
 
-    RecyclableObjectPool.DEBUG = BuildConfig.DEBUG
-  }
+	private val deviceUnlockReceiver = object : BroadcastReceiver() {
+		override fun onReceive(context: Context?, intent: Intent?) {
+			if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
+				runCatching { unregisterReceiver(this) }
 
-  @OptIn(DelicateCoroutinesApi::class)
-  override fun onCreate() {
-    instance = this
-    uncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
-    Thread.setDefaultUncaughtExceptionHandler { thread, th -> handleCrash(thread, th) }
-
-    super.onCreate()
-    
-    ensureKoinStarted()
-
-//    SentryAndroid.init(this) { options: SentryAndroidOptions ->
-//      // Reduce replay quality to LOW to prevent OOM
-//      // This reduces screenshot compression to 10 and bitrate to 50kbps
-//      // (defaults to MEDIUM quality)
-//      options.sessionReplay.quality = SentryReplayOptions.SentryReplayQuality.LOW
-//      options.environment = if (BuildConfig.DEBUG) "development" else "production"
-//    }
-
-    if (BuildConfig.DEBUG) {
-      StrictMode.setVmPolicy(
-        StrictMode.VmPolicy.Builder(StrictMode.getVmPolicy()).penaltyLog().detectAll().build()
-      )
-      if (DevOpsPreferences.dumpLogs) {
-        startLogcatReader()
-      }
-    }
-
-    EventBus.builder()
-      .addIndex(AppEventsIndex())
-      .addIndex(EditorEventsIndex())
-      .addIndex(LspApiEventsIndex())
-      .addIndex(LspJavaEventsIndex())
-      .installDefaultEventBus(true)
-
-    EventBus.getDefault().register(this)
-
-    CoroutineScope(Dispatchers.Main).launch {
-      withContext(Dispatchers.Main) {
-        AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
-
-        if (IThemeManager.getInstance().getCurrentTheme() == IDETheme.MATERIAL_YOU) {
-          DynamicColors.applyToActivitiesIfAvailable(instance)
-        }
-      }
-    }
-
-    EditorColorScheme.setDefault(SchemeAndroidIDE.newInstance(null))
-
-    ReflectionUtils.bypassHiddenAPIReflectionRestrictions()
-    GlobalScope.launch {
-      IDEColorSchemeProvider.init()
-    }
-  }
-  
-  private fun ensureKoinStarted() {
-		runCatching { GlobalContext.get() }.getOrNull()?.let { return }
-		startKoin {
-			androidContext(this@IDEApplication)
-			modules(coreModule)
+				logger.info("Device unlocked! Loading all components...")
+				CredentialProtectedApplicationLoader.load(this@IDEApplication)
+			}
 		}
-  }
+	}
 
-  fun showChangelog() {
+	companion object {
+		private val logger = LoggerFactory.getLogger(IDEApplication::class.java)
+
+		@JvmStatic
+		@SuppressLint("StaticFieldLeak")
+		lateinit var instance: IDEApplication
+			private set
+
+		init {
+			@Suppress("Deprecation")
+			Shell.setDefaultBuilder(
+				Shell.Builder
+					.create()
+					.setFlags(Shell.FLAG_REDIRECT_STDERR),
+			)
+
+			HiddenApiBypass.setHiddenApiExemptions("")
+
+			if (!VMUtils.isJvm && !isTestMode()) {
+				try {
+					TreeSitter.loadLibrary()
+				} catch (e: UnsatisfiedLinkError) {
+					logger.warn("Failed to load native libraries", e)
+				}
+			}
+
+			RecyclableObjectPool.DEBUG = BuildConfig.DEBUG
+		}
+	}
+
+	/**
+	 * Gets the current active activity from AndroidIDE.
+	 * This method should return the currently visible activity.
+	 */
+	fun getCurrentActiveActivity(): Activity? = currentActivity
+
+	/**
+	 * Called by activities when they become active/visible.
+	 * This is used for plugin UI service integration.
+	 */
+	fun setCurrentActivity(activity: Activity?) {
+		this.currentActivity = activity
+		logger.debug("Current activity set to: ${activity?.javaClass?.simpleName}")
+	}
+
+	@OptIn(DelicateCoroutinesApi::class)
+	override fun onCreate() {
+		instance = this
+		uncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
+		Thread.setDefaultUncaughtExceptionHandler(::handleUncaughtException)
+
+		super.onCreate()
+
+		// @devs: looking to initialize a component at application startup?
+		// first, decide whether the component you want to initialize can be
+		// run in direct boot mode or not. If it can run in direct boot mode,
+		// you can do the initialization in DeviceProtectedApplicationLoader.
+		// Otherwise, you must do it in CredentialProtectedApplicationLoader.
+		//
+		// Components initialized in CredentialProtectedApplicationLoader may
+		// not be initialized right away. This happens when the user reboots
+		// their device but has not unlocked yet.
+		//
+		// Pay extra attention to what goes in DeviceProtectedApplicationLoader.
+		// In case any of the components fail to initialize there, it may lead
+		// to ANRs when the IDE is launched after device reboot.
+		// https://appdevforall.atlassian.net/browse/ADFA-2026
+		// https://appdevforall-inc-9p.sentry.io/issues/6860179170/events/7177c576e7b3491c9e9746c76f806d37/
+
+
+		// load common stuff, which doesn't depend on access to
+		// credential protected storage
+		DeviceProtectedApplicationLoader.load(this)
+
+		// if we can access credential-protected storage, then initialize
+		// other components right away, otherwise wait for the user to unlock
+		// the device
+		if (isUserUnlocked) {
+			CredentialProtectedApplicationLoader.load(this)
+		} else {
+			logger.info("Device in Direct Boot Mode: postponing initialization...")
+			registerReceiver(deviceUnlockReceiver, IntentFilter(Intent.ACTION_USER_UNLOCKED))
+		}
+	}
+
+	private fun handleUncaughtException(
+		thread: Thread,
+		exception: Throwable,
+	) {
+		if (isUserUnlocked) {
+			// we can access credential protected storage, delegate the job to
+			// to advanced crash handler
+			CredentialProtectedApplicationLoader.handleUncaughtException(thread, exception)
+			return
+		}
+
+		// we can only access device-protected storage, and are not allowed
+		// to show crash handler screen
+		// delegate the job to the basic crash handler
+		DeviceProtectedApplicationLoader.handleUncaughtException(thread, exception)
+	}
+	
+	fun showChangelog() {
     val intent = Intent(Intent.ACTION_VIEW)
     var version = BuildInfo.VERSION_NAME_SIMPLE
     if (!version.startsWith('v')) {
@@ -167,7 +193,7 @@ class IDEApplication : TermuxApplication() {
     try {
       startActivity(intent)
     } catch (th: Throwable) {
-      log.error("Unable to start activity to show changelog", th)
+      logger.error("Unable to start activity to show changelog", th)
       flashError("Unable to start activity")
     }
   }
@@ -175,7 +201,7 @@ class IDEApplication : TermuxApplication() {
   fun reportStatsIfNecessary() {
 
     if (!StatPreferences.statOptIn) {
-      log.info("Stat collection is disabled.")
+      logger.info("Stat collection is disabled.")
       return
     }
 
@@ -187,7 +213,7 @@ class IDEApplication : TermuxApplication() {
 
     val workManager = WorkManager.getInstance(this)
 
-    log.info("reportStatsIfNecessary: Enqueuing StatUploadWorker...")
+    logger.info("reportStatsIfNecessary: Enqueuing StatUploadWorker...")
     val operation = workManager.enqueueUniquePeriodicWork(
       StatUploadWorker.WORKER_WORK_NAME,
       ExistingPeriodicWorkPolicy.UPDATE, request
@@ -196,94 +222,19 @@ class IDEApplication : TermuxApplication() {
     operation.state.observeForever(object : Observer<Operation.State> {
       override fun onChanged(value: Operation.State) {
         operation.state.removeObserver(this)
-        log.debug("reportStatsIfNecessary: WorkManager enqueue result: {}", value)
+        logger.debug("reportStatsIfNecessary: WorkManager enqueue result: {}", value)
       }
     })
   }
-
-  @Subscribe(threadMode = ThreadMode.MAIN)
-  fun onPrefChanged(event: PreferenceChangeEvent) {
-    val enabled = event.value as? Boolean?
-    if (event.key == StatPreferences.STAT_OPT_IN) {
-      if (enabled == true) {
-        reportStatsIfNecessary()
-      } else {
-        cancelStatUploadWorker()
-      }
-    } else if (event.key == DevOpsPreferences.KEY_DEVOPTS_DEBUGGING_DUMPLOGS) {
-      if (enabled == true) {
-        startLogcatReader()
-      } else {
-        stopLogcatReader()
-      }
-    } else if (event.key == GeneralPreferences.UI_MODE && GeneralPreferences.uiMode != AppCompatDelegate.getDefaultNightMode()) {
-      AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
-    } else if (event.key == GeneralPreferences.SELECTED_LOCALE) {
-
-      // Use empty locale list if the locale has been reset to 'System Default'
-      val selectedLocale = GeneralPreferences.selectedLocale
-      val localeListCompat = selectedLocale?.let {
-        LocaleListCompat.create(LocaleProvider.getLocale(selectedLocale))
-      } ?: LocaleListCompat.getEmptyLocaleList()
-
-      AppCompatDelegate.setApplicationLocales(localeListCompat)
-    }
-  }
-
-  private fun handleCrash(thread: Thread, th: Throwable) {
-    writeException(th)
-
-    try {
-
-      val intent = Intent()
-      intent.action = CrashHandlerActivity.REPORT_ACTION
-      intent.putExtra(CrashHandlerActivity.TRACE_KEY, getFullStackTrace(th))
-      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      startActivity(intent)
-      if (uncaughtExceptionHandler != null) {
-        uncaughtExceptionHandler!!.uncaughtException(thread, th)
-      }
-
-      exitProcess(1)
-    } catch (error: Throwable) {
-      log.error("Unable to show crash handler activity", error)
-    }
-  }
-
-  private fun cancelStatUploadWorker() {
-    log.info("Opted-out of stat collection. Cancelling StatUploadWorker if enqueued...")
+    fun cancelStatUploadWorker() {
+    logger.info("Opted-out of stat collection. Cancelling StatUploadWorker if enqueued...")
     val operation = WorkManager.getInstance(this)
       .cancelUniqueWork(StatUploadWorker.WORKER_WORK_NAME)
     operation.state.observeForever(object : Observer<Operation.State> {
       override fun onChanged(value: Operation.State) {
         operation.state.removeObserver(this)
-        log.info("StatUploadWorker: Cancellation result state: {}", value)
+        logger.info("StatUploadWorker: Cancellation result state: {}", value)
       }
     })
-  }
-
-  private fun startLogcatReader() {
-    if (ideLogcatReader != null) {
-      // already started
-      return
-    }
-
-    log.info("Starting logcat reader...")
-    ideLogcatReader = IDELogcatReader().also { it.start() }
-  }
-
-  private fun stopLogcatReader() {
-    log.info("Stopping logcat reader...")
-    ideLogcatReader?.stop()
-    ideLogcatReader = null
-  }
-
-  companion object {
-
-    private val log = LoggerFactory.getLogger(IDEApplication::class.java)
-
-    @JvmStatic
-    lateinit var instance: IDEApplication
-      private set
   }
 }
