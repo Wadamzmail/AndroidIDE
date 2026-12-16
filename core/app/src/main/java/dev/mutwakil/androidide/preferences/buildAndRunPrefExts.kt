@@ -84,7 +84,7 @@ private class GradleAutoTune(
 	override val key: String = GRADLE_AUTO_TUNE,
 	override val title: Int = R.string.idepref_gradle_auto_tune_title,
 	override val summary: Int? = R.string.idepref_gradle_auto_tune_summary,
-	override val icon: Int? = R.drawable.ic_update,
+	override val icon: Int? = R.drawable.ic_speed,
 ) :
 	SwitchPreference(
 		setValue = ::isGradleAutoTuneEnabled::set,
