@@ -150,7 +150,7 @@ class PreviewLayoutAction(
 		) {
 			previewType = PreviewType.MARKDOWN
 			visible = true
-			enabled = false
+			enabled = true
 		} else {
 			markInvisible()
 		}
