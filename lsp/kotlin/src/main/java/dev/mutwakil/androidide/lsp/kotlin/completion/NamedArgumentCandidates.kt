@@ -67,11 +67,11 @@ internal fun KaSession.collectNamedArgumentCompletions(
 		}
 
 		val suppliedArguments = suppliedNamedArguments.toMutableSet()
-		for (otherArgument in argumentList.arguments) {
+		for (otherArgument in argumentList.arguments + call.lambdaArguments) {
 			if (otherArgument === argument || otherArgument.isNamed()) continue
 
 			val expression = otherArgument.getArgumentExpression() ?: continue
-			functionCall.valueArgumentMapping[expression]?.name?.asString()?.let(suppliedArguments::add)
+			functionCall.argumentMapping[expression]?.name?.asString()?.let(suppliedArguments::add)
 		}
 
 		for (parameter in functionSymbol.valueParameters) {
@@ -81,7 +81,10 @@ internal fun KaSession.collectNamedArgumentCompletions(
 			if (name in suppliedArguments || !emittedNames.add(name)) continue
 
 			val insertionName = name.quoteIfNeeded()
-			val item = KotlinCompletionItem().apply {
+			val item =
+				KotlinCompletionItem(
+					editHandler = if (editingName) NamedArgumentEditHandler() else BaseKotlinEditHandler(),
+				).apply {
 				ideLabel = if (editingName) name else "$name ="
 				detail = renderName(parameter.returnType)
 				completionKind = CompletionItemKind.VARIABLE
