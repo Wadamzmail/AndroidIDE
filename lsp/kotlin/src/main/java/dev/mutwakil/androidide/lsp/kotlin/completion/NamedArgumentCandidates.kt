@@ -7,6 +7,8 @@ import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.InsertTextFormat
+import io.github.rosemoe.sora.text.Content
+import io.github.rosemoe.sora.widget.CodeEditor
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
@@ -19,8 +21,6 @@ import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.quoteIfNeeded
-import io.github.rosemoe.sora.text.Content
-import io.github.rosemoe.sora.widget.CodeEditor
 
 /**
  * Adds named-argument candidates for the call enclosing [offset].
@@ -127,7 +127,6 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
 		call.resolveToCall()?.successfulFunctionCallOrNull()?.let(::listOf) ?: emptyList()
 	}
 }
-
 
 /**
  * Replaces the remainder of the identifier when a named-argument completion is accepted mid-name.
