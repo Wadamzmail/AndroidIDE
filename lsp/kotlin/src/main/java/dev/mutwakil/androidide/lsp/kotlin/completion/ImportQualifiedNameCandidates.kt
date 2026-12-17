@@ -32,7 +32,11 @@ internal fun KaSession.importQualifiedNameCandidates(
 
 	val fileText = ctx.ktElement.containingKtFile.text
 	val placeholderOffset = fileText.indexOf(KT_COMPLETION_PLACEHOLDER)
-	if (placeholderOffset !in directive.textRange.startOffset until directive.textRange.endOffset) return emptyList()
+	if (
+		placeholderOffset !in directive.textRange.startOffset until directive.textRange.endOffset
+	) {
+		return emptyList()
+	}
 
 	val beforeCaret =
 		fileText.substring(
@@ -146,7 +150,6 @@ internal fun KaSession.importQualifiedNameCandidates(
 				ImportQualifiedNameCandidate(name = symbol.shortName, symbol = symbol),
 			)
 		}
-
 	}
 
 	return candidates.values
