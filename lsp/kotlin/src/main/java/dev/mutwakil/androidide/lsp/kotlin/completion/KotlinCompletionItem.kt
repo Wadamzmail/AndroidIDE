@@ -35,7 +35,7 @@ class KotlinCompletionItem(
 	editHandler
 ) {
 
-	constructor() : this(
+	constructor(editHandler: IEditHandler = BaseKotlinEditHandler()) : this(
 		"", // label
 		"", // detail
 		null, // insertText
@@ -45,6 +45,7 @@ class KotlinCompletionItem(
 		CompletionItemKind.NONE, // kind
 		MatchLevel.NO_MATCH, // match level
 		ArrayList(), // additionalEdits
-		null // data
+		null, // data
+		editHandler
 	)
 }
