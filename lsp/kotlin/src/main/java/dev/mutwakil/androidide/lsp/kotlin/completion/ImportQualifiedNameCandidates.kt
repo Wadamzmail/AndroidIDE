@@ -20,8 +20,8 @@ private const val PACKAGE_VISIBILITY_SCAN_LIMIT = 2_000
 /**
  * Finds the next qualified-name segments available at an import directive.
  *
- * Package names come from each index's active [PackageTree][dev.mutwakil.androidide.indexing.api.PackageTree].
- * Declarations are filtered with the same use-site visibility checker as unimported-symbol completion,
+ * Package names come from each index's active package tree. Declarations are filtered with the same
+ * use-site visibility checker as unimported-symbol completion,
  * so private declarations and internal declarations from inaccessible modules are never offered.
  */
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
@@ -147,10 +147,12 @@ internal fun KaSession.importQualifiedNameCandidates(
 			)
 		}
 
-		if (candidates.size >= IMPORT_CANDIDATE_LIMIT) break
 	}
 
 	return candidates.values
-		.sortedWith(compareBy<ImportQualifiedNameCandidate> { !it.isPackage }.thenBy { it.name.lowercase() })
+		.sortedWith(
+			compareBy<ImportQualifiedNameCandidate> { !it.isPackage }
+				.thenBy { it.name.lowercase() },
+		)
 		.take(IMPORT_CANDIDATE_LIMIT)
 }
