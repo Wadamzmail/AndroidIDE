@@ -5,6 +5,7 @@ import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.InsertTextFormat
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
@@ -22,68 +23,69 @@ import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
  * another analysis here: the call must be resolved against the same dangling PSI variant used to
  * build the surrounding completion context.
  */
+@OptIn(KaExperimentalApi::class)
 context(ctx: AnalysisContext)
 internal fun KaSession.collectNamedArgumentCompletions(
-    offset: Int,
-    to: MutableList<CompletionItem>,
+	offset: Int,
+	to: MutableList<CompletionItem>,
 ) {
-    val call = findEnclosingCall(ctx.ktElement.containingKtFile, offset) ?: return
-    val argument = ctx.psiElement.getParentOfType<KtValueArgument>(strict = false) ?: return
-    val argumentList = call.valueArgumentList ?: return
+	val call = findEnclosingCall(ctx.ktElement.containingKtFile, offset) ?: return
+	val argument = ctx.psiElement.getParentOfType<KtValueArgument>(strict = false) ?: return
+	val argumentList = call.valueArgumentList ?: return
 
-    if (argument.parent !== argumentList) return
+	if (argument.parent !== argumentList) return
 
-    val functionSymbol = resolveCalleeSymbol(call) ?: return
-    val editingName = argument.isNamed()
-    val suppliedArguments =
-        argumentList.arguments
-            .asSequence()
-            .filter { it !== argument }
-            .mapNotNull { it.getArgumentName()?.asName?.asString() }
-            .toHashSet()
+	val functionSymbol = resolveCalleeSymbol(call) ?: return
+	val editingName = argument.isNamed()
+	val suppliedArguments =
+	    argumentList.arguments
+	        .asSequence()
+	        .filter { it !== argument }
+	        .mapNotNull { it.getArgumentName()?.asName?.asString() }
+	        .toHashSet()
 
-    functionSymbol.valueParameters
-        .asSequence()
-        .filter { it.name.asString() !in suppliedArguments }
-        .forEach { parameter ->
-            val name = parameter.name.asString()
-            val item = KotlinCompletionItem().apply {
-                ideLabel = if (editingName) name else "$name ="
-                detail = renderName(parameter.returnType)
-                completionKind = CompletionItemKind.VARIABLE
-                matchLevel = CompletionItem.matchLevel(name, ctx.partial)
-                sortText = "0$name"
-                insertTextFormat = InsertTextFormat.SNIPPET
-                insertText = if (editingName) name else "$name = \$0"
-            }
+	functionSymbol.valueParameters
+	    .asSequence()
+	    .filter { it.name.asString() !in suppliedArguments }
+	    .forEach { parameter ->
+	        val name = parameter.name.asString()
+	        val item = KotlinCompletionItem().apply {
+	            ideLabel = if (editingName) name else "$name ="
+	            detail = renderName(parameter.returnType)
+	            completionKind = CompletionItemKind.VARIABLE
+	            matchLevel = CompletionItem.matchLevel(name, ctx.partial)
+	            sortText = "0$name"
+	            insertTextFormat = InsertTextFormat.SNIPPET
+	            insertText = if (editingName) name else "$name = \$0"
+	        }
 
-            to += item
-        }
+	        to += item
+	    }
 }
 
 private fun findEnclosingCall(
-    file: KtFile,
-    offset: Int,
+	file: KtFile,
+	offset: Int,
 ): KtCallElement? {
-    val element =
-        file.findElementAt(offset)
-            ?: file.findElementAt((offset - 1).coerceAtLeast(0))
-            ?: return null
+	val element =
+	    file.findElementAt(offset)
+	        ?: file.findElementAt((offset - 1).coerceAtLeast(0))
+	        ?: return null
 
-    return element.getParentOfType<KtCallElement>(strict = false)
+	return element.getParentOfType<KtCallElement>(strict = false)
 }
 
 private fun KaSession.resolveCalleeSymbol(call: KtCallElement): KaFunctionSymbol? {
-    val candidates =
-        call.resolveToCallCandidates()
-            .mapNotNull { info ->
-                (info.candidate as? KaFunctionCall<*>)?.let { it to info.isInBestCandidates }
-            }
+	val candidates =
+	    call.resolveToCallCandidates()
+	        .mapNotNull { info ->
+	            (info.candidate as? KaFunctionCall<*>)?.let { it to info.isInBestCandidates }
+	        }
 
-    val bestCandidate =
-        candidates.firstOrNull { it.second }?.first
-            ?: candidates.firstOrNull()?.first
+	val bestCandidate =
+	    candidates.firstOrNull { it.second }?.first
+	        ?: candidates.firstOrNull()?.first
 
-    return bestCandidate?.symbol
-        ?: call.resolveToCall()?.successfulFunctionCallOrNull()?.symbol
+	return bestCandidate?.symbol
+	    ?: call.resolveToCall()?.successfulFunctionCallOrNull()?.symbol
 }
