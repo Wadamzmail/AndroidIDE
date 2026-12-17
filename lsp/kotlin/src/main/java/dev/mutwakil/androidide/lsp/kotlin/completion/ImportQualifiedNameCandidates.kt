@@ -68,7 +68,7 @@ internal fun KaSession.importQualifiedNameCandidates(
 	): Boolean {
 		abortIfCancelled()
 		if (
-			index.findClassifiersInPackage(packageName).any { symbol ->
+			index.findClassifiersInPackage(packageName, limit = 0).any { symbol ->
 				abortIfCancelled()
 				symbol.isTopLevel && visibility.isVisible(symbol, useSitePackage = currentPackage)
 			}
@@ -76,7 +76,7 @@ internal fun KaSession.importQualifiedNameCandidates(
 			return true
 		}
 
-		return index.findTopLevelCallablesInPackage(packageName).any { symbol ->
+		return index.findTopLevelCallablesInPackage(packageName, limit = 0).any { symbol ->
 			abortIfCancelled()
 			visibility.isVisible(symbol, useSitePackage = currentPackage)
 		}
