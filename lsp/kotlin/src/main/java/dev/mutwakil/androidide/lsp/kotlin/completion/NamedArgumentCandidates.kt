@@ -19,6 +19,8 @@ import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.quoteIfNeeded
+import io.github.rosemoe.sora.text.Content
+import io.github.rosemoe.sora.widget.CodeEditor
 
 /**
  * Adds named-argument candidates for the call enclosing [offset].
@@ -123,5 +125,31 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
 
 	return candidates.ifEmpty {
 		call.resolveToCall()?.successfulFunctionCallOrNull()?.let(::listOf) ?: emptyList()
+	}
+}
+
+
+/**
+ * Replaces the remainder of the identifier when a named-argument completion is accepted mid-name.
+ */
+private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
+
+	protected override fun insertSnippet(
+		item: CompletionItem,
+		editor: CodeEditor,
+		text: Content,
+		line: Int,
+		column: Int,
+		index: Int,
+	) {
+		val lineText = text.getLine(line)
+		var suffixEnd = column
+		while (suffixEnd < lineText.length && Character.isJavaIdentifierPart(lineText[suffixEnd])) {
+			suffixEnd++
+		}
+		if (suffixEnd > column) {
+			text.delete(index, index + suffixEnd - column)
+		}
+		super.insertSnippet(item, editor, text, line, column, index)
 	}
 }
