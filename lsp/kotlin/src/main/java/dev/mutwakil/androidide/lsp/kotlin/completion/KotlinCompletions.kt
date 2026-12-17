@@ -108,7 +108,7 @@ private const val UNIMPORTED_SYMBOL_FETCH_BUDGET = 3 * UNIMPORTED_SYMBOL_DISPLAY
  */
 private val currentCancelChecker = ThreadLocal<ScheduledCancelChecker?>()
 
-private fun abortIfCancelled() {
+internal fun abortIfCancelled() {
 	ProgressManager.abortIfCancelled()
 	val checker = currentCancelChecker.get()
 	if (checker != null) {
