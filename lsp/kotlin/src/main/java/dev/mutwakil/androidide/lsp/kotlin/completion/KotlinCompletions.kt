@@ -257,6 +257,7 @@ internal fun doComplete(params: CompletionParams): CompletionResult {
 					context(ctx) {
 						val items = mutableListOf<CompletionItem>()
 						val completionContext = determineCompletionContext(ctx.psiElement)
+						collectNamedArgumentCompletions(offset = completionOffset, to = items)
 						when (completionContext) {
 							CompletionContext.Scope -> {
 								collectScopeCompletions(to = items)
