@@ -13,16 +13,16 @@ import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.psi.KtCallElement
-import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 import org.jetbrains.kotlin.psi.KtValueArgument
+import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 
 /**
-* Adds named-argument candidates for the call enclosing [offset].
-*
-* This runs inside the completion request's existing analysis session. In particular, do not start
-* another analysis here: the call must be resolved against the same dangling PSI variant used to
-* build the surrounding completion context.
-*/
+ * Adds named-argument candidates for the call enclosing [offset].
+ *
+ * This runs inside the completion request's existing analysis session. In particular, do not start
+ * another analysis here: the call must be resolved against the same dangling PSI variant used to
+ * build the surrounding completion context.
+ */
 @OptIn(KaExperimentalApi::class)
 context(ctx: AnalysisContext)
 internal fun KaSession.collectNamedArgumentCompletions(
