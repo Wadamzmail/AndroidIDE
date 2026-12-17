@@ -14,7 +14,7 @@ private val logger = LoggerFactory.getLogger("CallAtCursorFinder")
  * Returns `null` when the cursor is inside a lambda body (trailing or argument lambda) or otherwise
  * not directly within a call's arguments, so that signature help is not shown there.
  */
-internal fun findEnclosingCall(
+fun findEnclosingCall(
 	file: KtFile,
 	offset: Int,
 ): KtCallElement? {
