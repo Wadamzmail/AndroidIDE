@@ -15,6 +15,7 @@ internal data class ImportQualifiedNameCandidate(
 
 private const val IMPORT_CANDIDATE_LIMIT = 100
 private const val IMPORT_SYMBOL_FETCH_LIMIT = 300
+private const val PACKAGE_VISIBILITY_SCAN_LIMIT = 2_000
 
 /**
  * Finds the next qualified-name segments available at an import directive.
@@ -66,20 +67,37 @@ internal fun KaSession.importQualifiedNameCandidates(
 		index: JvmSymbolIndex,
 		packageName: String,
 	): Boolean {
-		abortIfCancelled()
-		if (
-			index.findClassifiersInPackage(packageName, limit = 0).any { symbol ->
-				abortIfCancelled()
-				symbol.isTopLevel && visibility.isVisible(symbol, useSitePackage = currentPackage)
+		val pending = ArrayDeque<String>()
+		val visited = mutableSetOf<String>()
+		pending.add(packageName)
+
+		while (pending.isNotEmpty() && visited.size < PACKAGE_VISIBILITY_SCAN_LIMIT) {
+			abortIfCancelled()
+			val current = pending.removeFirst()
+			if (!visited.add(current)) continue
+
+			if (
+				index.findClassifiersInPackage(current, limit = 0).any { symbol ->
+					abortIfCancelled()
+					symbol.isTopLevel && visibility.isVisible(symbol, useSitePackage = currentPackage)
+				}
+			) {
+				return true
 			}
-		) {
-			return true
+
+			if (
+				index.findTopLevelCallablesInPackage(current, limit = 0).any { symbol ->
+					abortIfCancelled()
+					visibility.isVisible(symbol, useSitePackage = currentPackage)
+				}
+			) {
+				return true
+			}
+
+			pending.addAll(index.subpackages(current, null))
 		}
 
-		return index.findTopLevelCallablesInPackage(packageName, limit = 0).any { symbol ->
-			abortIfCancelled()
-			visibility.isVisible(symbol, useSitePackage = currentPackage)
-		}
+		return false
 	}
 
 	for (index in indexes) {
