@@ -393,6 +393,9 @@ private fun KaSession.collectImportQualifiedNameCompletions(
 					detail = symbol.fqName
 				}
 			}
+		if (ctx.partial.isEmpty()) {
+			item.matchLevel = CompletionItem.matchLevel(candidate.name, candidate.name)
+		}
 		to += item
 	}
 }
