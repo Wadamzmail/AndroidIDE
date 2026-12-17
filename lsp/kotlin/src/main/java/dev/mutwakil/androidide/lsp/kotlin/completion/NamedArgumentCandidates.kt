@@ -17,12 +17,12 @@ import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 
 /**
- * Adds named-argument candidates for the call enclosing [offset].
- *
- * This runs inside the completion request's existing analysis session. In particular, do not start
- * another analysis here: the call must be resolved against the same dangling PSI variant used to
- * build the surrounding completion context.
- */
+* Adds named-argument candidates for the call enclosing [offset].
+*
+* This runs inside the completion request's existing analysis session. In particular, do not start
+* another analysis here: the call must be resolved against the same dangling PSI variant used to
+* build the surrounding completion context.
+*/
 @OptIn(KaExperimentalApi::class)
 context(ctx: AnalysisContext)
 internal fun KaSession.collectNamedArgumentCompletions(
@@ -38,29 +38,29 @@ internal fun KaSession.collectNamedArgumentCompletions(
 	val functionSymbol = resolveCalleeSymbol(call) ?: return
 	val editingName = argument.isNamed()
 	val suppliedArguments =
-	    argumentList.arguments
-	        .asSequence()
-	        .filter { it !== argument }
-	        .mapNotNull { it.getArgumentName()?.asName?.asString() }
-	        .toHashSet()
+		argumentList.arguments
+			.asSequence()
+			.filter { it !== argument }
+			.mapNotNull { it.getArgumentName()?.asName?.asString() }
+			.toHashSet()
 
 	functionSymbol.valueParameters
-	    .asSequence()
-	    .filter { it.name.asString() !in suppliedArguments }
-	    .forEach { parameter ->
-	        val name = parameter.name.asString()
-	        val item = KotlinCompletionItem().apply {
-	            ideLabel = if (editingName) name else "$name ="
-	            detail = renderName(parameter.returnType)
-	            completionKind = CompletionItemKind.VARIABLE
-	            matchLevel = CompletionItem.matchLevel(name, ctx.partial)
-	            sortText = "0$name"
-	            insertTextFormat = InsertTextFormat.SNIPPET
-	            insertText = if (editingName) name else "$name = \$0"
-	        }
+		.asSequence()
+		.filter { it.name.asString() !in suppliedArguments }
+		.forEach { parameter ->
+			val name = parameter.name.asString()
+			val item = KotlinCompletionItem().apply {
+				ideLabel = if (editingName) name else "$name ="
+				detail = renderName(parameter.returnType)
+				completionKind = CompletionItemKind.VARIABLE
+				matchLevel = CompletionItem.matchLevel(name, ctx.partial)
+				sortText = "0$name"
+				insertTextFormat = InsertTextFormat.SNIPPET
+				insertText = if (editingName) name else "$name = \$0"
+			}
 
-	        to += item
-	    }
+			to += item
+		}
 }
 
 private fun findEnclosingCall(
@@ -68,24 +68,24 @@ private fun findEnclosingCall(
 	offset: Int,
 ): KtCallElement? {
 	val element =
-	    file.findElementAt(offset)
-	        ?: file.findElementAt((offset - 1).coerceAtLeast(0))
-	        ?: return null
+		file.findElementAt(offset)
+			?: file.findElementAt((offset - 1).coerceAtLeast(0))
+			?: return null
 
 	return element.getParentOfType<KtCallElement>(strict = false)
 }
 
 private fun KaSession.resolveCalleeSymbol(call: KtCallElement): KaFunctionSymbol? {
 	val candidates =
-	    call.resolveToCallCandidates()
-	        .mapNotNull { info ->
-	            (info.candidate as? KaFunctionCall<*>)?.let { it to info.isInBestCandidates }
-	        }
+		call.resolveToCallCandidates()
+			.mapNotNull { info ->
+				(info.candidate as? KaFunctionCall<*>)?.let { it to info.isInBestCandidates }
+			}
 
 	val bestCandidate =
-	    candidates.firstOrNull { it.second }?.first
-	        ?: candidates.firstOrNull()?.first
+		candidates.firstOrNull { it.second }?.first
+			?: candidates.firstOrNull()?.first
 
 	return bestCandidate?.symbol
-	    ?: call.resolveToCall()?.successfulFunctionCallOrNull()?.symbol
+		?: call.resolveToCall()?.successfulFunctionCallOrNull()?.symbol
 }
