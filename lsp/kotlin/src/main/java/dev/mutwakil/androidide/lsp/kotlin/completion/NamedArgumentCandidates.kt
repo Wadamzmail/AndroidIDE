@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
+import dev.mutwakil.androidide.lsp.kotlin.signaturehelp.findEnclosingCall
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
 import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
 import dev.mutwakil.androidide.lsp.models.CompletionItem
@@ -11,10 +12,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
-import org.jetbrains.kotlin.psi.KtCallElement
-import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtValueArgument
-import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 
 /**
 * Adds named-argument candidates for the call enclosing [offset].
@@ -29,6 +27,8 @@ internal fun KaSession.collectNamedArgumentCompletions(
 	offset: Int,
 	to: MutableList<CompletionItem>,
 ) {
+	abortIfCancelled()
+
 	val call = findEnclosingCall(ctx.ktElement.containingKtFile, offset) ?: return
 	val argument = ctx.psiElement.getParentOfType<KtValueArgument>(strict = false) ?: return
 	val argumentList = call.valueArgumentList ?: return
@@ -48,6 +48,8 @@ internal fun KaSession.collectNamedArgumentCompletions(
 		.asSequence()
 		.filter { it.name.asString() !in suppliedArguments }
 		.forEach { parameter ->
+			abortIfCancelled()
+
 			val name = parameter.name.asString()
 			val item = KotlinCompletionItem().apply {
 				ideLabel = if (editingName) name else "$name ="
@@ -63,19 +65,9 @@ internal fun KaSession.collectNamedArgumentCompletions(
 		}
 }
 
-private fun findEnclosingCall(
-	file: KtFile,
-	offset: Int,
-): KtCallElement? {
-	val element =
-		file.findElementAt(offset)
-			?: file.findElementAt((offset - 1).coerceAtLeast(0))
-			?: return null
-
-	return element.getParentOfType<KtCallElement>(strict = false)
-}
-
 private fun KaSession.resolveCalleeSymbol(call: KtCallElement): KaFunctionSymbol? {
+	abortIfCancelled()
+
 	val candidates =
 		call.resolveToCallCandidates()
 			.mapNotNull { info ->
