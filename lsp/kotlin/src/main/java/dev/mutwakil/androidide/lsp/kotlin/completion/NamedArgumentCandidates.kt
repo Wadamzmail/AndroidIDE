@@ -5,7 +5,6 @@ import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.InsertTextFormat
-import dev.mutwakil.androidide.lsp.models.MatchLevel
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
@@ -28,9 +27,7 @@ internal fun KaSession.collectNamedArgumentCompletions(
     offset: Int,
     to: MutableList<CompletionItem>,
 ) {
-    abortIfCancelled()
-
-    val call = findEnclosingCall(ctx.ktFile, offset) ?: return
+    val call = findEnclosingCall(ctx.ktElement.containingKtFile, offset) ?: return
     val argument = ctx.psiElement.getParentOfType<KtValueArgument>(strict = false) ?: return
     val argumentList = call.valueArgumentList ?: return
 
@@ -49,8 +46,6 @@ internal fun KaSession.collectNamedArgumentCompletions(
         .asSequence()
         .filter { it.name.asString() !in suppliedArguments }
         .forEach { parameter ->
-            abortIfCancelled()
-
             val name = parameter.name.asString()
             val item = KotlinCompletionItem().apply {
                 ideLabel = if (editingName) name else "$name ="
@@ -79,8 +74,6 @@ private fun findEnclosingCall(
 }
 
 private fun KaSession.resolveCalleeSymbol(call: KtCallElement): KaFunctionSymbol? {
-    abortIfCancelled()
-
     val candidates =
         call.resolveToCallCandidates()
             .mapNotNull { info ->
