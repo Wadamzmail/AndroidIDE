@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
+import dev.mutwakil.androidide.lsp.api.describeSnippet
 import dev.mutwakil.androidide.lsp.kotlin.signaturehelp.findEnclosingCall
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
 import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
@@ -12,9 +13,12 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.psi.KtCallElement
+import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
+import org.jetbrains.kotlin.psi.psiUtil.quoteIfNeeded
 
 /**
  * Adds named-argument candidates for the call enclosing [offset].
@@ -37,22 +41,46 @@ internal fun KaSession.collectNamedArgumentCompletions(
 
 	if (argument.parent !== argumentList) return
 
-	val functionSymbol = resolveCalleeSymbol(call) ?: return
-	val editingName = argument.isNamed()
-	val suppliedArguments =
+	val argumentName = argument.getArgumentName()?.referenceExpression
+	val editingName = argumentName != null && offset.isWithin(argumentName)
+	if (!editingName && !argument.isCompletionExpressionPosition(offset)) return
+
+	val candidates = resolveCalleeCandidates(call)
+	if (candidates.isEmpty()) return
+
+	val suppliedNamedArguments =
 		argumentList.arguments
 			.asSequence()
 			.filter { it !== argument }
 			.mapNotNull { it.getArgumentName()?.asName?.asString() }
 			.toHashSet()
+	val emittedNames = mutableSetOf<String>()
 
-	functionSymbol.valueParameters
-		.asSequence()
-		.filter { it.name.asString() !in suppliedArguments }
-		.forEach { parameter ->
+	for (functionCall in candidates) {
+		abortIfCancelled()
+
+		val functionSymbol = functionCall.symbol
+		if (functionSymbol.origin == KaSymbolOrigin.JAVA_SOURCE ||
+			functionSymbol.origin == KaSymbolOrigin.JAVA_LIBRARY
+		) {
+			continue
+		}
+
+		val suppliedArguments = suppliedNamedArguments.toMutableSet()
+		for (otherArgument in argumentList.arguments) {
+			if (otherArgument === argument || otherArgument.isNamed()) continue
+
+			val expression = otherArgument.getArgumentExpression() ?: continue
+			functionCall.valueArgumentMapping[expression]?.name?.asString()?.let(suppliedArguments::add)
+		}
+
+		for (parameter in functionSymbol.valueParameters) {
 			abortIfCancelled()
 
 			val name = parameter.name.asString()
+			if (name in suppliedArguments || !emittedNames.add(name)) continue
+
+			val insertionName = name.quoteIfNeeded()
 			val item = KotlinCompletionItem().apply {
 				ideLabel = if (editingName) name else "$name ="
 				detail = renderName(parameter.returnType)
@@ -60,14 +88,26 @@ internal fun KaSession.collectNamedArgumentCompletions(
 				matchLevel = CompletionItem.matchLevel(name, ctx.partial)
 				sortText = "0$name"
 				insertTextFormat = InsertTextFormat.SNIPPET
-				insertText = if (editingName) name else "$name = \$0"
+				snippetDescription = describeSnippet(ctx.partial)
+				insertText = if (editingName) insertionName else "$insertionName = \$0"
 			}
 
 			to += item
 		}
+	}
 }
 
-private fun KaSession.resolveCalleeSymbol(call: KtCallElement): KaFunctionSymbol? {
+private fun Int.isWithin(element: org.jetbrains.kotlin.com.intellij.psi.PsiElement): Boolean =
+	this >= element.textRange.startOffset && this <= element.textRange.endOffset
+
+private fun KtValueArgument.isCompletionExpressionPosition(offset: Int): Boolean {
+	if (isNamed()) return false
+
+	val expression = getArgumentExpression() ?: return offset.isWithin(this)
+	return expression is KtSimpleNameExpression && offset.isWithin(expression)
+}
+
+private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunctionCall<*>> {
 	abortIfCancelled()
 
 	val candidates =
@@ -75,11 +115,10 @@ private fun KaSession.resolveCalleeSymbol(call: KtCallElement): KaFunctionSymbol
 			.mapNotNull { info ->
 				(info.candidate as? KaFunctionCall<*>)?.let { it to info.isInBestCandidates }
 			}
+			.sortedByDescending { it.second }
+			.map { it.first }
 
-	val bestCandidate =
-		candidates.firstOrNull { it.second }?.first
-			?: candidates.firstOrNull()?.first
-
-	return bestCandidate?.symbol
-		?: call.resolveToCall()?.successfulFunctionCallOrNull()?.symbol
+	return candidates.ifEmpty {
+		call.resolveToCall()?.successfulFunctionCallOrNull()?.let(::listOf) ?: emptyList()
+	}
 }
