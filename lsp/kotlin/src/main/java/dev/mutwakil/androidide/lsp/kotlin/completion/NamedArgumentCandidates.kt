@@ -137,9 +137,8 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
 /**
  * Returns the range of the backtick-quoted identifier containing [column], including delimiters.
  *
- * Scanning from the start of the line ensures that the opening and closing backticks enclose the
- * caret. This avoids pairing backticks from separate arguments while allowing punctuation inside
- * escaped identifiers.
+ * Scanning the full document preserves lexical state across lines and allows the scanner to
+ * distinguish code inside string-template expressions from ordinary string contents.
  */
 internal fun findQuotedIdentifierRange(source: CharSequence, column: Int): IntRange? {
 	if (column !in 0..source.length) return null
