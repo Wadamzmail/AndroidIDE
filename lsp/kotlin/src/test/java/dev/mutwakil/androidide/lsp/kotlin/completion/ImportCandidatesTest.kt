@@ -5,7 +5,6 @@ import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
 import dev.mutwakil.androidide.lsp.kotlin.utils.resolveAnalysisContext
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import org.junit.Test
-import java.nio.file.Path
 
 /** Tests import-path PSI extraction and the completion item produced for an import candidate. */
 internal class ImportCandidatesTest : KtLspTest() {
