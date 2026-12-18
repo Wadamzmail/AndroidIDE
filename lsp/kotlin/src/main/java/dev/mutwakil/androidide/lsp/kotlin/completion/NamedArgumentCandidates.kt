@@ -158,7 +158,7 @@ internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRang
 
 		when {
 			inLineComment -> {
-				if (current == '\\n') inLineComment = false
+				if (current == '\n') inLineComment = false
 			}
 			blockCommentDepth > 0 -> {
 				when {
@@ -180,13 +180,13 @@ internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRang
 			}
 			inString -> {
 				when {
-					current == '\\\\' -> index++
+					current == '\\' -> index++
 					current == '"' -> inString = false
 				}
 			}
 			inCharacter -> {
 				when {
-					current == '\\\\' -> index++
+					current == '\\' -> index++
 					current == '\\'' -> inCharacter = false
 				}
 			}
