@@ -88,7 +88,7 @@ internal fun KaSession.collectNamedArgumentCompletions(
 			val snippetName = insertionName.replace("\\", "\\\\").replace("$", "\\$").replace("`", "\\`")
 			val item =
 				KotlinCompletionItem(
-					editHandler = if (editingName) NamedArgumentEditHandler() else BaseKotlinEditHandler(),
+					editHandler = NamedArgumentEditHandler(),
 				).apply {
 				ideLabel = if (editingName) name else "$name ="
 				detail = renderName(parameter.returnType)
@@ -145,29 +145,32 @@ private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
 		index: Int,
 	) {
 		val lineText = text.getLine(line)
+		val openingQuote = lineText.lastIndexOf('`', column - 1)
+		val closingQuote = lineText.indexOf('`', column)
+
+		if (openingQuote >= 0 && closingQuote >= column) {
+			/*
+			 * Replace the complete quoted identifier. The completion prefix can be empty or can
+			 * contain only the identifier characters after the last space, so it is not a reliable
+			 * replacement range for Kotlin backtick identifiers.
+			 */
+			val openingIndex = index - (column - openingQuote)
+			val closingIndex = index + (closingQuote - column)
+			text.delete(openingIndex, closingIndex + 1)
+			item.snippetDescription = describeSnippet("")
+			super.insertSnippet(item, editor, text, line, openingQuote, openingIndex)
+			return
+		}
+
 		var suffixEnd = column
 		while (suffixEnd < lineText.length && Character.isJavaIdentifierPart(lineText[suffixEnd])) {
 			suffixEnd++
 		}
 
-		val prefixLength = item.snippetDescription?.selectedLength ?: 0
-		val hasQuotedIdentifier =
-			prefixLength > 0 &&
-				column - prefixLength > 0 &&
-				lineText[column - prefixLength - 1] == '`' &&
-				suffixEnd < lineText.length &&
-				lineText[suffixEnd] == '`'
-
-		if (suffixEnd > column || hasQuotedIdentifier) {
-			val suffixLength = suffixEnd - column + if (hasQuotedIdentifier) 1 else 0
-			text.delete(index, index + suffixLength)
+		if (suffixEnd > column) {
+			text.delete(index, index + suffixEnd - column)
 		}
 
-		if (hasQuotedIdentifier) {
-			text.delete(index - prefixLength - 1, index - prefixLength)
-			super.insertSnippet(item, editor, text, line, column - 1, index - 1)
-		} else {
-			super.insertSnippet(item, editor, text, line, column, index)
-		}
+		super.insertSnippet(item, editor, text, line, column, index)
 	}
 }
