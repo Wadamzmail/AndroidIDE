@@ -90,7 +90,10 @@ internal fun KaSession.collectNamedArgumentCompletions(
 
 		for (lambdaArgument in call.lambdaArguments) {
 			val expression = lambdaArgument.getArgumentExpression() ?: continue
-			functionCall.argumentMapping[expression]?.name?.asString()?.let(suppliedArguments::add)
+			functionCall.argumentMapping[expression]
+				?.name
+				?.asString()
+				?.let(suppliedArguments::add)
 		}
 
 		for ((parameterIndex, parameter) in functionSymbol.valueParameters.withIndex()) {
@@ -100,7 +103,9 @@ internal fun KaSession.collectNamedArgumentCompletions(
 			if (name in suppliedArguments ||
 				followingPositionalParameterIndices.any { parameterIndex >= it } ||
 				!emittedNames.add(name)
-			) continue
+			) {
+				continue
+			}
 
 			val insertionName = name.quoteIfNeeded()
 			val snippetName = insertionName.replace("\\", "\\\\").replace("$", "\\$").replace("`", "\\`")
@@ -108,15 +113,15 @@ internal fun KaSession.collectNamedArgumentCompletions(
 				KotlinCompletionItem(
 					editHandler = NamedArgumentEditHandler(),
 				).apply {
-				ideLabel = if (editingName) name else "$name ="
-				detail = renderName(parameter.returnType)
-				completionKind = CompletionItemKind.VARIABLE
-				matchLevel = CompletionItem.matchLevel(name, ctx.partial)
-				ideSortText = "0$name"
-				insertTextFormat = InsertTextFormat.SNIPPET
-				snippetDescription = describeSnippet(ctx.partial)
-				insertText = if (editingName) snippetName else "$snippetName = \$0"
-			}
+					ideLabel = if (editingName) name else "$name ="
+					detail = renderName(parameter.returnType)
+					completionKind = CompletionItemKind.VARIABLE
+					matchLevel = CompletionItem.matchLevel(name, ctx.partial)
+					ideSortText = "0$name"
+					insertTextFormat = InsertTextFormat.SNIPPET
+					snippetDescription = describeSnippet(ctx.partial)
+					insertText = if (editingName) snippetName else "$snippetName = \$0"
+				}
 
 			to += item
 		}
@@ -137,11 +142,11 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
 	abortIfCancelled()
 
 	val candidates =
-		call.resolveToCallCandidates()
+		call
+			.resolveToCallCandidates()
 			.mapNotNull { info ->
 				(info.candidate as? KaFunctionCall<*>)?.let { it to info.isInBestCandidates }
-			}
-			.sortedByDescending { it.second }
+			}.sortedByDescending { it.second }
 			.map { it.first }
 
 	return candidates.ifEmpty {
@@ -155,7 +160,10 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
  * Kotlin's lexer handles comments, string templates, raw-string delimiters, and malformed tokens
  * consistently with the language parser.
  */
-internal fun findQuotedIdentifierRange(source: CharSequence, column: Int): IntRange? {
+internal fun findQuotedIdentifierRange(
+	source: CharSequence,
+	column: Int,
+): IntRange? {
 	if (column !in 0..source.length) return null
 
 	val lexer = KotlinLexer()
@@ -179,7 +187,6 @@ internal fun findQuotedIdentifierRange(source: CharSequence, column: Int): IntRa
 }
 
 private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
-
 	protected override fun insertSnippet(
 		item: CompletionItem,
 		editor: CodeEditor,

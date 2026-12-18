@@ -17,7 +17,6 @@ import java.nio.file.Path
  * surrounding call in its normal analysis environment.
  */
 internal class NamedArgumentCandidatesTest : KtLspTest() {
-
 	private fun complete(
 		source: String,
 		javaSource: String? = null,
@@ -219,6 +218,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 		assertThat(item.ideLabel).isEqualTo("when")
 		assertThat(item.insertText).isEqualTo("\\`when\\`")
 	}
+
 	@Test
 	fun `uses snippet metadata for ordinary named argument candidates`() {
 		val item =
@@ -247,7 +247,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 					"""
 					package p;
 					public class JavaApi {
-					    public static void target(int value) {}
+						public static void target(int value) {}
 					}
 					""".trimIndent(),
 			)
@@ -276,7 +276,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 				"""
 				package p
 				class Callback {
-				    operator fun invoke(value: Int) {}
+					operator fun invoke(value: Int) {}
 				}
 				fun use(callback: Callback) { callback(va<caret>) }
 				""".trimIndent(),
@@ -384,7 +384,6 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 
 		assertThat(items).isEmpty()
 	}
-
 
 	@Test
 	fun `does not pair backticks across separate call arguments`() {
@@ -512,11 +511,12 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 		val argumentStart = source.indexOf("va")
 		val caret = argumentStart + 2
 		val range = findQuotedIdentifierRange(source, caret)
-		val edited = buildString {
-			append(source, 0, argumentStart)
-			append("value = ")
-			append(source, caret, source.length)
-		}
+		val edited =
+			buildString {
+				append(source, 0, argumentStart)
+				append("value = ")
+				append(source, caret, source.length)
+			}
 
 		assertThat(range).isNull()
 		assertThat(edited).isEqualTo("target(`first` = 1, value = , `third` = 3)")
