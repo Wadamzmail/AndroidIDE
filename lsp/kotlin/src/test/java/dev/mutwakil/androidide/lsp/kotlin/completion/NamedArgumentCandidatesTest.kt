@@ -357,10 +357,11 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	@Test
 	fun `preserves other arguments when completing an unquoted argument between quoted names`() {
 		val source = "target(`first` = 1, va, `third` = 3)"
-		val caret = source.indexOf("va") + 2
+		val argumentStart = source.indexOf("va")
+		val caret = argumentStart + 2
 		val range = findQuotedIdentifierRange(source, caret)
 		val edited = buildString {
-			append(source, 0, caret)
+			append(source, 0, argumentStart)
 			append("value = ")
 			append(source, caret, source.length)
 		}
