@@ -37,6 +37,24 @@ internal class ImportCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `uses only the qualifier before the placeholder segment`() {
+		val segments = listOf("org", "example", "ba${KT_COMPLETION_PLACEHOLDER}", "nested")
+
+		assertThat(segments.importPathAtPlaceholder())
+			.isEqualTo(
+				ImportPathAtCaret(
+					parentPath = "org.example",
+					currentSegment = "ba${KT_COMPLETION_PLACEHOLDER}",
+				),
+			)
+	}
+
+	@Test
+	fun `returns no import path when PSI has no completion placeholder`() {
+		assertThat(listOf("org", "example", "nested").importPathAtPlaceholder()).isNull()
+	}
+
+	@Test
 	fun `assigns IDE sort text to package candidates`() {
 		val source =
 			"""
