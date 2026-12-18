@@ -88,6 +88,11 @@ internal fun KaSession.collectNamedArgumentCompletions(
 			if (index > argumentIndex) followingPositionalParameterIndices.add(parameterIndex)
 		}
 
+		for (lambdaArgument in call.lambdaArguments) {
+			val expression = lambdaArgument.getArgumentExpression() ?: continue
+			functionCall.argumentMapping[expression]?.name?.asString()?.let(suppliedArguments::add)
+		}
+
 		for ((parameterIndex, parameter) in functionSymbol.valueParameters.withIndex()) {
 			abortIfCancelled()
 
