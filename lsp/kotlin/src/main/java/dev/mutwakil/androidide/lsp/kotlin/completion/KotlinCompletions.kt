@@ -384,20 +384,26 @@ private fun KaSession.collectImportCompletions(
 ) {
 	for (candidate in importCandidates(directive)) {
 		abortIfCancelled()
-		val item =
-			if (candidate.isPackage) {
-				ktCompletionItem(candidate.name, CompletionItemKind.MODULE)
-			} else {
-				val symbol = candidate.symbol ?: continue
-				ktCompletionItem(symbol.shortName, kindOf(symbol)).apply {
-					detail = symbol.fqName
-				}
-			}
-		if (ctx.partial.isEmpty()) {
-			item.matchLevel = CompletionItem.matchLevel(candidate.name, candidate.name)
-		}
-		to += item
+		to += importCandidateToCompletionItem(candidate) ?: continue
 	}
+}
+
+context(ctx: AnalysisContext)
+internal fun KaSession.importCandidateToCompletionItem(candidate: ImportCandidate): CompletionItem? {
+	val item =
+		if (candidate.isPackage) {
+			ktCompletionItem(candidate.name, CompletionItemKind.MODULE)
+		} else {
+			val symbol = candidate.symbol ?: return null
+			ktCompletionItem(symbol.shortName, kindOf(symbol)).apply {
+				detail = symbol.fqName
+			}
+		}
+	item.ideSortText = "0${candidate.name}"
+	if (ctx.partial.isEmpty()) {
+		item.matchLevel = CompletionItem.matchLevel(candidate.name, candidate.name)
+	}
+	return item
 }
 
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
