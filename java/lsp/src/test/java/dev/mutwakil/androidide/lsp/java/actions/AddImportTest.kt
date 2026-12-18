@@ -28,6 +28,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import jdkx.tools.Diagnostic
+import jdkx.tools.JavaFileObject
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
