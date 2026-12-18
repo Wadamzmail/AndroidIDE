@@ -106,7 +106,7 @@ jobs:
   run_unit_tests:
     name: Run unit tests
     runs-on: ubuntu-latest
-    if: false
+    if: true
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -183,7 +183,7 @@ jobs:
     if: false
     strategy:
       matrix:
-        api-level: [ 26, 32 ]
+        api-level: [ 29, 37 ]
         target: [ default ]
     steps:
       - name: Cancel previous runs
