@@ -355,6 +355,15 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `finds quoted identifiers containing argument punctuation`() {
+		val source = "target(`a=b,c` = 1)"
+		val caret = source.indexOf("a=b") + "a=".length
+
+		assertThat(findQuotedIdentifierRange(source, caret))
+			.isEqualTo(source.indexOf('`')..source.lastIndexOf('`'))
+	}
+
+	@Test
 	fun `preserves other arguments when completing an unquoted argument between quoted names`() {
 		val source = "target(`first` = 1, va, `third` = 3)"
 		val argumentStart = source.indexOf("va")
