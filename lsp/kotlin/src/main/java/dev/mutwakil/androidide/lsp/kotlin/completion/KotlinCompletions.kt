@@ -69,6 +69,7 @@ import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFunction
+import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
 import org.jetbrains.kotlin.psi.KtWhenExpression
@@ -77,7 +78,7 @@ import org.jetbrains.kotlin.psi.psiUtil.startOffset
 import org.slf4j.LoggerFactory
 import kotlin.io.path.name
 
-private const val KT_COMPLETION_PLACEHOLDER = "KT_COMPLETION_PLACEHOLDER"
+internal const val KT_COMPLETION_PLACEHOLDER = "KT_COMPLETION_PLACEHOLDER"
 
 private val logger = LoggerFactory.getLogger("KotlinCompletions")
 
@@ -256,15 +257,20 @@ internal fun doComplete(params: CompletionParams): CompletionResult {
 					abortIfCancelled()
 					context(ctx) {
 						val items = mutableListOf<CompletionItem>()
-						val completionContext = determineCompletionContext(ctx.psiElement)
-						collectNamedArgumentCompletions(offset = completionOffset, to = items)
-						when (completionContext) {
-							CompletionContext.Scope -> {
-								collectScopeCompletions(to = items)
-							}
+						val importDirective = ctx.psiElement.getParentOfType<KtImportDirective>(strict = false)
+						if (importDirective != null) {
+							collectImportCompletions(importDirective, items)
+						} else {
+							val completionContext = determineCompletionContext(ctx.psiElement)
+							collectNamedArgumentCompletions(offset = completionOffset, to = items)
+							when (completionContext) {
+								CompletionContext.Scope -> {
+									collectScopeCompletions(to = items)
+								}
 
-							CompletionContext.Member -> {
-								collectMemberCompletions(to = items)
+								CompletionContext.Member -> {
+									collectMemberCompletions(to = items)
+								}
 							}
 						}
 
@@ -369,6 +375,29 @@ private fun indexedExtensionNames(receiverTypeNames: Set<String>): Set<Name> {
 		}
 	}
 	return names
+}
+
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+private fun KaSession.collectImportCompletions(
+	directive: KtImportDirective,
+	to: MutableList<CompletionItem>,
+) {
+	for (candidate in importCandidates(directive)) {
+		abortIfCancelled()
+		val item =
+			if (candidate.isPackage) {
+				ktCompletionItem(candidate.name, CompletionItemKind.MODULE)
+			} else {
+				val symbol = candidate.symbol ?: continue
+				ktCompletionItem(symbol.shortName, kindOf(symbol)).apply {
+					detail = symbol.fqName
+				}
+			}
+		if (ctx.partial.isEmpty()) {
+			item.matchLevel = CompletionItem.matchLevel(candidate.name, candidate.name)
+		}
+		to += item
+	}
 }
 
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
