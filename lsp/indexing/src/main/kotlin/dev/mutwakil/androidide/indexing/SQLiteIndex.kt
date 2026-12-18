@@ -377,14 +377,25 @@ class SQLiteIndex<T : Indexable>(
 	override fun subpackages(
 		parent: String,
 		sourceIds: Collection<String>?,
-	): Set<String> =
-		runBlocking {
+): Set<String> = subpackages(parent, sourceIds, Int.MAX_VALUE, "")
+
+	override fun subpackages(
+		parent: String,
+		sourceIds: Collection<String>?,
+		limit: Int,
+		namePrefix: String,
+): Set<String> {
+		if (limit <= 0) return emptySet()
+
+		return runBlocking {
 			ifOpen("subpackages", emptySet()) {
-				val names = HashSet<String>()
+				val names = LinkedHashSet<String>()
 				for (chunk in sourceIdChunks(sourceIds)) {
-					val (sql, args) = buildSubpackagesQuery(parent, chunk)
+					val remaining = limit - names.size
+					if (remaining <= 0) break
+					val (sql, args) = buildSubpackagesQuery(parent, chunk, remaining, namePrefix)
 					db.query(sql, args.toTypedArray()).use {
-						while (it.moveToNext()) {
+						while (it.moveToNext() && names.size < limit) {
 							names.add(it.getString(0))
 						}
 					}
@@ -392,6 +403,7 @@ class SQLiteIndex<T : Indexable>(
 				names
 			}
 		}
+	}
 
 	override fun containsPackage(
 		name: String,
@@ -907,9 +919,25 @@ class SQLiteIndex<T : Indexable>(
 	private fun buildSubpackagesQuery(
 		parent: String,
 		sourceIdChunk: List<String>?,
-	): SqlQuery {
+		limit: Int = Int.MAX_VALUE,
+		namePrefix: String = "",
+): SqlQuery {
 		val (scope, scopeArgs) = sourceScopeClause(sourceIdChunk)
-		return SqlQuery("SELECT DISTINCT name FROM $packagesTableName WHERE parent = ?$scope", listOf(parent) + scopeArgs)
+		val childStart = if (parent.isEmpty()) 1 else parent.length + 2
+		val prefixClause =
+			if (namePrefix.isEmpty()) {
+				""
+			} else {
+				" AND substr(name, $childStart, length(?)) = ? COLLATE NOCASE"
+			}
+		val prefixArgs = if (namePrefix.isEmpty()) emptyList() else listOf(namePrefix, namePrefix)
+		val sql =
+			buildString {
+				append("SELECT DISTINCT name FROM $packagesTableName ")
+				append("WHERE parent = ?$scope$prefixClause ORDER BY name")
+				if (limit != Int.MAX_VALUE) append(" LIMIT $limit")
+			}
+		return SqlQuery(sql, listOf(parent) + scopeArgs + prefixArgs)
 	}
 
 	/**

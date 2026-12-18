@@ -1,12 +1,18 @@
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmFieldInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.dedupeKey
 import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
+import io.github.rosemoe.sora.text.Content
+import io.github.rosemoe.sora.widget.CodeEditor
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -24,7 +30,9 @@ internal data class ImportPathAtCaret(
 	val currentSegment: String,
 )
 
-/** Resolves the package qualifier and current segment from the PSI path containing the placeholder. */
+/**
+ * Resolves the package qualifier and current segment from the PSI path containing the placeholder.
+ */
 internal fun List<String>.importPathAtPlaceholder(): ImportPathAtCaret? {
 	val currentIndex = indexOfFirst { it.contains(KT_COMPLETION_PLACEHOLDER) }
 	if (currentIndex < 0) return null
@@ -33,6 +41,30 @@ internal fun List<String>.importPathAtPlaceholder(): ImportPathAtCaret? {
 		parentPath = take(currentIndex).joinToString("."),
 		currentSegment = this[currentIndex],
 	)
+}
+
+/**
+ * Returns the end of the identifier under the caret, stopping before a qualified-name separator.
+ */
+internal fun importIdentifierEnd(line: CharSequence, column: Int): Int {
+	var end = column.coerceIn(0, line.length)
+	while (end < line.length && Character.isJavaIdentifierPart(line[end])) end++
+	return end
+}
+
+private class ImportCompletionEditHandler : BaseKotlinEditHandler() {
+	override fun performEditsInternal(
+		item: CompletionItem,
+		editor: CodeEditor,
+		text: Content,
+		line: Int,
+		column: Int,
+		index: Int,
+	) {
+		val end = importIdentifierEnd(text.getLine(line), column)
+		if (end > column) text.delete(line, column, line, end)
+		super.performEditsInternal(item, editor, text, line, column, index)
+	}
 }
 
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
@@ -47,16 +79,24 @@ internal fun KaSession.collectImportCompletions(
 }
 
 context(ctx: AnalysisContext)
-internal fun KaSession.importCandidateToCompletionItem(candidate: ImportCandidate): CompletionItem? {
+internal fun KaSession.importCandidateToCompletionItem(
+	candidate: ImportCandidate,
+): CompletionItem? {
 	val symbol = candidate.symbol
 	if (!candidate.isPackage && symbol == null) return null
 
-	val item = KotlinCompletionItem().apply {
-		ideLabel = candidate.name
-		completionKind = if (candidate.isPackage) CompletionItemKind.MODULE else symbol!!.toCompletionItemKind()
-		matchLevel = memoizedMatchLevel(ctx.matchLevelCache, candidate.name, ctx.partial)
-		ideSortText = "0${candidate.name}"
-	}
+	val item =
+		KotlinCompletionItem(editHandler = ImportCompletionEditHandler()).apply {
+			ideLabel = candidate.name
+			completionKind =
+				if (candidate.isPackage) {
+					CompletionItemKind.MODULE
+				} else {
+					symbol!!.toCompletionItemKind()
+				}
+			matchLevel = memoizedMatchLevel(ctx.matchLevelCache, candidate.name, ctx.partial)
+			ideSortText = "0${candidate.name}"
+		}
 	if (symbol != null) item.detail = symbol.fqName
 	return item
 }
@@ -81,15 +121,11 @@ private fun JvmSymbol.toCompletionItemKind(): CompletionItemKind =
 		JvmSymbolKind.FILE_FACADE -> CompletionItemKind.NONE
 	}
 
-private const val IMPORT_CANDIDATE_LIMIT = 100
-private const val IMPORT_SYMBOL_FETCH_LIMIT = 300
-private const val PACKAGE_VISIBILITY_SCAN_LIMIT = 2_000
-
 /**
  * Finds the next package or declaration segment for an import directive.
  *
- * The import path is read from Kotlin PSI rather than reparsing directive text. The PSI name at the caret
- * contains the completion placeholder; [AnalysisContext.partial] supplies the text before the caret.
+ * The import path is read from Kotlin PSI rather than reparsing directive text. The PSI name at the
+ * caret contains the completion placeholder; [AnalysisContext.partial] supplies the text before it.
  */
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 internal fun KaSession.importCandidates(directive: KtImportDirective): List<ImportCandidate> {
@@ -104,104 +140,127 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 			?.fqName
 			?.asString()
 	val visibility = env.symbolVisibilityChecker.forUseSite(useSiteModule)
+	val indexes = env.unimportedSymbolIndexes
 	val candidates = LinkedHashMap<String, ImportCandidate>()
 
-	fun hasVisibleDeclaration(
-		index: JvmSymbolIndex,
-		packageName: String,
-	): Boolean {
-		val pending = ArrayDeque<String>()
-		val visited = mutableSetOf<String>()
-		pending.add(packageName)
-
-		while (pending.isNotEmpty() && visited.size < PACKAGE_VISIBILITY_SCAN_LIMIT) {
-			abortIfCancelled()
-			val current = pending.removeFirst()
-			if (!visited.add(current)) continue
-
-			if (
-				index.findClassifiersInPackage(current, limit = 0).any { symbol ->
-					abortIfCancelled()
-					symbol.isTopLevel && visibility.isVisible(symbol, useSitePackage = currentPackage)
-				}
-			) {
-				return true
+	// Package children are bounded in SQLite and need no recursive declaration/visibility walk.
+	for (index in indexes) {
+		if (candidates.size >= UNIMPORTED_SYMBOL_DISPLAY_LIMIT) break
+		abortIfCancelled()
+		index.subpackages(
+			parent = parentPath,
+			sourceIds = null,
+			limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+			namePrefix = partial,
+		).asSequence()
+			.map { it.substringAfterLast('.') }
+			.sorted()
+			.take(UNIMPORTED_SYMBOL_DISPLAY_LIMIT - candidates.size)
+			.forEach { name ->
+				candidates.putIfAbsent("package:$name", ImportCandidate(name = name, isPackage = true))
 			}
-
-			if (
-				index.findTopLevelCallablesInPackage(current, limit = 0).any { symbol ->
-					abortIfCancelled()
-					visibility.isVisible(symbol, useSitePackage = currentPackage)
-				}
-			) {
-				return true
-			}
-
-			pending.addAll(index.subpackages(current, null))
-		}
-		return false
 	}
 
-	for (index in env.unimportedSymbolIndexes) {
+	val seenSymbols = mutableSetOf<String>()
+	fun acceptSymbol(symbol: JvmSymbol): Boolean {
 		abortIfCancelled()
+		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) return false
+		if (!seenSymbols.add(symbol.dedupeKey)) return false
+		candidates.putIfAbsent(
+			"symbol:${symbol.dedupeKey}",
+			ImportCandidate(name = symbol.shortName, symbol = symbol),
+		)
+		return true
+	}
 
-		for (subpackage in index.subpackages(parentPath, null)) {
-			abortIfCancelled()
-			val name = subpackage.substringAfterLast('.')
-			if (!name.startsWith(partial, ignoreCase = true)) continue
-			if (!hasVisibleDeclaration(index, subpackage)) continue
+	val remaining = UNIMPORTED_SYMBOL_DISPLAY_LIMIT - candidates.size
+	if (remaining > 0) {
+		val sources =
+			buildList<() -> Sequence<JvmSymbol>> {
+				for (index in indexes) {
+					add {
+						abortIfCancelled()
+						index.findClassifiersInPackage(
+							packageName = parentPath,
+							namePrefix = partial,
+							limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+							topLevelOnly = true,
+						)
+					}
+					add {
+						abortIfCancelled()
+						index.findTopLevelCallablesInPackage(
+							packageName = parentPath,
+							namePrefix = partial,
+							limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+						)
+					}
+					add {
+						abortIfCancelled()
+						val className = parentPath.substringAfterLast('.')
+						index.findBySimpleName(
+							name = className,
+							limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+							kinds = JvmSymbolKind.CLASSIFIER_KINDS,
+						)
+							.filter { owner ->
+								owner.fqName == parentPath &&
+									visibility.isVisible(owner, useSitePackage = currentPackage)
+							}
+							.distinctBy { it.fqName }
+							.flatMap { owner ->
+								abortIfCancelled()
+								val internalName = (owner.data as? JvmClassInfo)?.internalName
+									?.takeIf(String::isNotEmpty)
+									?: return@flatMap emptySequence()
+								index.findMembersOf(
+									classFqName = internalName,
+									namePrefix = partial,
+								limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+								kinds = IMPORT_MEMBER_KINDS,
+								)
+								.filter { it.isImportableMemberOf(owner) }
+							}
+					}
+				}
+			}
 
-			candidates.putIfAbsent(
-				"package:$name",
-				ImportCandidate(name = name, isPackage = true),
-			)
-		}
-
-		val classifiers =
-			index.findClassifiersInPackage(
-				packageName = parentPath,
-				namePrefix = partial,
-				limit = IMPORT_SYMBOL_FETCH_LIMIT,
-			)
-		for (symbol in classifiers) {
-			abortIfCancelled()
-			if (!symbol.isTopLevel || symbol.packageName == currentPackage) continue
-			if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) continue
-			candidates.putIfAbsent(
-				"symbol:${symbol.fqName}",
-				ImportCandidate(name = symbol.shortName, symbol = symbol),
-			)
-		}
-
-		val callables =
-			index.findTopLevelCallablesInPackage(
-				packageName = parentPath,
-				namePrefix = partial,
-				limit = IMPORT_SYMBOL_FETCH_LIMIT,
-			)
-		for (symbol in callables) {
-			abortIfCancelled()
-			if (symbol.packageName == currentPackage) continue
-			if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) continue
-			candidates.putIfAbsent(
-				"symbol:${symbol.fqName}",
-				ImportCandidate(name = symbol.shortName, symbol = symbol),
-			)
-		}
+		collectUpToLimit(limit = remaining, sources = sources, accept = ::acceptSymbol)
 	}
 
 	return candidates.values
-		.sortedWith(
-			compareBy<ImportCandidate> { !it.isPackage }
-				.thenBy { it.name.lowercase() },
+		.sortedWith(compareBy<ImportCandidate> { !it.isPackage }.thenBy { it.name.lowercase() })
+		.take(UNIMPORTED_SYMBOL_DISPLAY_LIMIT)
+}
+
+private val IMPORT_MEMBER_KINDS =
+	JvmSymbolKind.CLASSIFIER_KINDS +
+		setOf(
+			JvmSymbolKind.FUNCTION,
+			JvmSymbolKind.PROPERTY,
+			JvmSymbolKind.FIELD,
+			JvmSymbolKind.ENUM_ENTRY,
 		)
-		.take(IMPORT_CANDIDATE_LIMIT)
+
+private fun JvmSymbol.isImportableMemberOf(owner: JvmSymbol): Boolean {
+	if (kind.isClassifier) return true
+	return when (language) {
+		JvmSourceLanguage.JAVA ->
+			when (val memberData = data) {
+				is JvmFunctionInfo -> memberData.isStatic
+				is JvmFieldInfo -> memberData.isStatic
+				else -> kind == JvmSymbolKind.ENUM_ENTRY
+			}
+		JvmSourceLanguage.KOTLIN ->
+			owner.kind == JvmSymbolKind.OBJECT || owner.kind == JvmSymbolKind.COMPANION_OBJECT
+	}
 }
 
 /** Returns the import's qualified-name components directly from its PSI expression tree. */
 internal fun KtExpression.importPathSegments(): List<String> =
 	when (this) {
-		is KtDotQualifiedExpression -> receiverExpression.importPathSegments() + selectorExpression?.importPathSegments().orEmpty()
+		is KtDotQualifiedExpression ->
+			receiverExpression.importPathSegments() + selectorExpression?.importPathSegments().orEmpty()
 		is KtNameReferenceExpression -> listOf(referencedName)
 		else -> emptyList()
 	}

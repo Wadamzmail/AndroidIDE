@@ -55,6 +55,14 @@ internal class ImportCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `extends replacement through the current import segment only`() {
+		val line = "import java.util.nested"
+		val column = "import java.ut".length
+
+		assertThat(importIdentifierEnd(line, column)).isEqualTo("import java.util".length)
+	}
+
+	@Test
 	fun `assigns IDE sort text to package candidates`() {
 		val source =
 			"""

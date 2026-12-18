@@ -127,7 +127,15 @@ open class FilteredIndex<T : Indexable>(
 	override fun subpackages(
 		parent: String,
 		sourceIds: Collection<String>?,
-	): Set<String> = (backing as? PackageTree)?.subpackages(parent, activeScope(sourceIds)) ?: emptySet()
+): Set<String> = subpackages(parent, sourceIds, Int.MAX_VALUE, "")
+
+	override fun subpackages(
+		parent: String,
+		sourceIds: Collection<String>?,
+		limit: Int,
+		namePrefix: String,
+): Set<String> =
+		(backing as? PackageTree)?.subpackages(parent, activeScope(sourceIds), limit, namePrefix) ?: emptySet()
 
 	override fun containsPackage(
 		name: String,

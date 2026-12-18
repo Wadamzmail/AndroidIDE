@@ -192,24 +192,33 @@ open class JvmSymbolIndex(
 		packageName: String,
 		namePrefix: String = "",
 		limit: Int = 200,
+		topLevelOnly: Boolean = false,
 	): Sequence<JvmSymbol> =
 		query(
 			indexQuery {
 				eq(KEY_PACKAGE, packageName)
 				anyOf(KEY_KIND, CLASSIFIER_KIND_NAMES)
+				if (topLevelOnly) notExists(KEY_CONTAINING_CLASS)
 				if (namePrefix.isNotEmpty()) prefix(KEY_NAME, namePrefix)
 				this.limit = limit
 			},
 		)
 
+	/**
+	 * Members whose containing class has the given internal name.
+	 *
+	 * @param classFqName The JVM internal name of the containing class (for example, `java/util/Map`).
+	 */
 	fun findMembersOf(
 		classFqName: String,
 		namePrefix: String = "",
 		limit: Int = 200,
+		kinds: Set<JvmSymbolKind>? = null,
 	): Sequence<JvmSymbol> =
 		query(
 			indexQuery {
 				eq(KEY_CONTAINING_CLASS, classFqName)
+				if (kinds != null) anyOf(KEY_KIND, kinds.map { it.name })
 				if (namePrefix.isNotEmpty()) prefix(KEY_NAME, namePrefix)
 				this.limit = limit
 			},

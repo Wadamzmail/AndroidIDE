@@ -14,7 +14,7 @@ package dev.mutwakil.androidide.indexing.api
  */
 interface PackageTree {
 	/**
-	 * Returns the full names of the direct subpackages of [parent] (`""` for the root packages) in
+	 * Returns the full names of the direct subpackages of [parent] (`""` for root packages) in
 	 * any of [sourceIds], each once however many sources have it.
 	 *
 	 * Blocks on disk I/O in a persistent implementation, so never call it on the main thread.
@@ -23,6 +23,28 @@ interface PackageTree {
 		parent: String,
 		sourceIds: Collection<String>?,
 	): Set<String>
+
+	/**
+	 * Returns up to [limit] direct subpackages of [parent] whose child segment starts with
+	 * [namePrefix].
+	 *
+	 * Implementations backed by persistent indexes should apply both filters in the query rather than
+	 * materializing every package before filtering.
+	 */
+	fun subpackages(
+		parent: String,
+		sourceIds: Collection<String>?,
+		limit: Int,
+		namePrefix: String,
+	): Set<String> =
+		subpackages(parent, sourceIds)
+			.asSequence()
+			.filter {
+				val child = it.removePrefix(if (parent.isEmpty()) "" else "$parent.")
+					child.startsWith(namePrefix, ignoreCase = true)
+			}
+			.take(limit.coerceAtLeast(0))
+			.toCollection(LinkedHashSet())
 
 	/**
 	 * Returns whether any of [sourceIds] has the package [name]; `false` for the default package.

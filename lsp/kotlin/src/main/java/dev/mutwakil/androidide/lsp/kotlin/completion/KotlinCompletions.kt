@@ -90,7 +90,7 @@ private val logger = LoggerFactory.getLogger("KotlinCompletions")
  * leading rows are all rejected by the package, visibility, or kind filters still yields whatever
  * valid matches exist instead of coming up empty.
  */
-private const val UNIMPORTED_SYMBOL_DISPLAY_LIMIT = 100
+internal const val UNIMPORTED_SYMBOL_DISPLAY_LIMIT = 100
 
 /**
  * Rows each index's prefix query may return before filtering, sized so ordinary filtering cannot
@@ -100,7 +100,7 @@ private const val UNIMPORTED_SYMBOL_DISPLAY_LIMIT = 100
  * only has to cover the current-package and visibility filters, without being unbounded: an
  * unrestricted prefix query over the symbol table runs on every keystroke.
  */
-private const val UNIMPORTED_SYMBOL_FETCH_BUDGET = 3 * UNIMPORTED_SYMBOL_DISPLAY_LIMIT
+internal const val UNIMPORTED_SYMBOL_FETCH_BUDGET = 3 * UNIMPORTED_SYMBOL_DISPLAY_LIMIT
 
 /**
  * The [ScheduledCancelChecker] for the completion running on this thread, set for the duration of
