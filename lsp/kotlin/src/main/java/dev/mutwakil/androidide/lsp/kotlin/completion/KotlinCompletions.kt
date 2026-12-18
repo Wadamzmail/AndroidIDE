@@ -378,35 +378,6 @@ private fun indexedExtensionNames(receiverTypeNames: Set<String>): Set<Name> {
 }
 
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
-private fun KaSession.collectImportCompletions(
-	directive: KtImportDirective,
-	to: MutableList<CompletionItem>,
-) {
-	for (candidate in importCandidates(directive)) {
-		abortIfCancelled()
-		to += importCandidateToCompletionItem(candidate) ?: continue
-	}
-}
-
-context(ctx: AnalysisContext)
-internal fun KaSession.importCandidateToCompletionItem(candidate: ImportCandidate): CompletionItem? {
-	val item =
-		if (candidate.isPackage) {
-			ktCompletionItem(candidate.name, CompletionItemKind.MODULE)
-		} else {
-			val symbol = candidate.symbol ?: return null
-			ktCompletionItem(symbol.shortName, kindOf(symbol)).apply {
-				detail = symbol.fqName
-			}
-		}
-	item.ideSortText = "0${candidate.name}"
-	if (ctx.partial.isEmpty()) {
-		item.matchLevel = CompletionItem.matchLevel(candidate.name, candidate.name)
-	}
-	return item
-}
-
-context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 private fun KaSession.collectScopeCompletions(to: MutableList<CompletionItem>) {
 	if (ctx.partial.isBlank()) {
 		logger.warn("cannot complete for blank partial candidate")
