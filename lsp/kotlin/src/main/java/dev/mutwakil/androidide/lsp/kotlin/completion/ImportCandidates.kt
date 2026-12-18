@@ -1,0 +1,147 @@
+package dev.mutwakil.androidide.lsp.kotlin.completion
+
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
+import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
+import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtImportDirective
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
+
+internal data class ImportCandidate(
+	val name: String,
+	val symbol: JvmSymbol? = null,
+	val isPackage: Boolean = false,
+)
+
+private const val IMPORT_CANDIDATE_LIMIT = 100
+private const val IMPORT_SYMBOL_FETCH_LIMIT = 300
+private const val PACKAGE_VISIBILITY_SCAN_LIMIT = 2_000
+
+/**
+ * Finds the next package or declaration segment for an import directive.
+ *
+ * The import path is read from Kotlin PSI rather than reparsing directive text. The final PSI name
+ * contains the completion placeholder; [AnalysisContext.partial] supplies the text before the caret.
+ */
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+internal fun KaSession.importCandidates(directive: KtImportDirective): List<ImportCandidate> {
+	abortIfCancelled()
+
+	val reference = directive.importedReference ?: return emptyList()
+	val segments = reference.importPathSegments()
+	if (segments.isEmpty() || segments.last().contains(KT_COMPLETION_PLACEHOLDER).not()) {
+		return emptyList()
+	}
+
+	val parentPath = segments.dropLast(1).joinToString(".")
+	val partial = ctx.partial
+	val currentPackage =
+		ctx.ktElement.containingKtFile.packageDirective
+			?.fqName
+			?.asString()
+	val visibility = env.symbolVisibilityChecker.forUseSite(useSiteModule)
+	val candidates = LinkedHashMap<String, ImportCandidate>()
+
+	fun hasVisibleDeclaration(
+		index: JvmSymbolIndex,
+		packageName: String,
+	): Boolean {
+		val pending = ArrayDeque<String>()
+		val visited = mutableSetOf<String>()
+		pending.add(packageName)
+
+		while (pending.isNotEmpty() && visited.size < PACKAGE_VISIBILITY_SCAN_LIMIT) {
+			abortIfCancelled()
+			val current = pending.removeFirst()
+			if (!visited.add(current)) continue
+
+			if (
+				index.findClassifiersInPackage(current, limit = 0).any { symbol ->
+					abortIfCancelled()
+					symbol.isTopLevel && visibility.isVisible(symbol, useSitePackage = currentPackage)
+				}
+			) {
+				return true
+			}
+
+			if (
+				index.findTopLevelCallablesInPackage(current, limit = 0).any { symbol ->
+					abortIfCancelled()
+					visibility.isVisible(symbol, useSitePackage = currentPackage)
+				}
+			) {
+				return true
+			}
+
+			pending.addAll(index.subpackages(current, null))
+		}
+		return false
+	}
+
+	for (index in env.unimportedSymbolIndexes) {
+		abortIfCancelled()
+
+		for (subpackage in index.subpackages(parentPath, null)) {
+			abortIfCancelled()
+			val name = subpackage.substringAfterLast('.')
+			if (!name.startsWith(partial, ignoreCase = true)) continue
+			if (!hasVisibleDeclaration(index, subpackage)) continue
+
+			candidates.putIfAbsent(
+				"package:$name",
+				ImportCandidate(name = name, isPackage = true),
+			)
+		}
+
+		val classifiers =
+			index.findClassifiersInPackage(
+				packageName = parentPath,
+				namePrefix = partial,
+				limit = IMPORT_SYMBOL_FETCH_LIMIT,
+			)
+		for (symbol in classifiers) {
+			abortIfCancelled()
+			if (!symbol.isTopLevel || symbol.packageName == currentPackage) continue
+			if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) continue
+			candidates.putIfAbsent(
+				"symbol:${symbol.fqName}",
+				ImportCandidate(name = symbol.shortName, symbol = symbol),
+			)
+		}
+
+		val callables =
+			index.findTopLevelCallablesInPackage(
+				packageName = parentPath,
+				namePrefix = partial,
+				limit = IMPORT_SYMBOL_FETCH_LIMIT,
+			)
+		for (symbol in callables) {
+			abortIfCancelled()
+			if (symbol.packageName == currentPackage) continue
+			if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) continue
+			candidates.putIfAbsent(
+				"symbol:${symbol.fqName}",
+				ImportCandidate(name = symbol.shortName, symbol = symbol),
+			)
+		}
+	}
+
+	return candidates.values
+		.sortedWith(
+			compareBy<ImportCandidate> { !it.isPackage }
+				.thenBy { it.name.lowercase() },
+		)
+		.take(IMPORT_CANDIDATE_LIMIT)
+}
+
+/** Returns the import's qualified-name components directly from its PSI expression tree. */
+private fun KtExpression.importPathSegments(): List<String> =
+	when (this) {
+		is KtDotQualifiedExpression -> receiverExpression.importPathSegments() + selectorExpression.importPathSegments()
+		is KtNameReferenceExpression -> listOf(referencedName)
+		else -> emptyList()
+	}
