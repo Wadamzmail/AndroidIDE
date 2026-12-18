@@ -135,19 +135,25 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
  * Replaces the remainder of the identifier when a named-argument completion is accepted mid-name.
  */
 /**
- * Returns the range of the backtick-quoted identifier containing [column], excluding delimiters.
+ * Returns the range of the backtick-quoted identifier containing [column], including delimiters.
  *
- * A pair of backticks can span unrelated call arguments when the caret is outside a quoted
- * identifier. Kotlin escaped identifiers may contain spaces, but cannot contain argument or
- * assignment separators, so reject those before treating the delimiters as a pair.
+ * Scanning from the start of the line ensures that the opening and closing backticks enclose the
+ * caret. This avoids pairing backticks from separate arguments while allowing punctuation inside
+ * escaped identifiers.
  */
 internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRange? {
 	if (column !in 0..line.length) return null
 
-	val openingQuote = (column - 1 downTo 0).firstOrNull { line[it] == '`' } ?: return null
-	val closingQuote = (column until line.length).firstOrNull { line[it] == '`' } ?: return null
-	if ((openingQuote + 1 until closingQuote).any { line[it] in "=,(){};[]" }) return null
+	var openingQuote = -1
+	for (index in 0 until column) {
+		if (line[index] == '`') {
+			openingQuote = if (openingQuote == -1) index else -1
+		}
+	}
 
+	if (openingQuote == -1) return null
+
+	val closingQuote = (column until line.length).firstOrNull { line[it] == '`' } ?: return null
 	return openingQuote..closingQuote
 }
 
