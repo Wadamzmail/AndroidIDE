@@ -27,6 +27,7 @@ import dev.mutwakil.androidide.lsp.java.actions.diagnostics.ImportCandidates
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import jdkx.tools.Diagnostic
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
@@ -156,10 +157,40 @@ class AddImportTest {
 
 	private fun unresolvedLocationDiagnostic() =
 		runBlocking {
-			checkNotNull(
-				JavaLSPTest.server.analyze(JavaLSPTest.file!!).diagnostics.firstOrNull {
-					it.code == "compiler.err.cant.resolve.location"
-				},
-			) { "no unresolved-location diagnostic found in ${JavaLSPTest.file}" }
+			val file = checkNotNull(JavaLSPTest.file)
+			val diagnosticItem =
+				checkNotNull(
+					JavaLSPTest.server.analyze(file).diagnostics.firstOrNull {
+						it.code == "compiler.err.cant.resolve.location"
+					},
+				) { "no unresolved-location diagnostic found in $file" }
+
+			val diagnostic =
+				checkNotNull(
+					JavaLSPTest.getCompiler().compile(file).run { task ->
+						task.diagnostics.firstOrNull { diagnostic ->
+							val source = diagnostic.source ?: return@firstOrNull false
+							if (diagnostic.code != "compiler.err.cant.resolve.location" ||
+								source.toUri() != file.toUri()
+							) {
+								return@firstOrNull false
+							}
+
+							val content =
+								try {
+									source.getCharContent(true)
+								} catch (_: Exception) {
+									return@firstOrNull false
+								}
+							val start = diagnostic.startPosition
+							val end = diagnostic.endPosition
+
+							start >= 0 && end >= start && end <= content.length
+						}
+					},
+				) { "no valid unresolved-location compiler diagnostic found in $file" }
+
+			diagnosticItem.copy(extra = diagnostic)
 		}
+
 }
