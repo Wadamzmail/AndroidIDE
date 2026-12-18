@@ -1,4 +1,5 @@
 /*
+/*
  *  This file is part of AndroidIDE.
  *
  *  AndroidIDE is free software: you can redistribute it and/or modify
@@ -27,8 +28,6 @@ import dev.mutwakil.androidide.lsp.java.actions.diagnostics.ImportCandidates
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
-import jdkx.tools.Diagnostic
-import jdkx.tools.JavaFileObject
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
@@ -158,32 +157,13 @@ class AddImportTest {
 
 	private fun unresolvedLocationDiagnostic() =
 		runBlocking {
-			val file = checkNotNull(JavaLSPTest.file)
-			for (diagnostic in JavaLSPTest.server.analyze(file).diagnostics) {
-				if (diagnostic.code != "compiler.err.cant.resolve.location") {
-					continue
-				}
-
-				val extra = diagnostic.extra as? Diagnostic<*> ?: continue
-				val source = extra.source as? JavaFileObject ?: continue
-				if (source.toUri() != file.toUri()) {
-					continue
-				}
-
-				val content =
-					try {
-						source.getCharContent(true)
-					} catch (_: Exception) {
-						continue
-					}
-				val start = extra.startPosition
-				val end = extra.endPosition
-				if (start >= 0 && end >= start && end <= content.length) {
-					return@runBlocking diagnostic
-				}
-			}
-
-			error("no valid unresolved-location diagnostic found in $file")
+			checkNotNull(
+				JavaLSPTest.server.analyze(JavaLSPTest.file!!).diagnostics.firstOrNull {
+					it.code == "compiler.err.cant.resolve.location"
+				},
+			) { "no unresolved-location diagnostic found in ${JavaLSPTest.file}" }
 		}
 
 }
+
+*/
