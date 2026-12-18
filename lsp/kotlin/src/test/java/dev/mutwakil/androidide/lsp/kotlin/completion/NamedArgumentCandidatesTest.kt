@@ -29,7 +29,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 		val partial =
 			source
 				.substring(0, caret)
-				.takeLastWhile(Character::isJavaIdentifierPart)
+				.takeLastWhile { Character.isJavaIdentifierPart(it) }
 		val sourceWithoutCaret = source.removeRange(caret, caret + CARET.length)
 		val completionSource =
 			sourceWithoutCaret.substring(0, caret) +
