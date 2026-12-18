@@ -82,7 +82,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 				""".trimIndent(),
 			)
 
-		assertThat(items.labels()).containsExactly("first", "second", "enabled").inOrder()
+		assertThat(items.labels()).containsExactly("first =", "second =", "enabled =").inOrder()
 	}
 
 	@Test
@@ -96,7 +96,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 				""".trimIndent(),
 			)
 
-		assertThat(items.labels()).containsExactly("second")
+		assertThat(items.labels()).containsExactly("second =")
 	}
 
 	@Test
@@ -202,7 +202,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 			).single()
 
 		assertThat(item.ideLabel).isEqualTo("foo$1 =")
-		assertThat(item.insertText).isEqualTo("foo\\$1 = \\$0")
+		assertThat(item.insertText).isEqualTo("\\`foo\\$1\\` = \\$0")
 	}
 
 	@Test
@@ -282,7 +282,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 				""".trimIndent(),
 			)
 
-		assertThat(items.labels()).containsExactly("value")
+		assertThat(items.labels()).containsExactly("value =")
 	}
 
 	@Test
@@ -312,7 +312,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 				""".trimIndent(),
 			)
 
-		assertThat(items.labels()).containsAtLeast("alpha", "beta")
+		assertThat(items.labels()).containsAtLeast("alpha =", "beta =")
 	}
 
 	@Test
