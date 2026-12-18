@@ -271,7 +271,12 @@ private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
 		index: Int,
 	) {
 		val lineText = text.getLine(line)
-		val quotedRange = findQuotedIdentifierRange(lineText, column)
+		val document = text.toString()
+		val lineStart = text.getCharIndex(line, 0)
+		val quotedRange =
+			findQuotedIdentifierRange(document, lineStart + column)?.let {
+				(it.first - lineStart)..(it.last - lineStart)
+			}
 
 		if (quotedRange != null) {
 			val openingIndex = index - (column - quotedRange.first)
