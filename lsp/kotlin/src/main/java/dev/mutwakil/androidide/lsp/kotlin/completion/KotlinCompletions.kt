@@ -2,6 +2,15 @@
 
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
+import dev.mutwakil.androidide.indexing.api.indexQuery
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.JvmTypeAliasInfo
+import dev.mutwakil.androidide.indexing.jvm.dedupeKey
 import dev.mutwakil.androidide.lookup.Lookup
 import dev.mutwakil.androidide.lsp.api.describeSnippet
 import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
@@ -28,15 +37,6 @@ import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.progress.ProgressManager
 import dev.mutwakil.androidide.projects.FileManager
 import io.github.rosemoe.sora.lang.completion.CompletionCancelledException
-import dev.mutwakil.androidide.indexing.api.indexQuery
-import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
-import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
-import dev.mutwakil.androidide.indexing.jvm.JvmTypeAliasInfo
-import dev.mutwakil.androidide.indexing.jvm.dedupeKey
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaIdeApi
 import org.jetbrains.kotlin.analysis.api.KaSession
@@ -108,7 +108,7 @@ private const val UNIMPORTED_SYMBOL_FETCH_BUDGET = 3 * UNIMPORTED_SYMBOL_DISPLAY
  */
 private val currentCancelChecker = ThreadLocal<ScheduledCancelChecker?>()
 
-private fun abortIfCancelled() {
+internal fun abortIfCancelled() {
 	ProgressManager.abortIfCancelled()
 	val checker = currentCancelChecker.get()
 	if (checker != null) {
@@ -257,6 +257,7 @@ internal fun doComplete(params: CompletionParams): CompletionResult {
 					context(ctx) {
 						val items = mutableListOf<CompletionItem>()
 						val completionContext = determineCompletionContext(ctx.psiElement)
+						collectNamedArgumentCompletions(offset = completionOffset, to = items)
 						when (completionContext) {
 							CompletionContext.Scope -> {
 								collectScopeCompletions(to = items)

@@ -20,22 +20,21 @@ class KotlinCompletionItem(
 	matchLevel: MatchLevel,
 	additionalTextEdits: List<TextEdit>?,
 	data: ICompletionData?,
-	editHandler: IEditHandler = BaseKotlinEditHandler()
+	editHandler: IEditHandler = BaseKotlinEditHandler(),
 ) : CompletionItem(
-	ideLabel,
-	detail,
-	insertText,
-	insertTextFormat,
-	sortText,
-	command,
-	completionKind,
-	matchLevel,
-	additionalTextEdits,
-	data,
-	editHandler
-) {
-
-	constructor() : this(
+		ideLabel,
+		detail,
+		insertText,
+		insertTextFormat,
+		sortText,
+		command,
+		completionKind,
+		matchLevel,
+		additionalTextEdits,
+		data,
+		editHandler,
+	) {
+	constructor(editHandler: IEditHandler = BaseKotlinEditHandler()) : this(
 		"", // label
 		"", // detail
 		null, // insertText
@@ -45,6 +44,7 @@ class KotlinCompletionItem(
 		CompletionItemKind.NONE, // kind
 		MatchLevel.NO_MATCH, // match level
 		ArrayList(), // additionalEdits
-		null // data
+		null, // data
+		editHandler,
 	)
 }
