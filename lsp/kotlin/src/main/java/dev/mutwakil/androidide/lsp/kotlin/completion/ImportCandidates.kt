@@ -16,6 +16,22 @@ internal data class ImportCandidate(
 	val isPackage: Boolean = false,
 )
 
+internal data class ImportPathAtCaret(
+	val parentPath: String,
+	val currentSegment: String,
+)
+
+/** Resolves the package qualifier and current segment from the PSI path containing the placeholder. */
+internal fun List<String>.importPathAtPlaceholder(): ImportPathAtCaret? {
+	val currentIndex = indexOfFirst { it.contains(KT_COMPLETION_PLACEHOLDER) }
+	if (currentIndex < 0) return null
+
+	return ImportPathAtCaret(
+		parentPath = take(currentIndex).joinToString("."),
+		currentSegment = this[currentIndex],
+	)
+}
+
 private const val IMPORT_CANDIDATE_LIMIT = 100
 private const val IMPORT_SYMBOL_FETCH_LIMIT = 300
 private const val PACKAGE_VISIBILITY_SCAN_LIMIT = 2_000
