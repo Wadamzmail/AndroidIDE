@@ -202,7 +202,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 			).single()
 
 		assertThat(item.ideLabel).isEqualTo("foo$1 =")
-		assertThat(item.insertText).isEqualTo("\\`foo\\$1\\` = \\$0")
+		assertThat(item.insertText).isEqualTo("\\`foo\\$1\\` = $0")
 	}
 
 	@Test
