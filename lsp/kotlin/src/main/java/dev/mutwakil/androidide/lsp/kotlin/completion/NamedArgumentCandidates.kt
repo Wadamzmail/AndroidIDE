@@ -141,26 +141,26 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
  * caret. This avoids pairing backticks from separate arguments while allowing punctuation inside
  * escaped identifiers.
  */
-internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRange? {
-	if (column !in 0..line.length) return null
+internal fun findQuotedIdentifierRange(source: CharSequence, column: Int): IntRange? {
+	if (column !in 0..source.length) return null
 
 	val quotedDelimiters = mutableListOf<Int>()
+	val templateBraceDepths = mutableListOf<Int>()
+	val templateParentModes = mutableListOf<Int>()
 	var index = 0
 	var blockCommentDepth = 0
-	var inString = false
-	var inRawString = false
-	var inCharacter = false
-	var inLineComment = false
+	var mode = CODE
+	var escaped = false
 
-	while (index < line.length) {
-		val current = line[index]
-		val next = line.getOrNull(index + 1)
+	while (index < source.length) {
+		val current = source[index]
+		val next = source.getOrNull(index + 1)
 
-		when {
-			inLineComment -> {
-				if (current == '\n') inLineComment = false
+		when (mode) {
+			LINE_COMMENT -> {
+				if (current == '\n') mode = CODE
 			}
-			blockCommentDepth > 0 -> {
+			BLOCK_COMMENT -> {
 				when {
 					current == '/' && next == '*' -> {
 						blockCommentDepth++
@@ -169,42 +169,75 @@ internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRang
 					current == '*' && next == '/' -> {
 						blockCommentDepth--
 						index++
+						if (blockCommentDepth == 0) mode = CODE
 					}
 				}
 			}
-			inRawString -> {
-				if (line.startsWith("\"\"\"", index)) {
-					inRawString = false
+			REGULAR_STRING, RAW_STRING -> {
+				val isRaw = mode == RAW_STRING
+				if (isRaw && source.startsWith("\"\"\"", index)) {
+					mode = CODE
 					index += 2
+				} else if (!isRaw && escaped) {
+					escaped = false
+				} else if (!isRaw && current == '\\') {
+					escaped = true
+				} else if (!isRaw && current == '"') {
+					mode = CODE
+				} else if (current == '$' && next == '{') {
+					templateParentModes.add(mode)
+					templateBraceDepths.add(1)
+					mode = CODE
+					index++
 				}
 			}
-			inString -> {
+			CHARACTER -> {
 				when {
-					current == '\\' -> index++
-					current == '"' -> inString = false
+					escaped -> escaped = false
+					current == '\\' -> escaped = true
+					current == '\'' -> mode = CODE
 				}
 			}
-			inCharacter -> {
+			QUOTED_IDENTIFIER -> {
+				if (current == `) {
+					quotedDelimiters += index
+					mode = CODE
+				}
+			}
+			CODE -> {
 				when {
-					current == '\\' -> index++
-					current == '\'' -> inCharacter = false
+					current == '/' && next == '/' -> {
+						mode = LINE_COMMENT
+						index++
+					}
+					current == '/' && next == '*' -> {
+						mode = BLOCK_COMMENT
+						blockCommentDepth = 1
+						index++
+					}
+					source.startsWith("\"\"\"", index) -> {
+						mode = RAW_STRING
+						index += 2
+					}
+					current == '"' -> mode = REGULAR_STRING
+					current == '\'' -> mode = CHARACTER
+					current == ` -> {
+						quotedDelimiters += index
+						mode = QUOTED_IDENTIFIER
+					}
+					templateBraceDepths.isNotEmpty() && current == '{' -> {
+						templateBraceDepths[templateBraceDepths.lastIndex]++
+					}
+					templateBraceDepths.isNotEmpty() && current == '}' -> {
+						val last = templateBraceDepths.lastIndex
+						templateBraceDepths[last]--
+						if (templateBraceDepths[last] == 0) {
+							templateBraceDepths.removeAt(last)
+							mode = templateParentModes.removeAt(templateParentModes.lastIndex)
+						}
+					}
 				}
 			}
-			current == '/' && next == '/' -> {
-				inLineComment = true
-				index++
-			}
-			current == '/' && next == '*' -> {
-				blockCommentDepth = 1
-				index++
-			}
-			line.startsWith("\"\"\"", index) -> {
-				inRawString = true
-				index += 2
-			}
-			current == '"' -> inString = true
-			current == '\'' -> inCharacter = true
-			current == '`' -> quotedDelimiters += index
 		}
 
 		index++
@@ -213,11 +246,19 @@ internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRang
 	for (delimiterIndex in quotedDelimiters.indices step 2) {
 		val openingQuote = quotedDelimiters[delimiterIndex]
 		val closingQuote = quotedDelimiters.getOrNull(delimiterIndex + 1) ?: return null
-		if (column in (openingQuote + 1)..closingQuote) return openingQuote..closingQuote
+		if (column in (openingQuote + 1)..(closingQuote + 1)) return openingQuote..closingQuote
 	}
 
 	return null
 }
+
+private const val CODE = 0
+private const val REGULAR_STRING = 1
+private const val RAW_STRING = 2
+private const val CHARACTER = 3
+private const val LINE_COMMENT = 4
+private const val BLOCK_COMMENT = 5
+private const val QUOTED_IDENTIFIER = 6
 
 private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
 
