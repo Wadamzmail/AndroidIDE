@@ -187,7 +187,7 @@ internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRang
 			inCharacter -> {
 				when {
 					current == '\\' -> index++
-					current == '\\'' -> inCharacter = false
+					current == '\'' -> inCharacter = false
 				}
 			}
 			current == '/' && next == '/' -> {
@@ -203,7 +203,7 @@ internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRang
 				index += 2
 			}
 			current == '"' -> inString = true
-			current == '\\'' -> inCharacter = true
+			current == '\'' -> inCharacter = true
 			current == '`' -> quotedDelimiters += index
 		}
 
