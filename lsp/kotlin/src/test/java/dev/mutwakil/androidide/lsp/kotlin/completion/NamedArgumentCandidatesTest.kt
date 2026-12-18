@@ -316,7 +316,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
-	fun \`does not offer a parameter after a following positional argument\`() {
+	fun `does not offer a parameter after a following positional argument`() {
 		val items =
 			complete(
 				"""
@@ -330,7 +330,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
-	fun \`keeps named completion available when no positional argument follows\`() {
+	fun `keeps named completion available when no positional argument follows`() {
 		val items =
 			complete(
 				"""
@@ -344,7 +344,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
-	fun \`does not offer named completion after a spread operator\`() {
+	fun `does not offer named completion after a spread operator`() {
 		val items =
 			complete(
 				"""
@@ -358,7 +358,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
-	fun \`sets the IDE sort key for named argument candidates\`() {
+	fun `sets the IDE sort key for named argument candidates`() {
 		val item =
 			complete(
 				"""
@@ -395,7 +395,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
-	fun \`ignores unmatched backticks on preceding lines\`() {
+	fun `ignores unmatched backticks on preceding lines`() {
 		val source = "val `unfinished\nfun use() { target(`when` = 1) }"
 		val caret = source.indexOf("when") + 2
 		val expectedStart = source.lastIndexOf('`', caret)
@@ -405,7 +405,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
-	fun \`handles a content quote before a raw string closing delimiter\`() {
+	fun `handles a content quote before a raw string closing delimiter`() {
 		val source = "val marker = " + "\"\"\"" + "x" + "\"\"\"\"" + "\nfun use() { target(`when` = 1) }"
 		val caret = source.indexOf("when") + 2
 
@@ -414,7 +414,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
-	fun \`ignores backticks in multi dollar raw string content\`() {
+	fun `ignores backticks in multi dollar raw string content`() {
 		val source =
 			"val marker = " + "$" + "$" + "\"\"\"" + "\${" + "`" + "\"\"\"" +
 				"\nfun use() { target(`when` = 1) }"
