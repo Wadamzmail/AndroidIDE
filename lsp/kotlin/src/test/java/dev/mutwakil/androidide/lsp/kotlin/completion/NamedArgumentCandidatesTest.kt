@@ -329,6 +329,46 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 		assertThat(items).isEmpty()
 	}
 
+
+	@Test
+	fun `does not pair backticks across separate call arguments`() {
+		val source = "target(`first` = 1, va, `third` = 3)"
+		val caret = source.indexOf("va") + 2
+
+		assertThat(findQuotedIdentifierRange(source, caret)).isNull()
+	}
+
+	@Test
+	fun `finds quoted identifier when caret is immediately after opening backtick`() {
+		val source = "target(`when` = 1)"
+		val caret = source.indexOf('`') + 1
+
+		assertThat(findQuotedIdentifierRange(source, caret)).isEqualTo(source.indexOf('`')..source.lastIndexOf('`'))
+	}
+
+	@Test
+	fun `finds quoted identifier containing spaces`() {
+		val source = "target(`first name` = 1)"
+		val caret = source.indexOf("first") + "first ".length
+
+		assertThat(findQuotedIdentifierRange(source, caret)).isEqualTo(source.indexOf('`')..source.lastIndexOf('`'))
+	}
+
+	@Test
+	fun `preserves other arguments when completing an unquoted argument between quoted names`() {
+		val source = "target(`first` = 1, va, `third` = 3)"
+		val caret = source.indexOf("va") + 2
+		val range = findQuotedIdentifierRange(source, caret)
+		val edited = buildString {
+			append(source, 0, caret)
+			append("value = ")
+			append(source, caret, source.length)
+		}
+
+		assertThat(range).isNull()
+		assertThat(edited).isEqualTo("target(`first` = 1, value = , `third` = 3)")
+	}
+
 	private companion object {
 		const val CARET = "<caret>"
 		const val PLACEHOLDER = "NAMED_ARGUMENT_COMPLETION"
