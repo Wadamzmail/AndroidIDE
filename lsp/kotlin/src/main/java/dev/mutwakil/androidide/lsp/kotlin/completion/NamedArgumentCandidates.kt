@@ -17,6 +17,8 @@ import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
+import org.jetbrains.kotlin.lexer.KotlinLexer
+import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
@@ -71,18 +73,29 @@ internal fun KaSession.collectNamedArgumentCompletions(
 		if ((functionSymbol as? KaNamedFunctionSymbol)?.isBuiltinFunctionInvoke == true) continue
 
 		val suppliedArguments = suppliedNamedArguments.toMutableSet()
-		for (otherArgument in argumentList.arguments + call.lambdaArguments) {
+		val argumentIndex = argumentList.arguments.indexOf(argument)
+		val followingPositionalParameterIndices = mutableListOf<Int>()
+		for ((index, otherArgument) in argumentList.arguments.withIndex()) {
 			if (otherArgument === argument || otherArgument.isNamed()) continue
 
 			val expression = otherArgument.getArgumentExpression() ?: continue
-			functionCall.argumentMapping[expression]?.name?.asString()?.let(suppliedArguments::add)
+			val parameterName = functionCall.argumentMapping[expression]?.name?.asString() ?: continue
+			val parameterIndex =
+				functionSymbol.valueParameters.indexOfFirst { it.name.asString() == parameterName }
+			if (parameterIndex < 0) continue
+
+			suppliedArguments.add(parameterName)
+			if (index > argumentIndex) followingPositionalParameterIndices.add(parameterIndex)
 		}
 
-		for (parameter in functionSymbol.valueParameters) {
+		for ((parameterIndex, parameter) in functionSymbol.valueParameters.withIndex()) {
 			abortIfCancelled()
 
 			val name = parameter.name.asString()
-			if (name in suppliedArguments || !emittedNames.add(name)) continue
+			if (name in suppliedArguments ||
+				followingPositionalParameterIndices.any { parameterIndex >= it } ||
+				!emittedNames.add(name)
+			) continue
 
 			val insertionName = name.quoteIfNeeded()
 			val snippetName = insertionName.replace("\\", "\\\\").replace("$", "\\$").replace("`", "\\`")
@@ -94,7 +107,7 @@ internal fun KaSession.collectNamedArgumentCompletions(
 				detail = renderName(parameter.returnType)
 				completionKind = CompletionItemKind.VARIABLE
 				matchLevel = CompletionItem.matchLevel(name, ctx.partial)
-				sortText = "0$name"
+				ideSortText = "0$name"
 				insertTextFormat = InsertTextFormat.SNIPPET
 				snippetDescription = describeSnippet(ctx.partial)
 				insertText = if (editingName) snippetName else "$snippetName = \$0"
@@ -109,7 +122,7 @@ private fun Int.isWithin(element: org.jetbrains.kotlin.com.intellij.psi.PsiEleme
 	this >= element.textRange.startOffset && this <= element.textRange.endOffset
 
 private fun KtValueArgument.isCompletionExpressionPosition(offset: Int): Boolean {
-	if (isNamed()) return false
+	if (isNamed() || getSpreadElement() != null) return false
 
 	val expression = getArgumentExpression() ?: return offset.isWithin(this)
 	return expression is KtSimpleNameExpression && offset.isWithin(expression)
@@ -143,121 +156,25 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
 internal fun findQuotedIdentifierRange(source: CharSequence, column: Int): IntRange? {
 	if (column !in 0..source.length) return null
 
-	val quotedDelimiters = mutableListOf<Int>()
-	val templateBraceDepths = mutableListOf<Int>()
-	val templateParentModes = mutableListOf<Int>()
-	var index = 0
-	var blockCommentDepth = 0
-	var mode = CODE
-	var escaped = false
-
-	while (index < source.length) {
-		val current = source[index]
-		val next = source.getOrNull(index + 1)
-
-		when (mode) {
-			LINE_COMMENT -> {
-				if (current == '\n') mode = CODE
-			}
-			BLOCK_COMMENT -> {
-				when {
-					current == '/' && next == '*' -> {
-						blockCommentDepth++
-						index++
-					}
-					current == '*' && next == '/' -> {
-						blockCommentDepth--
-						index++
-						if (blockCommentDepth == 0) mode = CODE
-					}
-				}
-			}
-			REGULAR_STRING, RAW_STRING -> {
-				val isRaw = mode == RAW_STRING
-				if (isRaw && source.startsWith("\"\"\"", index)) {
-					mode = CODE
-					index += 2
-				} else if (!isRaw && escaped) {
-					escaped = false
-				} else if (!isRaw && current == '\\') {
-					escaped = true
-				} else if (!isRaw && current == '"') {
-					mode = CODE
-				} else if (current == '$' && next == '{') {
-					templateParentModes.add(mode)
-					templateBraceDepths.add(1)
-					mode = CODE
-					index++
-				}
-			}
-			CHARACTER -> {
-				when {
-					escaped -> escaped = false
-					current == '\\' -> escaped = true
-					current == '\'' -> mode = CODE
-				}
-			}
-			QUOTED_IDENTIFIER -> {
-				if (current == '`') {
-					quotedDelimiters += index
-					mode = CODE
-				}
-			}
-			CODE -> {
-				when {
-					current == '/' && next == '/' -> {
-						mode = LINE_COMMENT
-						index++
-					}
-					current == '/' && next == '*' -> {
-						mode = BLOCK_COMMENT
-						blockCommentDepth = 1
-						index++
-					}
-					source.startsWith("\"\"\"", index) -> {
-						mode = RAW_STRING
-						index += 2
-					}
-					current == '"' -> mode = REGULAR_STRING
-					current == '\'' -> mode = CHARACTER
-					current == '`' -> {
-						quotedDelimiters += index
-						mode = QUOTED_IDENTIFIER
-					}
-					templateBraceDepths.isNotEmpty() && current == '{' -> {
-						templateBraceDepths[templateBraceDepths.lastIndex]++
-					}
-					templateBraceDepths.isNotEmpty() && current == '}' -> {
-						val last = templateBraceDepths.lastIndex
-						templateBraceDepths[last]--
-						if (templateBraceDepths[last] == 0) {
-							templateBraceDepths.removeAt(last)
-							mode = templateParentModes.removeAt(templateParentModes.lastIndex)
-						}
-					}
-				}
-			}
+	val lexer = KotlinLexer()
+	lexer.start(source.toString())
+	while (lexer.tokenType != null) {
+		val tokenType = lexer.tokenType
+		val tokenStart = lexer.tokenStart
+		val tokenEnd = lexer.tokenEnd
+		if (tokenType == KtTokens.IDENTIFIER &&
+			tokenStart < tokenEnd &&
+			source[tokenStart] == '`' &&
+			source[tokenEnd - 1] == '`' &&
+			column in (tokenStart + 1)..tokenEnd
+		) {
+			return tokenStart until tokenEnd
 		}
-
-		index++
-	}
-
-	for (delimiterIndex in quotedDelimiters.indices step 2) {
-		val openingQuote = quotedDelimiters[delimiterIndex]
-		val closingQuote = quotedDelimiters.getOrNull(delimiterIndex + 1) ?: return null
-		if (column in (openingQuote + 1)..(closingQuote + 1)) return openingQuote..closingQuote
+		lexer.advance()
 	}
 
 	return null
 }
-
-private const val CODE = 0
-private const val REGULAR_STRING = 1
-private const val RAW_STRING = 2
-private const val CHARACTER = 3
-private const val LINE_COMMENT = 4
-private const val BLOCK_COMMENT = 5
-private const val QUOTED_IDENTIFIER = 6
 
 private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
 
