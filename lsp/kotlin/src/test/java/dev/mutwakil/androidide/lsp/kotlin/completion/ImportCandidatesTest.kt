@@ -1,0 +1,101 @@
+package dev.mutwakil.androidide.lsp.kotlin.completion
+
+import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
+import dev.mutwakil.androidide.lsp.kotlin.utils.resolveAnalysisContext
+import dev.mutwakil.androidide.lsp.models.CompletionItemKind
+import org.junit.Test
+import java.nio.file.Path
+
+/** Tests import-path PSI extraction and the completion item produced for an import candidate. */
+internal class ImportCandidatesTest : KtLspTest() {
+	@Test
+	fun `extracts qualified import segments from PSI`() {
+		val source =
+			"""
+			package sample
+			import org.example.ba${KT_COMPLETION_PLACEHOLDER}.nested
+			""".trimIndent()
+		val file = createSourceFile("ImportCandidates.kt", source)
+
+		val segments = file.importDirectives.single().importedReference!!.importPathSegments()
+
+		assertThat(segments).containsExactly("org", "example", "ba${KT_COMPLETION_PLACEHOLDER}", "nested").inOrder()
+	}
+
+	@Test
+	fun `extracts incomplete import path without flattening PSI text`() {
+		val source =
+			"""
+			package sample
+			import org.example.ba${KT_COMPLETION_PLACEHOLDER}
+			""".trimIndent()
+		val file = createSourceFile("ImportCandidates.kt", source)
+
+		val segments = file.importDirectives.single().importedReference!!.importPathSegments()
+
+		assertThat(segments).containsExactly("org", "example", "ba${KT_COMPLETION_PLACEHOLDER}").inOrder()
+	}
+
+	@Test
+	fun `assigns IDE sort text to package candidates`() {
+		val source =
+			"""
+			package sample
+			import org.example.ba${KT_COMPLETION_PLACEHOLDER}
+			""".trimIndent()
+		val file = createSourceFile("ImportCandidates.kt", source)
+		val path = env.sourceRoots.first().resolve("ImportCandidates.kt")
+		val offset = source.indexOf(KT_COMPLETION_PLACEHOLDER)
+
+		val item =
+			analyzeMaybeDanglingForTest(file) {
+				val ctx =
+					resolveAnalysisContext(
+						env = env,
+						file = path,
+						ktFile = file,
+						offset = offset,
+						partial = "ba",
+					) ?: error("Could not resolve import completion context")
+				context(ctx) {
+					importCandidateToCompletionItem(
+						ImportCandidate(name = "subpackage", isPackage = true),
+					) ?: error("Package candidate did not produce a completion item")
+				}
+			}
+
+		assertThat(item.ideLabel).isEqualTo("subpackage")
+		assertThat(item.ideSortText).isEqualTo("0subpackage")
+		assertThat(item.completionKind).isEqualTo(CompletionItemKind.MODULE)
+	}
+
+	@Test
+	fun `does not create a completion item for a symbol-less declaration candidate`() {
+		val source =
+			"""
+			package sample
+			import org.example.ba${KT_COMPLETION_PLACEHOLDER}
+			""".trimIndent()
+		val file = createSourceFile("ImportCandidates.kt", source)
+		val path = env.sourceRoots.first().resolve("ImportCandidates.kt")
+		val offset = source.indexOf(KT_COMPLETION_PLACEHOLDER)
+
+		val item =
+			analyzeMaybeDanglingForTest(file) {
+				val ctx =
+					resolveAnalysisContext(
+						env = env,
+						file = path,
+						ktFile = file,
+						offset = offset,
+						partial = "ba",
+					) ?: error("Could not resolve import completion context")
+				context(ctx) {
+					importCandidateToCompletionItem(ImportCandidate(name = "MissingSymbol"))
+				}
+			}
+
+		assertThat(item).isNull()
+	}
+}
