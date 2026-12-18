@@ -150,13 +150,10 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
 }
 
 /**
- * Replaces the remainder of the identifier when a named-argument completion is accepted mid-name.
- */
-/**
  * Returns the range of the backtick-quoted identifier containing [column], including delimiters.
  *
- * Scanning the full document preserves lexical state across lines and allows the scanner to
- * distinguish code inside string-template expressions from ordinary string contents.
+ * Kotlin's lexer handles comments, string templates, raw-string delimiters, and malformed tokens
+ * consistently with the language parser.
  */
 internal fun findQuotedIdentifierRange(source: CharSequence, column: Int): IntRange? {
 	if (column !in 0..source.length) return null
