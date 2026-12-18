@@ -158,39 +158,31 @@ class AddImportTest {
 	private fun unresolvedLocationDiagnostic() =
 		runBlocking {
 			val file = checkNotNull(JavaLSPTest.file)
-			val diagnosticItem =
-				checkNotNull(
-					JavaLSPTest.server.analyze(file).diagnostics.firstOrNull {
-						it.code == "compiler.err.cant.resolve.location"
-					},
-				) { "no unresolved-location diagnostic found in $file" }
+			for (diagnostic in JavaLSPTest.server.analyze(file).diagnostics) {
+				if (diagnostic.code != "compiler.err.cant.resolve.location") {
+					continue
+				}
 
-			val diagnostic =
-				checkNotNull(
-					JavaLSPTest.getCompiler().compile(file).run { task ->
-						task.diagnostics.firstOrNull { diagnostic ->
-							val source = diagnostic.source ?: return@firstOrNull false
-							if (diagnostic.code != "compiler.err.cant.resolve.location" ||
-								source.toUri() != file.toUri()
-							) {
-								return@firstOrNull false
-							}
+				val extra = diagnostic.extra as? Diagnostic<*> ?: continue
+				val source = extra.source ?: continue
+				if (source.toUri() != file.toUri()) {
+					continue
+				}
 
-							val content =
-								try {
-									source.getCharContent(true)
-								} catch (_: Exception) {
-									return@firstOrNull false
-								}
-							val start = diagnostic.startPosition
-							val end = diagnostic.endPosition
+				val content =
+					try {
+						source.getCharContent(true)
+					} catch (_: Exception) {
+						continue
+					}
+				val start = extra.startPosition
+				val end = extra.endPosition
+				if (start >= 0 && end >= start && end <= content.length) {
+					return@runBlocking diagnostic
+				}
+			}
 
-							start >= 0 && end >= start && end <= content.length
-						}
-					},
-				) { "no valid unresolved-location compiler diagnostic found in $file" }
-
-			diagnosticItem.copy(extra = diagnostic)
+			error("no valid unresolved-location diagnostic found in $file")
 		}
 
 }
