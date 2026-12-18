@@ -372,6 +372,55 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `finds quoted identifier after a block comment opened on a preceding line`() {
+		val source = "fun use() {\n    /*\n    \" */ target(`when` = 1)\n}"
+		val caret = source.indexOf("when") + 2
+
+		assertThat(findQuotedIdentifierRange(source, caret))
+			.isEqualTo(source.indexOf('`')..source.lastIndexOf('`'))
+	}
+
+	@Test
+	fun `finds quoted identifiers inside regular string template expressions`() {
+		val source = "val text = \"\${target(`when` = 1)}\""
+		val caret = source.indexOf("when") + 2
+
+		assertThat(findQuotedIdentifierRange(source, caret))
+			.isEqualTo(source.indexOf('`')..source.lastIndexOf('`'))
+	}
+
+	@Test
+	fun `finds quoted identifiers inside raw string template expressions`() {
+		val source = "val text = " + "\"\"\"" + "\${target(`when` = 1)}" + "\"\"\""
+		val caret = source.indexOf("when") + 2
+
+		assertThat(findQuotedIdentifierRange(source, caret))
+			.isEqualTo(source.indexOf('`')..source.lastIndexOf('`'))
+	}
+
+	@Test
+	fun `does not treat quotes inside quoted identifiers as literal delimiters`() {
+		val doubleQuoted = "target(`a\"b` = 1)"
+		val doubleQuoteCaret = doubleQuoted.indexOf("a\"b") + 2
+		assertThat(findQuotedIdentifierRange(doubleQuoted, doubleQuoteCaret))
+			.isEqualTo(doubleQuoted.indexOf('`')..doubleQuoted.lastIndexOf('`'))
+
+		val apostropheQuoted = "target(`a'b` = 1)"
+		val apostropheCaret = apostropheQuoted.indexOf("a'b") + 2
+		assertThat(findQuotedIdentifierRange(apostropheQuoted, apostropheCaret))
+			.isEqualTo(apostropheQuoted.indexOf('`')..apostropheQuoted.lastIndexOf('`'))
+	}
+
+	@Test
+	fun `finds quoted identifier when caret is immediately after closing backtick`() {
+		val source = "target(`when` = 1)"
+		val caret = source.indexOf("` =") + "`".length
+
+		assertThat(findQuotedIdentifierRange(source, caret))
+			.isEqualTo(source.indexOf('`')..source.lastIndexOf('`'))
+	}
+
+	@Test
 	fun `preserves other arguments when completing an unquoted argument between quoted names`() {
 		val source = "target(`first` = 1, va, `third` = 3)"
 		val argumentStart = source.indexOf("va")
