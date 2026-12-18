@@ -23,7 +23,7 @@ private const val PACKAGE_VISIBILITY_SCAN_LIMIT = 2_000
 /**
  * Finds the next package or declaration segment for an import directive.
  *
- * The import path is read from Kotlin PSI rather than reparsing directive text. The final PSI name
+ * The import path is read from Kotlin PSI rather than reparsing directive text. The PSI name at the caret
  * contains the completion placeholder; [AnalysisContext.partial] supplies the text before the caret.
  */
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
@@ -32,11 +32,10 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 
 	val reference = directive.importedReference ?: return emptyList()
 	val segments = reference.importPathSegments()
-	if (segments.isEmpty() || segments.last().contains(KT_COMPLETION_PLACEHOLDER).not()) {
-		return emptyList()
-	}
+	val currentSegmentIndex = segments.indexOfFirst { it.contains(KT_COMPLETION_PLACEHOLDER) }
+	if (currentSegmentIndex < 0) return emptyList()
 
-	val parentPath = segments.dropLast(1).joinToString(".")
+	val parentPath = segments.take(currentSegmentIndex).joinToString(".")
 	val partial = ctx.partial
 	val currentPackage =
 		ctx.ktElement.containingKtFile.packageDirective
