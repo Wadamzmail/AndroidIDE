@@ -144,17 +144,79 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
 internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRange? {
 	if (column !in 0..line.length) return null
 
-	var openingQuote = -1
-	for (index in 0 until column) {
-		if (line[index] == '`') {
-			openingQuote = if (openingQuote == -1) index else -1
+	val quotedDelimiters = mutableListOf<Int>()
+	var index = 0
+	var blockCommentDepth = 0
+	var inString = false
+	var inRawString = false
+	var inCharacter = false
+	var inLineComment = false
+
+	while (index < line.length) {
+		val current = line[index]
+		val next = line.getOrNull(index + 1)
+
+		when {
+			inLineComment -> {
+				if (current == '\\n') inLineComment = false
+			}
+			blockCommentDepth > 0 -> {
+				when {
+					current == '/' && next == '*' -> {
+						blockCommentDepth++
+						index++
+					}
+					current == '*' && next == '/' -> {
+						blockCommentDepth--
+						index++
+					}
+				}
+			}
+			inRawString -> {
+				if (line.startsWith("\\\"\\\"\\\"", index)) {
+					inRawString = false
+					index += 2
+				}
+			}
+			inString -> {
+				when {
+					current == '\\\\' -> index++
+					current == '"' -> inString = false
+				}
+			}
+			inCharacter -> {
+				when {
+					current == '\\\\' -> index++
+					current == '\\'' -> inCharacter = false
+				}
+			}
+			current == '/' && next == '/' -> {
+				inLineComment = true
+				index++
+			}
+			current == '/' && next == '*' -> {
+				blockCommentDepth = 1
+				index++
+			}
+			line.startsWith("\\\"\\\"\\\"", index) -> {
+				inRawString = true
+				index += 2
+			}
+			current == '"' -> inString = true
+			current == '\\'' -> inCharacter = true
+			current == '`' -> quotedDelimiters += index
 		}
+
+		index++
 	}
 
-	if (openingQuote == -1) return null
+	for (delimiterIndex in quotedDelimiters.indices step 2) {
+		val openingQuote = quotedDelimiters[delimiterIndex]
+		val closingQuote = quotedDelimiters.getOrNull(delimiterIndex + 1) ?: return null
+		if (column in (openingQuote + 1)..closingQuote) return openingQuote..closingQuote
+	}
 
-	val closingQuote = (column until line.length).firstOrNull { line[it] == '`' } ?: return null
-	return openingQuote..closingQuote
+	return null
 }
 
 private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
