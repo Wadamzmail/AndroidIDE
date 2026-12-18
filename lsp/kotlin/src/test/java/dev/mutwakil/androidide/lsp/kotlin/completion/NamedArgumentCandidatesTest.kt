@@ -316,6 +316,62 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun \`does not offer a parameter after a following positional argument\`() {
+		val items =
+			complete(
+				"""
+				package p
+				fun target(first: Int = 0, second: Int = 0, third: Int = 0) {}
+				fun use() { target(th<caret>, 1) }
+				""".trimIndent(),
+			)
+
+		assertThat(items.labels()).doesNotContain("third =")
+	}
+
+	@Test
+	fun \`keeps named completion available when no positional argument follows\`() {
+		val items =
+			complete(
+				"""
+				package p
+				fun target(first: Int = 0, second: Int = 0, third: Int = 0) {}
+				fun use() { target(1, 2, th<caret>) }
+				""".trimIndent(),
+			)
+
+		assertThat(items.labels()).containsExactly("third =")
+	}
+
+	@Test
+	fun \`does not offer named completion after a spread operator\`() {
+		val items =
+			complete(
+				"""
+				package p
+				fun target(vararg values: Int) {}
+				fun use() { target(*val<caret>) }
+				""".trimIndent(),
+			)
+
+		assertThat(items).isEmpty()
+	}
+
+	@Test
+	fun \`sets the IDE sort key for named argument candidates\`() {
+		val item =
+			complete(
+				"""
+				package p
+				fun target(value: Int) {}
+				fun use() { target(va<caret>) }
+				""".trimIndent(),
+			).single()
+
+		assertThat(item.ideSortText).isEqualTo("0value")
+	}
+
+	@Test
 	fun `returns no candidates outside a call argument`() {
 		val items =
 			complete(
@@ -336,6 +392,36 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 		val caret = source.indexOf("va") + 2
 
 		assertThat(findQuotedIdentifierRange(source, caret)).isNull()
+	}
+
+	@Test
+	fun \`ignores unmatched backticks on preceding lines\`() {
+		val source = "val `unfinished\nfun use() { target(`when` = 1) }"
+		val caret = source.indexOf("when") + 2
+		val expectedStart = source.lastIndexOf('`', caret)
+
+		assertThat(findQuotedIdentifierRange(source, caret))
+			.isEqualTo(expectedStart..source.indexOf('`', expectedStart + 1))
+	}
+
+	@Test
+	fun \`handles a content quote before a raw string closing delimiter\`() {
+		val source = "val marker = " + "\"\"\"" + "x" + "\"\"\"\"" + "\nfun use() { target(`when` = 1) }"
+		val caret = source.indexOf("when") + 2
+
+		assertThat(findQuotedIdentifierRange(source, caret))
+			.isEqualTo(source.lastIndexOf('`', caret)..source.indexOf('`', caret))
+	}
+
+	@Test
+	fun \`ignores backticks in multi dollar raw string content\`() {
+		val source =
+			"val marker = " + "$" + "$" + "\"\"\"" + "\${" + "`" + "\"\"\"" +
+				"\nfun use() { target(`when` = 1) }"
+		val caret = source.indexOf("when") + 2
+
+		assertThat(findQuotedIdentifierRange(source, caret))
+			.isEqualTo(source.lastIndexOf('`', caret)..source.indexOf('`', caret))
 	}
 
 	@Test
