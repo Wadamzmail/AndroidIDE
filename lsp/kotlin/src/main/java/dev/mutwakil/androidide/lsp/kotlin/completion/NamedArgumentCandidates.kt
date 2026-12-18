@@ -199,7 +199,7 @@ internal fun findQuotedIdentifierRange(source: CharSequence, column: Int): IntRa
 				}
 			}
 			QUOTED_IDENTIFIER -> {
-				if (current == `) {
+				if (current == '`') {
 					quotedDelimiters += index
 					mode = CODE
 				}
@@ -221,7 +221,7 @@ internal fun findQuotedIdentifierRange(source: CharSequence, column: Int): IntRa
 					}
 					current == '"' -> mode = REGULAR_STRING
 					current == '\'' -> mode = CHARACTER
-					current == ` -> {
+					current == '`' -> {
 						quotedDelimiters += index
 						mode = QUOTED_IDENTIFIER
 					}
