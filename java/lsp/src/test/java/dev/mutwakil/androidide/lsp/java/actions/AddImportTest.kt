@@ -164,7 +164,7 @@ class AddImportTest {
 				}
 
 				val extra = diagnostic.extra as? Diagnostic<*> ?: continue
-				val source = extra.source ?: continue
+				val source = extra.source as? JavaFileObject ?: continue
 				if (source.toUri() != file.toUri()) {
 					continue
 				}
