@@ -47,11 +47,8 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 	abortIfCancelled()
 
 	val reference = directive.importedReference ?: return emptyList()
-	val segments = reference.importPathSegments()
-	val currentSegmentIndex = segments.indexOfFirst { it.contains(KT_COMPLETION_PLACEHOLDER) }
-	if (currentSegmentIndex < 0) return emptyList()
-
-	val parentPath = segments.take(currentSegmentIndex).joinToString(".")
+	val pathAtCaret = reference.importPathSegments().importPathAtPlaceholder() ?: return emptyList()
+	val parentPath = pathAtCaret.parentPath
 	val partial = ctx.partial
 	val currentPackage =
 		ctx.ktElement.containingKtFile.packageDirective
