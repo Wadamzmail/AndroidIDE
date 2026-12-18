@@ -85,7 +85,7 @@ internal fun KaSession.collectNamedArgumentCompletions(
 			if (name in suppliedArguments || !emittedNames.add(name)) continue
 
 			val insertionName = name.quoteIfNeeded()
-			val snippetName = insertionName.replace("`", "\\`")
+			val snippetName = insertionName.replace("\\", "\\\\").replace("$", "\\$").replace("`", "\\`")
 			val item =
 				KotlinCompletionItem(
 					editHandler = if (editingName) NamedArgumentEditHandler() else BaseKotlinEditHandler(),
@@ -149,9 +149,25 @@ private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
 		while (suffixEnd < lineText.length && Character.isJavaIdentifierPart(lineText[suffixEnd])) {
 			suffixEnd++
 		}
-		if (suffixEnd > column) {
-			text.delete(index, index + suffixEnd - column)
+
+		val prefixLength = item.snippetDescription?.selectedLength ?: 0
+		val hasQuotedIdentifier =
+			prefixLength > 0 &&
+				column - prefixLength > 0 &&
+				lineText[column - prefixLength - 1] == '`' &&
+				suffixEnd < lineText.length &&
+				lineText[suffixEnd] == '`'
+
+		if (suffixEnd > column || hasQuotedIdentifier) {
+			val suffixLength = suffixEnd - column + if (hasQuotedIdentifier) 1 else 0
+			text.delete(index, index + suffixLength)
 		}
-		super.insertSnippet(item, editor, text, line, column, index)
+
+		if (hasQuotedIdentifier) {
+			text.delete(index - prefixLength - 1, index - prefixLength)
+			super.insertSnippet(item, editor, text, line, column - 1, index - 1)
+		} else {
+			super.insertSnippet(item, editor, text, line, column, index)
+		}
 	}
 }
