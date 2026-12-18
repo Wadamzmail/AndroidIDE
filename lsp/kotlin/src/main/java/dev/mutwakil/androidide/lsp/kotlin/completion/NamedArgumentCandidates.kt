@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
@@ -67,6 +68,7 @@ internal fun KaSession.collectNamedArgumentCompletions(
 		) {
 			continue
 		}
+		if ((functionSymbol as? KaNamedFunctionSymbol)?.isBuiltinFunctionInvoke == true) continue
 
 		val suppliedArguments = suppliedNamedArguments.toMutableSet()
 		for (otherArgument in argumentList.arguments + call.lambdaArguments) {
@@ -83,6 +85,7 @@ internal fun KaSession.collectNamedArgumentCompletions(
 			if (name in suppliedArguments || !emittedNames.add(name)) continue
 
 			val insertionName = name.quoteIfNeeded()
+			val snippetName = insertionName.replace("`", "\\`")
 			val item =
 				KotlinCompletionItem(
 					editHandler = if (editingName) NamedArgumentEditHandler() else BaseKotlinEditHandler(),
@@ -94,7 +97,7 @@ internal fun KaSession.collectNamedArgumentCompletions(
 				sortText = "0$name"
 				insertTextFormat = InsertTextFormat.SNIPPET
 				snippetDescription = describeSnippet(ctx.partial)
-				insertText = if (editingName) insertionName else "$insertionName = \$0"
+				insertText = if (editingName) snippetName else "$snippetName = \$0"
 			}
 
 			to += item
