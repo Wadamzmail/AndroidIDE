@@ -137,7 +137,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 }
 
 /** Returns the import's qualified-name components directly from its PSI expression tree. */
-private fun KtExpression.importPathSegments(): List<String> =
+internal fun KtExpression.importPathSegments(): List<String> =
 	when (this) {
 		is KtDotQualifiedExpression -> receiverExpression.importPathSegments() + selectorExpression?.importPathSegments().orEmpty()
 		is KtNameReferenceExpression -> listOf(referencedName)
