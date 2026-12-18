@@ -5,8 +5,8 @@ import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
 import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
-import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.CompletionItem
+import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -54,7 +54,7 @@ internal fun KaSession.importCandidateToCompletionItem(candidate: ImportCandidat
 	val item = KotlinCompletionItem().apply {
 		ideLabel = candidate.name
 		completionKind = if (candidate.isPackage) CompletionItemKind.MODULE else symbol!!.toCompletionItemKind()
-		matchLevel = CompletionItem.matchLevel(candidate.name, ctx.partial)
+		matchLevel = memoizedMatchLevel(ctx.matchLevelCache, candidate.name, ctx.partial)
 		ideSortText = "0${candidate.name}"
 	}
 	if (symbol != null) item.detail = symbol.fqName
