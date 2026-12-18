@@ -173,7 +173,7 @@ internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRang
 				}
 			}
 			inRawString -> {
-				if (line.startsWith("\\\"\\\"\\\"", index)) {
+				if (line.startsWith("\"\"\"", index)) {
 					inRawString = false
 					index += 2
 				}
@@ -198,7 +198,7 @@ internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRang
 				blockCommentDepth = 1
 				index++
 			}
-			line.startsWith("\\\"\\\"\\\"", index) -> {
+			line.startsWith("\"\"\"", index) -> {
 				inRawString = true
 				index += 2
 			}
