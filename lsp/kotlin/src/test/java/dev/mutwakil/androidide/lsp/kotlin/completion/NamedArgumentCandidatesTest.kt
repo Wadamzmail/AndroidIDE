@@ -110,7 +110,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 				""".trimIndent(),
 			)
 
-		assertThat(items.labels()).containsExactly("second")
+		assertThat(items.labels()).containsExactly("second =")
 	}
 
 	@Test
@@ -297,7 +297,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 				""".trimIndent(),
 			)
 
-		assertThat(items.labels()).containsExactly("value")
+		assertThat(items.labels()).containsExactly("value =")
 	}
 
 	@Test
