@@ -124,7 +124,7 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 				""".trimIndent(),
 			)
 
-		assertThat(items.labels()).doesNotContain("block")
+		assertThat(items.labels()).doesNotContain("block =")
 	}
 
 	@Test
