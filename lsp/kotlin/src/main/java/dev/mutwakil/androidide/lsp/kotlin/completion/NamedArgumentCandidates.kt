@@ -134,6 +134,23 @@ private fun KaSession.resolveCalleeCandidates(call: KtCallElement): List<KaFunct
 /**
  * Replaces the remainder of the identifier when a named-argument completion is accepted mid-name.
  */
+/**
+ * Returns the range of the backtick-quoted identifier containing [column], excluding delimiters.
+ *
+ * A pair of backticks can span unrelated call arguments when the caret is outside a quoted
+ * identifier. Kotlin escaped identifiers may contain spaces, but cannot contain argument or
+ * assignment separators, so reject those before treating the delimiters as a pair.
+ */
+internal fun findQuotedIdentifierRange(line: CharSequence, column: Int): IntRange? {
+	if (column !in 0..line.length) return null
+
+	val openingQuote = (column - 1 downTo 0).firstOrNull { line[it] == '`' } ?: return null
+	val closingQuote = (column until line.length).firstOrNull { line[it] == '`' } ?: return null
+	if ((openingQuote + 1 until closingQuote).any { line[it] in "=,(){};[]" }) return null
+
+	return openingQuote..closingQuote
+}
+
 private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
 
 	protected override fun insertSnippet(
@@ -145,20 +162,14 @@ private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
 		index: Int,
 	) {
 		val lineText = text.getLine(line)
-		val openingQuote = lineText.lastIndexOf('`', column - 1)
-		val closingQuote = lineText.indexOf('`', column)
+		val quotedRange = findQuotedIdentifierRange(lineText, column)
 
-		if (openingQuote >= 0 && closingQuote >= column) {
-			/*
-			 * Replace the complete quoted identifier. The completion prefix can be empty or can
-			 * contain only the identifier characters after the last space, so it is not a reliable
-			 * replacement range for Kotlin backtick identifiers.
-			 */
-			val openingIndex = index - (column - openingQuote)
-			val closingIndex = index + (closingQuote - column)
+		if (quotedRange != null) {
+			val openingIndex = index - (column - quotedRange.first)
+			val closingIndex = index + (quotedRange.last + 1 - column)
 			text.delete(openingIndex, closingIndex + 1)
 			item.snippetDescription = describeSnippet("")
-			super.insertSnippet(item, editor, text, line, openingQuote, openingIndex)
+			super.insertSnippet(item, editor, text, line, quotedRange.first, openingIndex)
 			return
 		}
 
