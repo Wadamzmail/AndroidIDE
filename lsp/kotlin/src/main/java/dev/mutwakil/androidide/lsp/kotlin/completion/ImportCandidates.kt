@@ -1,9 +1,12 @@
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
 import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
+import dev.mutwakil.androidide.lsp.models.CompletionItemKind
+import dev.mutwakil.androidide.lsp.models.CompletionItem
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -31,6 +34,52 @@ internal fun List<String>.importPathAtPlaceholder(): ImportPathAtCaret? {
 		currentSegment = this[currentIndex],
 	)
 }
+
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+internal fun KaSession.collectImportCompletions(
+	directive: KtImportDirective,
+	to: MutableList<CompletionItem>,
+) {
+	for (candidate in importCandidates(directive)) {
+		abortIfCancelled()
+		to += importCandidateToCompletionItem(candidate) ?: continue
+	}
+}
+
+context(ctx: AnalysisContext)
+internal fun KaSession.importCandidateToCompletionItem(candidate: ImportCandidate): CompletionItem? {
+	val symbol = candidate.symbol
+	if (!candidate.isPackage && symbol == null) return null
+
+	val item = KotlinCompletionItem().apply {
+		ideLabel = candidate.name
+		completionKind = if (candidate.isPackage) CompletionItemKind.MODULE else symbol!!.toCompletionItemKind()
+		matchLevel = CompletionItem.matchLevel(candidate.name, ctx.partial)
+		ideSortText = "0${candidate.name}"
+	}
+	if (symbol != null) item.detail = symbol.fqName
+	return item
+}
+
+private fun JvmSymbol.toCompletionItemKind(): CompletionItemKind =
+	when (kind) {
+		JvmSymbolKind.CLASS,
+		JvmSymbolKind.OBJECT,
+		JvmSymbolKind.COMPANION_OBJECT,
+		JvmSymbolKind.DATA_CLASS,
+		JvmSymbolKind.VALUE_CLASS,
+		JvmSymbolKind.SEALED_CLASS,
+		JvmSymbolKind.TYPE_ALIAS -> CompletionItemKind.CLASS
+		JvmSymbolKind.INTERFACE, JvmSymbolKind.SEALED_INTERFACE -> CompletionItemKind.INTERFACE
+		JvmSymbolKind.ENUM -> CompletionItemKind.ENUM
+		JvmSymbolKind.ENUM_ENTRY -> CompletionItemKind.ENUM_MEMBER
+		JvmSymbolKind.ANNOTATION_CLASS -> CompletionItemKind.ANNOTATION_TYPE
+		JvmSymbolKind.FUNCTION, JvmSymbolKind.EXTENSION_FUNCTION -> CompletionItemKind.FUNCTION
+		JvmSymbolKind.CONSTRUCTOR -> CompletionItemKind.CONSTRUCTOR
+		JvmSymbolKind.PROPERTY, JvmSymbolKind.EXTENSION_PROPERTY -> CompletionItemKind.PROPERTY
+		JvmSymbolKind.FIELD -> CompletionItemKind.FIELD
+		JvmSymbolKind.FILE_FACADE -> CompletionItemKind.NONE
+	}
 
 private const val IMPORT_CANDIDATE_LIMIT = 100
 private const val IMPORT_SYMBOL_FETCH_LIMIT = 300
