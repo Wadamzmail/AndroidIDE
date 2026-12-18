@@ -364,6 +364,14 @@ internal class NamedArgumentCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `ignores backticks inside string literals when finding quoted identifiers`() {
+		val source = "target(text = \"\\`\", va = 2, `third` = 3)"
+		val caret = source.indexOf("va") + 2
+
+		assertThat(findQuotedIdentifierRange(source, caret)).isNull()
+	}
+
+	@Test
 	fun `preserves other arguments when completing an unquoted argument between quoted names`() {
 		val source = "target(`first` = 1, va, `third` = 3)"
 		val argumentStart = source.indexOf("va")
