@@ -166,7 +166,7 @@ private class NamedArgumentEditHandler : BaseKotlinEditHandler() {
 
 		if (quotedRange != null) {
 			val openingIndex = index - (column - quotedRange.first)
-			val closingIndex = index + (quotedRange.last + 1 - column)
+			val closingIndex = index + (quotedRange.last - column)
 			text.delete(openingIndex, closingIndex + 1)
 			item.snippetDescription = describeSnippet("")
 			super.insertSnippet(item, editor, text, line, quotedRange.first, openingIndex)
