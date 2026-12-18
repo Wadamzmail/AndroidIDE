@@ -9,7 +9,6 @@ import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
-import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 
 internal data class ImportCandidate(
 	val name: String,
@@ -141,7 +140,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 /** Returns the import's qualified-name components directly from its PSI expression tree. */
 private fun KtExpression.importPathSegments(): List<String> =
 	when (this) {
-		is KtDotQualifiedExpression -> receiverExpression.importPathSegments() + selectorExpression.importPathSegments()
+		is KtDotQualifiedExpression -> receiverExpression.importPathSegments() + selectorExpression?.importPathSegments().orEmpty()
 		is KtNameReferenceExpression -> listOf(referencedName)
 		else -> emptyList()
 	}
