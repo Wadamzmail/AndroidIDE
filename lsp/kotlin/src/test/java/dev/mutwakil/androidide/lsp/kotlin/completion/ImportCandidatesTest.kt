@@ -55,11 +55,33 @@ internal class ImportCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `extracts the prefix from a quoted PSI import segment`() {
+		val source =
+			"""
+			package sample
+			import org.example.`foo-ba${KT_COMPLETION_PLACEHOLDER}r`
+			""".trimIndent()
+		val file = createSourceFile("ImportCandidates.kt", source)
+		val segments = file.importDirectives.single().importedReference!!.importPathSegments()
+
+		assertThat(segments.importPathAtPlaceholder()!!.importPrefixAtCaret()).isEqualTo("foo-ba")
+	}
+
+	@Test
 	fun `uses the PSI segment prefix before the caret including quoted punctuation`() {
 		assertThat(ImportPathAtCaret("org.example", "foo-ba${KT_COMPLETION_PLACEHOLDER}r").importPrefixAtCaret())
 			.isEqualTo("foo-ba")
 		assertThat(ImportPathAtCaret("org.example", "`foo-ba${KT_COMPLETION_PLACEHOLDER}r").importPrefixAtCaret())
 			.isEqualTo("foo-ba")
+	}
+
+	@Test
+	fun `replacement range includes existing backticks around the segment`() {
+		val line = "import p.`fo-o`"
+		val column = "import p.`fo".length
+
+		assertThat(importIdentifierStart(line, column)).isEqualTo("import p.".length)
+		assertThat(importIdentifierEnd(line, column)).isEqualTo(line.length)
 	}
 
 	@Test

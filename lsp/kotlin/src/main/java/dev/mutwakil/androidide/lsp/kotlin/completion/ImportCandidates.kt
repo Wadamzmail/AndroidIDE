@@ -48,6 +48,12 @@ internal fun List<String>.importPathAtPlaceholder(): ImportPathAtCaret? {
 /**
  * Returns the end of the identifier under the caret, stopping before a qualified-name separator.
  */
+internal fun importIdentifierStart(line: CharSequence, column: Int): Int {
+	var start = column.coerceIn(0, line.length)
+	while (start > 0 && line[start - 1] != '.' && !line[start - 1].isWhitespace()) start--
+	return start
+}
+
 internal fun importIdentifierEnd(line: CharSequence, column: Int): Int {
 	var end = column.coerceIn(0, line.length)
 	while (end < line.length && line[end] != '.' && !line[end].isWhitespace()) end++
@@ -58,11 +64,7 @@ internal fun ImportPathAtCaret.importPrefixAtCaret(): String =
 	currentSegment.substringBefore(KT_COMPLETION_PLACEHOLDER).removePrefix("`")
 
 private class ImportCompletionEditHandler : BaseKotlinEditHandler() {
-	override fun getIdentifierStart(text: CharSequence, end: Int): Int {
-		var start = end
-		while (start > 0 && text[start - 1] != '.' && !text[start - 1].isWhitespace()) start--
-		return start
-	}
+	override fun getIdentifierStart(text: CharSequence, end: Int): Int = importIdentifierStart(text, end)
 
 	override fun performEditsInternal(
 		item: CompletionItem,
