@@ -305,8 +305,9 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 						abortIfCancelled()
 						index.findImportTopLevelCallablesInPackage(
 							packageName = parentPath,
+							namePrefix = partial,
 							limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-							).filter { it.shortName.startsWith(partial, ignoreCase = true) }
+						)
 					}
 					add {
 						abortIfCancelled()

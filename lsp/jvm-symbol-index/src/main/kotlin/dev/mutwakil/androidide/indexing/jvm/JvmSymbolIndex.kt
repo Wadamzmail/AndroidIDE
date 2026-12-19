@@ -333,6 +333,7 @@ open class JvmSymbolIndex(
 	/** Top-level callables used to establish package visibility for imports. */
 	fun findImportTopLevelCallablesInPackage(
 		packageName: String,
+		namePrefix: String = "",
 		limit: Int = 200,
 	): Sequence<JvmSymbol> =
 		query(
@@ -340,6 +341,7 @@ open class JvmSymbolIndex(
 				eq(KEY_PACKAGE, packageName)
 				anyOf(KEY_KIND, CALLABLE_KIND_NAMES)
 				notExists(KEY_CONTAINING_CLASS)
+				if (namePrefix.isNotEmpty()) prefix(KEY_NAME, namePrefix)
 				this.limit = limit
 			},
 		)
