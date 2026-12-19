@@ -215,7 +215,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 					packageName = packageName,
 					limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
 				).toList()
-			val classifiers = classifierResults.filter { it.isTopLevel }
+			val classifiers = classifierResults
 			val hasVisibleClassifier =
 				classifiers.any {
 					abortIfCancelled()
@@ -283,7 +283,12 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 		if (!seenSymbols.add(symbol.fqName)) return false
 		candidates.putIfAbsent(
 			"symbol:${symbol.fqName}",
-			ImportCandidate(name = symbol.shortName, symbol = symbol, isQuoted = preserveBackticks, matchPrefix = partial),
+			ImportCandidate(
+				name = symbol.shortName,
+				symbol = symbol,
+				isQuoted = preserveBackticks,
+				matchPrefix = partial,
+			),
 		)
 		return true
 	}

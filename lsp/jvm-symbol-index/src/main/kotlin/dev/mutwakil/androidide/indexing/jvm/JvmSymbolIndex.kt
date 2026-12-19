@@ -16,10 +16,10 @@ import dev.mutwakil.androidide.indexing.api.WritableIndex
 import dev.mutwakil.androidide.indexing.api.indexQuery
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_COMPLETION
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_CONTAINING_CLASS
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_KIND
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_NAME
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_PATH
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_STATIC_MEMBER
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_KIND
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_NAME
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_PACKAGE
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_RECEIVER_TYPE
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex.Companion.DB_NAME_DEFAULT
