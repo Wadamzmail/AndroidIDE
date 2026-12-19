@@ -19,5 +19,10 @@ dependencies {
 	implementation(projects.utilities.shared)
 
 	testImplementation(projects.testing.unitTest)
+	testImplementation(libs.androidx.sqlite.framework)
 	testImplementation(libs.tests.kotlinx.coroutines)
+	
+	androidTestImplementation(libs.tests.androidx.junit)
+	androidTestImplementation(libs.tests.androidx.test.core)
+	androidTestImplementation(libs.tests.androidx.test.runner)
 }
