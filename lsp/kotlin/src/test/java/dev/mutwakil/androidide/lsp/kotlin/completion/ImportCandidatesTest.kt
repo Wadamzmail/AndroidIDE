@@ -96,6 +96,70 @@ internal class ImportCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `escapes Kotlin keywords in import insertion text`() {
+		val source =
+			"""
+			package sample
+			import org.example.ba${KT_COMPLETION_PLACEHOLDER}
+			""".trimIndent()
+		val file = createSourceFile("ImportCandidates.kt", source)
+		val path = env.sourceRoots.first().resolve("ImportCandidates.kt")
+		val offset = source.indexOf(KT_COMPLETION_PLACEHOLDER)
+
+		val item =
+			analyzeMaybeDanglingForTest(file) {
+				val ctx =
+					resolveAnalysisContext(
+						env = env,
+						file = path,
+						ktFile = file,
+						offset = offset,
+						partial = "wh",
+					) ?: error("Could not resolve import completion context")
+				context(ctx) {
+					importCandidateToCompletionItem(
+						ImportCandidate(name = "when", isPackage = true),
+					) ?: error("Package candidate did not produce a completion item")
+				}
+			}
+
+		assertThat(item.ideLabel).isEqualTo("when")
+		assertThat(item.insertText).isEqualTo("`when`")
+	}
+
+	@Test
+	fun `preserves backticks for an already quoted import segment`() {
+		val source =
+			"""
+			package sample
+			import org.example.`ba${KT_COMPLETION_PLACEHOLDER}`
+			""".trimIndent()
+		val file = createSourceFile("ImportCandidates.kt", source)
+		val path = env.sourceRoots.first().resolve("ImportCandidates.kt")
+		val offset = source.indexOf(KT_COMPLETION_PLACEHOLDER)
+
+		val item =
+			analyzeMaybeDanglingForTest(file) {
+				val ctx =
+					resolveAnalysisContext(
+						env = env,
+						file = path,
+						ktFile = file,
+						offset = offset,
+						partial = "ba",
+					) ?: error("Could not resolve import completion context")
+				context(ctx) {
+					importCandidateToCompletionItem(
+						ImportCandidate(name = "subpackage", isPackage = true, isQuoted = true),
+					) ?: error("Package candidate did not produce a completion item")
+				}
+			}
+
+		assertThat(item.ideLabel).isEqualTo("subpackage")
+		assertThat(item.insertText).isEqualTo("`subpackage`")
+	}
+
+	@Test
 	fun `does not create a completion item for a symbol-less declaration candidate`() {
 		val source =
 			"""
