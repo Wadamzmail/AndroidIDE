@@ -55,11 +55,27 @@ internal class ImportCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `uses the PSI segment prefix before the caret including quoted punctuation`() {
+		assertThat(ImportPathAtCaret("org.example", "foo-ba${KT_COMPLETION_PLACEHOLDER}r").importPrefixAtCaret())
+			.isEqualTo("foo-ba")
+		assertThat(ImportPathAtCaret("org.example", "`foo-ba${KT_COMPLETION_PLACEHOLDER}r").importPrefixAtCaret())
+			.isEqualTo("foo-ba")
+	}
+
+	@Test
 	fun `extends replacement through the current import segment only`() {
 		val line = "import java.util.nested"
 		val column = "import java.ut".length
 
 		assertThat(importIdentifierEnd(line, column)).isEqualTo("import java.util".length)
+	}
+
+	@Test
+	fun `extends replacement through the closing backtick but not the next qualifier`() {
+		val line = "import p.`foo-ba-r`.Nested"
+		val column = "import p.`foo-ba".length
+
+		assertThat(importIdentifierEnd(line, column)).isEqualTo("import p.`foo-ba-r`".length)
 	}
 
 	@Test

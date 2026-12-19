@@ -37,6 +37,9 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 	const val KEY_CONTAINING_CLASS = "containingClass"
 	const val KEY_LANGUAGE = "language"
 	const val KEY_COMPLETION = "completion"
+	const val KEY_IMPORT_PACKAGE_PARENT = "importPackageParent"
+	const val KEY_IMPORT_PACKAGE_SEGMENT = "importPackageSegment"
+	const val KEY_IMPORT_STATIC_MEMBER = "importStaticMember"
 
 	override val name: String = "jvm_symbols"
 
@@ -57,14 +60,27 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 				sparse = true,
 				codes = mapOf(CompletionCandidate.ANYWHERE.name to 1, CompletionCandidate.TOP_LEVEL.name to 2),
 			),
+			// Import-only projections: parent + segment discovers callable-only packages.
+			IndexField(name = KEY_IMPORT_PACKAGE_PARENT, interned = true),
+			IndexField(name = KEY_IMPORT_PACKAGE_SEGMENT, prefixSearchable = true),
+			IndexField(name = KEY_IMPORT_STATIC_MEMBER, sparse = true, codes = mapOf("true" to 1)),
 		)
 
 	/** Completion's candidates by name, and nothing else (ADFA-7439): about 20,000 rows on a Galaxy J7. */
 	override val compositeIndexes: List<CompositeIndex> =
 		listOf(CompositeIndex(listOf(KEY_COMPLETION, KEY_NAME), partialOn = KEY_COMPLETION))
 
-	override fun fieldValues(entry: JvmSymbol): Map<String, String?> =
-		mapOf(
+	override fun fieldValues(entry: JvmSymbol): Map<String, String?> {
+		val packageName = entry.packageName
+		val packageSeparator = packageName.lastIndexOf('.')
+		val importableStaticMember =
+			when (val data = entry.data) {
+				is JvmFunctionInfo -> entry.language == JvmSourceLanguage.JAVA && data.isStatic
+				is JvmFieldInfo -> entry.language == JvmSourceLanguage.JAVA && data.isStatic
+				is JvmEnumEntryInfo -> true
+				else -> false
+			}
+		return mapOf(
 			KEY_NAME to entry.shortName,
 			KEY_PACKAGE to entry.packageName,
 			KEY_KIND to entry.kind.name,
@@ -72,7 +88,11 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 			KEY_CONTAINING_CLASS to entry.containingClassName.ifEmpty { null },
 			KEY_LANGUAGE to entry.language.name,
 			KEY_COMPLETION to CompletionCandidate.of(entry)?.name,
+			KEY_IMPORT_PACKAGE_PARENT to packageName.takeIf { it.isNotEmpty() }?.substring(0, packageSeparator.coerceAtLeast(0)),
+			KEY_IMPORT_PACKAGE_SEGMENT to packageName.substringAfterLast('.').takeIf { it.isNotEmpty() },
+			KEY_IMPORT_STATIC_MEMBER to "true".takeIf { importableStaticMember },
 		)
+	}
 
 	/**
 	 * Returns the package of a top-level class file, `null` for anything else.
