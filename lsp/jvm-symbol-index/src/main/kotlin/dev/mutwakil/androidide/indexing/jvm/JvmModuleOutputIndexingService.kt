@@ -1,13 +1,13 @@
 package dev.mutwakil.androidide.indexing.jvm
 
 import android.content.Context
+import dev.mutwakil.androidide.indexing.service.IndexKey
+import dev.mutwakil.androidide.indexing.service.IndexRegistry
+import dev.mutwakil.androidide.indexing.service.IndexingProgressTracker
 import dev.mutwakil.androidide.projects.api.AndroidModule
 import dev.mutwakil.androidide.projects.api.JavaModule
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.projects.api.Workspace
-import dev.mutwakil.androidide.indexing.service.IndexKey
-import dev.mutwakil.androidide.indexing.service.IndexRegistry
-import dev.mutwakil.androidide.indexing.service.IndexingProgressTracker
 import kotlin.io.path.extension
 
 /**
@@ -42,13 +42,14 @@ class JvmModuleOutputIndexingService(
 ) : JarIndexingService(context, progressTracker, unreadableJarFilter = unreadableJarFilter) {
 	companion object {
 		const val ID = "jvm-module-output-indexing-service"
-		private const val DB_NAME = "jvm_module_output_symbol_index.db"
+		const val DB_NAME = "jvm_module_output_symbol_index_requery.db"
 		private const val INDEX_NAME = "jvm-module-output-cache"
 	}
 
 	override val id = ID
 	override val indexKey = JVM_MODULE_OUTPUT_SYMBOL_INDEX
 	override val dbName = DB_NAME
+	override val androidSQLiteDbName = "jvm_module_output_symbol_index.db"
 	override val indexName = INDEX_NAME
 
 	override suspend fun initialize(registry: IndexRegistry) {
