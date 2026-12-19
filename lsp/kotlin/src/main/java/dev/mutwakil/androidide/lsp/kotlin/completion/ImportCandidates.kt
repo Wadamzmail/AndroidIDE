@@ -6,7 +6,6 @@ import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
 import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
-import dev.mutwakil.androidide.indexing.jvm.dedupeKey
 import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
 import dev.mutwakil.androidide.lsp.models.CompletionItem
@@ -154,6 +153,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 			namePrefix = partial,
 		).asSequence()
 			.map { it.substringAfterLast('.') }
+			.filterNot { candidates.containsKey("package:$it") }
 			.sorted()
 			.take(UNIMPORTED_SYMBOL_DISPLAY_LIMIT - candidates.size)
 			.forEach { name ->
@@ -165,9 +165,9 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 	fun acceptSymbol(symbol: JvmSymbol): Boolean {
 		abortIfCancelled()
 		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) return false
-		if (!seenSymbols.add(symbol.dedupeKey)) return false
+		if (!seenSymbols.add(symbol.fqName)) return false
 		candidates.putIfAbsent(
-			"symbol:${symbol.dedupeKey}",
+			"symbol:${symbol.fqName}",
 			ImportCandidate(name = symbol.shortName, symbol = symbol),
 		)
 		return true
@@ -197,30 +197,46 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 					}
 					add {
 						abortIfCancelled()
-						val className = parentPath.substringAfterLast('.')
-						index.findBySimpleName(
-							name = className,
-							limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-							kinds = JvmSymbolKind.CLASSIFIER_KINDS,
-						)
-							.filter { owner ->
-								owner.fqName == parentPath &&
-									visibility.isVisible(owner, useSitePackage = currentPackage)
-							}
-							.distinctBy { it.fqName }
-							.flatMap { owner ->
-								abortIfCancelled()
-								val internalName = (owner.data as? JvmClassInfo)?.internalName
-									?.takeIf(String::isNotEmpty)
-									?: return@flatMap emptySequence()
-								index.findMembersOf(
-									classFqName = internalName,
-									namePrefix = partial,
+						val segments = parentPath.split('.')
+						val packageSegmentCount =
+							(segments.size downTo 1).firstOrNull { count ->
+								index.containsPackage(segments.take(count).joinToString("."), null)
+							} ?: 0
+						val packageName = segments.take(packageSegmentCount).joinToString(".")
+						val classSegments = segments.drop(packageSegmentCount)
+						if (classSegments.isEmpty()) {
+							emptySequence()
+						} else {
+							val containingClassName =
+								classSegments.dropLast(1).takeIf { it.isNotEmpty() }?.let { parents ->
+									val packageInternalName = packageName.replace('.', '/')
+									val nestedName = parents.joinToString("$")
+									if (packageInternalName.isEmpty()) nestedName else "$packageInternalName/$nestedName"
+								}
+							index.findClassifiersNamedInPackage(
+								packageName = packageName,
+								simpleName = classSegments.last(),
+								containingClassName = containingClassName,
 								limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-								kinds = IMPORT_MEMBER_KINDS,
-								)
-								.filter { it.isImportableMemberOf(owner) }
-							}
+							)
+								.filter { owner ->
+									owner.fqName == parentPath &&
+										visibility.isVisible(owner, useSitePackage = currentPackage)
+								}
+								.distinctBy { it.fqName }
+								.flatMap { owner ->
+									abortIfCancelled()
+									val internalName = (owner.data as? JvmClassInfo)?.internalName
+										?.takeIf(String::isNotEmpty)
+										?: return@flatMap emptySequence()
+									index.findMembersOf(
+										classFqName = internalName,
+										namePrefix = partial,
+										limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+										kinds = IMPORT_MEMBER_KINDS,
+									)
+									.filter { it.isImportableMemberOf(owner) }
+						}
 					}
 				}
 			}
@@ -237,12 +253,15 @@ private val IMPORT_MEMBER_KINDS =
 	JvmSymbolKind.CLASSIFIER_KINDS +
 		setOf(
 			JvmSymbolKind.FUNCTION,
+			JvmSymbolKind.EXTENSION_FUNCTION,
 			JvmSymbolKind.PROPERTY,
+			JvmSymbolKind.EXTENSION_PROPERTY,
 			JvmSymbolKind.FIELD,
 			JvmSymbolKind.ENUM_ENTRY,
 		)
 
 private fun JvmSymbol.isImportableMemberOf(owner: JvmSymbol): Boolean {
+	if (kind == JvmSymbolKind.ENUM_ENTRY) return owner.kind == JvmSymbolKind.ENUM
 	if (kind.isClassifier) return true
 	return when (language) {
 		JvmSourceLanguage.JAVA ->
@@ -261,6 +280,6 @@ internal fun KtExpression.importPathSegments(): List<String> =
 	when (this) {
 		is KtDotQualifiedExpression ->
 			receiverExpression.importPathSegments() + selectorExpression?.importPathSegments().orEmpty()
-		is KtNameReferenceExpression -> listOf(referencedName)
+		is KtNameReferenceExpression -> listOf(getReferencedName())
 		else -> emptyList()
 	}

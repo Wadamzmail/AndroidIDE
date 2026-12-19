@@ -63,6 +63,7 @@ import kotlin.collections.iterator
  * CREATE TABLE IF NOT EXISTS {name}_packages (
  *     _source_id TEXT NOT NULL,
  *     name TEXT NOT NULL,     -- full dotted name
+ *     name_lower TEXT NOT NULL, -- Unicode-lowercased full name
  *     parent TEXT NOT NULL,   -- '' for a root package
  *     _gen INTEGER NOT NULL DEFAULT 0,
  *     PRIMARY KEY (_source_id, name)
@@ -393,7 +394,7 @@ class SQLiteIndex<T : Indexable>(
 				for (chunk in sourceIdChunks(sourceIds)) {
 					val remaining = limit - names.size
 					if (remaining <= 0) break
-					val (sql, args) = buildSubpackagesQuery(parent, chunk, remaining, namePrefix)
+					val (sql, args) = buildSubpackagesQuery(parent, chunk, limit, namePrefix)
 					db.query(sql, args.toTypedArray()).use {
 						while (it.moveToNext() && names.size < limit) {
 							names.add(it.getString(0))
@@ -648,7 +649,7 @@ class SQLiteIndex<T : Indexable>(
 
 		db.execSQL(
 			"CREATE TABLE IF NOT EXISTS $packagesTableName " +
-				"(_source_id TEXT NOT NULL, name TEXT NOT NULL, parent TEXT NOT NULL, _gen INTEGER NOT NULL DEFAULT 0, " +
+				"(_source_id TEXT NOT NULL, name TEXT NOT NULL, name_lower TEXT NOT NULL, parent TEXT NOT NULL, _gen INTEGER NOT NULL DEFAULT 0, " +
 				"PRIMARY KEY (_source_id, name)) WITHOUT ROWID",
 		)
 		db.execSQL(
@@ -775,6 +776,7 @@ class SQLiteIndex<T : Indexable>(
 					ContentValues().apply {
 						put("_source_id", entry.sourceId)
 						put("name", pkg)
+						put("name_lower", pkg.lowercase())
 						put("parent", parentPackage(pkg))
 						put("_gen", generation)
 					}
@@ -923,14 +925,21 @@ class SQLiteIndex<T : Indexable>(
 		namePrefix: String = "",
 ): SqlQuery {
 		val (scope, scopeArgs) = sourceScopeClause(sourceIdChunk)
-		val childStart = if (parent.isEmpty()) 1 else parent.length + 2
+		val lowerParent = parent.lowercase()
+		val childStart =
+			if (parent.isEmpty()) {
+				1
+			} else {
+				lowerParent.codePointCount(0, lowerParent.length) + 2
+			}
 		val prefixClause =
 			if (namePrefix.isEmpty()) {
 				""
 			} else {
-				" AND substr(name, $childStart, length(?)) = ? COLLATE NOCASE"
+				" AND substr(name_lower, $childStart, length(?)) = ?"
 			}
-		val prefixArgs = if (namePrefix.isEmpty()) emptyList() else listOf(namePrefix, namePrefix)
+		val lowerPrefix = namePrefix.lowercase()
+		val prefixArgs = if (namePrefix.isEmpty()) emptyList() else listOf(lowerPrefix, lowerPrefix)
 		val sql =
 			buildString {
 				append("SELECT DISTINCT name FROM $packagesTableName ")
