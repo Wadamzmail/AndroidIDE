@@ -319,22 +319,24 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 									val nestedName = parents.joinToString("$")
 									if (packageInternalName.isEmpty()) nestedName else "$packageInternalName/$nestedName"
 								}
-							index.findClassifiersNamedInPackage(
-								packageName = packageName,
-								simpleName = classSegments.last(),
-								containingClassName = containingClassName,
-								limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-							)
+							val owners =
+								index.findClassifiersNamedInPackage(
+									packageName = packageName,
+									simpleName = classSegments.last(),
+									containingClassName = containingClassName,
+									limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+								)
 								.filter { owner ->
 									owner.fqName == parentPath &&
 										visibility.isVisible(owner, useSitePackage = currentPackage)
 								}
 								.distinctBy { it.fqName }
-								.flatMap { owner ->
-									abortIfCancelled()
-									val internalName = (owner.data as? JvmClassInfo)?.internalName
-										?.takeIf(String::isNotEmpty)
-										?: return@flatMap emptySequence()
+							val members = ArrayList<JvmSymbol>()
+							for (owner in owners) {
+								abortIfCancelled()
+								val internalName = (owner.data as? JvmClassInfo)?.internalName
+									?.takeIf(String::isNotEmpty) ?: continue
+								members +=
 									index.findMembersOf(
 										classFqName = internalName,
 										namePrefix = partial,
@@ -342,10 +344,10 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 										kinds = IMPORT_MEMBER_KINDS,
 									)
 									.filter { it.isImportableMemberOf(owner) }
+							}
+							members.asSequence()
 						}
-						}
-					}
-				}
+					}				}
 			}
 
 		collectUpToLimit(limit = remaining, sources = sources, accept = ::acceptSymbol)
