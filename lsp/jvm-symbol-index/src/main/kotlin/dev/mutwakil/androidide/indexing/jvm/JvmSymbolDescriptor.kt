@@ -38,6 +38,7 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 	const val KEY_LANGUAGE = "language"
 	const val KEY_COMPLETION = "completion"
 	const val KEY_IMPORT_PACKAGE_PATH = "importPackagePath"
+	const val KEY_IMPORT_PACKAGE_ROOT = "importPackageRoot"
 	const val KEY_IMPORT_STATIC_MEMBER = "importStaticMember"
 
 	override val name: String = "jvm_symbols"
@@ -61,6 +62,7 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 			),
 			// Import-only projection: a package path prefix also exposes callable-only intermediate packages.
 			IndexField(name = KEY_IMPORT_PACKAGE_PATH, prefixSearchable = true),
+			IndexField(name = KEY_IMPORT_PACKAGE_ROOT, prefixSearchable = true),
 			IndexField(name = KEY_IMPORT_STATIC_MEMBER, sparse = true, codes = mapOf("true" to 1)),
 		)
 
@@ -86,6 +88,7 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 			KEY_LANGUAGE to entry.language.name,
 			KEY_COMPLETION to CompletionCandidate.of(entry)?.name,
 			KEY_IMPORT_PACKAGE_PATH to packageName.takeIf { it.isNotEmpty() },
+			KEY_IMPORT_PACKAGE_ROOT to packageName.substringBefore('.').takeIf { it.isNotEmpty() },
 			KEY_IMPORT_STATIC_MEMBER to "true".takeIf { importableStaticMember },
 		)
 	}

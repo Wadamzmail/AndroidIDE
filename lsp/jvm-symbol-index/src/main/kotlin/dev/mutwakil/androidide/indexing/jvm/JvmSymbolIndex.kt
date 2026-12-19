@@ -17,6 +17,7 @@ import dev.mutwakil.androidide.indexing.api.indexQuery
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_COMPLETION
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_CONTAINING_CLASS
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_PATH
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_ROOT
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_STATIC_MEMBER
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_KIND
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_NAME
@@ -299,11 +300,20 @@ open class JvmSymbolIndex(
 		limit: Int = 200,
 	): Sequence<String> {
 		if (limit <= 0) return emptySequence()
-		val packagePrefix = if (parentPackage.isEmpty()) "" else "$parentPackage."
+if (parentPackage.isEmpty()) {
+			val rootQuery =
+				indexQuery {
+					if (namePrefix.isNotEmpty()) prefix(KEY_IMPORT_PACKAGE_ROOT, namePrefix)
+					this.limit = limit
+				}
+			return distinctValues(KEY_IMPORT_PACKAGE_ROOT, rootQuery).take(limit)
+		}
+
+		val packagePrefix = "$parentPackage."
 		val queryPrefix = packagePrefix + namePrefix
 		val query =
 			indexQuery {
-				if (queryPrefix.isNotEmpty()) prefix(KEY_IMPORT_PACKAGE_PATH, queryPrefix)
+				prefix(KEY_IMPORT_PACKAGE_PATH, queryPrefix)
 			}
 		// A callable-only package may have no symbols in its parent package. Query package paths
 		// and derive the immediate child so intermediate package nodes are not lost.
