@@ -16,9 +16,9 @@
  */
 package dev.mutwakil.androidide.lsp.api
 
+import kotlinx.coroutines.CancellationException
 import dev.mutwakil.androidide.eventbus.events.project.ProjectInitializedEvent
 import dev.mutwakil.androidide.projects.api.Workspace
-import kotlinx.coroutines.CancellationException
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -62,19 +62,34 @@ class DefaultLanguageServerRegistry : ILanguageServerRegistry() {
 			EventBus.getDefault().unregister(this)
 		}
 		val servers = lock.readLock().withLock { mRegister.values.toList() }
-		for (server in servers) {
-			try {
-				server.shutdown()
-			} catch (e: Exception) {
-				sLogger.error("Unable to shut down LSP server {}", server.serverId, e)
+		var fatal: Throwable? = null
+		try {
+			for (server in servers) {
+				try {
+					server.shutdown()
+				} catch (e: Exception) {
+					sLogger.error("Unable to shut down LSP server {}", server.serverId, e)
+				} catch (e: LinkageError) {
+					// A missing method on an older Android (ADFA-7482) fails one server, not the rest.
+					sLogger.error("Unable to shut down LSP server {}", server.serverId, e)
+				} catch (e: Throwable) {
+					// Any other error: shut down the remaining servers, then rethrow the first one.
+					if (fatal == null) fatal = e
+					sLogger.error("Unable to shut down LSP server {}", server.serverId, e)
+				}
 			}
+		} finally {
+			/*
+			 * Always cleared: a server left registered after shutdown() is reused by the next
+			 * project as a dead instance.
+			 */
+			lock.writeLock().withLock {
+				mRegister.clear()
+			}
+			connectedClient = null
+			currentWorkspace = null
 		}
-
-		lock.writeLock().withLock {
-			mRegister.clear()
-		}
-		connectedClient = null
-		currentWorkspace = null
+		fatal?.let { throw it }
 	}
 
 	override fun getServer(serverId: String): ILanguageServer? {
