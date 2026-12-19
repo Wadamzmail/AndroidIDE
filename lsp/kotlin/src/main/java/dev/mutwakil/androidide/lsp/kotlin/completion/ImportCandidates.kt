@@ -175,7 +175,10 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 					packageName = packageName,
 					limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
 					topLevelOnly = true,
-				).any { visibility.isVisible(it, useSitePackage = currentPackage) }
+				).any {
+					abortIfCancelled()
+					visibility.isVisible(it, useSitePackage = currentPackage)
+				}
 			val hasVisibleCallable =
 				!hasVisibleClassifier &&
 					index.findTopLevelCallablesInPackage(
@@ -190,8 +193,12 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 
 			val remainingPackageBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET - scannedPackages
 			if (remainingPackageBudget > 0) {
-				index.subpackages(packageName, null, remainingPackageBudget)
-					.forEach { child -> pending.addLast(child to candidateRoot) }
+				index.subpackages(
+						parent = packageName,
+						sourceIds = null,
+						limit = remainingPackageBudget,
+						namePrefix = "",
+					).forEach { child -> pending.addLast(child to candidateRoot) }
 			}
 		}
 	}
