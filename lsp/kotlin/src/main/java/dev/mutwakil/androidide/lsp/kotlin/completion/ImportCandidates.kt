@@ -222,18 +222,19 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 			val (packageName, candidateRoot) = pending.removeFirst()
 			scannedPackages++
 
-			val classifiers =
+			val classifierResults =
 				index.findClassifiersInPackage(
 					packageName = packageName,
 					limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-				).filter { it.isTopLevel }.toList()
+				).toList()
+			val classifiers = classifierResults.filter { it.isTopLevel }
 			val hasVisibleClassifier =
 				classifiers.any {
 					abortIfCancelled()
 					visibility.isVisible(it, useSitePackage = currentPackage)
 				}
 			val classifierSearchIncomplete =
-				!hasVisibleClassifier && classifiers.size >= UNIMPORTED_SYMBOL_FETCH_BUDGET
+				!hasVisibleClassifier && classifierResults.size >= UNIMPORTED_SYMBOL_FETCH_BUDGET
 			val callables =
 				if (hasVisibleClassifier || classifierSearchIncomplete) {
 					emptyList()
