@@ -6,6 +6,7 @@ import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
 import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
 import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
 import dev.mutwakil.androidide.lsp.models.CompletionItem
@@ -147,6 +148,29 @@ private fun JvmSymbol.toCompletionItemKind(): CompletionItemKind =
 		JvmSymbolKind.FILE_FACADE -> CompletionItemKind.NONE
 	}
 
+
+/**
+ * Adapts the unbounded package-tree API to a bounded, case-insensitive import-prefix lookup.
+ *
+ * The index API intentionally remains unchanged; only the Kotlin completion caller applies the
+ * prefix and result budget.
+ */
+private fun JvmSymbolIndex.subpackagesMatching(
+	parent: String,
+	namePrefix: String,
+	limit: Int,
+): Sequence<String> {
+	if (limit <= 0) return emptySequence()
+	val childPrefix = if (parent.isEmpty()) "" else "$parent."
+	return subpackages(parent, null)
+		.asSequence()
+		.filter { child ->
+			child.startsWith(childPrefix) &&
+				child.removePrefix(childPrefix).startsWith(namePrefix, ignoreCase = true)
+		}
+		.take(limit)
+}
+
 /**
  * Finds the next package or declaration segment for an import directive.
  *
@@ -175,12 +199,11 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 	for (index in indexes) {
 		if (packageNames.size >= UNIMPORTED_SYMBOL_FETCH_BUDGET) break
 		abortIfCancelled()
-		index.subpackages(
+		index.subpackagesMatching(
 			parent = parentPath,
-			sourceIds = null,
-			limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
 			namePrefix = partial,
-		).asSequence()
+			limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+		)
 			.filterNot { it in packageNames }
 			.take(UNIMPORTED_SYMBOL_FETCH_BUDGET - packageNames.size)
 			.forEach(packageNames::add)
@@ -203,8 +226,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 				index.findClassifiersInPackage(
 					packageName = packageName,
 					limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-					topLevelOnly = true,
-				).toList()
+				).filter { it.isTopLevel }.toList()
 			val hasVisibleClassifier =
 				classifiers.any {
 					abortIfCancelled()
@@ -243,12 +265,10 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 				visiblePackages += candidateRoot
 				continue
 			}
-			index.subpackages(
-				parent = packageName,
-				sourceIds = null,
-				limit = remainingPackageBudget,
-				namePrefix = "",
-			).forEach { child -> pending.addLast(child to candidateRoot) }
+			index.subpackages(parent = packageName, sourceIds = null)
+				.asSequence()
+				.take(remainingPackageBudget)
+				.forEach { child -> pending.addLast(child to candidateRoot) }
 		}
 		// The traversal is bounded. Keep roots whose descendants remain queued rather than
 		// treating an unfinished search as evidence that those packages are unreachable.
@@ -290,8 +310,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 							packageName = parentPath,
 							namePrefix = partial,
 							limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-							topLevelOnly = true,
-						)
+						).filter { it.isTopLevel }
 					}
 					add {
 						abortIfCancelled()
@@ -320,12 +339,14 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 									if (packageInternalName.isEmpty()) nestedName else "$packageInternalName/$nestedName"
 								}
 							val owners =
-								index.findClassifiersNamedInPackage(
+								index.findClassifiersInPackage(
 									packageName = packageName,
-									simpleName = classSegments.last(),
-									containingClassName = containingClassName,
+									namePrefix = classSegments.last(),
 									limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-								)
+								).filter { owner ->
+									owner.fqName == parentPath &&
+										owner.containingClassName == containingClassName.orEmpty()
+								}
 								.filter { owner ->
 									owner.fqName == parentPath &&
 										visibility.isVisible(owner, useSitePackage = currentPackage)
@@ -341,9 +362,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 										classFqName = internalName,
 										namePrefix = partial,
 										limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-										kinds = IMPORT_MEMBER_KINDS,
-									)
-									.filter { it.isImportableMemberOf(owner) }
+									).filter { it.kind in IMPORT_MEMBER_KINDS && it.isImportableMemberOf(owner) }
 								}
 							}
 						}
