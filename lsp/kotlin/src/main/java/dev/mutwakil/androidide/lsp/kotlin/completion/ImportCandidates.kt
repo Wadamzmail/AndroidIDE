@@ -303,11 +303,10 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 					}
 					add {
 						abortIfCancelled()
-						index.findTopLevelCallablesInPackage(
+						index.findImportTopLevelCallablesInPackage(
 							packageName = parentPath,
-							namePrefix = partial,
 							limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-						)
+							).filter { it.shortName.startsWith(partial, ignoreCase = true) }
 					}
 					add {
 						abortIfCancelled()
@@ -365,17 +364,6 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 		.sortedWith(compareBy<ImportCandidate> { !it.isPackage }.thenBy { it.name.lowercase() })
 		.take(UNIMPORTED_SYMBOL_DISPLAY_LIMIT)
 }
-
-private val IMPORT_MEMBER_KINDS =
-	JvmSymbolKind.CLASSIFIER_KINDS +
-		setOf(
-			JvmSymbolKind.FUNCTION,
-			JvmSymbolKind.EXTENSION_FUNCTION,
-			JvmSymbolKind.PROPERTY,
-			JvmSymbolKind.EXTENSION_PROPERTY,
-			JvmSymbolKind.FIELD,
-			JvmSymbolKind.ENUM_ENTRY,
-		)
 
 private fun JvmSymbol.isImportableMemberOf(owner: JvmSymbol): Boolean {
 	if (kind == JvmSymbolKind.ENUM_ENTRY) return owner.kind == JvmSymbolKind.ENUM

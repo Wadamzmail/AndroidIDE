@@ -37,8 +37,7 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 	const val KEY_CONTAINING_CLASS = "containingClass"
 	const val KEY_LANGUAGE = "language"
 	const val KEY_COMPLETION = "completion"
-	const val KEY_IMPORT_PACKAGE_PARENT = "importPackageParent"
-	const val KEY_IMPORT_PACKAGE_SEGMENT = "importPackageSegment"
+	const val KEY_IMPORT_PACKAGE_PATH = "importPackagePath"
 	const val KEY_IMPORT_STATIC_MEMBER = "importStaticMember"
 
 	override val name: String = "jvm_symbols"
@@ -60,9 +59,8 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 				sparse = true,
 				codes = mapOf(CompletionCandidate.ANYWHERE.name to 1, CompletionCandidate.TOP_LEVEL.name to 2),
 			),
-			// Import-only projections: parent + segment discovers callable-only packages.
-			IndexField(name = KEY_IMPORT_PACKAGE_PARENT, interned = true),
-			IndexField(name = KEY_IMPORT_PACKAGE_SEGMENT, prefixSearchable = true),
+			// Import-only projection: a package path prefix also exposes callable-only intermediate packages.
+			IndexField(name = KEY_IMPORT_PACKAGE_PATH, prefixSearchable = true),
 			IndexField(name = KEY_IMPORT_STATIC_MEMBER, sparse = true, codes = mapOf("true" to 1)),
 		)
 
@@ -72,7 +70,6 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 
 	override fun fieldValues(entry: JvmSymbol): Map<String, String?> {
 		val packageName = entry.packageName
-		val packageSeparator = packageName.lastIndexOf('.')
 		val importableStaticMember =
 			when (val data = entry.data) {
 				is JvmFunctionInfo -> entry.language == JvmSourceLanguage.JAVA && data.isStatic
@@ -88,8 +85,7 @@ object JvmSymbolDescriptor : IndexDescriptor<JvmSymbol> {
 			KEY_CONTAINING_CLASS to entry.containingClassName.ifEmpty { null },
 			KEY_LANGUAGE to entry.language.name,
 			KEY_COMPLETION to CompletionCandidate.of(entry)?.name,
-			KEY_IMPORT_PACKAGE_PARENT to packageName.takeIf { it.isNotEmpty() }?.substring(0, packageSeparator.coerceAtLeast(0)),
-			KEY_IMPORT_PACKAGE_SEGMENT to packageName.substringAfterLast('.').takeIf { it.isNotEmpty() },
+			KEY_IMPORT_PACKAGE_PATH to packageName.takeIf { it.isNotEmpty() },
 			KEY_IMPORT_STATIC_MEMBER to "true".takeIf { importableStaticMember },
 		)
 	}

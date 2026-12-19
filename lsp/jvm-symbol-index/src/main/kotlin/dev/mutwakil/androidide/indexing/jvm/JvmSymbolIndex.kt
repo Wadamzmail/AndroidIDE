@@ -18,8 +18,7 @@ import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_COMPLETION
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_CONTAINING_CLASS
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_KIND
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_NAME
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_PARENT
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_SEGMENT
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_PATH
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_STATIC_MEMBER
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_PACKAGE
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_RECEIVER_TYPE
@@ -300,15 +299,19 @@ open class JvmSymbolIndex(
 		limit: Int = 200,
 	): Sequence<String> {
 		if (limit <= 0) return emptySequence()
+		val packagePrefix = if (parentPackage.isEmpty()) "" else "$parentPackage."
+		val queryPrefix = packagePrefix + namePrefix
 		val query =
 			indexQuery {
-				eq(KEY_IMPORT_PACKAGE_PARENT, parentPackage)
-				if (namePrefix.isNotEmpty()) prefix(KEY_IMPORT_PACKAGE_SEGMENT, namePrefix)
-				this.limit = limit
+				if (queryPrefix.isNotEmpty()) prefix(KEY_IMPORT_PACKAGE_PATH, queryPrefix)
 			}
-		return distinctValues(KEY_IMPORT_PACKAGE_SEGMENT, query).map { segment ->
-			if (parentPackage.isEmpty()) segment else "$parentPackage.$segment"
-		}.take(limit)
+		// A callable-only package may have no symbols in its parent package. Query package paths
+		// and derive the immediate child so intermediate package nodes are not lost.
+		return distinctValues(KEY_IMPORT_PACKAGE_PATH, query)
+			.map { it.removePrefix(packagePrefix).substringBefore('.') }
+			.filter { it.isNotEmpty() && it.startsWith(namePrefix, ignoreCase = true) }
+			.distinct()
+			.take(limit)
 	}
 
 	/** Top-level classifiers only, with the restriction applied before the fetch limit. */
