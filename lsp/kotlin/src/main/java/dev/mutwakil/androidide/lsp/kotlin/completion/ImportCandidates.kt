@@ -347,7 +347,8 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 							}
 							members.asSequence()
 						}
-					}				}
+					}
+				}
 			}
 
 		collectUpToLimit(limit = remaining, sources = sources, accept = ::acceptSymbol)
