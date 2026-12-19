@@ -62,7 +62,7 @@ open class JvmSymbolIndex(
 		 * version 4 source kept only the last of its overloads that differ by receiver alone. It also
 		 * stops indexing a top-level class with '$' in its name, such as `Foo$$ViewBinder`, as nested.
 		 */
-		const val FORMAT_VERSION = 6
+		const val FORMAT_VERSION = 5
 
 		/**
 		 * Create (or get) a JVM symbol index backed by SQLite.
@@ -192,59 +192,24 @@ open class JvmSymbolIndex(
 		packageName: String,
 		namePrefix: String = "",
 		limit: Int = 200,
-		topLevelOnly: Boolean = false,
 	): Sequence<JvmSymbol> =
 		query(
 			indexQuery {
 				eq(KEY_PACKAGE, packageName)
 				anyOf(KEY_KIND, CLASSIFIER_KIND_NAMES)
-				if (topLevelOnly) notExists(KEY_CONTAINING_CLASS)
 				if (namePrefix.isNotEmpty()) prefix(KEY_NAME, namePrefix)
 				this.limit = limit
 			},
 		)
 
-	/**
-	 * Classifiers with this exact simple name in [packageName] and optional containing class.
-	 *
-	 * The package, name, kind and containing-class predicates all run in the index query, before
-	 * [limit] is applied. A null [containingClassName] means a top-level classifier.
-	 */
-	fun findClassifiersNamedInPackage(
-		packageName: String,
-		simpleName: String,
-		containingClassName: String?,
-		limit: Int = 200,
-	): Sequence<JvmSymbol> =
-		query(
-			indexQuery {
-				eq(KEY_PACKAGE, packageName)
-				eq(KEY_NAME, simpleName)
-				anyOf(KEY_KIND, CLASSIFIER_KIND_NAMES)
-				if (containingClassName == null) {
-					notExists(KEY_CONTAINING_CLASS)
-				} else {
-					eq(KEY_CONTAINING_CLASS, containingClassName)
-				}
-				this.limit = limit
-			},
-		)
-
-	/**
-	 * Members whose containing class has the given internal name.
-	 *
-	 * @param classFqName The JVM internal name of the containing class (for example, `java/util/Map`).
-	 */
 	fun findMembersOf(
 		classFqName: String,
 		namePrefix: String = "",
 		limit: Int = 200,
-		kinds: Set<JvmSymbolKind>? = null,
 	): Sequence<JvmSymbol> =
 		query(
 			indexQuery {
 				eq(KEY_CONTAINING_CLASS, classFqName)
-				if (kinds != null) anyOf(KEY_KIND, kinds.map { it.name })
 				if (namePrefix.isNotEmpty()) prefix(KEY_NAME, namePrefix)
 				this.limit = limit
 			},

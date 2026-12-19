@@ -160,24 +160,9 @@ class InMemoryIndex<T : Indexable>(
 	override fun subpackages(
 		parent: String,
 		sourceIds: Collection<String>?,
-): Set<String> = subpackages(parent, sourceIds, Int.MAX_VALUE, "")
-
-	override fun subpackages(
-		parent: String,
-		sourceIds: Collection<String>?,
-		limit: Int,
-		namePrefix: String,
-): Set<String> =
+	): Set<String> =
 		lock.read {
-			val childPrefix = if (parent.isEmpty()) "" else "$parent."
-			packagesIn(sourceIds)
-				.asSequence()
-				.flatMap { it[parent].orEmpty().asSequence() }
-				.filter { it.removePrefix(childPrefix).startsWith(namePrefix, ignoreCase = true) }
-				.distinct()
-				.sorted()
-				.take(limit.coerceAtLeast(0))
-				.toCollection(LinkedHashSet())
+			packagesIn(sourceIds).flatMapTo(HashSet()) { it[parent].orEmpty() }
 		}
 
 	override fun containsPackage(
