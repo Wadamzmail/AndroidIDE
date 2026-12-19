@@ -19,6 +19,7 @@ import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_CONTAINING_C
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_PATH
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_ROOT
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_STATIC_MEMBER
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_LANGUAGE
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_KIND
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_NAME
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_PACKAGE
