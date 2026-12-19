@@ -20,7 +20,7 @@ android {
 
 	defaultConfig {
 		// requery's minSdk: apps built with CoGo use this AAR too
-		minSdk = 21
+		minSdk = 23
 		// One AAR for both ABIs of the phones CoGo and the apps it builds run on: this module has no
 		// v7/v8 flavors (AndroidModuleConf).
 		ndk {
