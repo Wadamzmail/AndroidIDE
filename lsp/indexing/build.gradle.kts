@@ -12,7 +12,7 @@ android {
 dependencies {
 	api(libs.androidx.annotation)
 	api(libs.androidx.sqlite.ktx)
-	api(libs.androidx.sqlite.framework)
+	api(projects.cogoSqlite)
 	api(libs.kotlinx.coroutines.core)
 
 	api(projects.logging.logger)

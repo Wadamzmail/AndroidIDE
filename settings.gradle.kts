@@ -149,6 +149,7 @@ include(
 	":core:lsp-api",
 	":core:lsp-models",
 	":core:resources",
+	":cogo-sqlite",
 	":editor:api",
 	":editor:impl",
 	":editor:lexers",
@@ -215,6 +216,7 @@ include(
 	":subprojects:atc",
 	":subprojects:markdown-previewer",
 	":subprojects:floating-window",
+	":subprojects:sqlite-android",
 )
 
 object FDroidConfig {

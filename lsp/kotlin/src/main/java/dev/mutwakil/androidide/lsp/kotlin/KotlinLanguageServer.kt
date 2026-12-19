@@ -28,6 +28,7 @@ import dev.mutwakil.androidide.eventbus.events.file.FileContentChangedEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileCreationEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileDeletionEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileRenameEvent
+import dev.mutwakil.androidide.indexing.IndexWriteSettings
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.api.ILanguageServer
 import dev.mutwakil.androidide.lsp.api.IServerSettings
@@ -59,6 +60,7 @@ import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.projects.FileManager
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.api.Workspace
+import dev.mutwakil.androidide.sqlite.CoGoSQLite
 import dev.mutwakil.androidide.tasks.createJobCancelChecker
 import dev.mutwakil.androidide.utils.DocumentUtils
 import dev.mutwakil.androidide.utils.Environment
@@ -92,6 +94,9 @@ import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlin.io.path.extension
+
+/** The Kotlin source indexes' files under our SQLite (ADFA-7451) end with this; Android's wrote them without it. */
+private const val REQUERY_DB_SUFFIX = "-requery" 
 
 class KotlinLanguageServer : ILanguageServer {
 	/** Volatile: read by the session worker when it publishes a compiler, written by [connectClient]. */
@@ -226,17 +231,22 @@ class KotlinLanguageServer : ILanguageServer {
 
 			// Once per project: replacing them would close the instances a live session reads.
 			indexingRegistry.registerIfAbsent(KT_SOURCE_FILE_INDEX_KEY) {
+			    // ADFA-7451: the file Android's SQLite wrote goes, so the index rebuilds under ours
+				CoGoSQLite.deleteAndroidSQLiteFile(context, KT_SOURCE_FILE_INDEX_KEY.name)
 				JvmSymbolIndex.createSqliteIndex(
 					context = context,
-					dbName = KT_SOURCE_FILE_INDEX_KEY.name,
+					dbName = KT_SOURCE_FILE_INDEX_KEY.name + REQUERY_DB_SUFFIX,
 					indexName = KT_SOURCE_FILE_INDEX_KEY.name,
 					lifetime = indexingRegistry.lifetime,
+					// Nothing optimizes this index, so BULK's log would grow to about 40 MB.
+					writeSettings = IndexWriteSettings(),
 				)
 			}
 			indexingRegistry.registerIfAbsent(KT_SOURCE_FILE_META_INDEX_KEY) {
+			    CoGoSQLite.deleteAndroidSQLiteFile(context, KT_SOURCE_FILE_META_INDEX_KEY.name)
 				KtFileMetadataIndex.sqliteBacked(
 					context = context,
-					dbName = KT_SOURCE_FILE_META_INDEX_KEY.name,
+					dbName = KT_SOURCE_FILE_META_INDEX_KEY.name + REQUERY_DB_SUFFIX,
 					lifetime = indexingRegistry.lifetime,
 				)
 			}
