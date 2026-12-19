@@ -142,9 +142,10 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 	val indexes = env.unimportedSymbolIndexes
 	val candidates = LinkedHashMap<String, ImportCandidate>()
 
-	// Package children are bounded in SQLite and need no recursive declaration/visibility walk.
+	// Keep package candidates only when an active index can reach a visible declaration below them.
+	val packageNames = LinkedHashSet<String>()
 	for (index in indexes) {
-		if (candidates.size >= UNIMPORTED_SYMBOL_DISPLAY_LIMIT) break
+		if (packageNames.size >= UNIMPORTED_SYMBOL_FETCH_BUDGET) break
 		abortIfCancelled()
 		index.subpackages(
 			parent = parentPath,
@@ -152,14 +153,57 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 			limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
 			namePrefix = partial,
 		).asSequence()
-			.map { it.substringAfterLast('.') }
-			.filterNot { candidates.containsKey("package:$it") }
-			.sorted()
-			.take(UNIMPORTED_SYMBOL_DISPLAY_LIMIT - candidates.size)
-			.forEach { name ->
-				candidates.putIfAbsent("package:$name", ImportCandidate(name = name, isPackage = true))
-			}
+			.filterNot { it in packageNames }
+			.take(UNIMPORTED_SYMBOL_FETCH_BUDGET - packageNames.size)
+			.forEach(packageNames::add)
 	}
+
+	val visiblePackages = mutableSetOf<String>()
+	for (index in indexes) {
+		val pending = ArrayDeque<Pair<String, String>>()
+		for (candidate in packageNames) {
+			if (index.containsPackage(candidate, null)) pending.addLast(candidate to candidate)
+		}
+		var scannedPackages = 0
+		while (pending.isNotEmpty() && scannedPackages < UNIMPORTED_SYMBOL_FETCH_BUDGET) {
+			abortIfCancelled()
+			val (packageName, candidateRoot) = pending.removeFirst()
+			scannedPackages++
+
+			val hasVisibleClassifier =
+				index.findClassifiersInPackage(
+					packageName = packageName,
+					limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+					topLevelOnly = true,
+				).any { visibility.isVisible(it, useSitePackage = currentPackage) }
+			val hasVisibleCallable =
+				!hasVisibleClassifier &&
+					index.findTopLevelCallablesInPackage(
+						packageName = packageName,
+						limit = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+					).any { visibility.isVisible(it, useSitePackage = currentPackage) }
+
+			if (hasVisibleClassifier || hasVisibleCallable) {
+				visiblePackages += candidateRoot
+				continue
+			}
+
+			val remainingPackageBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET - scannedPackages
+			if (remainingPackageBudget > 0) {
+				index.subpackages(packageName, null, remainingPackageBudget)
+					.forEach { child -> pending.addLast(child to candidateRoot) }
+			}
+		}
+	}
+
+	packageNames.asSequence()
+		.filter { it in visiblePackages }
+		.map { it.substringAfterLast('.') }
+		.sorted()
+		.take(UNIMPORTED_SYMBOL_DISPLAY_LIMIT)
+		.forEach { name ->
+			candidates.putIfAbsent("package:$name", ImportCandidate(name = name, isPackage = true))
+		}
 
 	val seenSymbols = mutableSetOf<String>()
 	fun acceptSymbol(symbol: JvmSymbol): Boolean {
