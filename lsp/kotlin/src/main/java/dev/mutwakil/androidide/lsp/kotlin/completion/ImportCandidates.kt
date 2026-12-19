@@ -120,7 +120,15 @@ private fun String.toKotlinIdentifier(preserveBackticks: Boolean = false): Strin
 	val validIdentifier =
 		isNotEmpty() &&
 			Character.isJavaIdentifierStart(first()) &&
-			all { Character.isJavaIdentifierPart(it) && it != '
+			all { Character.isJavaIdentifierPart(it) && it.code != 36 }
+	if (preserveBackticks || !validIdentifier || this in KOTLIN_KEYWORDS) {
+		return if (none { it.code == 96 || it == '\n' || it == '\r' }) 96.toChar() + this + 96.toChar() else this
+	}
+	return this
+}
+
+private fun JvmSymbol.toCompletionItemKind(): CompletionItemKind =
+	when (kind) {
 		JvmSymbolKind.CLASS,
 		JvmSymbolKind.OBJECT,
 		JvmSymbolKind.COMPANION_OBJECT,
@@ -138,7 +146,6 @@ private fun String.toKotlinIdentifier(preserveBackticks: Boolean = false): Strin
 		JvmSymbolKind.FIELD -> CompletionItemKind.FIELD
 		JvmSymbolKind.FILE_FACADE -> CompletionItemKind.NONE
 	}
-
 /**
  * Finds the next package or declaration segment for an import directive.
  *
