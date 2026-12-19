@@ -237,14 +237,17 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 			}
 
 			val remainingPackageBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET - scannedPackages
-			if (remainingPackageBudget > 0) {
-				index.subpackages(
+			if (remainingPackageBudget <= 0) {
+				// No budget remains to establish whether this package has descendants.
+				visiblePackages += candidateRoot
+				continue
+			}
+			index.subpackages(
 					parent = packageName,
 					sourceIds = null,
 					limit = remainingPackageBudget,
 					namePrefix = "",
 				).forEach { child -> pending.addLast(child to candidateRoot) }
-			}
 		}
 		// The traversal is bounded. Keep roots whose descendants remain queued rather than
 		// treating an unfinished search as evidence that those packages are unreachable.
