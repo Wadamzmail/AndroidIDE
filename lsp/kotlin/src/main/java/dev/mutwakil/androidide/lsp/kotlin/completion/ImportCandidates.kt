@@ -190,7 +190,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 	for (index in indexes) {
 		val pending = ArrayDeque<Pair<String, String>>()
 		for (candidate in packageNames) {
-			// A package can contain only top-level callables, so it may be absent from the class package tree.
+			// A package may contain only top-level callables and be absent from the class package tree.
 			pending.addLast(candidate to candidate)
 		}
 		var scannedPackages = 0
@@ -244,11 +244,11 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 				continue
 			}
 			index.subpackages(
-					parent = packageName,
-					sourceIds = null,
-					limit = remainingPackageBudget,
-					namePrefix = "",
-				).forEach { child -> pending.addLast(child to candidateRoot) }
+				parent = packageName,
+				sourceIds = null,
+				limit = remainingPackageBudget,
+				namePrefix = "",
+			).forEach { child -> pending.addLast(child to candidateRoot) }
 		}
 		// The traversal is bounded. Keep roots whose descendants remain queued rather than
 		// treating an unfinished search as evidence that those packages are unreachable.
