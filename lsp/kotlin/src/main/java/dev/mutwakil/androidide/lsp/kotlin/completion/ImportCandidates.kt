@@ -347,7 +347,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 								}
 							}
 						}
-					}					}
+					}
 				}
 			}
 
