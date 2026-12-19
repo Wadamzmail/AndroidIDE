@@ -331,12 +331,12 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 										visibility.isVisible(owner, useSitePackage = currentPackage)
 								}
 								.distinctBy { it.fqName }
-							val members = ArrayList<JvmSymbol>()
-							for (owner in owners) {
+							owners.flatMap { owner ->
 								abortIfCancelled()
 								val internalName = (owner.data as? JvmClassInfo)?.internalName
-									?.takeIf(String::isNotEmpty) ?: continue
-								members +=
+								if (internalName.isNullOrEmpty()) {
+									emptySequence()
+								} else {
 									index.findMembersOf(
 										classFqName = internalName,
 										namePrefix = partial,
@@ -344,10 +344,10 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 										kinds = IMPORT_MEMBER_KINDS,
 									)
 									.filter { it.isImportableMemberOf(owner) }
+								}
 							}
-							members.asSequence()
 						}
-					}
+					}					}
 				}
 			}
 
