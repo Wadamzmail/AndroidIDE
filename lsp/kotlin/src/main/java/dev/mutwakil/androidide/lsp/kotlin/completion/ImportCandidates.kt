@@ -146,6 +146,7 @@ private fun JvmSymbol.toCompletionItemKind(): CompletionItemKind =
 		JvmSymbolKind.FIELD -> CompletionItemKind.FIELD
 		JvmSymbolKind.FILE_FACADE -> CompletionItemKind.NONE
 	}
+
 /**
  * Finds the next package or declaration segment for an import directive.
  *
