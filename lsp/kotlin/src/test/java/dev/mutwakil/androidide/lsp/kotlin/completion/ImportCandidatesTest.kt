@@ -1,6 +1,11 @@
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
 import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
 import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
 import dev.mutwakil.androidide.lsp.kotlin.utils.resolveAnalysisContext
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
@@ -100,6 +105,32 @@ internal class ImportCandidatesTest : KtLspTest() {
 		val column = "import p.`foo-ba".length
 
 		assertThat(importIdentifierEnd(line, column)).isEqualTo("import p.`foo-ba-r`".length)
+	}
+
+	@Test
+	fun `indexes import package paths and Java static members`() {
+		val symbol =
+			JvmSymbol(
+				key = "org/example/Owner#member",
+				sourceId = "source",
+				name = "org.example.Owner.member",
+				shortName = "member",
+				packageName = "org.example",
+				kind = JvmSymbolKind.FUNCTION,
+				language = JvmSourceLanguage.JAVA,
+				data = JvmFunctionInfo(containingClassName = "org/example/Owner", isStatic = true),
+			)
+
+		val fields = JvmSymbolDescriptor.fieldValues(symbol)
+
+		assertThat(fields[JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_PATH]).isEqualTo("org.example")
+		assertThat(fields[JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_ROOT]).isEqualTo("org")
+		assertThat(fields[JvmSymbolDescriptor.KEY_IMPORT_STATIC_MEMBER]).isEqualTo("true")
+		assertThat(
+			JvmSymbolDescriptor.fieldValues(
+				symbol.copy(data = (symbol.data as JvmFunctionInfo).copy(isStatic = false)),
+			)[JvmSymbolDescriptor.KEY_IMPORT_STATIC_MEMBER],
+		).isNull()
 	}
 
 	@Test
