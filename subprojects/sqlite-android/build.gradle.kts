@@ -1,7 +1,12 @@
 import dev.mutwakil.androidide.build.config.BuildConfig
+import dev.mutwakil.androidide.plugins.NoDesugarPlugin
 
 plugins {
 	id("com.android.library")
+}
+
+apply {
+    plugin(NoDesugarPlugin::class.java)
 }
 
 description = "requery's sqlite-android built on SQLite 3.54.1, for Code on the Go and the apps it builds (ADFA-7451)"

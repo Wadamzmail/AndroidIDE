@@ -21,7 +21,7 @@ dependencies {
 	api(projects.lsp.jvmSymbolModels)
 	api(projects.subprojects.kotlinAnalysisApi)
 	api(projects.subprojects.projects)
-//	api(projects.core.projects)
+	implementation(libs.brotli4j)
 
 	testImplementation(projects.testing.unitTest)
 	testImplementation(libs.tests.kotlinx.coroutines)
