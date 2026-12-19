@@ -22,9 +22,9 @@ dependencies {
 	// Robolectric can't load requery's library, so unit tests open through Android's (ADFA-7451)
 	implementation(libs.androidx.sqlite.framework)
 
-	//testImplementation(projects.testing.unit)
+	testImplementation(projects.testing.unit)
 
-	//androidTestImplementation(libs.tests.androidx.junit)
-	//androidTestImplementation(libs.tests.androidx.test.core)
-	//androidTestImplementation(libs.tests.androidx.test.runner)
+	androidTestImplementation(libs.tests.androidx.junit)
+	androidTestImplementation(libs.tests.androidx.test.core)
+	androidTestImplementation(libs.tests.androidx.test.runner)
 }
