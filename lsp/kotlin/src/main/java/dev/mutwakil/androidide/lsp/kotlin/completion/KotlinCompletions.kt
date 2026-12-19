@@ -69,6 +69,7 @@ import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFunction
+import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
 import org.jetbrains.kotlin.psi.KtWhenExpression
@@ -77,7 +78,7 @@ import org.jetbrains.kotlin.psi.psiUtil.startOffset
 import org.slf4j.LoggerFactory
 import kotlin.io.path.name
 
-private const val KT_COMPLETION_PLACEHOLDER = "KT_COMPLETION_PLACEHOLDER"
+internal const val KT_COMPLETION_PLACEHOLDER = "KT_COMPLETION_PLACEHOLDER"
 
 private val logger = LoggerFactory.getLogger("KotlinCompletions")
 
@@ -89,7 +90,7 @@ private val logger = LoggerFactory.getLogger("KotlinCompletions")
  * leading rows are all rejected by the package, visibility, or kind filters still yields whatever
  * valid matches exist instead of coming up empty.
  */
-private const val UNIMPORTED_SYMBOL_DISPLAY_LIMIT = 100
+internal const val UNIMPORTED_SYMBOL_DISPLAY_LIMIT = 100
 
 /**
  * Rows each index's prefix query may return before filtering, sized so ordinary filtering cannot
@@ -99,7 +100,7 @@ private const val UNIMPORTED_SYMBOL_DISPLAY_LIMIT = 100
  * only has to cover the current-package and visibility filters, without being unbounded: an
  * unrestricted prefix query over the symbol table runs on every keystroke.
  */
-private const val UNIMPORTED_SYMBOL_FETCH_BUDGET = 3 * UNIMPORTED_SYMBOL_DISPLAY_LIMIT
+internal const val UNIMPORTED_SYMBOL_FETCH_BUDGET = 3 * UNIMPORTED_SYMBOL_DISPLAY_LIMIT
 
 /**
  * The [ScheduledCancelChecker] for the completion running on this thread, set for the duration of
@@ -256,15 +257,20 @@ internal fun doComplete(params: CompletionParams): CompletionResult {
 					abortIfCancelled()
 					context(ctx) {
 						val items = mutableListOf<CompletionItem>()
-						val completionContext = determineCompletionContext(ctx.psiElement)
-						collectNamedArgumentCompletions(offset = completionOffset, to = items)
-						when (completionContext) {
-							CompletionContext.Scope -> {
-								collectScopeCompletions(to = items)
-							}
+						val importDirective = ctx.psiElement.getParentOfType<KtImportDirective>(strict = false)
+						if (importDirective != null) {
+							collectImportCompletions(importDirective, items)
+						} else {
+							val completionContext = determineCompletionContext(ctx.psiElement)
+							collectNamedArgumentCompletions(offset = completionOffset, to = items)
+							when (completionContext) {
+								CompletionContext.Scope -> {
+									collectScopeCompletions(to = items)
+								}
 
-							CompletionContext.Member -> {
-								collectMemberCompletions(to = items)
+								CompletionContext.Member -> {
+									collectMemberCompletions(to = items)
+								}
 							}
 						}
 
