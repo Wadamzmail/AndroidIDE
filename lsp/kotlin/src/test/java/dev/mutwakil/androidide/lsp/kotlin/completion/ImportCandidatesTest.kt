@@ -69,10 +69,12 @@ internal class ImportCandidatesTest : KtLspTest() {
 
 	@Test
 	fun `uses the PSI segment prefix before the caret including quoted punctuation`() {
-		assertThat(ImportPathAtCaret("org.example", "foo-ba${KT_COMPLETION_PLACEHOLDER}r").importPrefixAtCaret())
-			.isEqualTo("foo-ba")
-		assertThat(ImportPathAtCaret("org.example", "`foo-ba${KT_COMPLETION_PLACEHOLDER}r").importPrefixAtCaret())
-			.isEqualTo("foo-ba")
+		assertThat(
+			ImportPathAtCaret("org.example", "foo-ba${KT_COMPLETION_PLACEHOLDER}r").importPrefixAtCaret(),
+		).isEqualTo("foo-ba")
+		assertThat(
+			ImportPathAtCaret("org.example", "`foo-ba${KT_COMPLETION_PLACEHOLDER}r").importPrefixAtCaret(),
+		).isEqualTo("foo-ba")
 	}
 
 	@Test

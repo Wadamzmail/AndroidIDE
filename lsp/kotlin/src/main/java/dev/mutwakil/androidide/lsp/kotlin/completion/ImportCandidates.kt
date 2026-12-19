@@ -108,7 +108,12 @@ internal fun KaSession.importCandidateToCompletionItem(
 				} else {
 					symbol!!.toCompletionItemKind()
 				}
-			matchLevel = memoizedMatchLevel(ctx.matchLevelCache, candidate.name, candidate.matchPrefix ?: ctx.partial)
+			matchLevel =
+				memoizedMatchLevel(
+					ctx.matchLevelCache,
+					candidate.name,
+					candidate.matchPrefix ?: ctx.partial,
+				)
 			ideSortText = "0${candidate.name}"
 		}
 	if (symbol != null) item.detail = symbol.fqName
