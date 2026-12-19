@@ -20,7 +20,7 @@ android {
 
 	defaultConfig {
 		// requery's minSdk: apps built with CoGo use this AAR too
-		minSdk = 23
+		minSdk = 21
 		// One AAR for both ABIs of the phones CoGo and the apps it builds run on: this module has no
 		// v7/v8 flavors (AndroidModuleConf).
 		ndk {
@@ -37,8 +37,8 @@ android {
 
 		// The plain runner: BuildTest needs none of CoGo's test setup, which AndroidModuleConf sets for
 		// every module
-		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-		testInstrumentationRunnerArguments.clear()
+		//testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+		//testInstrumentationRunnerArguments.clear()
 	}
 
 	sourceSets {
