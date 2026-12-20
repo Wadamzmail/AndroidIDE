@@ -353,7 +353,7 @@ private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) 
 	}
 }
 
- context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 private fun KaSession.collectUnimportedExtensions(
 	receiverType: KaType,
 	to: MutableList<CompletionItem>,
