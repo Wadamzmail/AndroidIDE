@@ -37,8 +37,8 @@ android {
 
 		// The plain runner: BuildTest needs none of CoGo's test setup, which AndroidModuleConf sets for
 		// every module
-		//testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-		//testInstrumentationRunnerArguments.clear()
+		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+		testInstrumentationRunnerArguments.clear()
 	}
 
 	sourceSets {
@@ -70,9 +70,9 @@ dependencies {
 	api(libs.androidx.core)
 	api(libs.androidx.sqlite.api)
 
-	//androidTestImplementation(libs.tests.androidx.junit)
-	//androidTestImplementation(libs.tests.androidx.test.core)
-	//androidTestImplementation(libs.tests.androidx.test.runner)
+	androidTestImplementation(libs.tests.androidx.junit)
+	androidTestImplementation(libs.tests.androidx.test.core)
+	androidTestImplementation(libs.tests.androidx.test.runner)
 }
 
 // The AAR the templates build against, published by release-sqlite-android.yml

@@ -109,6 +109,8 @@ spotless {
 			"xml/aaptcompiler/src/*/java/com/android/**/*",
 			"tooling/builder-model-impl/src/*/java/com/android/**/*",
 			"subprojects/flashbar/**/*",
+			// Vendored from requery's release by vendor.sh, which checks it is unchanged (ADFA-7451)
+			"subprojects/sqlite-android/upstream/**/*",
 			"xml/dom/**/*",
 			"termux/**/*",
 		)
