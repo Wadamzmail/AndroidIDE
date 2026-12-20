@@ -319,9 +319,14 @@ open class JvmSymbolIndex(
 		// Project immediate child names and apply DISTINCT/LIMIT in SQLite. Limiting full
 		// descendant paths first could let one child package consume the entire result budget.
 		// Return qualified names because visibility traversal queries declarations by package.
-		return sqlite()
-			.distinctPathSegments(KEY_IMPORT_PACKAGE_PATH, packagePrefix, query)
-			.map { child -> "$parentPackage.$child" }
+		val children =
+			(backing as? SQLiteIndex<*>)?.distinctPathSegments(KEY_IMPORT_PACKAGE_PATH, packagePrefix, query)
+				?: distinctValues(KEY_IMPORT_PACKAGE_PATH, query)
+					.map { it.removePrefix(packagePrefix).substringBefore('.') }
+					.filter { it.isNotEmpty() && it.startsWith(namePrefix, ignoreCase = true) }
+					.distinct()
+					.take(limit)
+		return children.map { child -> "$parentPackage.$child" }
 	}
 
 	/** Top-level classifiers only, with the restriction applied before the fetch limit. */
