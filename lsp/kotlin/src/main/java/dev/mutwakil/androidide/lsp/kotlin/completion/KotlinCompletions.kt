@@ -348,7 +348,7 @@ private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) 
 			extensionSymbols.mapNotNull { symbol ->
 				symbol.callableId?.asSingleFqName()?.asString()
 			}.toSet()
-		to += extensionSymbols.asSequence().toCompletionItems()
+		to += toCompletionItems(extensionSymbols.asSequence())
 		collectUnimportedExtensions(receiverType, to, alreadyAvailableFqNames)
 	}
 }
