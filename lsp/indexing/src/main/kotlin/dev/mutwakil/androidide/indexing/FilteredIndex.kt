@@ -101,6 +101,9 @@ open class FilteredIndex<T : Indexable>(
 	 * limit first, so a page full of inactive rows yields nothing even though matches exist. Pushing
 	 * the active set into the query makes the limit count only rows the caller can actually see.
 	 */
+	/** Applies the same visible-source scope used by ordinary queries to specialized backing-index queries. */
+	protected fun scopeQuery(query: IndexQuery): IndexQuery = scopedToActive(query)
+
 	private fun scopedToActive(query: IndexQuery): IndexQuery {
 		val visible = visibleSourceIds()?.toSet() ?: return query
 
