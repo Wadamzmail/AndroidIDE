@@ -49,11 +49,11 @@ internal fun KaSession.collectUnimportedExtensionMatches(
 		if (row in rejectedRows) return false
 
 		if (!accept(symbol)) {
-			rejectedRows += row
+			rejectedRows.add(row)
 			return false
 		}
 
-		seen += key
+		seen.add(key)
 		return true
 	}
 
