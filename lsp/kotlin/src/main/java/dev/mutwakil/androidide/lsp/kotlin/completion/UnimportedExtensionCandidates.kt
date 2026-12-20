@@ -99,9 +99,9 @@ internal fun KaSession.collectUnimportedExtensionMatches(
 					}
 				}
 				if (name.equals(partial, ignoreCase = true)) {
-					exactSources += source
+					exactSources.add(source)
 				} else {
-					prefixSources += source
+					prefixSources.add(source)
 				}
 			}
 		}
