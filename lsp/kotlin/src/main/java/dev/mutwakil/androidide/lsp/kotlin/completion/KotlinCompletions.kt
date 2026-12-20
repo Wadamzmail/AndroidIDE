@@ -298,7 +298,7 @@ internal fun doComplete(params: CompletionParams): CompletionResult {
 	return result
 }
 
-context(ctx: AnalysisContext)
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) {
 	abortIfCancelled()
 	val qualifiedExpr = ctx.psiElement.getParentOfType<KtQualifiedExpression>(strict = false)
@@ -336,28 +336,28 @@ private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) 
 			}
 		}
 
-	symbols.extensionReceiverType?.let {
-		collectExtensionFunctions(it, to)
-		collectUnimportedExtensions(it, to)
+	symbols.extensionReceiverType?.let { receiverType ->
+		val extensionSymbols =
+			extensionCallableCandidates(
+				receiverType,
+				ctx.scopeContext,
+				{ names -> indexedExtensionNames(names) },
+			) { name -> matchesFilter(name) }
+				.toList()
+		val alreadyAvailableFqNames =
+			extensionSymbols.mapNotNull { symbol ->
+				symbol.callableId?.asSingleFqName()?.asString()
+			}.toSet()
+		to += extensionSymbols.asSequence().toCompletionItems()
+		collectUnimportedExtensions(receiverType, to, alreadyAvailableFqNames)
 	}
 }
 
-context(ctx: AnalysisContext)
-private fun KaSession.collectExtensionFunctions(
-	receiverType: KaType,
-	to: MutableList<CompletionItem>,
-) {
-	val extensionSymbols =
-		extensionCallableCandidates(receiverType, ctx.scopeContext, { names -> indexedExtensionNames(names) }) { name ->
-			matchesFilter(name)
-		}
-	to += toCompletionItems(extensionSymbols)
-}
-
-context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+ context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 private fun KaSession.collectUnimportedExtensions(
 	receiverType: KaType,
 	to: MutableList<CompletionItem>,
+	alreadyAvailableFqNames: Set<String>,
 ) {
 	val currentPackage =
 		ctx.ktElement.containingKtFile.packageDirective
@@ -371,12 +371,23 @@ private fun KaSession.collectUnimportedExtensions(
 		partial = ctx.partial,
 		limit = UNIMPORTED_SYMBOL_DISPLAY_LIMIT,
 		fetchBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET,
-		nameFilter = ::matchesFilter,
+		nameFilter = { name -> matchesFilter(name) },
 	) { symbol ->
 		abortIfCancelled()
 		if (symbol.packageName == currentPackage) return@collectUnimportedExtensionMatches false
+		if (symbol.fqName in alreadyAvailableFqNames) return@collectUnimportedExtensionMatches false
 		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) {
 			return@collectUnimportedExtensionMatches false
+		}
+
+		if (!symbol.isTopLevel) {
+			val dispatchReceiverClass = findClass(internalNameToClassId(symbol.containingClassName))
+				?: return@collectUnimportedExtensionMatches false
+			val hasDispatchReceiver =
+				ctx.scopeContext.implicitReceivers.any { receiver ->
+					receiver.type.isSubtypeOf(dispatchReceiverClass)
+				}
+			if (!hasDispatchReceiver) return@collectUnimportedExtensionMatches false
 		}
 
 		val item = buildUnimportedSymbolItem(symbol, explicitReceiverType = receiverType) ?: return@collectUnimportedExtensionMatches false
