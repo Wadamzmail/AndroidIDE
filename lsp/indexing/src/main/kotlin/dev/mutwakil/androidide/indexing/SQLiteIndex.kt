@@ -617,11 +617,11 @@ class SQLiteIndex<T : Indexable>(
 					val remainder = "substr($col, length(?) + 1)"
 					val projection = "substr($remainder, 1, instr($remainder || '.', '.') - 1)"
 					val sql = buildString {
-						append("SELECT DISTINCT $projection FROM $tableName WHERE $col LIKE ?")
+						append("SELECT DISTINCT $projection FROM $tableName WHERE $col IS NOT NULL")
 						if (where.isNotEmpty()) append(" AND ").append(where)
 						if (limit != Int.MAX_VALUE) append(" LIMIT ").append(limit)
 					}
-					val args = listOf(parentPrefix, parentPrefix, parentPrefix) + listOf(parentPrefix + "%") + whereArgs
+					val args = listOf(parentPrefix, parentPrefix) + whereArgs
 					db.query(sql, args.toTypedArray()).use { cursor ->
 						while (cursor.moveToNext() && values.size < limit) {
 							cursor.getString(0)?.let(values::add)
