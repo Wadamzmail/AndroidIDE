@@ -119,6 +119,24 @@ internal class ImportCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `ignores backticks inside block comments before the import path`() {
+		val line = "import /* ` */ p.foo"
+		val column = "import /* ` */ p.fo".length
+
+		assertThat(importIdentifierStart(line, column)).isEqualTo("import /* ` */ p.".length)
+		assertThat(importIdentifierEnd(line, column)).isEqualTo(line.length)
+	}
+
+	@Test
+	fun `ignores nested block comments while finding the import segment`() {
+		val line = "import /* outer /* ` */ still comment */ p.foo"
+		val column = "import /* outer /* ` */ still comment */ p.fo".length
+
+		assertThat(importIdentifierStart(line, column)).isEqualTo("import /* outer /* ` */ still comment */ p.".length)
+		assertThat(importIdentifierEnd(line, column)).isEqualTo(line.length)
+	}
+
+	@Test
 	fun `extends replacement through the current import segment only`() {
 		val line = "import java.util.nested"
 		val column = "import java.ut".length
