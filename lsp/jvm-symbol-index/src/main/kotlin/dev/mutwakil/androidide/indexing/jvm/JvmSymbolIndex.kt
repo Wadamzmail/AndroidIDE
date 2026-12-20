@@ -322,6 +322,7 @@ if (parentPackage.isEmpty()) {
 			.map { it.removePrefix(packagePrefix).substringBefore('.') }
 			.filter { it.isNotEmpty() && it.startsWith(namePrefix, ignoreCase = true) }
 			.distinct()
+			.map { child -> "$parentPackage.$child" }
 			.take(limit)
 	}
 
