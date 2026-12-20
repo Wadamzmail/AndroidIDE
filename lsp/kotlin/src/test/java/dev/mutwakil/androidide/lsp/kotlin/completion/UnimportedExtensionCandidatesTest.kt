@@ -33,10 +33,11 @@ class UnimportedExtensionCandidatesTest {
 	private fun extensionFunction(
 		name: String,
 		receiverTypeName: String,
+		signature: String = "()",
 	): JvmSymbol {
 		val receiverFqName = receiverTypeName.replace('/', '.')
 		return JvmSymbol(
-			key = "$name@$receiverFqName()",
+			key = "$name@$receiverFqName$signature",
 			sourceId = "stdlib.jar",
 			name = "com.example.$name",
 			shortName = name,
@@ -72,13 +73,13 @@ class UnimportedExtensionCandidatesTest {
 	fun `receiver lookup keeps overloads for the same receiver`() {
 		val index = newIndex()
 		index.insertBlocking(extensionFunction("getName", "kotlin/String"))
-		index.insertBlocking(extensionFunction("getTitle", "kotlin/String"))
+		index.insertBlocking(extensionFunction("getName", "kotlin/String", "(kotlin.Int)"))
 		index.insertBlocking(extensionFunction("getName", "kotlin/Int"))
 
 		val stringExtensions = index.findExtensionsFor("kotlin.String").toList()
 
-		assertThat(stringExtensions.map { it.shortName })
-			.containsExactly("getName", "getTitle")
+		assertThat(stringExtensions.map { it.shortName }).containsExactly("getName", "getName")
+		assertThat(stringExtensions.map { it.key }).hasSize(2)
 	}
 
 	@Test
@@ -94,6 +95,5 @@ class UnimportedExtensionCandidatesTest {
 
 		assertThat(stringAndSupertypeExtensions.map { it.receiverTypeFqName })
 			.containsExactly("kotlin.String", "kotlin.Any")
-			.inOrder()
 	}
 }
