@@ -586,7 +586,6 @@ class SQLiteIndex<T : Indexable>(
 		}
 	}
 
-
 	/**
 	 * Returns distinct first path segments below [parentPrefix], applying [query.limit] after
 	 * projecting each full path to that segment. Intended for bounded package-child lookups.
