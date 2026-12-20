@@ -62,7 +62,7 @@ class UnimportedExtensionCandidatesTest {
 		index.insertBlocking(extensionFunction("getName", "kotlin/Int"))
 		index.insertBlocking(extensionFunction("getName", "android/content/Context"))
 
-		val stringExtensions = index.findExtensionsFor("kotlin.String", "getName").toList()
+		val stringExtensions = index.findExtensionsFor("kotlin/String", "getName").toList()
 
 		assertThat(stringExtensions.map { it.receiverTypeFqName })
 			.containsExactly("kotlin.String")
@@ -76,7 +76,7 @@ class UnimportedExtensionCandidatesTest {
 		index.insertBlocking(extensionFunction("getName", "kotlin/String", "(kotlin.Int)"))
 		index.insertBlocking(extensionFunction("getName", "kotlin/Int"))
 
-		val stringExtensions = index.findExtensionsFor("kotlin.String").toList()
+		val stringExtensions = index.findExtensionsFor("kotlin/String").toList()
 
 		assertThat(stringExtensions.map { it.shortName }).containsExactly("getName", "getName")
 		assertThat(stringExtensions.map { it.key }).hasSize(2)
@@ -91,7 +91,7 @@ class UnimportedExtensionCandidatesTest {
 
 		// The collector queries the concrete receiver and each of its supertypes independently.
 		val stringAndSupertypeExtensions =
-			(index.findExtensionsFor("kotlin.String") + index.findExtensionsFor("kotlin.Any")).toList()
+			(index.findExtensionsFor("kotlin.String") + index.findExtensionsFor("kotlin/Any")).toList()
 
 		assertThat(stringAndSupertypeExtensions.map { it.receiverTypeFqName })
 			.containsExactly("kotlin.String", "kotlin.Any")
