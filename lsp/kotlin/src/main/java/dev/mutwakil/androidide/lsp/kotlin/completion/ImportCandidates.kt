@@ -46,17 +46,36 @@ internal fun List<String>.importPathAtPlaceholder(): ImportPathAtCaret? {
 }
 
 /**
- * Returns the end of the identifier under the caret, stopping before a qualified-name separator.
+ * Returns the start of the import-name token at [column].
+ *
+ * Backtick-quoted Kotlin identifiers may contain whitespace and punctuation, so their delimiters
+ * define the token boundary instead of ordinary identifier characters.
  */
 internal fun importIdentifierStart(line: CharSequence, column: Int): Int {
-	var start = column.coerceIn(0, line.length)
-	while (start > 0 && line[start - 1] != '.' && !line[start - 1].isWhitespace()) start--
+	val caret = column.coerceIn(0, line.length)
+	val segmentStart = (0 until caret).lastOrNull { line[it] == '.' }?.plus(1) ?: 0
+	val openingBacktick = (segmentStart until caret).lastOrNull { line[it] == '`' }
+	if (openingBacktick != null) return openingBacktick
+
+	var start = caret
+	while (start > segmentStart && Character.isJavaIdentifierPart(line[start - 1])) start--
 	return start
 }
 
+/**
+ * Returns the end of the import-name token at [column], excluding comments and the next qualifier.
+ */
 internal fun importIdentifierEnd(line: CharSequence, column: Int): Int {
-	var end = column.coerceIn(0, line.length)
-	while (end < line.length && line[end] != '.' && !line[end].isWhitespace()) end++
+	val caret = column.coerceIn(0, line.length)
+	val segmentStart = (0 until caret).lastOrNull { line[it] == '.' }?.plus(1) ?: 0
+	val openingBacktick = (segmentStart until caret).lastOrNull { line[it] == '`' }
+	if (openingBacktick != null) {
+		val closingBacktick = (caret until line.length).firstOrNull { line[it] == '`' }
+		return closingBacktick?.plus(1) ?: line.length
+	}
+
+	var end = caret
+	while (end < line.length && Character.isJavaIdentifierPart(line[end])) end++
 	return end
 }
 
