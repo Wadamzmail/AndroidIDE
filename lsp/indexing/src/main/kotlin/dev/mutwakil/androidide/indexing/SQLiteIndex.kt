@@ -586,6 +586,52 @@ class SQLiteIndex<T : Indexable>(
 		}
 	}
 
+	/**
+	 * Returns distinct first path segments below [parentPrefix], applying [query.limit] after
+	 * projecting each full path to that segment. Intended for bounded package-child lookups.
+	 *
+	 * [parentPrefix] must include the trailing separator (for example, `"com.example."`).
+	 * The projection and DISTINCT run in SQLite, so many descendants of one child cannot consume
+	 * the limit before sibling children are considered.
+	 */
+	fun distinctPathSegments(
+		fieldName: String,
+		parentPrefix: String,
+		query: IndexQuery,
+	): Sequence<String> {
+		require(query.key == null) { "distinctPathSegments does not filter by key" }
+		require(parentPrefix.isNotEmpty()) { "parentPrefix must not be empty" }
+		return runBlocking {
+			ifOpen("distinctPathSegments", emptySequence()) {
+				val col = fieldColumns[fieldName] ?: throw IllegalArgumentException("Unknown field: $fieldName")
+				require(fieldName !in internedFields && fieldName !in codedFields) {
+					"Path segment projection requires a plain text field: $fieldName"
+				}
+				val limit = effectiveLimit(query)
+				val values = LinkedHashSet<String>()
+				val scope = resolveScope(query.sourceId, query.sourceIds)
+				for (chunk in queryChunks(query, scope)) {
+					if (values.size >= limit) break
+					val (where, whereArgs) = buildWhereClause(query, chunk)
+					val remainder = "substr($col, length(?) + 1)"
+					val projection = "substr($remainder, 1, instr($remainder || '.', '.') - 1)"
+					val sql = buildString {
+						append("SELECT DISTINCT $projection FROM $tableName WHERE $col IS NOT NULL")
+						if (where.isNotEmpty()) append(" AND ").append(where)
+						if (limit != Int.MAX_VALUE) append(" LIMIT ").append(limit)
+					}
+					val args = listOf(parentPrefix, parentPrefix) + whereArgs
+					db.query(sql, args.toTypedArray()).use { cursor ->
+						while (cursor.moveToNext() && values.size < limit) {
+							cursor.getString(0)?.let(values::add)
+						}
+					}
+				}
+				values.asSequence()
+			}
+		}
+	}
+
 	override suspend fun insertAll(entries: Sequence<T>) = insertBatched(entries.asFlow(), pass = null)
 
 	/**

@@ -16,6 +16,10 @@ import dev.mutwakil.androidide.indexing.api.WritableIndex
 import dev.mutwakil.androidide.indexing.api.indexQuery
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_COMPLETION
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_CONTAINING_CLASS
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_PATH
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_ROOT
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_STATIC_MEMBER
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_LANGUAGE
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_KIND
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_NAME
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_PACKAGE
@@ -82,8 +86,10 @@ open class JvmSymbolIndex(
 		 *
 		 * Version 10 (ADFA-7485) keys rows by a 64-bit hash of the key, stores the key without its
 		 * containing class, and indexes the name with COLLATE NOCASE instead of a second, lowercased column.
+		 *
+		 * Version 11 adds import-only package projections and the Java static-member flag.
 		 */
-		const val FORMAT_VERSION = 10
+		const val FORMAT_VERSION = 11
 
 		/**
 		 * Create (or get) a JVM symbol index backed by SQLite.
@@ -283,6 +289,168 @@ open class JvmSymbolIndex(
 				this.limit = limit
 			},
 		)
+
+	/**
+	 * Immediate child packages containing indexed declarations, including packages represented
+	 * only by top-level Kotlin callables. These import-only projections leave the class package tree
+	 * and its existing callers unchanged.
+	 */
+	fun findImportSubpackages(
+		parentPackage: String,
+		namePrefix: String = "",
+		limit: Int = 200,
+	): Sequence<String> {
+		if (limit <= 0) return emptySequence()
+		if (parentPackage.isEmpty()) {
+			val rootQuery =
+				indexQuery {
+					if (namePrefix.isNotEmpty()) prefix(KEY_IMPORT_PACKAGE_ROOT, namePrefix)
+					this.limit = limit
+				}
+			return distinctValues(KEY_IMPORT_PACKAGE_ROOT, rootQuery).take(limit)
+		}
+
+		val packagePrefix = "$parentPackage."
+		val queryPrefix = packagePrefix + namePrefix
+		val query =
+			indexQuery {
+				prefix(KEY_IMPORT_PACKAGE_PATH, queryPrefix)
+			}
+		// Project immediate child names and apply DISTINCT/LIMIT in SQLite. Limiting full
+		// descendant paths first could let one child package consume the entire result budget.
+		// Return qualified names because visibility traversal queries declarations by package.
+		val scopedQuery = scopeQuery(query.copy(limit = limit))
+		val children =
+			(backing as? SQLiteIndex<*>)?.distinctPathSegments(KEY_IMPORT_PACKAGE_PATH, packagePrefix, scopedQuery)
+				?: distinctValues(KEY_IMPORT_PACKAGE_PATH, scopedQuery)
+					.map { it.removePrefix(packagePrefix).substringBefore('.') }
+					.filter { it.isNotEmpty() && it.startsWith(namePrefix, ignoreCase = true) }
+					.distinct()
+					.take(limit)
+		return children.map { child -> "$parentPackage.$child" }
+	}
+
+	/** Top-level classifiers only, with the restriction applied before the fetch limit. */
+	fun findImportClassifiersInPackage(
+		packageName: String,
+		namePrefix: String = "",
+		limit: Int = 200,
+	): Sequence<JvmSymbol> =
+		query(
+			indexQuery {
+				eq(KEY_PACKAGE, packageName)
+				anyOf(KEY_KIND, CLASSIFIER_KIND_NAMES)
+				notExists(KEY_CONTAINING_CLASS)
+				if (namePrefix.isNotEmpty()) prefix(KEY_NAME, namePrefix)
+				this.limit = limit
+			},
+		)
+
+	/** Top-level callables used to establish package visibility for imports. */
+	fun findImportTopLevelCallablesInPackage(
+		packageName: String,
+		namePrefix: String = "",
+		limit: Int = 200,
+	): Sequence<JvmSymbol> =
+		query(
+			indexQuery {
+				eq(KEY_PACKAGE, packageName)
+				anyOf(KEY_KIND, CALLABLE_KIND_NAMES)
+				notExists(KEY_CONTAINING_CLASS)
+				if (namePrefix.isNotEmpty()) prefix(KEY_NAME, namePrefix)
+				this.limit = limit
+			},
+		)
+
+	/** Exact owner lookup; unrelated declarations with the same prefix cannot consume its budget. */
+	fun findImportOwner(
+		packageName: String,
+		simpleName: String,
+		containingClassName: String = "",
+		limit: Int = 20,
+	): Sequence<JvmSymbol> =
+		query(
+			indexQuery {
+				eq(KEY_PACKAGE, packageName)
+				eq(KEY_NAME, simpleName)
+				if (containingClassName.isEmpty()) {
+					notExists(KEY_CONTAINING_CLASS)
+				} else {
+					eq(KEY_CONTAINING_CLASS, containingClassName)
+				}
+				anyOf(KEY_KIND, CLASSIFIER_KIND_NAMES)
+				this.limit = limit
+			},
+		)
+
+	/**
+	 * Importable members with SQL-side filtering before the fetch limit. Each category has its own
+	 * bounded query so non-importable Java instance members cannot consume the static-member budget.
+	 */
+	fun findImportMembersOf(
+		classFqName: String,
+		namePrefix: String = "",
+		limit: Int = 200,
+		includeEnumEntries: Boolean = false,
+		includeKotlinMembers: Boolean = false,
+	): Sequence<JvmSymbol> {
+		if (limit <= 0) return emptySequence()
+
+		fun memberQuery(
+			kinds: Set<JvmSymbolKind>,
+			language: JvmSourceLanguage? = null,
+			staticOnly: Boolean = false,
+		): Sequence<JvmSymbol> =
+			query(
+				indexQuery {
+					eq(KEY_CONTAINING_CLASS, classFqName)
+					anyOf(KEY_KIND, kinds.map { it.name })
+					if (language != null) eq(KEY_LANGUAGE, language.name)
+					if (staticOnly) eq(KEY_IMPORT_STATIC_MEMBER, "true")
+					if (namePrefix.isNotEmpty()) prefix(KEY_NAME, namePrefix)
+					this.limit = limit
+				},
+			)
+
+		val classifiers = memberQuery(JvmSymbolKind.CLASSIFIER_KINDS)
+		val enumEntries =
+			if (includeEnumEntries) memberQuery(setOf(JvmSymbolKind.ENUM_ENTRY)) else emptySequence()
+		val javaStaticMembers =
+			memberQuery(
+				kinds =
+					setOf(
+						JvmSymbolKind.FUNCTION,
+						JvmSymbolKind.EXTENSION_FUNCTION,
+						JvmSymbolKind.PROPERTY,
+						JvmSymbolKind.EXTENSION_PROPERTY,
+						JvmSymbolKind.FIELD,
+					),
+				staticOnly = true,
+			)
+		val kotlinMembers =
+			if (includeKotlinMembers) {
+				memberQuery(
+					kinds =
+						setOf(
+							JvmSymbolKind.FUNCTION,
+							JvmSymbolKind.EXTENSION_FUNCTION,
+							JvmSymbolKind.PROPERTY,
+							JvmSymbolKind.EXTENSION_PROPERTY,
+							JvmSymbolKind.FIELD,
+						),
+					language = JvmSourceLanguage.KOTLIN,
+				)
+			} else {
+				emptySequence()
+			}
+		// Each SQL query has its own bounded budget; do not apply one shared LIMIT before merging.
+		return sequence {
+			yieldAll(classifiers)
+			yieldAll(enumEntries)
+			yieldAll(javaStaticMembers)
+			yieldAll(kotlinMembers)
+		}.distinctBy { it.key }
+	}
 
 	/**
 	 * Symbols whose simple name is exactly [name], optionally restricted to [kinds].
