@@ -301,7 +301,7 @@ open class JvmSymbolIndex(
 		limit: Int = 200,
 	): Sequence<String> {
 		if (limit <= 0) return emptySequence()
-if (parentPackage.isEmpty()) {
+		if (parentPackage.isEmpty()) {
 			val rootQuery =
 				indexQuery {
 					if (namePrefix.isNotEmpty()) prefix(KEY_IMPORT_PACKAGE_ROOT, namePrefix)
@@ -317,7 +317,8 @@ if (parentPackage.isEmpty()) {
 				prefix(KEY_IMPORT_PACKAGE_PATH, queryPrefix)
 			}
 		// A callable-only package may have no symbols in its parent package. Query package paths
-		// and derive the immediate child so intermediate package nodes are not lost.
+		// and derive the immediate child so intermediate package nodes are not lost. Return the
+		// qualified package name because visibility traversal queries declarations by package.
 		return distinctValues(KEY_IMPORT_PACKAGE_PATH, query)
 			.map { it.removePrefix(packagePrefix).substringBefore('.') }
 			.filter { it.isNotEmpty() && it.startsWith(namePrefix, ignoreCase = true) }
