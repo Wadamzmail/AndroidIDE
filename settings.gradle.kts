@@ -216,7 +216,7 @@ include(
 	":subprojects:atc",
 	":subprojects:markdown-previewer",
 	":subprojects:floating-window",
-	":subprojects:sqlite-android",
+	//":subprojects:sqlite-android",
 )
 
 object FDroidConfig {

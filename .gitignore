@@ -13,6 +13,7 @@ crowdin.properties
 #*.aar
 *.ap_
 *.aab
+!libs/sqlite-android.aar
 
 # Files for the ART/Dalvik VM
 *.dex

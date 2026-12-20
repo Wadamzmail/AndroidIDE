@@ -17,7 +17,8 @@ android {
 }
 
 dependencies {
-	api(projects.subprojects.sqliteAndroid)
+	//api(projects.subprojects.sqliteAndroid)
+	api(files("../libs/sqlite-android.aar"))
 	api(libs.androidx.sqlite.api)
 	// Robolectric can't load requery's library, so unit tests open through Android's (ADFA-7451)
 	implementation(libs.androidx.sqlite.framework)
