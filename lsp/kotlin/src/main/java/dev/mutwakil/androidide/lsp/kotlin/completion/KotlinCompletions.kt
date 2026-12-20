@@ -336,7 +336,10 @@ private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) 
 			}
 		}
 
-	symbols.extensionReceiverType?.let { collectExtensionFunctions(it, to) }
+	symbols.extensionReceiverType?.let {
+		collectExtensionFunctions(it, to)
+		collectUnimportedExtensions(it, to)
+	}
 }
 
 context(ctx: AnalysisContext)
@@ -349,6 +352,37 @@ private fun KaSession.collectExtensionFunctions(
 			matchesFilter(name)
 		}
 	to += toCompletionItems(extensionSymbols)
+}
+
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+private fun KaSession.collectUnimportedExtensions(
+	receiverType: KaType,
+	to: MutableList<CompletionItem>,
+) {
+	val currentPackage =
+		ctx.ktElement.containingKtFile.packageDirective
+			?.fqName
+			?.asString()
+	val visibility = env.symbolVisibilityChecker.forUseSite(useSiteModule)
+
+	collectUnimportedExtensionMatches(
+		receiverType = receiverType,
+		indexes = env.unimportedSymbolIndexes,
+		partial = ctx.partial,
+		limit = UNIMPORTED_SYMBOL_DISPLAY_LIMIT,
+		fetchBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+		nameFilter = ::matchesFilter,
+	) { symbol ->
+		abortIfCancelled()
+		if (symbol.packageName == currentPackage) return@collectUnimportedExtensionMatches false
+		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) {
+			return@collectUnimportedExtensionMatches false
+		}
+
+		val item = buildUnimportedSymbolItem(symbol, explicitReceiverType = receiverType) ?: return@collectUnimportedExtensionMatches false
+		to += item
+		true
+	}
 }
 
 /**
@@ -567,7 +601,10 @@ internal fun <T> collectUpToLimit(
 internal fun isUnimportedSymbolCandidate(symbol: JvmSymbol): Boolean = CompletionCandidate.of(symbol) != null
 
 context(ctx: AnalysisContext)
-private fun KaSession.buildUnimportedSymbolItem(symbol: JvmSymbol): CompletionItem? {
+private fun KaSession.buildUnimportedSymbolItem(
+	symbol: JvmSymbol,
+	explicitReceiverType: KaType? = null,
+): CompletionItem? {
 	if (!isUnimportedSymbolCandidate(symbol)) return null
 
 	abortIfCancelled()
@@ -578,13 +615,12 @@ private fun KaSession.buildUnimportedSymbolItem(symbol: JvmSymbol): CompletionIt
 			val receiverClassId = internalNameToClassId(receiverTypeName)
 			val receiverType = findClass(receiverClassId)
 			if (receiverType != null) {
-				val satisfiesImplicitReceivers =
-					ctx.scopeContext.implicitReceivers.any { receiver ->
-						receiver.type.isSubtypeOf(receiverType)
-					}
-				// the extension property/function's receiver type
-				// is not available in current context, so ignore this sym
-				if (!satisfiesImplicitReceivers) return null
+				val satisfiesReceiver =
+					explicitReceiverType?.isSubtypeOf(receiverType)
+						?: ctx.scopeContext.implicitReceivers.any { receiver ->
+							receiver.type.isSubtypeOf(receiverType)
+						}
+				if (!satisfiesReceiver) return null
 			} else {
 				return null
 			}
