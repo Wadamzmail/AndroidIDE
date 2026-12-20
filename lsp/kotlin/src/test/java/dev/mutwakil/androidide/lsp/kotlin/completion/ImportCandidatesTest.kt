@@ -92,6 +92,24 @@ internal class ImportCandidatesTest : KtLspTest() {
 	}
 
 	@Test
+	fun `replacement range includes whitespace inside a backtick identifier`() {
+		val line = "import p.`foo bar`"
+		val column = "import p.`foo ba".length
+
+		assertThat(importIdentifierStart(line, column)).isEqualTo("import p.".length)
+		assertThat(importIdentifierEnd(line, column)).isEqualTo(line.length)
+	}
+
+	@Test
+	fun `replacement range stops before a trailing line comment`() {
+		val line = "import p.foo// keep"
+		val column = "import p.fo".length
+
+		assertThat(importIdentifierStart(line, column)).isEqualTo("import p.".length)
+		assertThat(importIdentifierEnd(line, column)).isEqualTo("import p.foo".length)
+	}
+
+	@Test
 	fun `extends replacement through the current import segment only`() {
 		val line = "import java.util.nested"
 		val column = "import java.ut".length
