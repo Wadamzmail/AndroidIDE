@@ -51,14 +51,36 @@ internal fun List<String>.importPathAtPlaceholder(): ImportPathAtCaret? {
  * Backtick-quoted Kotlin identifiers may contain whitespace and punctuation, so their delimiters
  * define the token boundary instead of ordinary identifier characters.
  */
+private data class ImportSegmentBoundary(
+	val start: Int,
+	val openingBacktick: Int?,
+)
+
+private fun importSegmentBoundary(line: CharSequence, caret: Int): ImportSegmentBoundary {
+	var start = 0
+	var openingBacktick: Int? = null
+	for (index in 0 until caret) {
+		when (line[index]) {
+			'`' -> openingBacktick = if (openingBacktick == null) index else null
+			'.' -> if (openingBacktick == null) start = index + 1
+		}
+	}
+	return ImportSegmentBoundary(start, openingBacktick)
+}
+
+/**
+ * Returns the start of the import-name token at [column].
+ *
+ * Backtick-quoted Kotlin identifiers may contain whitespace and punctuation, so their delimiters
+ * define the token boundary instead of ordinary identifier characters.
+ */
 internal fun importIdentifierStart(line: CharSequence, column: Int): Int {
 	val caret = column.coerceIn(0, line.length)
-	val segmentStart = (0 until caret).lastOrNull { line[it] == '.' }?.plus(1) ?: 0
-	val openingBacktick = (segmentStart until caret).lastOrNull { line[it] == '`' }
-	if (openingBacktick != null) return openingBacktick
+	val boundary = importSegmentBoundary(line, caret)
+	boundary.openingBacktick?.let { return it }
 
 	var start = caret
-	while (start > segmentStart && Character.isJavaIdentifierPart(line[start - 1])) start--
+	while (start > boundary.start && Character.isJavaIdentifierPart(line[start - 1])) start--
 	return start
 }
 
@@ -67,9 +89,8 @@ internal fun importIdentifierStart(line: CharSequence, column: Int): Int {
  */
 internal fun importIdentifierEnd(line: CharSequence, column: Int): Int {
 	val caret = column.coerceIn(0, line.length)
-	val segmentStart = (0 until caret).lastOrNull { line[it] == '.' }?.plus(1) ?: 0
-	val openingBacktick = (segmentStart until caret).lastOrNull { line[it] == '`' }
-	if (openingBacktick != null) {
+	val boundary = importSegmentBoundary(line, caret)
+	if (boundary.openingBacktick != null) {
 		val closingBacktick = (caret until line.length).firstOrNull { line[it] == '`' }
 		return closingBacktick?.plus(1) ?: line.length
 	}
