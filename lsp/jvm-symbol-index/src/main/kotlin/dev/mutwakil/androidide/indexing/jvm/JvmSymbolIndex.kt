@@ -316,15 +316,12 @@ open class JvmSymbolIndex(
 			indexQuery {
 				prefix(KEY_IMPORT_PACKAGE_PATH, queryPrefix)
 			}
-		// A callable-only package may have no symbols in its parent package. Query package paths
-		// and derive the immediate child so intermediate package nodes are not lost. Return the
-		// qualified package name because visibility traversal queries declarations by package.
-		return distinctValues(KEY_IMPORT_PACKAGE_PATH, query)
-			.map { it.removePrefix(packagePrefix).substringBefore('.') }
-			.filter { it.isNotEmpty() && it.startsWith(namePrefix, ignoreCase = true) }
-			.distinct()
+		// Project immediate child names and apply DISTINCT/LIMIT in SQLite. Limiting full
+		// descendant paths first could let one child package consume the entire result budget.
+		// Return qualified names because visibility traversal queries declarations by package.
+		return sqlite()
+			.distinctPathSegments(KEY_IMPORT_PACKAGE_PATH, packagePrefix, query)
 			.map { child -> "$parentPackage.$child" }
-			.take(limit)
 	}
 
 	/** Top-level classifiers only, with the restriction applied before the fetch limit. */
