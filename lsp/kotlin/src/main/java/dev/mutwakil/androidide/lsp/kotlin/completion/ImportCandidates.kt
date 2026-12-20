@@ -59,11 +59,39 @@ private data class ImportSegmentBoundary(
 private fun importSegmentBoundary(line: CharSequence, caret: Int): ImportSegmentBoundary {
 	var start = 0
 	var openingBacktick: Int? = null
-	for (index in 0 until caret) {
-		when (line[index]) {
-			'`' -> openingBacktick = if (openingBacktick == null) index else null
-			'.' -> if (openingBacktick == null) start = index + 1
+	var blockCommentDepth = 0
+	var inLineComment = false
+	var index = 0
+
+	while (index < caret) {
+		val current = line[index]
+		val next = line.getOrNull(index + 1)
+		when {
+			inLineComment -> break
+			blockCommentDepth > 0 -> {
+				when {
+					current == '/' && next == '*' -> {
+						blockCommentDepth++
+						index++
+					}
+					current == '*' && next == '/' -> {
+						blockCommentDepth--
+						index++
+					}
+				}
+			}
+			openingBacktick != null -> {
+				if (current == '`') openingBacktick = null
+			}
+			current == '/' && next == '/' -> inLineComment = true
+			current == '/' && next == '*' -> {
+				blockCommentDepth = 1
+				index++
+			}
+			current == '`' -> openingBacktick = index
+			current == '.' -> start = index + 1
 		}
+		index++
 	}
 	return ImportSegmentBoundary(start, openingBacktick)
 }
