@@ -65,6 +65,8 @@ The generated body uses the indentation already present on the completion line. 
 
 The editor's `indentationString(spaceCount)` helper uses a default soft-tab representation on the JVM instead of reading `EditorPreferences`. This keeps JVM unit tests independent of the Android application preference manager. On Android, the helper continues to honor the configured soft-tab and tab-size preferences.
 
+Tab indentation in the preferences helpers uses Kotlin's `\t` character and `\t` string escapes. These represent an actual tab character, not a literal backslash followed by `t`.
+
 The inserted text uses snippet format. The completion item describes the snippet using the typed prefix, and the generated body includes a final tab stop so the editor can place the caret at the implementation point.
 
 Do not replace this with hard-coded spaces or a fixed indentation width. Keep indentation tests for both nested body indentation and the closing declaration indentation whenever the renderer changes.
