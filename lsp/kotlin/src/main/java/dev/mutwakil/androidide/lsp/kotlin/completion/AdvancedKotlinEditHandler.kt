@@ -13,7 +13,7 @@ import org.jetbrains.kotlin.psi.KtFile
 internal abstract class AdvancedKotlinEditHandler(
 	protected val analysisContext: AnalysisContext,
 ) : BaseKotlinEditHandler() {
-logger companion	@OptIn(UnpinnedKtFileAccess::class)
+	@OptIn(UnpinnedKtFileAccess::class)
 	override fun performEdits(
 		item: CompletionItem,
 		editor: CodeEditor,
@@ -29,10 +29,11 @@ logger companion	@OptIn(UnpinnedKtFileAccess::class)
 		val env = analysisContext.env
 		val edits =
 			env.project.read {
-				val managedFile = env.ktSymbolIndex.peekLiveKtFile(analysisContext.file) ?: analysisContext.ktFile
+				val managedFile =
+					env.ktSymbolIndex.peekLiveKtFile(analysisContext.file) ?: analysisContext.ktFile
 				context(analysisContext) { computeEdits(managedFile, item) }
 			}
-obsolete null guard		if (edits.isNotEmpty()) {
+		if (edits.isNotEmpty()) {
 			RewriteHelper.performEdits(edits, editor)
 		}
 

@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
+import com.intellij.psi.PsiElement
 import dev.mutwakil.androidide.lsp.api.describeSnippet
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
 import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
@@ -7,7 +8,6 @@ import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.InsertTextFormat
 import dev.mutwakil.androidide.lsp.models.MatchLevel
-import com.intellij.psi.PsiElement
 import dev.mutwakil.androidide.preferences.utils.indentationUnit
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
