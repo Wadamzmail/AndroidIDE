@@ -14,6 +14,8 @@ The behavior is intended to cover the common Android Studio workflow, for exampl
 4. The provider resolves the containing `KtClassOrObject`, obtains its `KaClassSymbol`, and queries the class member scope.
 5. Inherited callable candidates are filtered, rendered, and inserted before normal same-name method/function/property/field items. This prevents selecting the ordinary completion item instead of the generated override.
 
+The provider uses the Kotlin-embeddable PSI `PsiElement` type so its parent traversal is compiled against the same relocated IntelliJ PSI API as Kotlin PSI. The filtering test queries rejected member names directly, preventing prefix matching from masking regressions in final/already-overridden filtering.
+
 The provider implementation is kept in `OverrideCompletionProvider.kt`; generated import edits are kept in `OverrideCompletionEditHandler.kt`. `KotlinCompletions.kt` contains only the provider invocation.
 
 ## Candidate filtering

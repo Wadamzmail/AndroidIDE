@@ -94,15 +94,10 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		assertEquals(listOf("available"), complete(content, "ava").map { it.ideLabel })
-		assertTrue(
-			complete(content.replace("\n\t\t\tava\n", "\n\t\t\tfinalMethod\n"), "finalMethod")
-				.none { it.ideLabel == "finalMethod" },
-		)
-		assertTrue(
-			complete(content.replace("\n\t\t\tava\n", "\n\t\t\talreadyDone\n"), "alreadyDone")
-				.none { it.ideLabel == "alreadyDone" },
-		)
+		val available = complete(content, "ava")
+		assertEquals(listOf("available"), available.map { it.ideLabel })
+		assertTrue(complete(content, "fin").none { it.ideLabel == "finalMethod" })
+		assertTrue(complete(content, "alr").none { it.ideLabel == "alreadyDone" })
 	}
 
 	@Test
@@ -120,6 +115,23 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val item = complete(content, "onC").single()
 		assertTrue(item.insertText!!.startsWith("onCreate()"))
 		assertTrue(!item.insertText!!.startsWith("override fun"))
+	}
+
+	@Test
+	fun `filters candidates by an existing override declaration kind`() {
+		val content =
+			"""
+			open class Base {
+				open fun titleText() {}
+				open val title: String = "base"
+			}
+			class Child : Base() {
+				override fun tit
+			}
+			""".trimIndent()
+
+		val items = complete(content, "tit")
+		assertEquals(listOf("titleText"), items.map { it.ideLabel })
 	}
 
 	@Test
