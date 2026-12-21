@@ -383,11 +383,16 @@ private fun KaSession.collectUnimportedExtensions(
 		if (!symbol.isTopLevel) {
 			val dispatchReceiverClass = findClass(internalNameToClassId(symbol.containingClassName))
 				?: return@collectUnimportedExtensionMatches false
-			val hasDispatchReceiver =
-				ctx.scopeContext.implicitReceivers.any { receiver ->
-					receiver.type.isSubtypeOf(dispatchReceiverClass)
-				}
-			if (!hasDispatchReceiver) return@collectUnimportedExtensionMatches false
+			val canUseWithoutImplicitReceiver =
+				dispatchReceiverClass.classKind == KaClassKind.OBJECT ||
+					dispatchReceiverClass.classKind == KaClassKind.COMPANION_OBJECT
+			if (!canUseWithoutImplicitReceiver) {
+				val hasDispatchReceiver =
+					ctx.scopeContext.implicitReceivers.any { receiver ->
+						receiver.type.isSubtypeOf(dispatchReceiverClass)
+					}
+				if (!hasDispatchReceiver) return@collectUnimportedExtensionMatches false
+			}
 		}
 
 		val item = buildUnimportedSymbolItem(symbol, explicitReceiverType = receiverType) ?: return@collectUnimportedExtensionMatches false
