@@ -74,7 +74,7 @@ internal fun KaSession.collectUnimportedExtensionMatches(
 								JvmSymbolKind.EXTENSION_PROPERTY.name,
 							),
 						)
-						limit = 0
+						this.limit = 0
 					},
 				).filter(Name::isValidIdentifier)
 					.filter {
