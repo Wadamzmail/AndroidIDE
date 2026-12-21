@@ -86,7 +86,7 @@ Run the focused test class first, then the Kotlin LSP unit-test task, and finall
 
 ## Known verification note
 
-An earlier compiler diagnostic reported an unresolved `isCompanion` reference in this provider. The current branch version was inspected and contains no `isCompanion` reference. Confirm the diagnostic against the exact commit SHA being built before treating it as a regression; CI logs from a different head may describe an earlier source revision.
+An earlier compiler diagnostic reported an unresolved `isCompanion` reference. The current branch source contains no such reference. A later Release CI run exposed a separate Kotlin syntax error because the package declaration appeared after the imports. The package declaration must remain the first non-comment declaration in the file, before all imports. Always diagnose compiler output against the exact head SHA used by the workflow.
 
 ## Change maintenance
 

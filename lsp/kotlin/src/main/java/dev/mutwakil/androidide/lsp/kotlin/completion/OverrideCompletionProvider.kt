@@ -1,3 +1,4 @@
+package dev.mutwakil.androidide.lsp.kotlin.completion
 
 import dev.mutwakil.androidide.lsp.api.describeSnippet
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
@@ -30,7 +31,7 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
-package dev.mutwakil.androidide.lsp.kotlin.completion
+
 
 private const val STUB_BODY = "TODO(\"Not yet implemented\")"
 
