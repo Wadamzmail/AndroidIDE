@@ -384,7 +384,23 @@ private fun KaSession.collectUnimportedExtensions(
 			val ownerInternalName = symbol.containingClassName
 			val ownerPackage = ownerInternalName.substringBeforeLast('/')
 			val ownerRelativeName = ownerInternalName.substringAfterLast('/')
-			val ownerSimpleName = ownerRelativeName.substringAfterLast('				dispatchReceiverClass.classKind == KaClassKind.OBJECT ||
+			val dollar = 36.toChar()
+			val ownerSimpleName = ownerRelativeName.substringAfterLast(dollar)
+			val ownerContainingClassName = ownerInternalName.substringBeforeLast(dollar, "")
+			val ownerIsVisible =
+				env.unimportedSymbolIndexes.any { index ->
+					index.findImportOwner(
+						packageName = ownerPackage,
+						simpleName = ownerSimpleName,
+						containingClassName = ownerContainingClassName,
+					).any { owner -> visibility.isVisible(owner, useSitePackage = currentPackage) }
+				}
+			if (!ownerIsVisible) return@collectUnimportedExtensionMatches false
+
+			val dispatchReceiverClass = findClass(internalNameToClassId(ownerInternalName))
+				?: return@collectUnimportedExtensionMatches false
+			val canUseWithoutImplicitReceiver =
+				dispatchReceiverClass.classKind == KaClassKind.OBJECT ||
 					dispatchReceiverClass.classKind == KaClassKind.COMPANION_OBJECT
 			if (!canUseWithoutImplicitReceiver) {
 				val hasDispatchReceiver =
