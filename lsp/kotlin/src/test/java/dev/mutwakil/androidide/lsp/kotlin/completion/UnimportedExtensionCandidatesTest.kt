@@ -91,7 +91,7 @@ class UnimportedExtensionCandidatesTest {
 
 		// The collector queries the concrete receiver and each of its supertypes independently.
 		val stringAndSupertypeExtensions =
-			(index.findExtensionsFor("kotlin.String") + index.findExtensionsFor("kotlin/Any")).toList()
+			(index.findExtensionsFor("kotlin/String") + index.findExtensionsFor("kotlin/Any")).toList()
 
 		assertThat(stringAndSupertypeExtensions.map { it.receiverTypeFqName })
 			.containsExactly("kotlin.String", "kotlin.Any")
