@@ -94,8 +94,15 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		val items = complete(content, "ava")
-		assertEquals(listOf("available"), items.map { it.ideLabel })
+		assertEquals(listOf("available"), complete(content, "ava").map { it.ideLabel })
+		assertTrue(
+			complete(content.replace("\n\t\t\tava\n", "\n\t\t\tfinalMethod\n"), "finalMethod")
+				.none { it.ideLabel == "finalMethod" },
+		)
+		assertTrue(
+			complete(content.replace("\n\t\t\tava\n", "\n\t\t\talreadyDone\n"), "alreadyDone")
+				.none { it.ideLabel == "alreadyDone" },
+		)
 	}
 
 	@Test
@@ -242,6 +249,132 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val item = complete(content, "loa").single()
 		assertTrue(item.insertText!!.contains("load(payload: types.Payload?)"))
 		assertTrue((item.additionalEditHandler as OverrideCompletionEditHandler).imports.isEmpty())
+	}
+
+	@Test
+	fun `offers overrides inside a local class declared in a function`() {
+		val content =
+			"""
+			open class Base {
+				open fun onCreate() {}
+			}
+			fun outer() {
+				class Child : Base() {
+					onC
+				}
+			}
+			""".trimIndent()
+
+		assertEquals("onCreate", complete(content, "onC").single().ideLabel)
+	}
+
+	@Test
+	fun `offers overrides inside an anonymous object property initializer`() {
+		val content =
+			"""
+			open class Base {
+				open fun onCreate() {}
+			}
+			val child = object : Base() {
+				onC
+			}
+			""".trimIndent()
+
+		assertEquals("onCreate", complete(content, "onC").single().ideLabel)
+	}
+
+	@Test
+	fun `filters candidates by the existing override declaration kind`() {
+		val functionContent =
+			"""
+			open class Base {
+				open val title: String = ""
+				open fun tick() {}
+			}
+			class Child : Base() {
+				override fun ti
+			}
+			""".trimIndent()
+		assertEquals("tick", complete(functionContent, "ti").single().ideLabel)
+
+		val propertyContent =
+			"""
+			open class Base {
+				open val title: String = ""
+				open fun titleAction() {}
+			}
+			class Child : Base() {
+				override val tit
+			}
+			""".trimIndent()
+		assertEquals("title", complete(propertyContent, "tit").single().ideLabel)
+	}
+
+	@Test
+	fun `forwards generic type parameters to concrete super calls`() {
+		val content =
+			"""
+			open class Base {
+				open fun <T> refresh() {}
+			}
+			class Child : Base() {
+				ref
+			}
+			""".trimIndent()
+
+		val item = complete(content, "ref").single()
+		assertTrue(item.insertText!!.contains("super.refresh<T>()"))
+	}
+
+	@Test
+	fun `keeps qualified signature types shadowed by class type parameters`() {
+		createSourceFile("Payload.kt", "package types\nclass Payload")
+		val content =
+			"""
+			package app
+			open class Base {
+				open fun load(payload: types.Payload?) {}
+			}
+			class Child<Payload> : Base() {
+				loa
+			}
+			""".trimIndent()
+		val item = complete(content, "loa").single()
+		assertTrue(item.insertText!!.contains("load(payload: types.Payload?)"))
+		assertTrue((item.additionalEditHandler as OverrideCompletionEditHandler).imports.isEmpty())
+	}
+
+	@Test
+	fun `adds a trailing newline for imports in a root-package file`() {
+		createSourceFile("Payload.kt", "package types\nclass Payload")
+		val content =
+			"""
+			open class Base {
+				open fun load(payload: types.Payload?) {}
+			}
+			class Child : Base() {
+				loa
+			}
+			""".trimIndent()
+		val ktFile = createSourceFile("Root.kt", content)
+		val offset = content.lastIndexOf("loa") + 2
+		val path = env.sourceRoots.first().resolve("Root.kt")
+		val edits =
+			analyzeMaybeDanglingForTest(ktFile) {
+				val analysisContext = resolveAnalysisContext(env, path, ktFile, offset, "loa")
+					?: return@analyzeMaybeDanglingForTest emptyList()
+				val item =
+					context(analysisContext) {
+						mutableListOf<CompletionItem>().also { collectOverrideCompletions(it) }.single()
+					}
+				context(analysisContext) {
+					(item.additionalEditHandler as OverrideCompletionEditHandler).computeEdits(ktFile, item)
+				}
+			}
+
+		assertTrue(edits.isNotEmpty())
+		assertTrue(edits.single().newText.endsWith("\n"))
+		assertTrue(edits.single().newText.startsWith("import types.Payload\n"))
 	}
 
 	@Test

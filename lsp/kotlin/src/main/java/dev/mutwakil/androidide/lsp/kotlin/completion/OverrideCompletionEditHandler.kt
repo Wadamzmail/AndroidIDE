@@ -41,7 +41,10 @@ internal class OverrideCompletionEditHandler(
 		if (firstImport != null) return insertBefore(firstImport, importText)
 
 		val packageDirective = ktFile.packageDirective
-		if (packageDirective != null) return insertAfter(packageDirective, newline + importText.trimEnd())
+		if (packageDirective != null) {
+			val text = if (ktFile.packageFqName.isRoot) importText else newline + importText.trimEnd()
+			return insertAfter(packageDirective, text)
+		}
 
 		return listOf(
 			TextEdit(

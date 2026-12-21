@@ -47,3 +47,9 @@ fun indentationString(spaceCount: Int): String {
   val count = if (EditorPreferences.useSoftTab) spaceCount else spaceCount / EditorPreferences.tabSize
   return indentationChar.toString().repeat(count)
 }
+
+/** Returns one configured indentation level without accessing Android preferences on the JVM. */
+fun indentationUnit(): String {
+  if (VMUtils.isJvm) return "    "
+  return if (EditorPreferences.useSoftTab) " ".repeat(EditorPreferences.tabSize) else "\t"
+}

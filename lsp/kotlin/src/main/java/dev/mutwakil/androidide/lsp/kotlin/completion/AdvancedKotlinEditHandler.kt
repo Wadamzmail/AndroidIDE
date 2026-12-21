@@ -34,9 +34,8 @@ internal abstract class AdvancedKotlinEditHandler(
 		val env = analysisContext.env
 		val edits =
 			env.project.read {
-				env.ktSymbolIndex.peekLiveKtFile(analysisContext.file)?.let { managedFile ->
-					context(analysisContext) { computeEdits(managedFile, item) }
-				}
+				val managedFile = env.ktSymbolIndex.peekLiveKtFile(analysisContext.file) ?: analysisContext.ktFile
+				context(analysisContext) { computeEdits(managedFile, item) }
 			}
 		if (edits == null) {
 			logger.error("Unable to perform edit. File not open.")

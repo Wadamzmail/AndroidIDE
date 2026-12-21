@@ -7,7 +7,7 @@ import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.InsertTextFormat
 import dev.mutwakil.androidide.lsp.models.MatchLevel
-import dev.mutwakil.androidide.preferences.utils.indentationString
+import dev.mutwakil.androidide.preferences.utils.indentationUnit
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.containingSymbol
@@ -30,6 +30,9 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtTypeAlias
+import org.jetbrains.kotlin.psi.KtTypeParameter
+import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 
 
@@ -61,8 +64,13 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 	}
 	if (ctx.partial.isBlank()) return
 
-	val function = ctx.psiElement.getParentOfType<KtNamedFunction>(strict = false)
-	val property = ctx.psiElement.getParentOfType<KtProperty>(strict = false)
+	val classOrObject = ctx.psiElement.getParentOfType<KtClassOrObject>(strict = false) ?: return
+	val function =
+		ctx.psiElement.getParentOfType<KtNamedFunction>(strict = false)
+			?.takeIf { it.isWithin(classOrObject) }
+	val property =
+		ctx.psiElement.getParentOfType<KtProperty>(strict = false)
+			?.takeIf { it.isWithin(classOrObject) }
 	val offset = ctx.psiElement.textRange.startOffset
 	val isFunctionName = function?.nameIdentifier?.textRange?.contains(offset) == true
 	val isPropertyName = property?.nameIdentifier?.textRange?.contains(offset) == true
@@ -85,7 +93,6 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 	// A name-only completion cannot safely turn an ordinary declaration into an override.
 	if ((isFunctionName || isPropertyName) && !isExistingOverride) return
 
-	val classOrObject = ctx.psiElement.getParentOfType<KtClassOrObject>(strict = false) ?: return
 	val classSymbol = classOrObject.symbol as? KaClassSymbol ?: return
 	val members = overridableMembers(classSymbol)
 	if (members.isEmpty()) return
@@ -99,6 +106,9 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 
 		val match = memoizedMatchLevel(ctx.matchLevelCache, name, ctx.partial)
 		if (match == MatchLevel.NO_MATCH) continue
+
+		if (isFunctionName && member !is KaNamedFunctionSymbol) continue
+		if (isPropertyName && member !is KaPropertySymbol) continue
 
 		val omitDeclarationPrefix =
 			(isFunctionName && member is KaNamedFunctionSymbol) ||
@@ -127,10 +137,11 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 			member = member,
 			ktFile = ctx.ktFile,
 			indent = leadingIndentAt(ctx.ktFile.text, offset),
-			unit = detectIndentUnit(ctx.ktFile.text, indentationString(1)),
+			unit = detectIndentUnit(ctx.ktFile.text, indentationUnit()),
 			includeDeclarationPrefix = !omitDeclarationPrefix,
 			existingTypeParameters = hasExistingTypeParameters,
 			existingPropertyIsVar = property?.takeIf { isPropertyName }?.isVar == true,
+			insertionClass = classOrObject,
 		) ?: continue
 
 		val item = KotlinCompletionItem()
@@ -194,6 +205,7 @@ internal fun KaSession.renderOverrideCompletionStub(
 	includeDeclarationPrefix: Boolean = true,
 	existingTypeParameters: Boolean = false,
 	existingPropertyIsVar: Boolean = false,
+	insertionClass: KtClassOrObject,
 ): RenderedOverrideStub? {
 	val raw =
 		when (member) {
@@ -203,7 +215,7 @@ internal fun KaSession.renderOverrideCompletionStub(
 				renderProperty(member, indent, unit, includeDeclarationPrefix, existingPropertyIsVar)
 			else -> return null
 		}
-	return shortenQualifiedTypes(raw, ktFile)
+	return shortenQualifiedTypes(raw, ktFile, insertionClass)
 }
 
 @OptIn(KaExperimentalApi::class)
@@ -239,7 +251,14 @@ private fun KaSession.renderFunction(
 			val name = renderIdentifier(parameter.name.asString())
 			(if (parameter.isVararg) "*" else "") + name
 		}
-	val superCall = concreteClassSuperMember(fn)?.let { "super.${fn.name.asString()}($callArguments)" }
+	val typeArguments =
+		fn.typeParameters.takeIf { it.isNotEmpty() }?.joinToString(", ", "<", ">") {
+			renderIdentifier(it.name.asString())
+		}.orEmpty()
+	val superCall =
+		concreteClassSuperMember(fn)?.let {
+			"super.${renderIdentifier(fn.name.asString())}$typeArguments($callArguments)"
+		}
 	val body = superCall ?: STUB_BODY
 	val expression = if (superCall != null && !fn.returnType.isUnitType) "return $body" else body
 
@@ -335,6 +354,15 @@ private fun visibilityPrefix(visibility: KaSymbolVisibility): String =
 private fun renderIdentifier(name: String): String =
 	if (Name.isValidIdentifier(name)) name else "`$name`"
 
+private fun org.jetbrains.kotlin.psi.PsiElement.isWithin(ancestor: org.jetbrains.kotlin.psi.PsiElement): Boolean {
+	var current = parent
+	while (current != null) {
+		if (current == ancestor) return true
+		current = current.parent
+	}
+	return false
+}
+
 private fun leadingIndentAt(text: String, offset: Int): String {
 	val lineStart = text.lastIndexOf('\n', (offset - 1).coerceAtLeast(0)) + 1
 	return text.substring(lineStart, offset.coerceAtMost(text.length)).takeWhile { it == ' ' || it == '\t' }
@@ -356,9 +384,23 @@ private fun detectIndentUnit(text: String, fallback: String): String {
  * Replaces fully-qualified classifier names with short names only when the name is unambiguous.
  * Existing aliases and conflicting imports are preserved by keeping the affected type qualified.
  */
-private fun shortenQualifiedTypes(text: String, ktFile: KtFile): RenderedOverrideStub {
+private fun shortenQualifiedTypes(
+	text: String,
+	ktFile: KtFile,
+	insertionClass: KtClassOrObject,
+): RenderedOverrideStub {
 	val matches = QUALIFIED_TYPE.findAll(text).map { it.groupValues[1] }.distinct()
 	val shortNameCounts = matches.groupBy { it.substringAfterLast('.') }
+	// Conservatively preserve qualified names that could be shadowed by a classifier or type
+	// parameter declared anywhere in this file or by the insertion class.
+	val lexicalTypeNames =
+		(ktFile.declarations.filterIsInstance<org.jetbrains.kotlin.psi.KtNamedDeclaration>() +
+			ktFile.collectDescendantsOfType<KtClassOrObject>() +
+			ktFile.collectDescendantsOfType<KtTypeAlias>() +
+			ktFile.collectDescendantsOfType<KtTypeParameter>() +
+			insertionClass.typeParameterList?.parameters.orEmpty())
+			.mapNotNull { it.name }
+			.toSet()
 	val existingImports =
 		ktFile.importDirectives.mapNotNull { directive ->
 			directive.importedFqName?.asString()?.let { fqName ->
@@ -387,6 +429,7 @@ private fun shortenQualifiedTypes(text: String, ktFile: KtFile): RenderedOverrid
 				}
 			val canShorten =
 				shortNameCounts[shortName]?.size == 1 &&
+					shortName !in lexicalTypeNames &&
 					!conflictingImport &&
 					!conflictingStarImport &&
 					(alias == null || alias == shortName)
