@@ -374,7 +374,9 @@ private fun KaSession.collectUnimportedExtensions(
 		nameFilter = { name -> matchesFilter(name) },
 	) { symbol ->
 		abortIfCancelled()
-		if (symbol.packageName == currentPackage) return@collectUnimportedExtensionMatches false
+		if (symbol.isTopLevel && symbol.packageName == currentPackage) {
+			return@collectUnimportedExtensionMatches false
+		}
 		if (symbol.fqName in alreadyAvailableFqNames) return@collectUnimportedExtensionMatches false
 		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) {
 			return@collectUnimportedExtensionMatches false
