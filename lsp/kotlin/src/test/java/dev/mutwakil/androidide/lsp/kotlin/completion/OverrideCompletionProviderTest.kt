@@ -1,0 +1,264 @@
+package dev.mutwakil.androidide.lsp.kotlin.completion
+
+import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
+import dev.mutwakil.androidide.lsp.kotlin.utils.resolveAnalysisContext
+import dev.mutwakil.androidide.lsp.models.CompletionItem
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OverrideCompletionProviderTest : KtLspTest() {
+	private fun complete(
+		content: String,
+		prefix: String,
+	): List<CompletionItem> {
+		val ktFile = createSourceFile("Main.kt", content)
+		val offset = content.lastIndexOf(prefix) + prefix.length - 1
+		val path = env.sourceRoots.first().resolve("Main.kt")
+		return analyzeMaybeDanglingForTest(ktFile) {
+			val analysisContext = resolveAnalysisContext(env, path, ktFile, offset, prefix)
+				?: return@analyzeMaybeDanglingForTest emptyList()
+			val items = mutableListOf<CompletionItem>()
+			context(analysisContext) {
+				collectOverrideCompletions(items)
+			}
+			items
+		}
+	}
+
+	@Test
+	fun `offers inherited concrete methods as complete overrides with super calls`() {
+		val content =
+			"""
+			open class Base {
+				open fun onCreate(state: String?) {}
+			}
+			class Child : Base() {
+				onC
+			}
+			""".trimIndent()
+
+		val item = complete(content, "onC").single()
+		assertEquals("onCreate", item.ideLabel)
+		assertTrue(item.insertText!!.startsWith("override fun onCreate(state: String?)"))
+		assertTrue(item.insertText!!.contains("super.onCreate(state)"))
+		assertTrue(item.snippetDescription != null)
+	}
+
+	@Test
+	fun `preserves suspend modifier for class-body suggestions`() {
+		val content =
+			"""
+			open class Base {
+				open suspend fun load() {}
+			}
+			class Child : Base() {
+				loa
+			}
+			""".trimIndent()
+
+		val item = complete(content, "loa").single()
+		assertTrue(item.insertText!!.startsWith("override suspend fun load()"))
+	}
+
+	@Test
+	fun `uses TODO for abstract inherited methods`() {
+		val content =
+			"""
+			abstract class Base {
+				abstract fun required(value: Int): String
+			}
+			class Child : Base() {
+				req
+			}
+			""".trimIndent()
+
+		val item = complete(content, "req").single()
+		assertTrue(item.insertText!!.contains("override fun required(value: Int): String"))
+		assertTrue(item.insertText!!.contains("TODO(\"Not yet implemented\")"))
+		assertTrue(!item.insertText!!.contains("super.required"))
+	}
+
+	@Test
+	fun `does not offer final or already overridden members`() {
+		val content =
+			"""
+			open class Base {
+				open fun available() {}
+				fun finalMethod() {}
+				open fun alreadyDone() {}
+			}
+			class Child : Base() {
+				override fun alreadyDone() {}
+				ava
+			}
+			""".trimIndent()
+
+		val items = complete(content, "ava")
+		assertEquals(listOf("available"), items.map { it.ideLabel })
+	}
+
+	@Test
+	fun `omits declaration prefix when completing an existing override name`() {
+		val content =
+			"""
+			open class Base {
+				open fun onCreate() {}
+			}
+			class Child : Base() {
+				override fun onC
+			}
+			""".trimIndent()
+
+		val item = complete(content, "onC").single()
+		assertTrue(item.insertText!!.startsWith("onCreate()"))
+		assertTrue(!item.insertText!!.startsWith("override fun"))
+	}
+
+	@Test
+	fun `completes an existing var override of an inherited val with a setter`() {
+		val content =
+			"""
+			open class Base {
+				open val title: String
+					get() = "base"
+			}
+			class Child : Base() {
+				override var tit
+			}
+			""".trimIndent()
+
+		val item = complete(content, "tit").single()
+		assertTrue(item.insertText!!.startsWith("title: String"))
+		assertTrue(item.insertText!!.contains("get() = super.title"))
+		assertTrue(item.insertText!!.contains("set(value) { TODO(\"Not yet implemented\") }"))
+	}
+
+	@Test
+	fun `does not offer overrides inside function bodies`() {
+		val content =
+			"""
+			open class Base {
+				open fun onCreate() {}
+			}
+			class Child : Base() {
+				fun test() {
+					onC
+				}
+			}
+			""".trimIndent()
+
+		assertTrue(complete(content, "onC").isEmpty())
+	}
+
+	@Test
+	fun `generates property overrides with inherited accessors`() {
+		val content =
+			"""
+			open class Base {
+				open val title: String
+					get() = "base"
+				open var count: Int = 0
+			}
+			class Child : Base() {
+				tit
+			}
+			""".trimIndent()
+
+		val title = complete(content, "tit").single()
+		assertTrue(title.insertText!!.contains("override val title: String"))
+		assertTrue(title.insertText!!.contains("get() = super.title"))
+
+		val countContent =
+			"""
+			open class Base {
+				open var count: Int = 0
+			}
+			class Child : Base() {
+				cou
+			}
+			""".trimIndent()
+		val count = complete(countContent, "cou").single()
+		assertTrue(count.insertText!!.contains("override var count: Int"))
+		assertTrue(count.insertText!!.contains("get() = super.count"))
+		assertTrue(count.insertText!!.contains("set(value) { super.count = value }"))
+	}
+
+	@Test
+	fun `does not offer overrides inside property initializers`() {
+		val content =
+			"""
+			open class Base {
+				open fun onCreate() {}
+			}
+			class Child : Base() {
+				val result = onC
+			}
+			""".trimIndent()
+
+		assertTrue(complete(content, "onC").isEmpty())
+	}
+
+	@Test
+	fun `keeps four-space indentation in generated bodies`() {
+		val content =
+			"open class Base { open fun onCreate() {} }\n" +
+				"class Child : Base() {\n" +
+				"    onC\n" +
+				"}"
+		val item = complete(content, "onC").single()
+		assertTrue(item.insertText!!.contains("\n        super.onCreate()"))
+		assertTrue(item.insertText!!.endsWith("\n    }"))
+	}
+
+	@Test
+	fun `preserves tab indentation in generated bodies`() {
+		val content =
+			"open class Base {\n" +
+				"\topen fun onCreate() {}\n" +
+				"}\n" +
+				"class Child : Base() {\n" +
+				"\tonC\n" +
+				"}"
+		val item = complete(content, "onC").single()
+		assertTrue(item.insertText!!.contains("\n\t\tsuper.onCreate()"))
+		assertTrue(item.insertText!!.endsWith("\n\t}"))
+	}
+
+	@Test
+	fun `keeps qualified signature types when an existing alias uses the short name`() {
+		createSourceFile("Payload.kt", "package types\nclass Payload")
+		val content =
+			"""
+			package app
+			import types.Payload as Data
+			open class Base {
+				open fun load(payload: types.Payload?) {}
+			}
+			class Child : Base() {
+				loa
+			}
+			""".trimIndent()
+		val item = complete(content, "loa").single()
+		assertTrue(item.insertText!!.contains("load(payload: types.Payload?)"))
+		assertTrue((item.additionalEditHandler as OverrideCompletionEditHandler).imports.isEmpty())
+	}
+
+	@Test
+	fun `collects imports for qualified signature types`() {
+		createSourceFile("Payload.kt", "package types\nclass Payload")
+		val content =
+			"""
+			package app
+			open class Base {
+				open fun load(payload: types.Payload?) {}
+			}
+			class Child : Base() {
+				loa
+			}
+			""".trimIndent()
+		val item = complete(content, "loa").single()
+		assertTrue(item.insertText!!.contains("load(payload: Payload?)"))
+		assertEquals(setOf("types.Payload"), (item.additionalEditHandler as OverrideCompletionEditHandler).imports)
+	}
+}

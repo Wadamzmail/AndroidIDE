@@ -489,6 +489,7 @@ private fun KaSession.collectScopeCompletions(to: MutableList<CompletionItem>) {
 	collectUnimportedSymbols(to)
 	collectSnippetCompletions(to)
 	collectKeywordCompletions(to)
+	collectOverrideCompletions(to)
 }
 
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
