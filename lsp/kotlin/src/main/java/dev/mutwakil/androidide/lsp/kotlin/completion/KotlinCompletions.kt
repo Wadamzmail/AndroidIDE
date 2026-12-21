@@ -382,7 +382,7 @@ private fun KaSession.collectUnimportedExtensions(
 
 		if (!symbol.isTopLevel) {
 			val ownerInternalName = symbol.containingClassName
-			val ownerPackage = ownerInternalName.substringBeforeLast('/')
+			val ownerPackage = ownerInternalName.substringBeforeLast('/', "")
 			val ownerRelativeName = ownerInternalName.substringAfterLast('/')
 			val dollar = 36.toChar()
 			val ownerSimpleName = ownerRelativeName.substringAfterLast(dollar)
