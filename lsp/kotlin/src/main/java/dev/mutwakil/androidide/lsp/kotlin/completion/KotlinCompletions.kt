@@ -383,6 +383,9 @@ private fun KaSession.collectUnimportedExtensions(
 		if (!symbol.isTopLevel) {
 			val dispatchReceiverClass = findClass(internalNameToClassId(symbol.containingClassName))
 				?: return@collectUnimportedExtensionMatches false
+			if (!visibility.isVisible(dispatchReceiverClass, useSitePackage = currentPackage)) {
+				return@collectUnimportedExtensionMatches false
+			}
 			val canUseWithoutImplicitReceiver =
 				dispatchReceiverClass.classKind == KaClassKind.OBJECT ||
 					dispatchReceiverClass.classKind == KaClassKind.COMPANION_OBJECT
