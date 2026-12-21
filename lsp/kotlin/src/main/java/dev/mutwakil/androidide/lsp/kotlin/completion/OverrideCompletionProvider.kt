@@ -7,6 +7,7 @@ import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.InsertTextFormat
 import dev.mutwakil.androidide.lsp.models.MatchLevel
+import com.intellij.psi.PsiElement
 import dev.mutwakil.androidide.preferences.utils.indentationUnit
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
@@ -354,7 +355,7 @@ private fun visibilityPrefix(visibility: KaSymbolVisibility): String =
 private fun renderIdentifier(name: String): String =
 	if (Name.isValidIdentifier(name)) name else "`$name`"
 
-private fun org.jetbrains.kotlin.psi.PsiElement.isWithin(ancestor: org.jetbrains.kotlin.psi.PsiElement): Boolean {
+private fun PsiElement.isWithin(ancestor: PsiElement): Boolean {
 	var current = parent
 	while (current != null) {
 		if (current == ancestor) return true
