@@ -298,7 +298,7 @@ internal fun doComplete(params: CompletionParams): CompletionResult {
 	return result
 }
 
-context(ctx: AnalysisContext)
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) {
 	abortIfCancelled()
 	val qualifiedExpr = ctx.psiElement.getParentOfType<KtQualifiedExpression>(strict = false)
@@ -336,19 +336,86 @@ private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) 
 			}
 		}
 
-	symbols.extensionReceiverType?.let { collectExtensionFunctions(it, to) }
+	symbols.extensionReceiverType?.let { receiverType ->
+		val extensionSymbols =
+			extensionCallableCandidates(
+				receiverType,
+				ctx.scopeContext,
+				{ names -> indexedExtensionNames(names) },
+			) { name -> matchesFilter(name) }
+				.toList()
+		val alreadyAvailableFqNames =
+			extensionSymbols.mapNotNull { symbol ->
+				symbol.callableId?.asSingleFqName()?.asString()
+			}.toSet()
+		to += toCompletionItems(extensionSymbols.asSequence())
+		collectUnimportedExtensions(receiverType, to, alreadyAvailableFqNames)
+	}
 }
 
-context(ctx: AnalysisContext)
-private fun KaSession.collectExtensionFunctions(
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+private fun KaSession.collectUnimportedExtensions(
 	receiverType: KaType,
 	to: MutableList<CompletionItem>,
+	alreadyAvailableFqNames: Set<String>,
 ) {
-	val extensionSymbols =
-		extensionCallableCandidates(receiverType, ctx.scopeContext, { names -> indexedExtensionNames(names) }) { name ->
-			matchesFilter(name)
+	val currentPackage =
+		ctx.ktElement.containingKtFile.packageDirective
+			?.fqName
+			?.asString()
+	val visibility = env.symbolVisibilityChecker.forUseSite(useSiteModule)
+
+	collectUnimportedExtensionMatches(
+		receiverType = receiverType,
+		indexes = env.unimportedSymbolIndexes,
+		partial = ctx.partial,
+		limit = UNIMPORTED_SYMBOL_DISPLAY_LIMIT,
+		fetchBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET,
+		nameFilter = { name -> matchesFilter(name) },
+	) { symbol ->
+		abortIfCancelled()
+		if (symbol.isTopLevel && symbol.packageName == currentPackage) {
+			return@collectUnimportedExtensionMatches false
 		}
-	to += toCompletionItems(extensionSymbols)
+		if (symbol.fqName in alreadyAvailableFqNames) return@collectUnimportedExtensionMatches false
+		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) {
+			return@collectUnimportedExtensionMatches false
+		}
+
+		if (!symbol.isTopLevel) {
+			val ownerInternalName = symbol.containingClassName
+			val ownerPackage = ownerInternalName.substringBeforeLast('/', "").replace('/', '.')
+			val ownerRelativeName = ownerInternalName.substringAfterLast('/')
+			val ownerSimpleName = ownerRelativeName.substringAfterLast(36.toChar())
+			val ownerContainingClassName = ownerInternalName.substringBeforeLast(36.toChar(), "")
+			val ownerIsVisible =
+				env.unimportedSymbolIndexes.any { index ->
+					index.findImportOwner(
+						packageName = ownerPackage,
+						simpleName = ownerSimpleName,
+						containingClassName = ownerContainingClassName,
+					).any { owner -> visibility.isVisible(owner, useSitePackage = currentPackage) }
+				}
+			if (!ownerIsVisible) return@collectUnimportedExtensionMatches false
+
+			val dispatchReceiverClass = findClass(internalNameToClassId(ownerInternalName))
+				?: return@collectUnimportedExtensionMatches false
+			val canUseWithoutImplicitReceiver =
+				dispatchReceiverClass.classKind == KaClassKind.OBJECT ||
+					dispatchReceiverClass.classKind == KaClassKind.COMPANION_OBJECT
+			if (!canUseWithoutImplicitReceiver) {
+				val hasDispatchReceiver =
+					ctx.scopeContext.implicitReceivers.any { receiver ->
+						receiver.type.isSubtypeOf(dispatchReceiverClass)
+					}
+				if (!hasDispatchReceiver) return@collectUnimportedExtensionMatches false
+			}
+		}
+
+		val item = buildUnimportedSymbolItem(symbol, explicitReceiverType = receiverType) ?: return@collectUnimportedExtensionMatches false
+		to += item
+		true
+	}
 }
 
 /**
@@ -567,7 +634,10 @@ internal fun <T> collectUpToLimit(
 internal fun isUnimportedSymbolCandidate(symbol: JvmSymbol): Boolean = CompletionCandidate.of(symbol) != null
 
 context(ctx: AnalysisContext)
-private fun KaSession.buildUnimportedSymbolItem(symbol: JvmSymbol): CompletionItem? {
+private fun KaSession.buildUnimportedSymbolItem(
+	symbol: JvmSymbol,
+	explicitReceiverType: KaType? = null,
+): CompletionItem? {
 	if (!isUnimportedSymbolCandidate(symbol)) return null
 
 	abortIfCancelled()
@@ -578,13 +648,12 @@ private fun KaSession.buildUnimportedSymbolItem(symbol: JvmSymbol): CompletionIt
 			val receiverClassId = internalNameToClassId(receiverTypeName)
 			val receiverType = findClass(receiverClassId)
 			if (receiverType != null) {
-				val satisfiesImplicitReceivers =
-					ctx.scopeContext.implicitReceivers.any { receiver ->
-						receiver.type.isSubtypeOf(receiverType)
-					}
-				// the extension property/function's receiver type
-				// is not available in current context, so ignore this sym
-				if (!satisfiesImplicitReceivers) return null
+				val satisfiesReceiver =
+					explicitReceiverType?.isSubtypeOf(receiverType)
+						?: ctx.scopeContext.implicitReceivers.any { receiver ->
+							receiver.type.isSubtypeOf(receiverType)
+						}
+				if (!satisfiesReceiver) return null
 			} else {
 				return null
 			}
@@ -644,10 +713,10 @@ private fun KaSession.buildUnimportedSymbolItem(symbol: JvmSymbol): CompletionIt
 
 private fun internalNameToClassId(internalName: String): ClassId {
 	val isLocal = false
-	val packageName = internalName.substringBeforeLast('/')
+	val packageName = internalName.substringBeforeLast('/', "")
 	val relativeName = internalName.substringAfterLast('/')
 	return ClassId(
-		packageFqName = FqName.fromSegments(packageName.split('/')),
+		packageFqName = if (packageName.isEmpty()) FqName.ROOT else FqName.fromSegments(packageName.split('/')),
 		relativeClassName = FqName.fromSegments(relativeName.split('$')),
 		isLocal = isLocal,
 	)
