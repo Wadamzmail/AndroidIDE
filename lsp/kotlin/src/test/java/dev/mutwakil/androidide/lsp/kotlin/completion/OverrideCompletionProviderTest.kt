@@ -3,6 +3,9 @@ package dev.mutwakil.androidide.lsp.kotlin.completion
 import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
 import dev.mutwakil.androidide.lsp.kotlin.utils.resolveAnalysisContext
 import dev.mutwakil.androidide.lsp.models.CompletionItem
+import io.github.rosemoe.sora.lang.completion.snippet.PlaceholderItem
+import io.github.rosemoe.sora.lang.completion.snippet.PlainTextItem
+import io.github.rosemoe.sora.lang.completion.snippet.parser.CodeSnippetParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -170,9 +173,11 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			""".trimIndent()
 
 		val item = complete(content, "in").single()
-		assertTrue(item.insertText!!.startsWith("override fun \\`in\\`(\\`when\\`: String)"))
-		assertTrue(item.insertText!!.contains("super.\\`in\\`(\\`when\\`)"))
-		assertTrue(item.insertText!!.contains("\\$0"))
+		val parsed = CodeSnippetParser.parse(item.insertText!!)
+		val parsedText = parsed.items!!.filterIsInstance<PlainTextItem>().joinToString("") { it.text }
+		assertTrue(parsedText.startsWith("override fun `in`(`when`: String)"))
+		assertTrue(parsedText.contains("super.`in`(`when`)"))
+		assertTrue(parsed.items!!.any { it is PlaceholderItem && it.definition.id == 0 })
 	}
 
 	@Test
@@ -283,9 +288,10 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val content = "open class Base { open fun ${quoted}cash-name${quoted}() {} }\nclass Child : Base() {\n cas\n}"
 
 		val item = complete(content, "cas").single()
-		val escapedIdentifier = "\\" + quoted + "cash-name" + "\\" + quoted
-		assertTrue(item.insertText!!.contains(escapedIdentifier))
-		assertTrue(item.insertText!!.contains("\\$0"))
+		val parsed = CodeSnippetParser.parse(item.insertText!!)
+		val parsedText = parsed.items!!.filterIsInstance<PlainTextItem>().joinToString("") { it.text }
+		assertTrue(parsedText.contains(quoted + "cash-name" + quoted))
+		assertTrue(parsed.items!!.any { it is PlaceholderItem && it.definition.id == 0 })
 	}
 
 	@Test
