@@ -18,6 +18,19 @@ The provider uses the Kotlin-embeddable PSI `PsiElement` type so its parent trav
 
 The provider implementation is kept in `OverrideCompletionProvider.kt`; generated import edits are kept in `OverrideCompletionEditHandler.kt`. `KotlinCompletions.kt` contains only the provider invocation.
 
+## Temporary debug logging
+
+The override provider emits structured SLF4J DEBUG messages under the logger name `OverrideCompletionProvider`. Enable this logger at DEBUG when diagnosing a completion request. The trace records:
+
+- request file, caret offset, typed prefix, declaration context/kind, PSI element/range, and incoming item count;
+- each context guard and its reason for returning;
+- the selected class symbol, body range, and member-scope callable count;
+- every member accepted or rejected by member-scope filtering, including modality, origin, owner, and rejection reason;
+- per-candidate prefix, declaration-kind, modifier, and rendering decisions;
+- generated snippet text, requested imports, and final item/replacement counts.
+
+These logs are diagnostic only and do not change candidate selection or rendering. Keep potentially verbose per-member messages at DEBUG; remove or reduce them after the failing scenarios have been diagnosed.
+
 ## Candidate filtering
 
 The provider currently:

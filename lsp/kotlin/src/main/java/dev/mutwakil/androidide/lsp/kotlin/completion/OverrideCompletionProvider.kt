@@ -35,9 +35,12 @@ import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtTypeParameter
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
+import org.slf4j.LoggerFactory
 
 
 private const val STUB_BODY = "TODO(\"Not yet implemented\")"
+
+private val logger = LoggerFactory.getLogger("OverrideCompletionProvider")
 
 private val QUALIFIED_TYPE =
 	Regex(
@@ -58,21 +61,49 @@ internal data class RenderedOverrideStub(
 @OptIn(KaExperimentalApi::class)
 context(ctx: AnalysisContext)
 internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem>) {
+	val offset = ctx.psiElement.textRange.startOffset
+	logger.debug(
+		"Override completion: start file={} offset={} partial='{}' declarationContext={} declarationKind={} psi={} psiText='{}' psiRange={} initialItems={}",
+		ctx.ktFile.name,
+		offset,
+		ctx.partial,
+		ctx.declarationContext,
+		ctx.declarationKind,
+		ctx.psiElement.javaClass.simpleName,
+		ctx.psiElement.text.replace("\n", "\\n"),
+		ctx.psiElement.textRange,
+		to.size,
+	)
 	if (ctx.declarationContext != DeclarationContext.CLASS_BODY &&
 		ctx.declarationContext != DeclarationContext.OBJECT_BODY
 	) {
+		logger.debug("Override completion: rejected by declaration context {}", ctx.declarationContext)
 		return
 	}
-	if (ctx.partial.isBlank()) return
+	if (ctx.partial.isBlank()) {
+		logger.debug("Override completion: rejected because partial is blank")
+		return
+	}
 
-	val classOrObject = ctx.psiElement.getParentOfType<KtClassOrObject>(strict = false) ?: return
+	val classOrObject = ctx.psiElement.getParentOfType<KtClassOrObject>(strict = false)
+	if (classOrObject == null) {
+		logger.debug("Override completion: no enclosing KtClassOrObject found")
+		return
+	}
+	val classBody = classOrObject.body
+	logger.debug(
+		"Override completion: selected class={} classRange={} bodyRange={} bodyContainsOffset={}",
+		classOrObject.name,
+		classOrObject.textRange,
+		classBody?.textRange,
+		classBody?.textRange?.contains(offset),
+	)
 	val function =
 		ctx.psiElement.getParentOfType<KtNamedFunction>(strict = false)
 			?.takeIf { it.isWithin(classOrObject) }
 	val property =
 		ctx.psiElement.getParentOfType<KtProperty>(strict = false)
 			?.takeIf { it.isWithin(classOrObject) }
-	val offset = ctx.psiElement.textRange.startOffset
 	val isFunctionName = function?.nameIdentifier?.textRange?.contains(offset) == true
 	val isPropertyName = property?.nameIdentifier?.textRange?.contains(offset) == true
 	val currentModifiers =
@@ -81,35 +112,97 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 			.filter(String::isNotBlank)
 			.toSet()
 	val isExistingOverride = "override" in currentModifiers
+	logger.debug(
+		"Override completion: function={} functionRange={} functionNameRange={} property={} propertyRange={} propertyNameRange={} isFunctionName={} isPropertyName={} modifiers={}",
+		function?.name,
+		function?.textRange,
+		function?.nameIdentifier?.textRange,
+		property?.name,
+		property?.textRange,
+		property?.nameIdentifier?.textRange,
+		isFunctionName,
+		isPropertyName,
+		currentModifiers,
+	)
 
-	// Do not leak class-member overrides into property initializers or other declaration contexts.
-	if ((function != null && !isFunctionName) || (property != null && !isPropertyName)) return
-	if (isFunctionName && function?.valueParameterList != null) return
+	if ((function != null && !isFunctionName) || (property != null && !isPropertyName)) {
+		logger.debug("Override completion: rejected inside function/property body or initializer")
+		return
+	}
+	if (isFunctionName && function?.valueParameterList != null) {
+		logger.debug("Override completion: rejected because function parameter list already exists")
+		return
+	}
 	if (isPropertyName && property != null &&
 		(property.typeReference != null || property.initializer != null || property.delegateExpression != null)
 	) {
+		logger.debug("Override completion: rejected because property already has type, initializer, or delegate")
+		return
+	}
+	if ((isFunctionName || isPropertyName) && !isExistingOverride) {
+		logger.debug("Override completion: rejected name-only declaration without override modifier")
 		return
 	}
 
-	// A name-only completion cannot safely turn an ordinary declaration into an override.
-	if ((isFunctionName || isPropertyName) && !isExistingOverride) return
-
-	val classSymbol = classOrObject.symbol as? KaClassSymbol ?: return
+	val classSymbol = classOrObject.symbol as? KaClassSymbol
+	if (classSymbol == null) {
+		logger.debug("Override completion: selected class symbol is not KaClassSymbol")
+		return
+	}
+	logger.debug(
+		"Override completion: resolved class symbol classId={} kind={} modality={} origin={}",
+		classSymbol.classId,
+		classSymbol.classKind,
+		classSymbol.modality,
+		classSymbol.origin,
+	)
 	val members = overridableMembers(classSymbol)
-	if (members.isEmpty()) return
+	logger.debug(
+		"Override completion: overridable member collection returned count={} names={}",
+		members.size,
+		members.map { it.name?.asString() },
+	)
+	if (members.isEmpty()) {
+		logger.debug("Override completion: no overridable members remain after member-scope filtering")
+		return
+	}
 
 	val items = mutableListOf<CompletionItem>()
 	val labels = mutableSetOf<String>()
 	for (member in members) {
 		abortIfCancelled()
-		val name = member.name?.asString() ?: continue
-		if (!Name.isValidIdentifier(name)) continue
-
+		val name = member.name?.asString()
+		if (name == null) {
+			logger.debug("Override completion: skipped unnamed member {}", member)
+			continue
+		}
+		logger.debug(
+			"Override completion: inspect member name={} type={} modality={} origin={} visibility={} extension={} fakeOverrideOwner={}",
+			name,
+			member::class.simpleName,
+			member.modality,
+			member.origin,
+			member.visibility,
+			member.isExtension,
+			member.fakeOverrideOriginal.containingSymbol,
+		)
+		if (!Name.isValidIdentifier(name)) {
+			logger.debug("Override completion: skipped {} because Name.isValidIdentifier returned false", name)
+			continue
+		}
 		val match = memoizedMatchLevel(ctx.matchLevelCache, name, ctx.partial)
-		if (match == MatchLevel.NO_MATCH) continue
-
-		if (isFunctionName && member !is KaNamedFunctionSymbol) continue
-		if (isPropertyName && member !is KaPropertySymbol) continue
+		if (match == MatchLevel.NO_MATCH) {
+			logger.debug("Override completion: skipped {} because prefix '{}' did not match", name, ctx.partial)
+			continue
+		}
+		if (isFunctionName && member !is KaNamedFunctionSymbol) {
+			logger.debug("Override completion: skipped {} because existing function declaration requires function", name)
+			continue
+		}
+		if (isPropertyName && member !is KaPropertySymbol) {
+			logger.debug("Override completion: skipped {} because existing property declaration requires property", name)
+			continue
+		}
 
 		val omitDeclarationPrefix =
 			(isFunctionName && member is KaNamedFunctionSymbol) ||
@@ -117,33 +210,47 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 		val hasExistingTypeParameters =
 			function?.takeIf { isFunctionName }?.typeParameterList != null
 		if (hasExistingTypeParameters && member is KaNamedFunctionSymbol && member.typeParameters.isNotEmpty()) {
+			logger.debug("Override completion: skipped {} because existing declaration already has type parameters", name)
 			continue
 		}
 		if (isPropertyName && property?.isVar == false &&
 			member is KaPropertySymbol && !member.isVal
 		) {
+			logger.debug("Override completion: skipped mutable property {} for existing val declaration", name)
 			continue
 		}
 		if (omitDeclarationPrefix && member is KaNamedFunctionSymbol) {
-			if (isFunctionName && member is KaNamedFunctionSymbol &&
-				(member.isSuspend != ("suspend" in currentModifiers) ||
-					member.isOperator != ("operator" in currentModifiers) ||
-					member.isInfix != ("infix" in currentModifiers))
-			) {
+			if (isFunctionName && member.isSuspend != ("suspend" in currentModifiers)) {
+				logger.debug("Override completion: skipped {} because suspend modifier does not match", name)
+				continue
+			}
+			if (isFunctionName && member.isInfix != ("infix" in currentModifiers)) {
+				logger.debug("Override completion: skipped {} because infix modifier does not match", name)
 				continue
 			}
 		}
 
-		val rendered = renderOverrideCompletionStub(
-			member = member,
-			ktFile = ctx.ktFile,
-			indent = leadingIndentAt(ctx.ktFile.text, offset),
-			unit = detectIndentUnit(ctx.ktFile.text, indentationUnit()),
-			includeDeclarationPrefix = !omitDeclarationPrefix,
-			existingTypeParameters = hasExistingTypeParameters,
-			existingPropertyIsVar = property?.takeIf { isPropertyName }?.isVar == true,
-			insertionClass = classOrObject,
-		) ?: continue
+		val rendered =
+			renderOverrideCompletionStub(
+				member = member,
+				ktFile = ctx.ktFile,
+				indent = leadingIndentAt(ctx.ktFile.text, offset),
+				unit = detectIndentUnit(ctx.ktFile.text, indentationUnit()),
+				includeDeclarationPrefix = !omitDeclarationPrefix,
+				existingTypeParameters = hasExistingTypeParameters,
+				existingPropertyIsVar = property?.takeIf { isPropertyName }?.isVar == true,
+				insertionClass = classOrObject,
+			)
+		if (rendered == null) {
+			logger.debug("Override completion: renderer returned null for {}", name)
+			continue
+		}
+		logger.debug(
+			"Override completion: rendered member={} imports={} snippet='{}'",
+			name,
+			rendered.imports,
+			rendered.text.replace("\n", "\\n"),
+		)
 
 		val item = KotlinCompletionItem()
 		item.ideLabel = name
@@ -153,9 +260,10 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 		item.detail =
 			when (member) {
 				is KaNamedFunctionSymbol -> {
-					val parameters = member.valueParameters.joinToString(", ") {
-						"${it.name.asString()}: ${renderName(it.returnType)}"
-					}
+					val parameters =
+						member.valueParameters.joinToString(", ") {
+							"${it.name.asString()}: ${renderName(it.returnType)}"
+						}
 					"override fun $name($parameters)"
 				}
 				is KaPropertySymbol -> {
@@ -169,9 +277,20 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 		item.additionalEditHandler = OverrideCompletionEditHandler(ctx, rendered.imports)
 		items += item
 		labels += name
+		logger.debug("Override completion: accepted item name={} kind={} matchLevel={}", name, item.completionKind, match)
 	}
 
-	if (items.isEmpty()) return
+	logger.debug(
+		"Override completion: candidate loop finished accepted={} labels={} totalMembers={}",
+		items.size,
+		labels,
+		members.size,
+	)
+	if (items.isEmpty()) {
+		logger.debug("Override completion: returning no items after candidate filtering")
+		return
+	}
+	val before = to.size
 	to.removeAll { item ->
 		item.ideLabel in labels &&
 			(item.completionKind == CompletionItemKind.METHOD ||
@@ -179,23 +298,63 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 				item.completionKind == CompletionItemKind.PROPERTY ||
 				item.completionKind == CompletionItemKind.FIELD)
 	}
+	val removed = before - to.size
 	to.addAll(0, items)
+	logger.debug(
+		"Override completion: finished accepted={} removedOrdinaryItems={} outputSize={} outputLabels={}",
+		items.size,
+		removed,
+		to.size,
+		to.map { it.ideLabel },
+	)
 }
-
 /** Returns inherited function/property symbols that are still overridable in [classSymbol]. */
 @OptIn(KaExperimentalApi::class)
-internal fun KaSession.overridableMembers(classSymbol: KaClassSymbol): List<KaCallableSymbol> =
-	classSymbol.memberScope.callables
-		.filter { member ->
-			abortIfCancelled()
-			member.modality != KaSymbolModality.FINAL &&
-				member.origin != KaSymbolOrigin.DELEGATED &&
-				member.fakeOverrideOriginal.containingSymbol != classSymbol &&
-				!member.isExtension
+internal fun KaSession.overridableMembers(classSymbol: KaClassSymbol): List<KaCallableSymbol> {
+	val callables = classSymbol.memberScope.callables.toList()
+	logger.debug(
+		"Override completion: member scope classId={} callableCount={} names={}",
+		classSymbol.classId,
+		callables.size,
+		callables.map { it.name?.asString() },
+	)
+	return callables.mapNotNull { member ->
+		abortIfCancelled()
+		val name = member.name?.asString() ?: "<unnamed>"
+		val owner = member.fakeOverrideOriginal.containingSymbol
+		val rejection =
+			when {
+				member.modality == KaSymbolModality.FINAL -> "final modality"
+				member.origin == KaSymbolOrigin.DELEGATED -> "delegated origin"
+				owner == classSymbol -> "declared by current class"
+				member.isExtension -> "extension member"
+				member !is KaNamedFunctionSymbol && member !is KaPropertySymbol -> "unsupported callable kind"
+				else -> null
+			}
+		if (rejection != null) {
+			logger.debug(
+				"Override completion: member-scope rejected name={} type={} modality={} origin={} owner={} reason={}",
+				name,
+				member::class.simpleName,
+				member.modality,
+				member.origin,
+				owner,
+				rejection,
+			)
+			null
+		} else {
+			logger.debug(
+				"Override completion: member-scope accepted name={} type={} modality={} origin={} owner={}",
+				name,
+				member::class.simpleName,
+				member.modality,
+				member.origin,
+				owner,
+			)
+			member
 		}
-		.filter { it is KaNamedFunctionSymbol || it is KaPropertySymbol }
-		.sortedBy { it.name?.asString() ?: "" }
-		.toList()
+	}.sortedBy { it.name?.asString() ?: "" }
+}
 
 @OptIn(KaExperimentalApi::class)
 internal fun KaSession.renderOverrideCompletionStub(
