@@ -91,6 +91,10 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 		return
 	}
 	val classBody = classOrObject.body
+	if (classBody?.textRange?.contains(offset) != true) {
+		logger.debug("Override completion: rejected because caret offset {} is outside selected class body {}", offset, classBody?.textRange)
+		return
+	}
 	logger.debug(
 		"Override completion: selected class={} classRange={} bodyRange={} bodyContainsOffset={}",
 		classOrObject.name,
@@ -224,10 +228,6 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 				logger.debug("Override completion: skipped {} because suspend modifier does not match", name)
 				continue
 			}
-			if (isFunctionName && member.isInfix != ("infix" in currentModifiers)) {
-				logger.debug("Override completion: skipped {} because infix modifier does not match", name)
-				continue
-			}
 		}
 
 		val rendered =
@@ -272,7 +272,7 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 				else -> name
 			}
 		item.insertTextFormat = InsertTextFormat.SNIPPET
-		item.insertText = rendered.text
+		item.insertText = escapeSnippetText(rendered.text)
 		item.snippetDescription = describeSnippet(prefix = ctx.partial)
 		item.additionalEditHandler = OverrideCompletionEditHandler(ctx, rendered.imports)
 		items += item
@@ -390,7 +390,8 @@ internal fun KaSession.renderOverrideCompletionStub(
 		member.name?.asString(),
 		raw.replace("\n", "\\n"),
 	)
-	val result = shortenQualifiedTypes(raw, ktFile, insertionClass)
+	val functionTypeParameterNames = (member as? KaNamedFunctionSymbol)?.typeParameters?.map { it.name.asString() }.orEmpty()
+	val result = shortenQualifiedTypes(raw, ktFile, insertionClass, functionTypeParameterNames)
 	logger.debug(
 		"Override completion: final rendered member={} text='{}' imports={}",
 		member.name?.asString(),
@@ -428,10 +429,17 @@ private fun KaSession.renderFunction(
 		}
 	val returnType = if (fn.returnType.isUnitType) "" else ": ${renderType(fn.returnType)}"
 	val whereClause = if (existingTypeParameters) "" else renderWhereClause(fn.typeParameters)
+	var hasSeenVararg = false
 	val callArguments =
 		fn.valueParameters.joinToString(", ") { parameter ->
 			val name = renderIdentifier(parameter.name.asString())
-			(if (parameter.isVararg) "*" else "") + name
+			val argument = when {
+				parameter.isVararg -> "*$name"
+				hasSeenVararg -> "$name = $name"
+				else -> name
+			}
+			if (parameter.isVararg) hasSeenVararg = true
+			argument
 		}
 	val typeArguments =
 		fn.typeParameters.takeIf { it.isNotEmpty() }?.joinToString(", ", "<", ">") {
@@ -449,7 +457,7 @@ private fun KaSession.renderFunction(
 		if (typeParameters.isNotEmpty()) append(typeParameters).append(" ")
 		append(renderIdentifier(fn.name.asString())).append("(").append(parameters).append(")")
 		append(returnType).append(whereClause).append(" {\n")
-		append(indent).append(unit).append(expression).append("$0\n")
+		append(indent).append(unit).append(expression).append(SNIPPET_TAB_STOP).append("\n")
 		append(indent).append("}")
 	}
 }
@@ -569,12 +577,22 @@ private val KOTLIN_HARD_KEYWORDS =
 	)
 
 private fun renderIdentifier(name: String): String {
+	val hasOrdinaryCharacters = name.all { it.isLetterOrDigit() || it == '_' }
 	val isPlainIdentifier =
 		Name.isValidIdentifier(name) &&
+			hasOrdinaryCharacters &&
 			name !in KOTLIN_HARD_KEYWORDS &&
 			name.none { it.isWhitespace() || it == '`' }
 	return if (isPlainIdentifier) name else "`$name`"
 }
+
+private const val SNIPPET_TAB_STOP = "\u0000OVERRIDE_TAB_STOP\u0000"
+
+private fun escapeSnippetText(text: String): String =
+	text.replace("\\", "\\\\")
+		.replace("$", "\\$")
+		.replace("`", "\\`")
+		.replace(SNIPPET_TAB_STOP, "\$0")
 
 private fun PsiElement.isWithin(ancestor: PsiElement): Boolean {
 	var current = parent
@@ -610,6 +628,7 @@ private fun shortenQualifiedTypes(
 	text: String,
 	ktFile: KtFile,
 	insertionClass: KtClassOrObject,
+	functionTypeParameterNames: Collection<String> = emptyList(),
 ): RenderedOverrideStub {
 	val matches = QUALIFIED_TYPE.findAll(text).map { it.groupValues[1] }.distinct()
 	logger.debug(
@@ -628,7 +647,7 @@ private fun shortenQualifiedTypes(
 			ktFile.collectDescendantsOfType<KtTypeParameter>() +
 			insertionClass.typeParameterList?.parameters.orEmpty())
 			.mapNotNull { it.name }
-			.toSet()
+			.toSet() + functionTypeParameterNames
 	val existingImports =
 		ktFile.importDirectives.mapNotNull { directive ->
 			directive.importedFqName?.asString()?.let { fqName ->
@@ -639,6 +658,7 @@ private fun shortenQualifiedTypes(
 	val shortened =
 		QUALIFIED_TYPE.replace(text) { match ->
 			val fqName = match.groupValues[1]
+			if (fqName.startsWith("super.")) return@replace fqName
 			val shortName = fqName.substringAfterLast('.')
 			val packageName = fqName.substringBeforeLast('.')
 			val direct = existingImports.firstOrNull { it.first == fqName && !it.third }
@@ -660,6 +680,7 @@ private fun shortenQualifiedTypes(
 					shortName !in lexicalTypeNames &&
 					!conflictingImport &&
 					!conflictingStarImport &&
+					(direct != null || (!coveredByStar && packageName !in DEFAULT_IMPORT_PACKAGES)) &&
 					(alias == null || alias == shortName)
 			logger.debug(
 				"Override completion: type shortening fqName={} shortName={} directImport={} alias={} coveredByStar={} conflictingImport={} conflictingStarImport={} lexicalCollision={} uniqueInSignature={} canShorten={}",
