@@ -9,10 +9,15 @@ import dev.mutwakil.androidide.lsp.util.RewriteHelper
 import io.github.rosemoe.sora.text.Content
 import io.github.rosemoe.sora.widget.CodeEditor
 import org.jetbrains.kotlin.psi.KtFile
+import org.slf4j.LoggerFactory
 
 internal abstract class AdvancedKotlinEditHandler(
 	protected val analysisContext: AnalysisContext,
 ) : BaseKotlinEditHandler() {
+	companion object {
+		private val logger = LoggerFactory.getLogger(AdvancedKotlinEditHandler::class.java)
+	}
+
 	@OptIn(UnpinnedKtFileAccess::class)
 	override fun performEdits(
 		item: CompletionItem,
@@ -29,10 +34,15 @@ internal abstract class AdvancedKotlinEditHandler(
 		val env = analysisContext.env
 		val edits =
 			env.project.read {
-				val managedFile =
-					env.ktSymbolIndex.peekLiveKtFile(analysisContext.file) ?: analysisContext.ktFile
-				context(analysisContext) { computeEdits(managedFile, item) }
+				env.ktSymbolIndex.peekLiveKtFile(analysisContext.file)?.let { managedFile ->
+					context(analysisContext) { computeEdits(managedFile, item) }
+				}
 			}
+		if (edits == null) {
+			logger.error("Unable to perform edit. File not open.")
+			return
+		}
+
 		if (edits.isNotEmpty()) {
 			RewriteHelper.performEdits(edits, editor)
 		}
