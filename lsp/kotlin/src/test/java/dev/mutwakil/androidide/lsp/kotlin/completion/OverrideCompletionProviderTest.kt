@@ -43,7 +43,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 
 		val item = complete(content, "onC").single()
 		assertEquals("onCreate", item.ideLabel)
-		assertTrue(item.insertText!!.startsWith("override fun onCreate(state: String?)"))
+		assertTrue(item.insertText!!.startsWith("override fun onCreate(state: kotlin.String?)"))
 		assertTrue(item.insertText!!.contains("super.onCreate(state)"))
 		assertTrue(item.snippetDescription != null)
 	}
@@ -77,7 +77,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			""".trimIndent()
 
 		val item = complete(content, "req").single()
-		assertTrue(item.insertText!!.contains("override fun required(value: Int): String"))
+		assertTrue(item.insertText!!.contains("override fun required(value: Int): kotlin.String"))
 		assertTrue(item.insertText!!.contains("TODO(\"Not yet implemented\")"))
 		assertTrue(!item.insertText!!.contains("super.required"))
 	}
@@ -155,7 +155,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			""".trimIndent()
 
 		val item = complete(content, "tit").single()
-		assertTrue(item.insertText!!.startsWith("title: String"))
+		assertTrue(item.insertText!!.startsWith("title: kotlin.String"))
 		assertTrue(item.insertText!!.contains("get() = super.title"))
 		assertTrue(item.insertText!!.contains("set(value) { TODO(\"Not yet implemented\") }"))
 	}
@@ -175,7 +175,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val item = complete(content, "in").single()
 		val parsed = CodeSnippetParser.parse(item.insertText!!)
 		val parsedText = parsed.items!!.filterIsInstance<PlainTextItem>().joinToString("") { it.text }
-		assertTrue(parsedText.startsWith("override fun `in`(`when`: String)"))
+		assertTrue(parsedText.startsWith("override fun `in`(`when`: kotlin.String)"))
 		assertTrue(parsedText.contains("super.`in`(`when`)"))
 		assertTrue(parsed.items!!.any { it is PlaceholderItem && it.definition.id == 0 })
 	}
@@ -326,8 +326,12 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			""".trimIndent()
 
 		val title = complete(content, "tit").single()
-		assertTrue(title.insertText!!.contains("override val title: String"))
+		assertTrue(title.insertText!!.contains("override val title: kotlin.String"))
 		assertTrue(title.insertText!!.contains("get() = super.title"))
+		val parsedTitle = CodeSnippetParser.parse(title.insertText!!)
+		val parsedTitleText = parsedTitle.items!!.filterIsInstance<PlainTextItem>().joinToString("") { it.text }
+		assertTrue(parsedTitleText.contains("get() = super.title"))
+		assertTrue(parsedTitle.items!!.any { it is PlaceholderItem && it.definition.id == 0 })
 
 		val countContent =
 			"""
