@@ -572,6 +572,39 @@ class OverrideCompletionProviderTest : KtLspTest() {
 	}
 
 	@Test
+	fun `keeps an imported type qualified when an inherited nested classifier shadows it`() {
+		createSourceFile("TypesPayload.kt", "package types\\nclass Payload")
+		createSourceFile(
+			"Base.kt",
+			"""
+			package app
+			open class Base {
+				class Payload
+				open fun load(value: types.Payload) {}
+			}
+			""".trimIndent(),
+		)
+		val content =
+			"""
+			package app
+			import types.Payload
+			class Child : Base() {
+				loa
+			}
+			""".trimIndent()
+
+		val item = complete(content, "loa").single()
+		assertTrue(item.insertText!!.contains("load(value: types.Payload)"))
+		assertTrue((item.additionalEditHandler as OverrideCompletionEditHandler).imports.isEmpty())
+	}
+
+	@Test
+	fun `does not render identifiers starting with digits as bare names`() {
+		assertEquals("`1abc`", renderIdentifier("1abc"))
+		assertEquals("valid_name2", renderIdentifier("valid_name2"))
+	}
+
+	@Test
 	fun `keeps qualified signature types shadowed by class type parameters`() {
 		createSourceFile("Payload.kt", "package types\nclass Payload")
 		val content =

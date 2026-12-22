@@ -70,7 +70,7 @@ Properties are rendered with their declared type and accessors. A safe concrete 
 
 ## Imports
 
-Types are initially rendered with qualified names. The provider shortens a qualified classifier only when the short name is unambiguous against file, class, and function type parameters and imports. It preserves qualified names for default-imported and star-imported types unless an exact explicit import proves the intended binding. `super.` expressions are never processed as types, and generated function type-parameter names participate in collision checks. Required fully-qualified names are attached to the completion item's `OverrideCompletionEditHandler`.
+Types are initially rendered with qualified names. The provider shortens a qualified classifier only when the short name is unambiguous against file, class, and function type parameters and imports. It also checks nested classifiers declared by the insertion class's resolved superclass and interface hierarchy; if one can shadow the imported classifier, the generated type remains fully qualified even when an exact import already exists. It preserves qualified names for default-imported and star-imported types unless an exact explicit import proves the intended binding. `super.` expressions are never processed as types, and generated function type-parameter names participate in collision checks. Required fully-qualified names are attached to the completion item's `OverrideCompletionEditHandler`.
 
 The edit handler:
 
@@ -130,3 +130,6 @@ An earlier compiler diagnostic reported an unresolved `isCompanion` reference. T
 ## Change maintenance
 
 Whenever code in this feature changes, update this document in the same logical change. Also update the completion documentation index if a new document or feature area is introduced. Keep implementation details here aligned with the actual provider, edit handler, and tests. Preserve the repository's Kotlin import ordering and avoid adding unused Analysis API imports.
+
+
+The renderer only emits a bare identifier when its first character is a letter or underscore and all remaining characters are letters, digits, or underscores. Names beginning with digits are backtick-quoted. Regression tests cover this rule and an exact imported type shadowed by an inherited nested classifier.

@@ -587,8 +587,11 @@ private val KOTLIN_HARD_KEYWORDS =
 		"var", "when", "while",
 	)
 
-private fun renderIdentifier(name: String): String {
-	val hasOrdinaryCharacters = name.all { it.isLetterOrDigit() || it == '_' }
+internal fun renderIdentifier(name: String): String {
+	val hasOrdinaryCharacters =
+		name.isNotEmpty() &&
+			(name.first().isLetter() || name.first() == '_') &&
+			name.drop(1).all { it.isLetterOrDigit() || it == '_' }
 	val isPlainIdentifier =
 		Name.isValidIdentifier(name) &&
 			hasOrdinaryCharacters &&
@@ -651,6 +654,7 @@ private fun shortenQualifiedTypes(
 	val shortNameCounts = matches.groupBy { it.substringAfterLast('.') }
 	// Conservatively preserve qualified names that could be shadowed by a classifier or type
 	// parameter declared anywhere in this file or by the insertion class.
+	val inheritedTypeNames = inheritedClassifierNames(insertionClass)
 	val lexicalTypeNames =
 		(ktFile.declarations.filterIsInstance<org.jetbrains.kotlin.psi.KtNamedDeclaration>() +
 			ktFile.collectDescendantsOfType<KtClassOrObject>() +
@@ -658,7 +662,7 @@ private fun shortenQualifiedTypes(
 			ktFile.collectDescendantsOfType<KtTypeParameter>() +
 			insertionClass.typeParameterList?.parameters.orEmpty())
 			.mapNotNull { it.name }
-			.toSet() + functionTypeParameterNames
+			.toSet() + functionTypeParameterNames + inheritedTypeNames
 	val existingImports =
 		ktFile.importDirectives.mapNotNull { directive ->
 			directive.importedFqName?.asString()?.let { fqName ->
@@ -719,6 +723,37 @@ private fun shortenQualifiedTypes(
 			}
 		}
 	return RenderedOverrideStub(shortened, imports)
+}
+
+/**
+ * Collects nested classifiers contributed by the insertion class's superclass and interface
+ * hierarchy. Such classifiers can shadow an otherwise exact imported type in the class body.
+ */
+private fun inheritedClassifierNames(insertionClass: KtClassOrObject): Set<String> {
+	val visited = mutableSetOf<KtClassOrObject>()
+
+	fun collect(current: KtClassOrObject): Set<String> =
+		buildSet {
+			current.superTypeListEntries.forEach { entry ->
+				val superClass =
+					entry.typeReference?.typeElement?.references
+						?.asSequence()
+						?.mapNotNull { it.resolve() }
+						?.filterIsInstance<KtClassOrObject>()
+						?.firstOrNull()
+				if (superClass != null && visited.add(superClass)) {
+					superClass.declarations.forEach { declaration ->
+						when (declaration) {
+							is KtClassOrObject -> declaration.name?.let(::add)
+							is KtTypeAlias -> declaration.name?.let(::add)
+						}
+					}
+					addAll(collect(superClass))
+				}
+			}
+		}
+
+	return collect(insertionClass)
 }
 
 private val DEFAULT_IMPORT_PACKAGES =
