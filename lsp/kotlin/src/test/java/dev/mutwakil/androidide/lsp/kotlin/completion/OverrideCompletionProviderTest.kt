@@ -421,7 +421,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 		val count = complete(countContent, "cou").single()
-		assertTrue(count.insertText!!.contains("override var count: Int"))
+		assertTrue(count.insertText!!.contains("override var count: kotlin.Int"))
 		assertTrue(count.insertText!!.contains("get() = super.count"))
 		assertTrue(count.insertText!!.contains("set(value) { super.count = value }"))
 	}
