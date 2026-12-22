@@ -10,7 +10,7 @@ The behavior is intended to cover the common Android Studio workflow, for exampl
 
 1. `KotlinCompletions.collectScopeCompletions` gathers normal scope candidates.
 2. It invokes `collectOverrideCompletions` after the regular scope, unimported-symbol, snippet, and keyword candidates have been collected.
-3. `collectOverrideCompletions` checks `AnalysisContext.declarationContext`. It returns immediately unless the cursor is in `CLASS_BODY` or `OBJECT_BODY`.
+3. `collectOverrideCompletions` checks `AnalysisContext.declarationContext`. It returns immediately unless the cursor is in `CLASS_BODY` or `OBJECT_BODY`. The context resolver checks the current `KtElement` before its ancestors, because a completion leaf can resolve directly to the enclosing `KtClassBody`; skipping that element incorrectly classifies the position as top-level.
 4. The provider resolves the nearest containing `KtClassOrObject`, verifies the caret is inside that class's own body, obtains its `KaClassSymbol`, and queries the class member scope.
 5. Inherited callable candidates are filtered, rendered, and inserted before normal same-name method/function/property/field items. This prevents selecting the ordinary completion item instead of the generated override.
 
@@ -30,6 +30,10 @@ The override provider emits structured SLF4J DEBUG messages under the logger nam
 - generated snippet text, requested imports, and final item/replacement counts.
 
 These logs are diagnostic only and do not change candidate selection or rendering. Advanced edit handlers also compare live PSI text with the current editor document and fail closed when the texts differ, preventing header edits from being calculated against a stale PSI snapshot. The `OverrideCompletionEditHandler` logger also records requested/existing/missing imports and the selected insertion location. Keep potentially verbose per-member messages at DEBUG; remove or reduce them after the failing scenarios have been diagnosed.
+
+## Context resolution
+
+`resolveDeclarationContext` must inspect the resolved `KtElement` itself before walking its parents. For an incomplete identifier directly in a class/object body, the nearest `KtElement` can be the `KtClassBody`; the PSI `parents` sequence starts above that element. Skipping the current element therefore misses the class body and eventually falls through to `KtFile`, classifying valid override positions as `TOP_LEVEL`. The resolver now checks `sequenceOf(element) + element.parents`, while still stopping at an inner `KtBlockExpression` for function-body positions. A regression test verifies both class-body and function-body classifications.
 
 ## Candidate filtering
 

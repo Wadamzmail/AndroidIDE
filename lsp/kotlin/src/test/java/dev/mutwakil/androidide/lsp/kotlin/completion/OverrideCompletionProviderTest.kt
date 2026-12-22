@@ -11,6 +11,55 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OverrideCompletionProviderTest : KtLspTest() {
+	@Test
+	fun `resolves the current class body element before walking its parents`() {
+		val classContent =
+			"""
+			open class Base {
+				open fun load() {}
+			}
+			class Child : Base() {
+				loa
+			}
+			""".trimIndent()
+		val classFile = createSourceFile("ClassBody.kt", classContent)
+		val classContext =
+			analyzeMaybeDanglingForTest(classFile) {
+				resolveAnalysisContext(
+					env,
+					env.sourceRoots.first().resolve("ClassBody.kt"),
+					classFile,
+					classContent.lastIndexOf("loa") + 2,
+					"loa",
+				)
+			}
+		assertEquals(DeclarationContext.CLASS_BODY, classContext?.declarationContext)
+
+		val functionContent =
+			"""
+			open class Base {
+				open fun load() {}
+			}
+			class Child : Base() {
+				fun test() {
+					loa
+				}
+			}
+			""".trimIndent()
+		val functionFile = createSourceFile("FunctionBody.kt", functionContent)
+		val functionContext =
+			analyzeMaybeDanglingForTest(functionFile) {
+				resolveAnalysisContext(
+					env,
+					env.sourceRoots.first().resolve("FunctionBody.kt"),
+					functionFile,
+					functionContent.lastIndexOf("loa") + 2,
+					"loa",
+				)
+			}
+		assertEquals(DeclarationContext.FUNCTION_BODY, functionContext?.declarationContext)
+	}
+
 	private fun complete(
 		content: String,
 		prefix: String,
