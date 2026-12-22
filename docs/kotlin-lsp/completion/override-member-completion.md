@@ -71,7 +71,7 @@ Tab indentation in the preferences helpers uses Kotlin's `\t` character and `\t`
 
 The inserted text uses snippet format. The completion item describes the snippet using the typed prefix, and the generated body includes a final tab stop so the editor can place the caret at the implementation point.
 
-Existing incomplete function/property declarations only receive candidates of the matching declaration kind. Declaration-context guards are scoped to the nearest class or object, so an enclosing local function or property does not suppress completion inside a nested local class or anonymous object. Generic function type parameters are forwarded explicitly in generated `super` calls. Qualified signature types remain qualified when a same-file classifier or type parameter could shadow their short name. Root-package imports retain a trailing newline. If the live PSI entry is unavailable after accepting a completion, the edit handler uses the original analysis PSI snapshot to calculate the import edit.
+Generated declarations and superclass calls escape hard Kotlin keywords and non-plain identifiers with backticks, including inherited member and parameter names. Existing incomplete function/property declarations only receive candidates of the matching declaration kind. Declaration-context guards are scoped to the nearest class or object, so an enclosing local function or property does not suppress completion inside a nested local class or anonymous object. Generic function type parameters are forwarded explicitly in generated `super` calls. Qualified signature types remain qualified when a same-file classifier or type parameter could shadow their short name. Root-package imports retain a trailing newline. If the live PSI entry is unavailable after accepting a completion, the shared advanced edit handler fails closed instead of calculating edits from a potentially stale analysis snapshot. This protects ordinary Kotlin auto-import and other advanced completion edits from being applied at stale buffer coordinates.
 
 Do not replace this with hard-coded spaces or a fixed indentation width. Keep indentation tests for both nested body indentation and the closing declaration indentation whenever the renderer changes.
 
@@ -88,7 +88,8 @@ Tests live in `OverrideCompletionProviderTest.kt` and currently cover:
 - inherited property getter/setter generation, including an existing `override var` over a base `val`;
 - preservation of four-space and tab indentation;
 - collection of required imports for qualified signature types;
-- preservation of a fully-qualified type when an existing aliased import occupies the short name.
+- preservation of a fully-qualified type when an existing aliased import occupies the short name;
+- escaping of inherited keyword identifiers in generated declarations and super calls.
 
 Run the focused test class first, then the Kotlin LSP unit-test task, and finally the repository's normal build checks. A successful compile alone does not replace the focused behavioral tests.
 
