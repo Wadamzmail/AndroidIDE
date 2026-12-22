@@ -266,7 +266,7 @@ private fun KaSession.renderFunction(
 	return buildString {
 		append(modifiers)
 		if (typeParameters.isNotEmpty()) append(typeParameters).append(" ")
-		append(fn.name.asString()).append("(").append(parameters).append(")")
+		append(renderIdentifier(fn.name.asString())).append("(").append(parameters).append(")")
 		append(returnType).append(whereClause).append(" {\n")
 		append(indent).append(unit).append(expression).append("$0\n")
 		append(indent).append("}")
@@ -291,19 +291,20 @@ private fun KaSession.renderProperty(
 		}
 	val name = property.name?.asString() ?: return ""
 	val superProperty = concreteClassSuperMember(property) as? KaPropertySymbol
-	val getter = superProperty?.let { "super.$name" } ?: STUB_BODY
+	val renderedName = renderIdentifier(name)
+	val getter = superProperty?.let { "super.$renderedName" } ?: STUB_BODY
 	val superSetter = superProperty?.setter
 	val setter =
 		if (superProperty != null && !superProperty.isVal &&
 			superSetter != null && superSetter.visibility != KaSymbolVisibility.PRIVATE
 		) {
-			"super.$name = value"
+			"super.$renderedName = value"
 		} else {
 			STUB_BODY
 		}
 
 	return buildString {
-		append(prefix).append(keyword).append(name).append(": ").append(renderType(property.returnType)).append("\n")
+		append(prefix).append(keyword).append(renderedName).append(": ").append(renderType(property.returnType)).append("\n")
 		append(indent).append(unit).append("get() = ").append(getter).append("$0")
 		if (!property.isVal || existingPropertyIsVar) {
 			append("\n").append(indent).append(unit).append("set(value) { ").append(setter).append(" }")
@@ -327,7 +328,7 @@ private fun KaSession.renderTypeParameters(parameters: List<KaTypeParameterSymbo
 	if (parameters.isEmpty()) return ""
 	return parameters.joinToString(", ", "<", ">") { parameter ->
 		val bounds = parameter.upperBounds.map { renderType(it) }.filterNot { it == "kotlin.Any?" || it == "Any?" }
-		if (bounds.size == 1) "${parameter.name.asString()} : ${bounds.single()}" else parameter.name.asString()
+		if (bounds.size == 1) "${renderIdentifier(parameter.name.asString())} : ${bounds.single()}" else renderIdentifier(parameter.name.asString())
 	}
 }
 
@@ -336,7 +337,7 @@ private fun KaSession.renderWhereClause(parameters: List<KaTypeParameterSymbol>)
 	val bounds =
 		parameters.flatMap { parameter ->
 			val meaningful = parameter.upperBounds.map { renderType(it) }.filterNot { it == "kotlin.Any?" || it == "Any?" }
-			if (meaningful.size > 1) meaningful.map { "${parameter.name.asString()} : $it" } else emptyList()
+			if (meaningful.size > 1) meaningful.map { "${renderIdentifier(parameter.name.asString())} : $it" } else emptyList()
 		}
 	return if (bounds.isEmpty()) "" else " where ${bounds.joinToString(", ")}"
 }
@@ -352,8 +353,21 @@ private fun visibilityPrefix(visibility: KaSymbolVisibility): String =
 		else -> ""
 	}
 
-private fun renderIdentifier(name: String): String =
-	if (Name.isValidIdentifier(name)) name else "`$name`"
+private val KOTLIN_HARD_KEYWORDS =
+	setOf(
+		"as", "break", "class", "continue", "do", "else", "false", "for", "fun",
+		"if", "in", "interface", "is", "null", "object", "package", "return",
+		"super", "this", "throw", "true", "try", "typealias", "typeof", "val",
+		"var", "when", "while",
+	)
+
+private fun renderIdentifier(name: String): String {
+	val isPlainIdentifier =
+		Name.isValidIdentifier(name) &&
+			name !in KOTLIN_HARD_KEYWORDS &&
+			name.none { it.isWhitespace() || it == '`' }
+	return if (isPlainIdentifier) name else "`$name`"
+}
 
 private fun PsiElement.isWithin(ancestor: PsiElement): Boolean {
 	var current = parent
