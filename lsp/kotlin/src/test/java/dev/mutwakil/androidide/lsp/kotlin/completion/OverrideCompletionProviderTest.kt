@@ -241,7 +241,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 
 	@Test
 	fun keeps_default_imported_signature_types_qualified_when_same_package_can_shadow_them() {
-		createSourceFile("String.kt", "package app\\nclass String")
+		createSourceFile("String.kt", "package app\nclass String")
 		val content =
 			"""
 			package app
@@ -260,7 +260,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 
 	@Test
 	fun keeps_function_type_parameter_names_from_shadowing_signature_types() {
-		createSourceFile("Payload.kt", "package types\\nclass Payload")
+		createSourceFile("Payload.kt", "package types\nclass Payload")
 		val content =
 			"""
 			package app
