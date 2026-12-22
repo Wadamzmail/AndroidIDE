@@ -29,7 +29,7 @@ The override provider emits structured SLF4J DEBUG messages under the logger nam
 - per-candidate prefix, declaration-kind, modifier, and rendering decisions;
 - generated snippet text, requested imports, and final item/replacement counts.
 
-These logs are diagnostic only and do not change candidate selection or rendering. Keep potentially verbose per-member messages at DEBUG; remove or reduce them after the failing scenarios have been diagnosed.
+These logs are diagnostic only and do not change candidate selection or rendering. The `OverrideCompletionEditHandler` logger also records requested/existing/missing imports and the selected insertion location. Keep potentially verbose per-member messages at DEBUG; remove or reduce them after the failing scenarios have been diagnosed.
 
 ## Candidate filtering
 

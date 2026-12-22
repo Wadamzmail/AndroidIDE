@@ -367,6 +367,16 @@ internal fun KaSession.renderOverrideCompletionStub(
 	existingPropertyIsVar: Boolean = false,
 	insertionClass: KtClassOrObject,
 ): RenderedOverrideStub? {
+	logger.debug(
+		"Override completion: render start member={} type={} includePrefix={} existingTypeParameters={} existingPropertyIsVar={} indent='{}' unit='{}'",
+		member.name?.asString(),
+		member::class.simpleName,
+		includeDeclarationPrefix,
+		existingTypeParameters,
+		existingPropertyIsVar,
+		indent.replace("\t", "\\t"),
+		unit.replace("\t", "\\t"),
+	)
 	val raw =
 		when (member) {
 			is KaNamedFunctionSymbol ->
@@ -375,7 +385,19 @@ internal fun KaSession.renderOverrideCompletionStub(
 				renderProperty(member, indent, unit, includeDeclarationPrefix, existingPropertyIsVar)
 			else -> return null
 		}
-	return shortenQualifiedTypes(raw, ktFile, insertionClass)
+	logger.debug(
+		"Override completion: raw rendered member={} text='{}'",
+		member.name?.asString(),
+		raw.replace("\n", "\\n"),
+	)
+	val result = shortenQualifiedTypes(raw, ktFile, insertionClass)
+	logger.debug(
+		"Override completion: final rendered member={} text='{}' imports={}",
+		member.name?.asString(),
+		result.text.replace("\n", "\\n"),
+		result.imports,
+	)
+	return result
 }
 
 @OptIn(KaExperimentalApi::class)
@@ -473,13 +495,39 @@ private fun KaSession.renderProperty(
 
 @OptIn(KaExperimentalApi::class)
 private fun KaSession.concreteClassSuperMember(member: KaCallableSymbol): KaCallableSymbol? {
-	val overridden =
-		member.directlyOverriddenSymbols
-			.filter { it.modality != KaSymbolModality.ABSTRACT }
-			.toList()
-	if (overridden.size != 1) return null
-	val owner = overridden.single().containingSymbol as? KaClassSymbol ?: return null
-	return overridden.single().takeIf { owner.classKind == KaClassKind.CLASS }
+	val directlyOverridden = member.directlyOverriddenSymbols.toList()
+	logger.debug(
+		"Override completion: resolve super member={} directlyOverriddenCount={} candidates={}",
+		member.name?.asString(),
+		directlyOverridden.size,
+		directlyOverridden.map { candidate ->
+			Triple(candidate.name?.asString(), candidate.modality, candidate.containingSymbol)
+		},
+	)
+	val overridden = directlyOverridden.filter { it.modality != KaSymbolModality.ABSTRACT }
+	if (overridden.size != 1) {
+		logger.debug(
+			"Override completion: no unique concrete super implementation for {} (count={})",
+			member.name?.asString(),
+			overridden.size,
+		)
+		return null
+	}
+	val owner = overridden.single().containingSymbol as? KaClassSymbol
+	if (owner == null || owner.classKind != KaClassKind.CLASS) {
+		logger.debug(
+			"Override completion: super implementation for {} is not owned by a concrete class: {}",
+			member.name?.asString(),
+			owner,
+		)
+		return null
+	}
+	logger.debug(
+		"Override completion: selected super implementation for {} from {}",
+		member.name?.asString(),
+		owner.classId,
+	)
+	return overridden.single()
 }
 
 @OptIn(KaExperimentalApi::class)
@@ -564,6 +612,12 @@ private fun shortenQualifiedTypes(
 	insertionClass: KtClassOrObject,
 ): RenderedOverrideStub {
 	val matches = QUALIFIED_TYPE.findAll(text).map { it.groupValues[1] }.distinct()
+	logger.debug(
+		"Override completion: shortening qualified types candidates={} insertionClass={} package={}",
+		matches,
+		insertionClass.name,
+		ktFile.packageFqName,
+	)
 	val shortNameCounts = matches.groupBy { it.substringAfterLast('.') }
 	// Conservatively preserve qualified names that could be shadowed by a classifier or type
 	// parameter declared anywhere in this file or by the insertion class.
@@ -607,6 +661,19 @@ private fun shortenQualifiedTypes(
 					!conflictingImport &&
 					!conflictingStarImport &&
 					(alias == null || alias == shortName)
+			logger.debug(
+				"Override completion: type shortening fqName={} shortName={} directImport={} alias={} coveredByStar={} conflictingImport={} conflictingStarImport={} lexicalCollision={} uniqueInSignature={} canShorten={}",
+				fqName,
+				shortName,
+				direct != null,
+				alias,
+				coveredByStar,
+				conflictingImport,
+				conflictingStarImport,
+				shortName in lexicalTypeNames,
+				shortNameCounts[shortName]?.size == 1,
+				canShorten,
+			)
 			if (!canShorten) {
 				fqName
 			} else {
