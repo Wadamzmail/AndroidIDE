@@ -32,14 +32,25 @@ internal abstract class AdvancedKotlinEditHandler(
 		// matters: an in-place refresh mutates this same instance under project.write. The editor is
 		// changed only after the lock is released, so no listener it fires can run under it.
 		val env = analysisContext.env
+		val editorText = text.toString()
 		val edits =
 			env.project.read {
 				env.ktSymbolIndex.peekLiveKtFile(analysisContext.file)?.let { managedFile ->
-					context(analysisContext) { computeEdits(managedFile, item) }
+					if (managedFile.text != editorText) {
+						logger.warn(
+							"Unable to perform advanced Kotlin edit: live PSI text differs from editor text (file={}, psiLength={}, editorLength={})",
+							analysisContext.file,
+							managedFile.textLength,
+							editorText.length,
+						)
+						null
+					} else {
+						context(analysisContext) { computeEdits(managedFile, item) }
+					}
 				}
 			}
 		if (edits == null) {
-			logger.error("Unable to perform edit. File not open.")
+			logger.error("Unable to perform edit. Live PSI is unavailable or does not match the editor document.")
 			return
 		}
 

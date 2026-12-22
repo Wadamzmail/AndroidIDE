@@ -228,6 +228,10 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 				logger.debug("Override completion: skipped {} because suspend modifier does not match", name)
 				continue
 			}
+			if (isFunctionName && member.isInfix != ("infix" in currentModifiers)) {
+				logger.debug("Override completion: skipped {} because infix modifier does not match", name)
+				continue
+			}
 		}
 
 		val rendered =

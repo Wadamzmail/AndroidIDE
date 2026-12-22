@@ -11,7 +11,7 @@ The behavior is intended to cover the common Android Studio workflow, for exampl
 1. `KotlinCompletions.collectScopeCompletions` gathers normal scope candidates.
 2. It invokes `collectOverrideCompletions` after the regular scope, unimported-symbol, snippet, and keyword candidates have been collected.
 3. `collectOverrideCompletions` checks `AnalysisContext.declarationContext`. It returns immediately unless the cursor is in `CLASS_BODY` or `OBJECT_BODY`.
-4. The provider resolves the containing `KtClassOrObject`, obtains its `KaClassSymbol`, and queries the class member scope.
+4. The provider resolves the nearest containing `KtClassOrObject`, verifies the caret is inside that class's own body, obtains its `KaClassSymbol`, and queries the class member scope.
 5. Inherited callable candidates are filtered, rendered, and inserted before normal same-name method/function/property/field items. This prevents selecting the ordinary completion item instead of the generated override.
 
 The provider uses the Kotlin-embeddable PSI `PsiElement` type so its parent traversal is compiled against the same relocated IntelliJ PSI API as Kotlin PSI. The filtering test queries rejected member names directly, preventing prefix matching from masking regressions in final/already-overridden filtering.
@@ -29,7 +29,7 @@ The override provider emits structured SLF4J DEBUG messages under the logger nam
 - per-candidate prefix, declaration-kind, modifier, and rendering decisions;
 - generated snippet text, requested imports, and final item/replacement counts.
 
-These logs are diagnostic only and do not change candidate selection or rendering. The `OverrideCompletionEditHandler` logger also records requested/existing/missing imports and the selected insertion location. Keep potentially verbose per-member messages at DEBUG; remove or reduce them after the failing scenarios have been diagnosed.
+These logs are diagnostic only and do not change candidate selection or rendering. Advanced edit handlers also compare live PSI text with the current editor document and fail closed when the texts differ, preventing header edits from being calculated against a stale PSI snapshot. The `OverrideCompletionEditHandler` logger also records requested/existing/missing imports and the selected insertion location. Keep potentially verbose per-member messages at DEBUG; remove or reduce them after the failing scenarios have been diagnosed.
 
 ## Candidate filtering
 
@@ -63,7 +63,7 @@ Properties are rendered with their declared type and accessors. A safe concrete 
 
 ## Imports
 
-Types are initially rendered with qualified names. The provider shortens a qualified classifier only when the short name is unambiguous against other types in the generated signature and existing explicit/star imports. Required fully-qualified names are attached to the completion item's `OverrideCompletionEditHandler`.
+Types are initially rendered with qualified names. The provider shortens a qualified classifier only when the short name is unambiguous against file, class, and function type parameters and imports. It preserves qualified names for default-imported and star-imported types unless an exact explicit import proves the intended binding. `super.` expressions are never processed as types, and generated function type-parameter names participate in collision checks. Required fully-qualified names are attached to the completion item's `OverrideCompletionEditHandler`.
 
 The edit handler:
 
@@ -82,7 +82,7 @@ The editor's `indentationString(spaceCount)` helper uses a default soft-tab repr
 
 Tab indentation in the preferences helpers uses Kotlin's `\t` character and `\t` string escapes. These represent an actual tab character, not a literal backslash followed by `t`.
 
-The inserted text uses snippet format. The completion item describes the snippet using the typed prefix, and the generated body includes a final tab stop so the editor can place the caret at the implementation point.
+The inserted text uses snippet format. Kotlin backtick quoting is escaped separately for Sora's snippet parser: literal backticks, dollar signs, and backslashes are escaped while the deliberate final tab stop is preserved. The completion item describes the snippet using the typed prefix, and the generated body includes a final tab stop so the editor can place the caret at the implementation point.
 
 Generated declarations and superclass calls escape hard Kotlin keywords and non-plain identifiers with backticks, including inherited member and parameter names. Existing incomplete function/property declarations only receive candidates of the matching declaration kind. Declaration-context guards are scoped to the nearest class or object, so an enclosing local function or property does not suppress completion inside a nested local class or anonymous object. Generic function type parameters are forwarded explicitly in generated `super` calls. Qualified signature types remain qualified when a same-file classifier or type parameter could shadow their short name. Root-package imports retain a trailing newline. If the live PSI entry is unavailable after accepting a completion, the shared advanced edit handler fails closed instead of calculating edits from a potentially stale analysis snapshot. This protects ordinary Kotlin auto-import and other advanced completion edits from being applied at stale buffer coordinates.
 
