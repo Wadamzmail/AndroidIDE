@@ -18,6 +18,8 @@ The provider uses the Kotlin-embeddable PSI `PsiElement` type so its parent trav
 
 The provider implementation is kept in `OverrideCompletionProvider.kt`; generated import edits are kept in `OverrideCompletionEditHandler.kt`. `KotlinCompletions.kt` contains only the provider invocation.
 
+The test helper creates a uniquely named source file for every completion request. Reusing a fixed virtual path such as `Main.kt` across multiple calls can return the previously registered PSI file in the test fixture, so later requests may analyze stale source text and resolve the caret against the wrong class. Keep each helper invocation isolated by using a monotonically increasing per-test file name and resolving the matching path.
+
 ## Temporary debug logging
 
 The override provider emits structured SLF4J DEBUG messages under the logger name `OverrideCompletionProvider`. Enable this logger at DEBUG when diagnosing a completion request. The trace records:

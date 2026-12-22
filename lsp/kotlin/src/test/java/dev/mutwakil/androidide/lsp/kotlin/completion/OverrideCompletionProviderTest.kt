@@ -11,6 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OverrideCompletionProviderTest : KtLspTest() {
+	private var completionFileIndex = 0
+
 	private fun logCompletionItems(testName: String, items: List<CompletionItem>) {
 		println(
 			"[OverrideCompletionProviderTest][$testName] count=${items.size} " +
@@ -75,9 +77,10 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		content: String,
 		prefix: String,
 	): List<CompletionItem> {
-		val ktFile = createSourceFile("Main.kt", content)
+		val fileName = "OverrideCompletion${completionFileIndex++}.kt"
+		val ktFile = createSourceFile(fileName, content)
 		val offset = content.lastIndexOf(prefix) + prefix.length - 1
-		val path = env.sourceRoots.first().resolve("Main.kt")
+		val path = env.sourceRoots.first().resolve(fileName)
 		return analyzeMaybeDanglingForTest(ktFile) {
 			val analysisContext = resolveAnalysisContext(env, path, ktFile, offset, prefix)
 				?: return@analyzeMaybeDanglingForTest emptyList()
