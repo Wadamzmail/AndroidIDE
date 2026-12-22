@@ -96,8 +96,12 @@ class OverrideCompletionProviderTest : KtLspTest() {
 
 		val available = complete(content, "ava")
 		assertEquals(listOf("available"), available.map { it.ideLabel })
-		assertTrue(complete(content, "fin").none { it.ideLabel == "finalMethod" })
-		assertTrue(complete(content, "alr").none { it.ideLabel == "alreadyDone" })
+		val finalContent =
+			content.replace(Regex("""(?m)^([ \t]*)ava$""")) { "${it.groupValues[1]}fin" }
+		val alreadyOverriddenContent =
+			content.replace(Regex("""(?m)^([ \t]*)ava$""")) { "${it.groupValues[1]}alr" }
+		assertTrue(complete(finalContent, "fin").none { it.ideLabel == "finalMethod" })
+		assertTrue(complete(alreadyOverriddenContent, "alr").none { it.ideLabel == "alreadyDone" })
 	}
 
 	@Test
@@ -151,6 +155,23 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		assertTrue(item.insertText!!.startsWith("title: String"))
 		assertTrue(item.insertText!!.contains("get() = super.title"))
 		assertTrue(item.insertText!!.contains("set(value) { TODO(\"Not yet implemented\") }"))
+	}
+
+	@Test
+	fun `escapes inherited keyword identifiers in declarations and super calls`() {
+		val content =
+			"""
+			open class Base {
+				open fun `in`(`when`: String) {}
+			}
+			class Child : Base() {
+				in
+			}
+			""".trimIndent()
+
+		val item = complete(content, "in").single()
+		assertTrue(item.insertText!!.startsWith("override fun `in`(`when`: String)"))
+		assertTrue(item.insertText!!.contains("super.`in`(`when`)"))
 	}
 
 	@Test
