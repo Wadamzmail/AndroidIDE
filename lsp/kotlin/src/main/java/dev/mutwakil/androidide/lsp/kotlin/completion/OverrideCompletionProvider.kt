@@ -736,7 +736,9 @@ private fun inheritedClassifierNames(insertionClass: KtClassOrObject): Set<Strin
 		buildSet {
 			current.superTypeListEntries.forEach { entry ->
 				val superClass =
-					entry.typeReference?.typeElement?.references
+					(entry.typeReference?.typeElement as? org.jetbrains.kotlin.psi.KtUserType)
+						?.referenceExpression
+						?.references
 						?.asSequence()
 						?.mapNotNull { it.resolve() }
 						?.filterIsInstance<KtClassOrObject>()
