@@ -573,7 +573,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 
 	@Test
 	fun `keeps an imported type qualified when an inherited nested classifier shadows it`() {
-		createSourceFile("TypesPayload.kt", "package types\\nclass Payload")
+		createSourceFile("TypesPayload.kt", "package types\nclass Payload")
 		createSourceFile(
 			"Base.kt",
 			"""

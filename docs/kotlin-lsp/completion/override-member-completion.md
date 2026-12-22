@@ -131,5 +131,4 @@ An earlier compiler diagnostic reported an unresolved `isCompanion` reference. T
 
 Whenever code in this feature changes, update this document in the same logical change. Also update the completion documentation index if a new document or feature area is introduced. Keep implementation details here aligned with the actual provider, edit handler, and tests. Preserve the repository's Kotlin import ordering and avoid adding unused Analysis API imports.
 
-
 The renderer only emits a bare identifier when its first character is a letter or underscore and all remaining characters are letters, digits, or underscores. Names beginning with digits are backtick-quoted. Regression tests cover this rule and an exact imported type shadowed by an inherited nested classifier.
