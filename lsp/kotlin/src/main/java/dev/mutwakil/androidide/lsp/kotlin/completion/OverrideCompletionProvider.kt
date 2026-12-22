@@ -508,38 +508,45 @@ private fun KaSession.renderProperty(
 @OptIn(KaExperimentalApi::class)
 private fun KaSession.concreteClassSuperMember(member: KaCallableSymbol): KaCallableSymbol? {
 	val directlyOverridden = member.directlyOverriddenSymbols.toList()
+	// Class member scopes expose inherited declarations as fake overrides. Those symbols can
+	// have no directlyOverriddenSymbols even though fakeOverrideOriginal identifies the concrete
+	// declaration that supplies the inherited implementation.
+	val candidates =
+		if (directlyOverridden.isNotEmpty()) {
+			directlyOverridden
+		} else {
+			listOf(member.fakeOverrideOriginal)
+		}
 	logger.debug(
-		"Override completion: resolve super member={} directlyOverriddenCount={} candidates={}",
+		"Override completion: resolve super member={} directlyOverriddenCount={} candidateCount={} candidates={}",
 		member.name?.asString(),
 		directlyOverridden.size,
-		directlyOverridden.map { candidate ->
+		candidates.size,
+		candidates.map { candidate ->
 			Triple(candidate.name?.asString(), candidate.modality, candidate.containingSymbol)
 		},
 	)
-	val overridden = directlyOverridden.filter { it.modality != KaSymbolModality.ABSTRACT }
+	val overridden =
+		candidates.distinct().filter { candidate ->
+			candidate.modality != KaSymbolModality.ABSTRACT &&
+				(candidate.containingSymbol as? KaClassSymbol)?.classKind == KaClassKind.CLASS
+		}
 	if (overridden.size != 1) {
 		logger.debug(
-			"Override completion: no unique concrete super implementation for {} (count={})",
+			"Override completion: no unique concrete class super implementation for {} (count={})",
 			member.name?.asString(),
 			overridden.size,
 		)
 		return null
 	}
-	val owner = overridden.single().containingSymbol as? KaClassSymbol
-	if (owner == null || owner.classKind != KaClassKind.CLASS) {
-		logger.debug(
-			"Override completion: super implementation for {} is not owned by a concrete class: {}",
-			member.name?.asString(),
-			owner,
-		)
-		return null
-	}
+	val selected = overridden.single()
+	val owner = selected.containingSymbol as? KaClassSymbol
 	logger.debug(
 		"Override completion: selected super implementation for {} from {}",
 		member.name?.asString(),
-		owner.classId,
+		owner?.classId,
 	)
-	return overridden.single()
+	return selected
 }
 
 @OptIn(KaExperimentalApi::class)

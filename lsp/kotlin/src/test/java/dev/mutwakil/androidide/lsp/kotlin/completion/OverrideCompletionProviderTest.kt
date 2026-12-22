@@ -141,7 +141,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val items = complete(content, "req")
 		logCompletionItems("uses TODO for abstract methods", items)
 		val item = items.single()
-		assertTrue(item.insertText!!.contains("override fun required(value: Int): kotlin.String"))
+		assertTrue(item.insertText!!.contains("override fun required(value: kotlin.Int): kotlin.String"))
 		assertTrue(item.insertText!!.contains("TODO(\"Not yet implemented\")"))
 		assertTrue(!item.insertText!!.contains("super.required"))
 	}

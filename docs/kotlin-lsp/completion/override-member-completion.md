@@ -55,7 +55,7 @@ The Analysis API version used by this project does not expose `isCompanion` on t
 
 The renderer preserves relevant declaration modifiers (visibility, `suspend`, `operator`, and `infix`), generic parameters and constraints, parameter names, `vararg`, and non-Unit return types.
 
-For a concrete directly overridden member with one unambiguous class implementation, the body delegates to `super`. A non-Unit function returns the super-call result. When no safe concrete class implementation is available (including abstract declarations and ambiguous/multiple inherited implementations), the body uses:
+For a concrete inherited member with one unambiguous class implementation, the body delegates to `super`. The provider first checks `directlyOverriddenSymbols`; when a class member-scope fake override has no direct override entries, it falls back to `fakeOverrideOriginal` to identify the declaration that supplies the inherited implementation. Interface-only, abstract, and ambiguous/multiple implementations are not treated as concrete class implementations. A non-Unit function returns the super-call result. When no safe concrete class implementation is available, the body uses:
 
 ```kotlin
 TODO("Not yet implemented")
@@ -100,7 +100,7 @@ The failing override completion tests print the full completion result immediate
 
 Tests live in `OverrideCompletionProviderTest.kt` and currently cover:
 
-- inherited concrete function completion and `super` delegation;
+- inherited concrete function completion and `super` delegation, including fake-override resolution through `fakeOverrideOriginal`;
 - suspend modifier preservation;
 - abstract function stubs using `TODO`;
 - final and already-overridden member filtering;
