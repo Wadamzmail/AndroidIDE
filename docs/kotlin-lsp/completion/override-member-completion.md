@@ -102,7 +102,13 @@ Tests live in `OverrideCompletionProviderTest.kt` and currently cover:
 - preservation of four-space and tab indentation;
 - collection of required imports for qualified signature types;
 - preservation of a fully-qualified type when an existing aliased import occupies the short name;
-- escaping of inherited keyword identifiers in generated declarations and super calls.
+- escaping of inherited keyword identifiers and punctuation in generated declarations and super calls;
+- preserving qualified default-imported and star-imported types when shortening could bind to a shadowing classifier;
+- preserving function type-parameter names during signature type shortening;
+- forwarding named arguments after a vararg in concrete superclass calls;
+- keeping capitalized `super` member receivers out of qualified-type shortening;
+- allowing an existing operator override to omit the optional `operator` modifier;
+- rejecting completion positions in nested-class constructor defaults outside the class body.
 
 Run the focused test class first, then the Kotlin LSP unit-test task, and finally the repository's normal build checks. A successful compile alone does not replace the focused behavioral tests.
 
