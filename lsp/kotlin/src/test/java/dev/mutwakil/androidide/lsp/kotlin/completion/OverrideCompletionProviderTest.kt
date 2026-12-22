@@ -280,7 +280,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 	@Test
 	fun escapes_punctuation_in_inherited_identifiers_for_snippets() {
 		val quoted = 96.toChar()
-		val content = "open class Base { open fun ${quoted}cash-name${quoted}() {} }\\nclass Child : Base() {\\n cas\\n}"
+		val content = "open class Base { open fun ${quoted}cash-name${quoted}() {} }\nclass Child : Base() {\n cas\n}"
 
 		val item = complete(content, "cas").single()
 		val escapedIdentifier = "\\" + quoted + "cash-name" + "\\" + quoted
