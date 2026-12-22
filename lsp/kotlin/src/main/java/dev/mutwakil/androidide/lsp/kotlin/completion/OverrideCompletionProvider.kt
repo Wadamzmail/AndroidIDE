@@ -498,7 +498,7 @@ private fun KaSession.renderProperty(
 
 	return buildString {
 		append(prefix).append(keyword).append(renderedName).append(": ").append(renderType(property.returnType)).append("\n")
-		append(indent).append(unit).append("get() = ").append(getter).append("$0")
+		append(indent).append(unit).append("get() = ").append(getter).append(SNIPPET_TAB_STOP)
 		if (!property.isVal || existingPropertyIsVar) {
 			append("\n").append(indent).append(unit).append("set(value) { ").append(setter).append(" }")
 		}
