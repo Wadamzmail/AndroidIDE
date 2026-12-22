@@ -92,6 +92,10 @@ Generated declarations and superclass calls escape hard Kotlin keywords and non-
 
 Do not replace this with hard-coded spaces or a fixed indentation width. Keep indentation tests for both nested body indentation and the closing declaration indentation whenever the renderer changes.
 
+## Temporary test-result logging
+
+The failing override completion tests print the full completion result immediately before assertions through `logCompletionItems`. Each record includes the test scenario, candidate count, label, detail, generated snippet (with escaped newlines/tabs for readable CI output), and requested imports. For tests that call `single()`, logging happens before extracting the item so an empty candidate list is visible even when extraction throws. This instrumentation is intended for the next diagnostic test run and can be removed once the remaining mismatches are fixed.
+
 ## Tests
 
 Tests live in `OverrideCompletionProviderTest.kt` and currently cover:

@@ -11,6 +11,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OverrideCompletionProviderTest : KtLspTest() {
+	private fun logCompletionItems(testName: String, items: List<CompletionItem>) {
+		println(
+			"[OverrideCompletionProviderTest][$testName] count=${items.size} " +
+				items.joinToString(separator = " | ") { item ->
+					"label=${item.ideLabel}, detail=${item.detail}, " +
+						"insertText=${item.insertText?.replace("\\n", "\\\\n")?.replace("\\t", "\\\\t")}, " +
+						"imports=${(item.additionalEditHandler as? OverrideCompletionEditHandler)?.imports}"
+				}
+		)
+	}
+
 	@Test
 	fun `resolves the current class body element before walking its parents`() {
 		val classContent =
@@ -90,7 +101,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		val item = complete(content, "onC").single()
+		val items = complete(content, "onC")
+		logCompletionItems("offers inherited concrete methods", items)
+		val item = items.single()
 		assertEquals("onCreate", item.ideLabel)
 		assertTrue(item.insertText!!.startsWith("override fun onCreate(state: kotlin.String?)"))
 		assertTrue(item.insertText!!.contains("super.onCreate(state)"))
@@ -125,7 +138,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		val item = complete(content, "req").single()
+		val items = complete(content, "req")
+		logCompletionItems("uses TODO for abstract methods", items)
+		val item = items.single()
 		assertTrue(item.insertText!!.contains("override fun required(value: Int): kotlin.String"))
 		assertTrue(item.insertText!!.contains("TODO(\"Not yet implemented\")"))
 		assertTrue(!item.insertText!!.contains("super.required"))
@@ -187,6 +202,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			""".trimIndent()
 
 		val items = complete(content, "tit")
+		logCompletionItems("filters existing override declaration kind", items)
 		assertEquals(listOf("titleText"), items.map { it.ideLabel })
 	}
 
@@ -203,7 +219,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		val item = complete(content, "tit").single()
+		val items = complete(content, "tit")
+		logCompletionItems("existing var override of inherited val", items)
+		val item = items.single()
 		assertTrue(item.insertText!!.startsWith("title: kotlin.String"))
 		assertTrue(item.insertText!!.contains("get() = super.title"))
 		assertTrue(item.insertText!!.contains("set(value) { TODO(\"Not yet implemented\") }"))
@@ -221,8 +239,10 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		val item = complete(content, "in").single()
-		val parsed = CodeSnippetParser.parse(item.insertText!!)
+		val items = complete(content, "in")
+		logCompletionItems("escaped keyword identifiers", items)
+		val item = items.single()
+		val parsed = CodeSnippetParser.parse(item.insertText!!) 
 		val parsedText = parsed.items!!.filterIsInstance<PlainTextItem>().joinToString("") { it.text }
 		assertTrue(parsedText.startsWith("override fun `in`(`when`: kotlin.String)"))
 		assertTrue(parsedText.contains("super.`in`(`when`)"))
@@ -272,7 +292,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		val item = complete(content, "sen").single()
+		val items = complete(content, "sen")
+		logCompletionItems("vararg super call arguments", items)
+		val item = items.single()
 		assertTrue(item.insertText!!.contains("super.send(*items, end = end)"))
 	}
 
@@ -288,7 +310,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		val item = complete(content, "Bui").single()
+		val items = complete(content, "Bui")
+		logCompletionItems("uppercase super receiver", items)
+		val item = items.single()
 		assertTrue(item.insertText!!.contains("super.Build()"))
 		assertTrue((item.additionalEditHandler as OverrideCompletionEditHandler).imports.isEmpty())
 	}
@@ -374,7 +398,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		val title = complete(content, "tit").single()
+		val titleItems = complete(content, "tit")
+		logCompletionItems("inherited property accessors", titleItems)
+		val title = titleItems.single()
 		assertTrue(title.insertText!!.contains("override val title: kotlin.String"))
 		assertTrue(title.insertText!!.contains("get() = super.title"))
 		val parsedTitle = CodeSnippetParser.parse(title.insertText!!)
@@ -419,7 +445,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 				"class Child : Base() {\n" +
 				"    onC\n" +
 				"}"
-		val item = complete(content, "onC").single()
+		val items = complete(content, "onC")
+		logCompletionItems("four-space indentation", items)
+		val item = items.single()
 		assertTrue(item.insertText!!.contains("\n        super.onCreate()"))
 		assertTrue(item.insertText!!.endsWith("\n    }"))
 	}
@@ -433,7 +461,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 				"class Child : Base() {\n" +
 				"\tonC\n" +
 				"}"
-		val item = complete(content, "onC").single()
+		val items = complete(content, "onC")
+		logCompletionItems("tab indentation", items)
+		val item = items.single()
 		assertTrue(item.insertText!!.contains("\n\t\tsuper.onCreate()"))
 		assertTrue(item.insertText!!.endsWith("\n\t}"))
 	}
@@ -501,7 +531,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 				override fun ti
 			}
 			""".trimIndent()
-		assertEquals("tick", complete(functionContent, "ti").single().ideLabel)
+		val functionItems = complete(functionContent, "ti")
+		logCompletionItems("function declaration kind", functionItems)
+		assertEquals("tick", functionItems.single().ideLabel)
 
 		val propertyContent =
 			"""
@@ -513,7 +545,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 				override val tit
 			}
 			""".trimIndent()
-		assertEquals("title", complete(propertyContent, "tit").single().ideLabel)
+		val propertyItems = complete(propertyContent, "tit")
+		logCompletionItems("property declaration kind", propertyItems)
+		assertEquals("title", propertyItems.single().ideLabel)
 	}
 
 	@Test
@@ -528,7 +562,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			}
 			""".trimIndent()
 
-		val item = complete(content, "ref").single()
+		val items = complete(content, "ref")
+		logCompletionItems("generic type parameters in super calls", items)
+		val item = items.single()
 		assertTrue(item.insertText!!.contains("super.refresh<T>()"))
 	}
 
