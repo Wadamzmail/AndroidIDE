@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.name
 import org.jetbrains.kotlin.analysis.api.symbols.typeParameters
+import org.jetbrains.kotlin.com.intellij.psi.PsiClass
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtClassOrObject
@@ -33,6 +34,8 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtTypeParameter
+import org.jetbrains.kotlin.psi.KtTypeReference
+import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 import org.slf4j.LoggerFactory
@@ -730,30 +733,42 @@ private fun shortenQualifiedTypes(
  * hierarchy. Such classifiers can shadow an otherwise exact imported type in the class body.
  */
 private fun inheritedClassifierNames(insertionClass: KtClassOrObject): Set<String> {
-	val visited = mutableSetOf<KtClassOrObject>()
+	val visited = mutableSetOf<PsiElement>()
 
-	fun collect(current: KtClassOrObject): Set<String> =
-		buildSet {
-			current.superTypeListEntries.forEach { entry ->
-				val superClass =
-					(entry.typeReference?.typeElement as? org.jetbrains.kotlin.psi.KtUserType)
-						?.referenceExpression
-						?.references
-						?.asSequence()
-						?.mapNotNull { it.resolve() }
-						?.filterIsInstance<KtClassOrObject>()
-						?.firstOrNull()
-				if (superClass != null && visited.add(superClass)) {
-					superClass.declarations.forEach { declaration ->
+	fun resolveClassifier(typeReference: KtTypeReference?): PsiElement? =
+		(typeReference?.typeElement as? KtUserType)
+			?.referenceExpression
+			?.references
+			?.asSequence()
+			?.mapNotNull { it.resolve() }
+			?.firstOrNull()
+
+	fun collect(current: PsiElement): Set<String> {
+		if (!visited.add(current)) return emptySet()
+		return buildSet {
+			when (current) {
+				is KtTypeAlias -> {
+					// A supertype may resolve to a typealias instead of its expanded classifier.
+					resolveClassifier(current.typeReference)?.let { addAll(collect(it)) }
+				}
+				is KtClassOrObject -> {
+					current.declarations.forEach { declaration ->
 						when (declaration) {
 							is KtClassOrObject -> declaration.name?.let(::add)
 							is KtTypeAlias -> declaration.name?.let(::add)
 						}
 					}
-					addAll(collect(superClass))
+					current.superTypeListEntries.forEach { entry ->
+						resolveClassifier(entry.typeReference)?.let { addAll(collect(it)) }
+					}
+				}
+				is PsiClass -> {
+					current.innerClasses.forEach { nested -> nested.name?.let(::add) }
+					current.supers.forEach { superClass -> addAll(collect(superClass)) }
 				}
 			}
 		}
+	}
 
 	return collect(insertionClass)
 }

@@ -672,4 +672,60 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		assertTrue(item.insertText!!.contains("load(payload: Payload?)"))
 		assertEquals(setOf("types.Payload"), (item.additionalEditHandler as OverrideCompletionEditHandler).imports)
 	}
+
+	@Test
+	fun `keeps qualified signature types when a Java superclass has a colliding nested classifier`() {
+		env.createFile("src", "types/Payload.java", "package types; public class Payload {}")
+		env.createFile(
+			"src",
+			"app/Base.java",
+			"""
+			package app;
+			public class Base {
+				public static class Payload {}
+				public void load(types.Payload value) {}
+			}
+			""".trimIndent(),
+		)
+		val content =
+			"""
+			package app
+			import types.Payload
+			class Child : Base() {
+				loa
+			}
+			""".trimIndent()
+
+		val item = complete(content, "loa").single()
+		assertTrue(item.insertText!!.contains("load(value: types.Payload)"))
+		assertTrue((item.additionalEditHandler as OverrideCompletionEditHandler).imports.isEmpty())
+	}
+
+	@Test
+	fun `keeps qualified signature types when a typealias names the superclass`() {
+		createSourceFile(
+			"AliasBase.kt",
+			"""
+			package app
+			open class Base {
+				class Payload
+				open fun load(value: types.Payload) {}
+			}
+			typealias BaseAlias = Base
+			""".trimIndent(),
+		)
+		val content =
+			"""
+			package app
+			import types.Payload
+			class Child : BaseAlias() {
+				loa
+			}
+			""".trimIndent()
+
+		val item = complete(content, "loa").single()
+		assertTrue(item.insertText!!.contains("load(value: types.Payload)"))
+		assertTrue((item.additionalEditHandler as OverrideCompletionEditHandler).imports.isEmpty())
+	}
+
 }
