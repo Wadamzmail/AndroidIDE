@@ -703,6 +703,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 
 	@Test
 	fun `keeps qualified signature types when a typealias names the superclass`() {
+		createSourceFile("Payload.kt", "package types\nclass Payload")
 		createSourceFile(
 			"AliasBase.kt",
 			"""
