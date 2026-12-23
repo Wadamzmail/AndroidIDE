@@ -749,7 +749,7 @@ private fun inheritedClassifierNames(insertionClass: KtClassOrObject): Set<Strin
 			when (current) {
 				is KtTypeAlias -> {
 					// A supertype may resolve to a typealias instead of its expanded classifier.
-					resolveClassifier(current.typeReference)?.let { addAll(collect(it)) }
+					resolveClassifier(current.getTypeReference())?.let { addAll(collect(it)) }
 				}
 				is KtClassOrObject -> {
 					current.declarations.forEach { declaration ->
