@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
+import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
 import org.jetbrains.kotlin.analysis.api.symbols.name
 import org.jetbrains.kotlin.analysis.api.symbols.typeParameters
 import org.jetbrains.kotlin.com.intellij.psi.PsiClass
@@ -269,12 +270,12 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 				is KaNamedFunctionSymbol -> {
 					val parameters =
 						member.valueParameters.joinToString(", ") {
-							"${it.name.asString()}: ${renderName(it.returnType)}"
+							"${it.name.asString()}: ${renderType(it.returnType)}"
 						}
 					"override fun $name($parameters)"
 				}
 				is KaPropertySymbol -> {
-					"override ${if (member.isVal) "val" else "var"} $name: ${renderName(member.returnType)}"
+					"override ${if (member.isVal) "val" else "var"} $name: ${renderType(member.returnType)}"
 				}
 				else -> name
 			}
@@ -572,8 +573,12 @@ private fun KaSession.renderWhereClause(parameters: List<KaTypeParameterSymbol>)
 }
 
 @OptIn(KaExperimentalApi::class)
-private fun KaSession.renderType(type: org.jetbrains.kotlin.analysis.api.types.KaType): String =
-	renderName(type, KaTypeRendererForSource.WITH_QUALIFIED_NAMES)
+private fun KaSession.renderType(type: org.jetbrains.kotlin.analysis.api.types.KaType): String {
+	// Java platform types are flexible types; render their lower bound because Kotlin source
+	// cannot spell the platform `!` nullability marker.
+	val sourceType = (type as? KaFlexibleType)?.lowerBound ?: type
+	return renderName(sourceType, KaTypeRendererForSource.WITH_QUALIFIED_NAMES)
+}
 
 private fun visibilityPrefix(visibility: KaSymbolVisibility): String =
 	when (visibility) {

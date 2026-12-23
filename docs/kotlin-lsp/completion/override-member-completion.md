@@ -56,7 +56,7 @@ The Analysis API version used by this project does not expose `isCompanion` on t
 ### Functions
 
 The renderer preserves relevant declaration modifiers (visibility, `suspend`, `operator`, and `infix`), generic parameters and constraints, parameter names, `vararg`, and non-Unit return types.
-Built-in signature types are kept qualified in generated declarations (for example, `kotlin.Int` and `kotlin.String`) to avoid introducing shadowing or import ambiguity; tests should assert the rendered qualified form.
+Built-in signature types are kept qualified in generated declarations (for example, `kotlin.Int` and `kotlin.String`) to avoid introducing shadowing or import ambiguity; tests should assert the rendered qualified form. Java platform flexible types are rendered using their lower bound because the platform `!` nullability marker is not valid Kotlin source.
 
 For a concrete inherited member with one unambiguous class implementation, the body delegates to `super`. The provider first checks `directlyOverriddenSymbols`; when a class member-scope fake override has no direct override entries, it falls back to `fakeOverrideOriginal` to identify the declaration that supplies the inherited implementation. Interface-only, abstract, and ambiguous/multiple implementations are not treated as concrete class implementations. A non-Unit function returns the super-call result. When no safe concrete class implementation is available, the body uses:
 
