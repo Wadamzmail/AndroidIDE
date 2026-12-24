@@ -112,7 +112,7 @@ internal fun KaSession.resolveAnalysisContext(
 }
 
 private fun resolveDeclarationContext(element: KtElement): DeclarationContext {
-	for (ancestor in element.parents) {
+	for (ancestor in sequenceOf(element) + element.parents) {
 		when (ancestor) {
 			is KtClassBody -> {
 				return when (val owner = ancestor.parent) {

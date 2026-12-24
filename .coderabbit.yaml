@@ -68,14 +68,5 @@ reviews:
         Focus on Android instrumentation behavior, lifecycle correctness,
         resource cleanup, flaky-test risks, and device/API compatibility.
 
-  tone_instructions: |
-    Be concise and technically specific.
-    Prioritize actionable bugs, regressions, security issues, concurrency
-    problems, memory/resource leaks, crashes, and architectural problems.
-    Avoid nitpicks about formatting, naming, or subjective style unless they
-    can cause a real maintenance or correctness problem.
-    When reporting an issue, explain why it is a problem and identify the
-    concrete code path or scenario that can trigger it.
-
 chat:
   auto_reply: true
