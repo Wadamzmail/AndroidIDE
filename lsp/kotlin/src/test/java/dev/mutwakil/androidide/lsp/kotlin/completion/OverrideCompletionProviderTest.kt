@@ -674,6 +674,23 @@ class OverrideCompletionProviderTest : KtLspTest() {
 	}
 
 	@Test
+	fun `keeps exclamation marks inside quoted parameter identifiers`() {
+		val content =
+			"""
+			open class Base {
+				open fun load(`value!`: String) {}
+			}
+			class Child : Base() {
+				loa
+			}
+			""".trimIndent()
+
+		val item = complete(content, "loa").single()
+		assertTrue(item.insertText!!.contains("load(`value!`: kotlin.String)"))
+		assertTrue(item.insertText!!.contains("super.load(`value!`)"))
+	}
+
+	@Test
 	fun `skips Java members with nested platform types that cannot be rendered as Kotlin source`() {
 		env.createFile(
 			"src",

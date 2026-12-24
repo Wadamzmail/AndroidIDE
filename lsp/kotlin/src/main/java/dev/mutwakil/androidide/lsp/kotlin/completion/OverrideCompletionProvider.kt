@@ -51,6 +51,8 @@ private val QUALIFIED_TYPE =
 		"""(?<![A-Za-z0-9_`])((?:[A-Za-z_][A-Za-z0-9_]*\.)+[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*)""",
 	)
 
+private val QUOTED_IDENTIFIER = Regex("`[^`]*`")
+
 internal data class RenderedOverrideStub(
 	val text: String,
 	val imports: Set<String>,
@@ -253,7 +255,7 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 			logger.debug("Override completion: renderer returned null for {}", name)
 			continue
 		}
-		if ('!' in rendered.text) {
+		if ('!' in QUOTED_IDENTIFIER.replace(rendered.text, "")) {
 			logger.debug("Override completion: skipped {} because its rendered signature contains a Java platform type marker", name)
 			continue
 		}
