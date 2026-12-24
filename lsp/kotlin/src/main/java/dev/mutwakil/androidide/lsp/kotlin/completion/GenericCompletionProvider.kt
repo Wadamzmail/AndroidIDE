@@ -1,6 +1,7 @@
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
+import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.MatchLevel
@@ -10,8 +11,6 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.name
-import org.jetbrains.kotlin.analysis.api.symbols.valueParameters
-import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
@@ -105,4 +104,3 @@ private fun keywordItem(
     insertText = name
 }
 
-private fun renderName(type: KaType): String = type.toString()
