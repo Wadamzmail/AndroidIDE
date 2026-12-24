@@ -686,8 +686,11 @@ class OverrideCompletionProviderTest : KtLspTest() {
 			""".trimIndent()
 
 		val item = complete(content, "loa").single()
-		assertTrue(item.insertText!!.contains("load(`value!`: kotlin.String)"))
-		assertTrue(item.insertText!!.contains("super.load(`value!`)"))
+		val parsed = CodeSnippetParser.parse(item.insertText!!)
+		val parsedText = parsed.items!!.filterIsInstance<PlainTextItem>().joinToString("") { it.text }
+		assertTrue(parsedText.contains("load(`value!`: kotlin.String)"))
+		assertTrue(parsedText.contains("super.load(`value!`)"))
+		assertTrue(parsed.items!!.any { it is PlaceholderItem && it.definition.id == 0 })
 	}
 
 	@Test
