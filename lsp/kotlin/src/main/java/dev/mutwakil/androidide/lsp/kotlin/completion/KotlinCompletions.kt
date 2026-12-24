@@ -261,7 +261,7 @@ internal fun doComplete(params: CompletionParams): CompletionResult {
 						val importDirective = ctx.psiElement.getParentOfType<KtImportDirective>(strict = false)
 						if (importDirective != null) {
 							collectImportCompletions(importDirective, items)
-						} else {
+						} else if (!collectGenericCompletions(items)) {
 							val completionContext = determineCompletionContext(ctx.psiElement)
 							collectNamedArgumentCompletions(offset = completionOffset, to = items)
 							when (completionContext) {
