@@ -345,9 +345,10 @@ private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) 
 			) { name -> matchesFilter(name) }
 				.toList()
 		val alreadyAvailableFqNames =
-			extensionSymbols.mapNotNull { symbol ->
-				symbol.callableId?.asSingleFqName()?.asString()
-			}.toSet()
+			extensionSymbols
+				.mapNotNull { symbol ->
+					symbol.callableId?.asSingleFqName()?.asString()
+				}.toSet()
 		to += toCompletionItems(extensionSymbols.asSequence())
 		collectUnimportedExtensions(receiverType, to, alreadyAvailableFqNames)
 	}
@@ -390,16 +391,18 @@ private fun KaSession.collectUnimportedExtensions(
 			val ownerContainingClassName = ownerInternalName.substringBeforeLast(36.toChar(), "")
 			val ownerIsVisible =
 				env.unimportedSymbolIndexes.any { index ->
-					index.findImportOwner(
-						packageName = ownerPackage,
-						simpleName = ownerSimpleName,
-						containingClassName = ownerContainingClassName,
-					).any { owner -> visibility.isVisible(owner, useSitePackage = currentPackage) }
+					index
+						.findImportOwner(
+							packageName = ownerPackage,
+							simpleName = ownerSimpleName,
+							containingClassName = ownerContainingClassName,
+						).any { owner -> visibility.isVisible(owner, useSitePackage = currentPackage) }
 				}
 			if (!ownerIsVisible) return@collectUnimportedExtensionMatches false
 
-			val dispatchReceiverClass = findClass(internalNameToClassId(ownerInternalName))
-				?: return@collectUnimportedExtensionMatches false
+			val dispatchReceiverClass =
+				findClass(internalNameToClassId(ownerInternalName))
+					?: return@collectUnimportedExtensionMatches false
 			val canUseWithoutImplicitReceiver =
 				dispatchReceiverClass.classKind == KaClassKind.OBJECT ||
 					dispatchReceiverClass.classKind == KaClassKind.COMPANION_OBJECT

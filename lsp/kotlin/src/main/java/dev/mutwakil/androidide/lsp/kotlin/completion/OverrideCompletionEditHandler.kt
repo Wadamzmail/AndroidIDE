@@ -21,7 +21,13 @@ internal class OverrideCompletionEditHandler(
 		ktFile: KtFile,
 		item: CompletionItem,
 	): List<TextEdit> {
-		logger.debug("Override import edit: start file={} package={} requestedImports={} item={}", ktFile.name, ktFile.packageFqName, imports, item.ideLabel)
+		logger.debug(
+			"Override import edit: start file={} package={} requestedImports={} item={}",
+			ktFile.name,
+			ktFile.packageFqName,
+			imports,
+			item.ideLabel,
+		)
 		if (imports.isEmpty()) {
 			logger.debug("Override import edit: no imports requested")
 			return emptyList()
@@ -33,13 +39,14 @@ internal class OverrideCompletionEditHandler(
 				directive.importedFqName?.asString()?.let { it to directive.isAllUnder }
 			}
 		val missing =
-			imports.filter { fqName ->
-				val packageName = fqName.substringBeforeLast('.')
-				packageName != ktFile.packageFqName.asString() &&
-					existing.none { (existingName, isAllUnder) ->
-						existingName == fqName || (isAllUnder && existingName == packageName)
-					}
-			}.sorted()
+			imports
+				.filter { fqName ->
+					val packageName = fqName.substringBeforeLast('.')
+					packageName != ktFile.packageFqName.asString() &&
+						existing.none { (existingName, isAllUnder) ->
+							existingName == fqName || (isAllUnder && existingName == packageName)
+						}
+				}.sorted()
 		logger.debug("Override import edit: existingImports={} missingImports={}", existing, missing)
 		if (missing.isEmpty()) {
 			logger.debug("Override import edit: all requested imports already satisfied")
@@ -57,7 +64,11 @@ internal class OverrideCompletionEditHandler(
 		val packageDirective = ktFile.packageDirective
 		if (packageDirective != null) {
 			val text = if (ktFile.packageFqName.isRoot) importText else newline + importText.trimEnd()
-			logger.debug("Override import edit: inserting after package directive at range={} text='{}'", packageDirective.textRange, text.replace("\n", "\\n"))
+			logger.debug(
+				"Override import edit: inserting after package directive at range={} text='{}'",
+				packageDirective.textRange,
+				text.replace("\n", "\\n"),
+			)
 			return insertAfter(packageDirective, text)
 		}
 

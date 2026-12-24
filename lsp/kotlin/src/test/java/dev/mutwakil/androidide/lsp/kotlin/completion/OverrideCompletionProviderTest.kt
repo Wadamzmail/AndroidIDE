@@ -13,14 +13,17 @@ import org.junit.Test
 class OverrideCompletionProviderTest : KtLspTest() {
 	private var completionFileIndex = 0
 
-	private fun logCompletionItems(testName: String, items: List<CompletionItem>) {
+	private fun logCompletionItems(
+		testName: String,
+		items: List<CompletionItem>,
+	) {
 		println(
 			"[OverrideCompletionProviderTest][$testName] count=${items.size} " +
 				items.joinToString(separator = " | ") { item ->
 					"label=${item.ideLabel}, detail=${item.detail}, " +
 						"insertText=${item.insertText?.replace("\\n", "\\\\n")?.replace("\\t", "\\\\t")}, " +
 						"imports=${(item.additionalEditHandler as? OverrideCompletionEditHandler)?.imports}"
-				}
+				},
 		)
 	}
 
@@ -82,8 +85,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val offset = content.lastIndexOf(prefix) + prefix.length - 1
 		val path = env.sourceRoots.first().resolve(fileName)
 		return analyzeMaybeDanglingForTest(ktFile) {
-			val analysisContext = resolveAnalysisContext(env, path, ktFile, offset, prefix)
-				?: return@analyzeMaybeDanglingForTest emptyList()
+			val analysisContext =
+				resolveAnalysisContext(env, path, ktFile, offset, prefix)
+					?: return@analyzeMaybeDanglingForTest emptyList()
 			val items = mutableListOf<CompletionItem>()
 			context(analysisContext) {
 				collectOverrideCompletions(items)
@@ -245,7 +249,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val items = complete(content, "in")
 		logCompletionItems("escaped keyword identifiers", items)
 		val item = items.single()
-		val parsed = CodeSnippetParser.parse(item.insertText!!) 
+		val parsed = CodeSnippetParser.parse(item.insertText!!)
 		val parsedText = parsed.items!!.filterIsInstance<PlainTextItem>().joinToString("") { it.text }
 		assertTrue(parsedText.startsWith("override fun `in`(`when`: kotlin.String)"))
 		assertTrue(parsedText.contains("super.`in`(`when`)"))
@@ -361,7 +365,7 @@ class OverrideCompletionProviderTest : KtLspTest() {
 	@Test
 	fun escapes_punctuation_in_inherited_identifiers_for_snippets() {
 		val quoted = 96.toChar()
-		val content = "open class Base { open fun ${quoted}cash-name${quoted}() {} }\nclass Child : Base() {\n cas\n}"
+		val content = "open class Base { open fun ${quoted}cash-name$quoted() {} }\nclass Child : Base() {\n cas\n}"
 
 		val item = complete(content, "cas").single()
 		val parsed = CodeSnippetParser.parse(item.insertText!!)
@@ -639,8 +643,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val path = env.sourceRoots.first().resolve("Root.kt")
 		val edits =
 			analyzeMaybeDanglingForTest(ktFile) {
-				val analysisContext = resolveAnalysisContext(env, path, ktFile, offset, "loa")
-					?: return@analyzeMaybeDanglingForTest emptyList()
+				val analysisContext =
+					resolveAnalysisContext(env, path, ktFile, offset, "loa")
+						?: return@analyzeMaybeDanglingForTest emptyList()
 				val item =
 					context(analysisContext) {
 						mutableListOf<CompletionItem>().also { collectOverrideCompletions(it) }.single()
@@ -774,5 +779,4 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		assertTrue(item.insertText!!.contains("load(value: types.Payload)"))
 		assertTrue((item.additionalEditHandler as OverrideCompletionEditHandler).imports.isEmpty())
 	}
-
 }
