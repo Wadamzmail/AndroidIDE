@@ -674,6 +674,32 @@ class OverrideCompletionProviderTest : KtLspTest() {
 	}
 
 	@Test
+	fun `skips Java members with nested platform types that cannot be rendered as Kotlin source`() {
+		env.createFile(
+			"src",
+			"app/Base.java",
+			"""
+			package app;
+			public class Base {
+				public java.util.List<String> load(java.util.Map<String, java.util.List<String>> value) {
+					return null;
+				}
+			}
+			""".trimIndent(),
+		)
+		val content =
+			"""
+			package app
+			class Child : Base() {
+				loa
+			}
+			""".trimIndent()
+
+		val items = complete(content, "loa")
+		assertTrue(items.none { it.ideLabel == "load" })
+	}
+
+	@Test
 	fun `keeps qualified signature types when a Java superclass has a colliding nested classifier`() {
 		env.createFile("src", "types/Payload.java", "package types; public class Payload {}")
 		env.createFile(

@@ -253,6 +253,10 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 			logger.debug("Override completion: renderer returned null for {}", name)
 			continue
 		}
+		if ('!' in rendered.text) {
+			logger.debug("Override completion: skipped {} because its rendered signature contains a Java platform type marker", name)
+			continue
+		}
 		logger.debug(
 			"Override completion: rendered member={} imports={} snippet='{}'",
 			name,
