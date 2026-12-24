@@ -42,7 +42,7 @@ internal fun KaSession.collectGenericCompletions(to: MutableList<CompletionItem>
         to += keywordItem("class", CompletionItemKind.KEYWORD, ctx.partial)
     }
 
-    val receiver = expression.receiverExpression ?: return true
+    val receiver = expression.receiverExpression ?: return false
     val candidates = mutableListOf<KaCallableSymbol>()
 
     val receiverName = receiver as? KtNameReferenceExpression
