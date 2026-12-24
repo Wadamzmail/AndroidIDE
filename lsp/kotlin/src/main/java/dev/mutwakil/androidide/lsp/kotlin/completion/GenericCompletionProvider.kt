@@ -28,79 +28,84 @@ import org.jetbrains.kotlin.psi.psiUtil.startOffset
  */
 context(ctx: AnalysisContext)
 internal fun KaSession.collectGenericCompletions(to: MutableList<CompletionItem>): Boolean {
-    val expression = ctx.psiElement.getParentOfType<KtCallableReferenceExpression>(strict = false)
-        ?: return false
-    val reference = expression.callableReference
-    val offset = ctx.psiElement.textRange.startOffset
-    if (offset < reference.textRange.startOffset || offset > reference.textRange.endOffset) {
-        return false
-    }
+	val expression = ctx.psiElement.getParentOfType<KtCallableReferenceExpression>(strict = false)
+	    ?: return false
+	val reference = expression.callableReference
+	val offset = ctx.psiElement.textRange.startOffset
+	if (offset < reference.textRange.startOffset || offset > reference.textRange.endOffset) {
+	    return false
+	}
 
-    abortIfCancelled()
+	abortIfCancelled()
 
-    if ("class".startsWith(ctx.partial, ignoreCase = false)) {
-        to += keywordItem("class", CompletionItemKind.KEYWORD, ctx.partial)
-    }
+	if ("class".startsWith(ctx.partial, ignoreCase = false)) {
+	    to += keywordItem("class", CompletionItemKind.KEYWORD, ctx.partial)
+	}
 
-    val receiver = expression.receiverExpression ?: return false
-    val candidates = mutableListOf<KaCallableSymbol>()
+	val receiver = expression.receiverExpression ?: return false
 
-    val receiverName = receiver as? KtNameReferenceExpression
-    val classReceiver = receiverName?.mainReference?.resolveToSymbol() as? KaClassSymbol
-    if (classReceiver != null) {
-        classReceiver.memberScope.callables { name -> matchesGenericName(name, ctx.partial) }
-            .filterIsInstance<KaCallableSymbol>()
-            .forEach(candidates::add)
-    } else {
-        val receiverType = receiver.expressionType
-        if (receiverType != null) {
-            val members = memberCompletionSymbols(receiver, isSafeCall = false) { name ->
-                matchesGenericName(name, ctx.partial)
-            }
-            members?.members?.filterIsInstance<KaCallableSymbol>()?.forEach(candidates::add)
-        }
-    }
+	if ("class".startsWith(ctx.partial, ignoreCase = false)) {
+		to += keywordItem("class", CompletionItemKind.KEYWORD, ctx.partial)
+	}
 
-    candidates.distinctBy { it.callableId to it.name }.forEach { symbol ->
-        abortIfCancelled()
-        val name = symbol.name?.asString() ?: return@forEach
-        val item = KotlinCompletionItem().apply {
-            ideLabel = name
-            matchLevel = CompletionItem.matchLevel(name, ctx.partial)
-            completionKind = when (symbol) {
-                is KaNamedFunctionSymbol -> CompletionItemKind.METHOD
-                is KaPropertySymbol -> CompletionItemKind.PROPERTY
-                else -> CompletionItemKind.NONE
-            }
-            detail = when (symbol) {
-                is KaNamedFunctionSymbol -> {
-                    val parameters = symbol.valueParameters.joinToString(", ") {
-                        "${it.name.asString()}: ${renderName(it.returnType)}"
-                    }
-                    "$name($parameters)"
-                }
-                is KaPropertySymbol -> "$name: ${renderName(symbol.returnType)}"
-                else -> name
-            }
-            // A callable reference names a callable; it must not insert an invocation.
-            insertText = name
-        }
-        if (item.matchLevel != MatchLevel.NO_MATCH) to += item
-    }
-    return true
+	val candidates = mutableListOf<KaCallableSymbol>()
+
+	val receiverName = receiver as? KtNameReferenceExpression
+	val classReceiver = receiverName?.mainReference?.resolveToSymbol() as? KaClassSymbol
+	if (classReceiver != null) {
+	    classReceiver.memberScope.callables { name -> matchesGenericName(name, ctx.partial) }
+	        .filterIsInstance<KaCallableSymbol>()
+	        .forEach(candidates::add)
+	} else {
+	    val receiverType = receiver.expressionType
+	    if (receiverType != null) {
+	        val members = memberCompletionSymbols(receiver, isSafeCall = false) { name ->
+	            matchesGenericName(name, ctx.partial)
+	        }
+	        members?.members?.filterIsInstance<KaCallableSymbol>()?.forEach(candidates::add)
+	    }
+	}
+
+	candidates.distinctBy { it.callableId to it.name }.forEach { symbol ->
+	    abortIfCancelled()
+	    val name = symbol.name?.asString() ?: return@forEach
+	    val item = KotlinCompletionItem().apply {
+	        ideLabel = name
+	        matchLevel = CompletionItem.matchLevel(name, ctx.partial)
+	        completionKind = when (symbol) {
+	            is KaNamedFunctionSymbol -> CompletionItemKind.METHOD
+	            is KaPropertySymbol -> CompletionItemKind.PROPERTY
+	            else -> CompletionItemKind.NONE
+	        }
+	        detail = when (symbol) {
+	            is KaNamedFunctionSymbol -> {
+	                val parameters = symbol.valueParameters.joinToString(", ") {
+	                    "${it.name.asString()}: ${renderName(it.returnType)}"
+	                }
+	                "$name($parameters)"
+	            }
+	            is KaPropertySymbol -> "$name: ${renderName(symbol.returnType)}"
+	            else -> name
+	        }
+	        // A callable reference names a callable; it must not insert an invocation.
+	        insertText = name
+	    }
+	    if (item.matchLevel != MatchLevel.NO_MATCH) to += item
+	}
+	return true
 }
 
 private fun matchesGenericName(name: Name, partial: String): Boolean =
-    CompletionItem.matchLevel(name.asString(), partial) != MatchLevel.NO_MATCH
+	CompletionItem.matchLevel(name.asString(), partial) != MatchLevel.NO_MATCH
 
 private fun keywordItem(
-    name: String,
-    kind: CompletionItemKind,
-    partial: String,
+	name: String,
+	kind: CompletionItemKind,
+	partial: String,
 ): CompletionItem = KotlinCompletionItem().apply {
-    ideLabel = name
-    completionKind = kind
-    matchLevel = CompletionItem.matchLevel(name, partial)
-    insertText = name
+	ideLabel = name
+	completionKind = kind
+	matchLevel = CompletionItem.matchLevel(name, partial)
+	insertText = name
 }
 
