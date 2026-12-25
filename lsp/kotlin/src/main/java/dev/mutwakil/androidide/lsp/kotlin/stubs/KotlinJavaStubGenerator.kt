@@ -145,7 +145,7 @@ internal object KotlinJavaStubGenerator {
 	private fun KaSession.renderClass(declaration: KtClass): String? {
 		val symbol = declaration.symbol as? KaClassSymbol ?: return null
 		if (symbol.classKind != KaClassKind.CLASS && symbol.classKind != KaClassKind.INTERFACE) return null
-		if (!symbol.isJavaVisible()) return null
+		if (!symbol.isJavaVisible() || declaration.isData() || declaration.isValue() || declaration.isInline()) return null
 
 		val name = declaration.name?.toJavaIdentifier() ?: return null
 		val isInterface = symbol.classKind == KaClassKind.INTERFACE
@@ -278,7 +278,7 @@ internal object KotlinJavaStubGenerator {
 		return buildString {
 			append(prefix).append(' ').append(type).append(' ').append(getter).append("();")
 			if (!symbol.isVal) {
-				append('\n').append(prefix).append(" void set").append(setterSuffix.replaceFirstChar { it.lowercase() }).append('(')
+				append('\n').append(prefix).append(" void set").append(setterSuffix).append('(')
 				append(type).append(" value);")
 			}
 		}

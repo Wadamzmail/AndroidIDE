@@ -59,6 +59,23 @@ internal class KotlinJavaStubGeneratorTest : KtLspTest() {
 	}
 
 	@Test
+	fun `omits data and value classes until their compiler generated ABI is modelled`() {
+		createSourceFile(
+			"SpecialClasses.kt",
+			"""
+			package sample
+			data class User(val id: Int)
+			@JvmInline value class UserId(val value: Int)
+			""".trimIndent(),
+		)
+		val path = env.sourceRoots.first().resolve("SpecialClasses.kt")
+
+		val result = runBlocking { KotlinJavaStubGenerator.generate(env.ktSymbolIndex, path) }
+
+		assertThat(requireNotNull(result).generatedStubs).isEmpty()
+	}
+
+	@Test
 	fun `maps nullable primitives and generic primitive arguments to boxed Java types`() {
 		assertThat(JavaTypeMapper.render("kotlin.Int?")).isEqualTo("java.lang.Integer")
 		assertThat(JavaTypeMapper.render("kotlin.collections.List<kotlin.Int>"))
