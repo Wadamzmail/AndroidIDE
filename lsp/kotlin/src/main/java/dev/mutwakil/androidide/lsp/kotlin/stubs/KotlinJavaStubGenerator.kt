@@ -201,7 +201,7 @@ internal object KotlinJavaStubGenerator {
 		val constructors = mutableListOf<String>()
 		val primary = declaration.primaryConstructor
 		if (primary != null) {
-			val visibility = if (primary.hasModifier(KtTokens.PRIVATE_KEYWORD)) "private" else "public"
+			val visibility = primary.constructorVisibility()
 			val parameters = primary.valueParameters.map { renderParameter(it) ?: return null }
 			constructors += "$visibility $className(${parameters.joinToString(", ")}) {}"
 		} else if (declaration.secondaryConstructors.isEmpty()) {
@@ -210,7 +210,7 @@ internal object KotlinJavaStubGenerator {
 
 		for (constructor: KtSecondaryConstructor in declaration.secondaryConstructors) {
 			val visibility =
-				if (constructor.hasModifier(KtTokens.PRIVATE_KEYWORD)) "private" else "public"
+				constructor.constructorVisibility()
 			val parameters = constructor.valueParameters.map { renderParameter(it) ?: return null }
 			constructors += "$visibility $className(${parameters.joinToString(", ")}) {}"
 		}
@@ -269,16 +269,32 @@ internal object KotlinJavaStubGenerator {
 		val setterSuffix = if (booleanIsProperty) propertyName.removePrefix("is") else suffix
 		val getter = if (booleanIsProperty) propertyName else "get$suffix"
 		val visibility = symbol.visibility.toJavaVisibility()
-		val prefix =
+		val getterPrefix =
 			when {
 				isStatic -> "$visibility static native"
 				isInterface -> visibility
 				else -> "$visibility native"
 			}
+		val setterVisibility =
+			when {
+				symbol.isVal -> null
+				declaration.setter?.hasModifier(KtTokens.PRIVATE_KEYWORD) == true -> null
+				declaration.setter?.hasModifier(KtTokens.INTERNAL_KEYWORD) == true -> null
+				declaration.setter?.hasModifier(KtTokens.PROTECTED_KEYWORD) == true -> "protected"
+				else -> visibility
+			}
+		val setterPrefix =
+			setterVisibility?.let {
+				when {
+					isStatic -> "$it static native"
+					isInterface -> it
+					else -> "$it native"
+				}
+			}
 		return buildString {
-			append(prefix).append(' ').append(type).append(' ').append(getter).append("();")
-			if (!symbol.isVal) {
-				append('\n').append(prefix).append(" void set").append(setterSuffix).append('(')
+			append(getterPrefix).append(' ').append(type).append(' ').append(getter).append("();")
+			if (setterPrefix != null) {
+				append('\n').append(setterPrefix).append(" void set").append(setterSuffix).append('(')
 				append(type).append(" value);")
 			}
 		}
@@ -306,11 +322,25 @@ internal object KotlinJavaStubGenerator {
 		if (this == KaSymbolVisibility.PROTECTED) "protected" else "public"
 
 	private fun KtDeclaration.hasJvmAbiAnnotation(): Boolean =
-		annotationEntries.any { it.shortName?.asString() in setOf("JvmName", "JvmStatic", "JvmField", "JvmOverloads", "JvmSynthetic") }
+		annotationEntries.any { it.shortName?.asString() in JVM_ABI_ANNOTATIONS } ||
+			(this is KtProperty &&
+				(getter?.annotationEntries.orEmpty().any { it.shortName?.asString() in JVM_ABI_ANNOTATIONS } ||
+					setter?.annotationEntries.orEmpty().any { it.shortName?.asString() in JVM_ABI_ANNOTATIONS }))
+
+	private fun org.jetbrains.kotlin.psi.KtConstructor<*>.constructorVisibility(): String =
+		when {
+			hasModifier(KtTokens.PRIVATE_KEYWORD) -> "private"
+			hasModifier(KtTokens.PROTECTED_KEYWORD) -> "protected"
+			else -> "public"
+		}
+
+	private val JVM_ABI_ANNOTATIONS =
+		setOf("JvmName", "JvmStatic", "JvmField", "JvmOverloads", "JvmSynthetic")
 
 	@OptIn(KaExperimentalApi::class)
 	private fun KaSession.renderConstructorProperty(parameter: KtParameter): String? {
-		if (parameter.hasModifier(KtTokens.PRIVATE_KEYWORD)) return null
+		if (parameter.hasModifier(KtTokens.PRIVATE_KEYWORD) || parameter.hasModifier(KtTokens.INTERNAL_KEYWORD)) return null
+		if (parameter.annotationEntries.any { it.shortName?.asString() in JVM_ABI_ANNOTATIONS }) return null
 		val symbol = parameter.symbol as? KaValueParameterSymbol ?: return null
 		val type = JavaTypeMapper.render(renderName(symbol.returnType, KaTypeRendererForSource.WITH_QUALIFIED_NAMES))
 		val name = symbol.name.asString().toJavaIdentifier()
@@ -319,7 +349,7 @@ internal object KotlinJavaStubGenerator {
 		val setterSuffix = if (booleanIsProperty) name.removePrefix("is") else suffix
 		val getter = if (booleanIsProperty) name else "get$suffix"
 		return buildString {
-			append("public native ").append(type).append(' ').append(getter).append("();")
+			append(if (parameter.hasModifier(KtTokens.PROTECTED_KEYWORD)) "protected native " else "public native ").append(type).append(' ').append(getter).append("();")
 			if (parameter.valOrVarKeyword?.node?.elementType == KtTokens.VAR_KEYWORD) {
 				append('\n').append("public native void set").append(setterSuffix.replaceFirstChar { it.lowercase() }).append('(').append(type).append(" value);")
 			}
