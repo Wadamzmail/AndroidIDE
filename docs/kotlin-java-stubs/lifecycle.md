@@ -71,7 +71,7 @@ hash, or walk the filesystem.
 - Never retry permanent failures in a tight loop.
 - Later save, project-open reconciliation, or explicit retry may enqueue again.
 - Cancellation must not leave temporary files; the manager owns temporary-file cleanup.
-- Failed paths must remain observable for diagnostics/progress.
+- Failed paths are currently logged with their source path, operation, and batch ID. A queryable progress/failure state remains future work.
 
 ## Project-open reconciliation
 

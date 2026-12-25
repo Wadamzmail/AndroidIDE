@@ -74,16 +74,37 @@ class KotlinStubManager(
 			// Stage every output before replacing any existing stub. Metadata is committed last,
 			// so an interrupted generation never advertises the new set as current.
 			val staged = mutableListOf<Pair<Path, Path>>()
+			val backups = linkedMapOf<Path, Path>()
+			val replacedTargets = linkedSetOf<Path>()
+			var metadataCommitted = false
 			try {
 				generatedStubs.forEach { (relativePath, contents) ->
-					val target = stubsRoot.resolve(safeStubPath(relativePath))
+					val target = stubsRoot.resolve(safeStubPath(relativePath)).normalize()
+					require(target.startsWith(stubsRoot)) { "Stub path escapes the stub root: $relativePath" }
 					staged += target to stageFile(target, contents)
 				}
+
 				// Recheck after staging: generation may have taken long enough for another save to land.
 				require(sha256(Files.readAllBytes(source)) == expectedSourceHash) {
 					"Kotlin source changed while staging generated stubs: $source"
 				}
-				staged.forEach { (target, temporary) -> moveReplacing(temporary, target) }
+
+				// Keep rollback copies until the metadata commit succeeds. This is not crash-atomic,
+				// but it prevents an in-process failure from leaving old metadata pointing at new files.
+				staged.forEach { (target, temporary) ->
+					if (Files.exists(target)) {
+						val backup = Files.createTempFile(target.parent, ".${target.fileName}.", ".bak")
+						Files.deleteIfExists(backup)
+						moveReplacing(target, backup)
+						backups[target] = backup
+					}
+					moveReplacing(temporary, target)
+					replacedTargets += target
+				}
+
+				require(sha256(Files.readAllBytes(source)) == expectedSourceHash) {
+					"Kotlin source changed while replacing generated stubs: $source"
+				}
 
 				val metadata =
 					KotlinStubMetadata(
@@ -92,12 +113,30 @@ class KotlinStubManager(
 						generatedStubs = newPaths.map { it.toString().replace(File.separatorChar, '/') }.sorted(),
 					)
 				writeAtomically(metadataFile, gson.toJson(metadata))
-
-				val obsolete = previous?.generatedStubs.orEmpty().map(::safeStubPath).toSet() - newPaths
-				deleteUnownedStubs(obsolete)
+				metadataCommitted = true
+			} catch (error: Throwable) {
+				if (!metadataCommitted) {
+					replacedTargets.forEach { target ->
+						runCatching { Files.deleteIfExists(target) }
+							.exceptionOrNull()
+							?.let(error::addSuppressed)
+					}
+					backups.forEach { (target, backup) ->
+						runCatching { if (Files.exists(backup)) moveReplacing(backup, target) }
+							.exceptionOrNull()
+							?.let(error::addSuppressed)
+					}
+				}
+				throw error
 			} finally {
 				staged.forEach { (_, temporary) -> Files.deleteIfExists(temporary) }
+				if (metadataCommitted) {
+					backups.values.forEach { Files.deleteIfExists(it) }
+				}
 			}
+
+			val obsolete = previous?.generatedStubs.orEmpty().map(::safeStubPath).toSet() - newPaths
+			deleteUnownedStubs(obsolete)
 		}
 	}
 
@@ -109,7 +148,12 @@ class KotlinStubManager(
 
 			val sourcePath = projectRoot.relativize(source).toString().replace(File.separatorChar, '/')
 			val metadataFile = metadataFileFor(sourcePath)
-			val metadata = readMetadata(metadataFile) ?: return@synchronized
+			val metadata = readMetadata(metadataFile)
+			if (metadata == null) {
+				// The record cannot safely authorize deletion, but a malformed record must not persist forever.
+				Files.deleteIfExists(metadataFile)
+				return@synchronized
+			}
 
 			Files.deleteIfExists(metadataFile)
 			deleteUnownedStubs(metadata.generatedStubs.map(::safeStubPath).toSet())
@@ -128,7 +172,12 @@ class KotlinStubManager(
 			Files.list(metadataRoot).use { files ->
 				files.filter { Files.isRegularFile(it) && it.fileName.toString().endsWith(".json") }
 					.forEach { metadataFile ->
-						val metadata = readMetadata(metadataFile) ?: return@forEach
+						val metadata = readMetadata(metadataFile)
+						if (metadata == null) {
+							// Invalid records cannot be trusted for output deletion; remove only the record.
+							Files.deleteIfExists(metadataFile)
+							return@forEach
+						}
 						val source = projectRoot.resolve(metadata.sourcePath).normalize()
 						val belongsToRoot = source.startsWith(projectRoot) && roots.any { source.startsWith(it) }
 						val valid = belongsToRoot && Files.isRegularFile(source) &&
@@ -151,8 +200,12 @@ class KotlinStubManager(
 	}
 
 	private fun safeStubPath(relativePath: String): Path {
-		val path = Paths.get(relativePath).normalize()
-		require(relativePath.isNotBlank() && !path.isAbsolute && path.nameCount > 0 && !path.startsWith(Paths.get(".."))) {
+		val rawPath = Paths.get(relativePath)
+		val path = rawPath.normalize()
+		require(
+			relativePath.isNotBlank() && !rawPath.isAbsolute && rawPath.none { it.toString() == ".." } &&
+				path.nameCount > 0 && !path.startsWith(Paths.get("..")),
+		) {
 			"Stub path must be relative to the stubs directory: $relativePath"
 		}
 		require(path.fileName.toString().endsWith(".java")) { "Stub must be a .java file: $relativePath" }
