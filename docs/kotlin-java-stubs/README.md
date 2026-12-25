@@ -1,9 +1,6 @@
 # Kotlin-to-Java completion stubs
 
-> **Implementation status:** infrastructure foundation only. The persistence manager and javac
-> source-path hook exist. Lifecycle wiring,
-> cache invalidation, reconciliation startup, and automated tests are not complete yet. Do not
-> treat this feature as end-to-end until those items are implemented and verified.
+> **Implementation status:** initial implementation in progress. Persistence, javac source-path integration, an Analysis API-backed generator, and an atomic per-module queue exist. Lifecycle wiring, cache invalidation, reconciliation startup, and end-to-end verification are still outstanding.
 
 This directory documents the design and maintenance of the bridge that exposes Java-visible Kotlin
 declarations to the javac-based Java language server. javac cannot parse Kotlin source files, so the
@@ -26,13 +23,13 @@ bridge generates Java source stubs that describe Kotlin declarations without tra
 | Module stub directory | Implemented by ModuleProject.getJavaStubsSourceDir() |
 | Persistence / metadata | Initial KotlinStubManager implementation exists |
 | javac source path | Initial SourceFileManager integration exists |
-| Kotlin Analysis API generator | Not implemented |
+| Kotlin Analysis API generator | Initial conservative generator exists; limited ABI subset and generator tests added |
 | Per-module generation queue | Initial queue implementation exists; not yet wired to lifecycle events |
 | Atomic save-all enqueue | Implemented by enqueueBatch; not yet wired to save-all |
 | Save/delete/rename event wiring | Not implemented |
 | Project-open reconciliation wiring | Not implemented |
 | javac compiler cache invalidation | Not implemented |
-| Automated tests | Not implemented for this feature |
+| Automated tests | Initial generator tests exist; manager, queue, javac integration, and end-to-end tests remain outstanding |
 | End-to-end verification | Not performed |
 
 The status above must be updated whenever code changes. A class existing is not proof that its

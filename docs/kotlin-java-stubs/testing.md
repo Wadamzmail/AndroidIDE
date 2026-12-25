@@ -40,3 +40,7 @@ fully-qualified class lookup, duplicate URIs, update invalidation, and deletion 
 Run the narrowest Gradle tasks first: KotlinStubManager tests in :core:app, generator tests in
 :lsp:kotlin, SourceFileManager tests in :java:lsp, then compile all changed modules and run relevant
 suites. Record exact task names, results, and environmental limitations. A test not run is not a pass.
+
+## Tests currently present
+
+`KotlinJavaStubGeneratorTest` exercises the real Analysis API test environment for top-level facade functions/properties, ordinary class constructors and members, property accessors, visibility filtering, and primitive boxing. These tests have been added but have not yet been run in this implementation session. There are no dedicated `KotlinStubManager`, `KotlinStubGenerationQueue`, `SourceFileManager`, or end-to-end Java completion tests yet.

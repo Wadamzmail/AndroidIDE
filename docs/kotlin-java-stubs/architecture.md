@@ -41,8 +41,7 @@ Kotlin save / save-all / create / rename
              javac completion
 ```
 
-This is the target architecture, not the current implementation status. Queue, generator, and event
-wiring remain outstanding.
+This is the target architecture. The initial generator and queue now exist, but they are not wired together or connected to save/delete/rename/project-open events yet.
 
 ## Module ownership
 
@@ -54,14 +53,11 @@ roots.
 
 ### :lsp:kotlin
 
-Owns semantic extraction. Resolve the source compilation environment, acquire the current file via
-KtSymbolIndex.withLiveKtFileAsync, and analyze through LiveKtFile.analyzing. Convert all analysis
-objects into immutable plain data before leaving the analysis callback. Do not persist files here.
+Owns semantic extraction. The initial KotlinJavaStubGenerator resolves through KtSymbolIndex.withLiveKtFileAsync and analyzes through LiveKtFile.analyzing at INDEXING priority. It currently emits a conservative subset of top-level facades and ordinary classes/interfaces without explicit supertypes. Convert all analysis objects into immutable plain data before leaving the analysis callback. Do not persist files here.
 
 ### :core:app
 
-Owns orchestration: one queue/manager pair per module, save/save-all/delete/rename enqueueing,
-project-open reconciliation, and eventual progress integration. Do not perform generation or
+Owns orchestration: the initial KotlinStubGenerationQueue and KotlinStubManager exist, including atomic enqueueBatch and source-hash validation. Save/save-all/delete/rename event wiring, project-open reconciliation, and eventual progress integration remain outstanding. Do not perform generation or
 filesystem work on the UI thread. The app's designated editor/project progress integration point
 will be selected later; do not invent a separate Activity-level progress UI now.
 

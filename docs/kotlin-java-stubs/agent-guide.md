@@ -37,21 +37,21 @@ linked from README before changing this feature.
 ## Known issues to revisit
 
 - KotlinStubManager.reconcile currently skips malformed metadata when parsing returns null.
-- The manager computes source hash during persistence, not from the exact analyzed snapshot.
+- The generator currently supports only a conservative subset of Kotlin/JVM ABI; see kotlin-analysis.md.
+- File-level @JvmName and declaration-level JVM annotations are not emitted yet.
 - Per-module synchronization is process-local and not a crash-safe multi-file transaction.
 - Recovery after a crash between replacing outputs and writing metadata needs an explicit strategy.
 - Java compiler/file-manager cache invalidation is not wired.
 - Save/delete/rename/project-open events are not connected to the manager.
-- No queue or generator tests exist yet.
+- Generator tests cover basic facades, ordinary classes, constructors, properties, visibility, and primitive boxing; queue and manager tests are still missing.
 - Verify every API against the current checked-out source.
 
 ## Safe implementation sequence
 
 1. Harden and test persistence/metadata.
-2. Define a plain-data generator result carrying source hash and complete outputs.
-3. Implement Java ABI extraction in :lsp:kotlin with fixtures.
-4. Implement per-module queue and atomic batch enqueue in app orchestration.
-5. Wire save, save-all, create, delete, rename, and project-open lifecycle.
-6. Add targeted javac cache invalidation.
-7. Add end-to-end Java completion tests.
-8. Update status, docs, and run relevant Gradle tasks.
+2. Expand and verify the plain-data generator result and supported Java ABI mapping in :lsp:kotlin.
+3. Add manager and queue unit tests, including source-hash races and batch coalescing.
+4. Wire save, save-all, create, delete, rename, and project-open lifecycle.
+5. Add targeted javac cache invalidation.
+6. Add end-to-end Java completion tests.
+7. Update status, docs, and run relevant Gradle tasks.
