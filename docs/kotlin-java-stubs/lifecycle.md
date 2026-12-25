@@ -1,89 +1,61 @@
-# Lifecycle, queue, and concurrency contract
+# Lifecycle and queue
 
-## Required event mapping
+`LspHandler.registerLanguageServers` starts `KotlinStubService`, and `destroyLanguageServers` stops it
+before the servers go away. With the Kotlin server turned off in preferences, nothing starts.
 
-| Event | Queue operation |
+## Events
+
+| Event | Result |
 |---|---|
-| Save one .kt file | Enqueue generation for that source |
-| Save all | Enqueue the complete set as one batch |
-| Create .kt | Enqueue generation when analyzable |
-| Delete .kt | Enqueue removal for the old path |
-| Rename .kt -> .kt | Enqueue old-path removal and new-path generation |
-| Rename non-Kotlin -> .kt | Enqueue generation for the new path |
-| Rename .kt -> non-Kotlin | Enqueue removal for the old path |
-| Project/module open | Reconcile metadata and stale outputs |
-| Compiler rebuild | Preserve pending work or re-enqueue when the new session is ready |
-| LSP shutdown | Stop accepting work and follow an explicit drain/cancel policy |
+| Save (`DocumentSaveEvent`) | Generate that file |
+| Save-all (`EditorHandlerActivity.saveAllResult`) | Generate all saved files as one batch |
+| Replace in files (`FileContentChangedEvent`) | Generate that file |
+| Create or paste, file or directory | Generate every `.kt` in it |
+| Delete, file or directory | Remove every recorded source under it |
+| Rename or move | Remove and generate in one batch |
+| Kotlin compiler ready (project open, sync, variant change) | Reconcile every module |
+| Build finished | Reconcile: a build can create classes that did not resolve |
 
-A document close is not a deletion and must not remove generated stubs.
+Closing a document does nothing.
 
-## Queue topology
+## Save-all is atomic
 
-The initial app-layer implementation is KotlinStubGenerationQueue. It uses one logical queue per Gradle module. One module worker serializes filesystem commits and
-prevents concurrent generations from racing over shared metadata. Different modules may progress
-independently, subject to Kotlin compiler scheduling and resource limits. Do not launch one coroutine
-per saved file.
+`saveBatch` collects the files the save reports. Save events that arrive meanwhile join it, because the
+editor posts them one at a time from another thread. At the end the whole set goes to the queue under one
+lock, followed by one wake-up. If the save fails half way, what was saved is still queued.
 
-## Atomic batch enqueue
+An event that arrives after the batch ended costs one hash comparison: the file is already current.
 
-enqueueBatch(files) must have all-or-nothing visibility:
+## Order
 
-1. Normalize and validate the entire input collection before mutating queue state.
-2. Deduplicate normalized paths within the batch.
-3. Acquire the queue's short-lived state lock.
-4. Insert or replace every path entry while holding that lock.
-5. Release the lock.
-6. Signal the worker once.
+- One worker takes one request at a time.
+- `USER` requests (editor events) run before `BACKGROUND` ones (reconciliation).
+- Requests are keyed by file. The newest replaces an older one, whether it generates or removes. A
+  background request never replaces a user's.
+- A result is dropped if a newer request for the file arrived during its analysis, and the store rejects
+  it if the bytes on disk no longer match its hash.
 
-The worker must never observe only the first half of a save-all batch. Do not implement save-all as
-a loop that calls enqueue(file) and signals after each file. If validation fails, none of that batch
-is added. An empty valid batch is a no-op.
+## Skipping work
 
-## Coalescing and ordering
+- A file whose record matches its hash, scope and generator version is not analyzed.
+- A stub whose text did not change is not written, and Java is not told. Editing a method body therefore
+  costs one background analysis and disturbs nothing.
 
-Key pending work by normalized absolute source path. Multiple pending saves for one file coalesce
-to the newest request. A later delete supersedes a pending generation; a later create/save may
-supersede a pending delete only if the source exists and is eligible.
+## Failures and retries
 
-The worker drains a snapshot of pending work. Requests arriving during that snapshot belong to the
-next drain. Never mutate the collection currently being iterated. Use a monotonically increasing
-request revision (or equivalent identity) per source. Before committing generated output, verify
-that the request has not been superseded. The manager must also verify the source hash captured by
-the generator against the saved file immediately before commit.
+- An exception or `Error` from one file is logged and the worker goes on.
+- Preemption by the editor arrives as a `CancellationException`. The worker checks its own job before
+  treating it as the end.
+- `RETRY` puts a file back after 250 ms, doubling up to 10 s, at most 8 times. After that the file waits
+  for its next save or reconciliation.
+- Stopping drops the queue. Reopening the project finds what is missing.
 
-## What atomic means
+## Telling Java
 
-Atomicity applies to enqueue visibility, not to a multi-file filesystem transaction. Each source
-has an independent persistence/metadata transaction. If one source fails, log and record that
-failure, then continue with other sources in the batch. Do not roll back successful unrelated files.
+`flush` runs when the queue empties, and at most every 3 seconds during a long run, so a first project
+open shows classes as they come instead of all at the end.
 
-## Backpressure
+## Progress
 
-Keep a coalescing pending map and a conflated wake-up signal; the map is the source of truth. This
-prevents thousands of redundant wake-up messages during save-all. Batch insertion must not parse,
-hash, or walk the filesystem.
-
-## Failure policy
-
-- Catch failures around each source operation, not around the whole drain loop.
-- Log source path, operation, and exception.
-- Continue with remaining paths.
-- Never retry permanent failures in a tight loop.
-- Later save, project-open reconciliation, or explicit retry may enqueue again.
-- Cancellation must not leave temporary files; the manager owns temporary-file cleanup.
-- Failed paths are currently logged with their source path, operation, and batch ID. A queryable progress/failure state remains future work.
-
-## Project-open reconciliation
-
-After module layout/source roots are known and the Kotlin compiler is ready, run reconciliation off
-the main thread. Validate source existence, source-root membership, and hash. Malformed metadata must
-be handled safely rather than ignored forever.
-
-## Progress integration
-
-Expose queued count, current path, completed/failed counts, and batch identity without coupling the
-queue to an Activity or View. The designated editor/project progress integration will consume it.
-
-### Analysis cancellation and queue lifetime
-
-Kotlin Analysis API scheduler preemption is represented by a `CancellationException` subtype, but it does not mean the module queue's coroutine has been cancelled. The queue must check its own coroutine context before deciding to terminate the worker: propagate cancellation only when the worker context is inactive; otherwise log the preempted request and continue draining. A preempted generation may be retried by the generator once; if it is preempted again, that request is abandoned and a later save/reconciliation can enqueue it again.
+`KotlinStubService.progress` emits `KotlinStubProgress(current, completed, total)`, and an idle value
+between projects. It has no dependency on a view: `BaseEditorActivity` only needs to collect it.

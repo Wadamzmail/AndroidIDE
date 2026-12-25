@@ -14,201 +14,207 @@
 
 package dev.mutwakil.androidide.completion.kotlin
 
-import dev.mutwakil.androidide.projects.api.ModuleProject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
 import java.io.File
-import java.nio.file.Path
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * Plain output from one successful Kotlin analysis.
+ * How far the queue is through the work it was given.
  *
- * [sourceHash] must be the SHA-256 of the exact saved source snapshot analyzed by the generator.
- * An unavailable analysis must return null; an empty [generatedStubs] map is a successful result
- * and means that the source currently contributes no Java-visible declarations.
+ * @property current The file being generated, or null between files.
+ * @property completed Files finished since the queue was last idle.
+ * @property total [completed] plus the files still to do; 0 when idle.
  */
-data class KotlinStubGenerationResult(
-	val sourceHash: String,
-	val generatedStubs: Map<String, String>,
+data class KotlinStubProgress(
+	val current: File? = null,
+	val completed: Int = 0,
+	val total: Int = 0,
+) {
+	val isActive: Boolean
+		get() = total > 0
+}
+
+/**
+ * The files of one save, delete or project scan. A file in both sets is generated.
+ */
+data class StubBatch(
+	val generate: Set<File> = emptySet(),
+	val remove: Set<File> = emptySet(),
 )
 
+/** What to do with a file once it was processed. */
+enum class StubOutcome { DONE, RETRY }
+
+/** The work the queue runs, one call at a time. */
+interface KotlinStubWork {
+	/**
+	 * Generates and stores the stubs of [source]. [isSuperseded] tells whether a newer request for the
+	 * file has arrived, in which case the result must not be stored.
+	 */
+	suspend fun generate(
+		source: File,
+		isSuperseded: () -> Boolean,
+	): StubOutcome
+
+	/** Deletes the stubs of [source]. */
+	suspend fun remove(source: File)
+
+	/** Runs whenever the queue empties, and now and then during a long run. */
+	suspend fun flush()
+}
+
 /**
- * Serializes Kotlin stub generation and persistence for one Gradle module.
+ * Runs stub generation for the whole project, one file at a time.
  *
- * Enqueue operations only validate paths and update an in-memory, path-keyed pending map. A single
- * worker performs analysis and persistence off the caller thread. The pending map is the source of
- * truth; a conflated channel is only a wake-up signal, so save-all does not create one coroutine or
- * one unbounded channel message per file.
+ * There is one queue rather than one per module because Kotlin analysis is serialized process-wide
+ * anyway: more workers would only block more threads on the same lock, and one queue lets a save jump
+ * ahead of a project scan and keeps a save-all atomic across modules.
  *
- * The generator callback must use the Kotlin LSP's supported Analysis API entry point and must return
- * only plain data. It must not retain PSI or Analysis API objects.
+ * A batch becomes visible to the worker all at once. Requests are keyed by file, so saving a file ten
+ * times before the worker reaches it costs one generation, and the newest request always wins.
  */
 class KotlinStubGenerationQueue(
-	module: ModuleProject,
-	private val manager: KotlinStubManager,
-	scope: CoroutineScope,
-	private val generate: suspend (File) -> KotlinStubGenerationResult?,
+	private val scope: CoroutineScope,
+	private val work: KotlinStubWork,
+	private val retryDelay: Duration = 250.milliseconds,
+	private val flushInterval: Duration = 3.seconds,
 ) {
-	private val moduleRoot = File(module.projectDirPath).toPath().toAbsolutePath().normalize()
-	private val mutex = Mutex()
-	private val pending = LinkedHashMap<Path, Request>()
-	private val wakeups = Channel<Unit>(Channel.CONFLATED)
-	private var nextRevision = 0L
-	private var nextBatchId = 0L
-	private var closed = false
+	enum class Priority { USER, BACKGROUND }
 
-	private val worker: Job =
-		scope.launch(CoroutineName("KotlinStubGenerationQueue:" + module.path)) {
-			for (ignored in wakeups) {
-				drainPending()
-			}
-		}
+	private enum class Operation { GENERATE, REMOVE }
 
-	/**
-	 * Atomically enqueues every source in [sourceFiles] as one batch.
-	 *
-	 * All paths are normalized and validated before the queue lock is acquired. The complete batch is
-	 * then inserted while holding one lock and the worker is signalled once. If validation fails, no
-	 * entry from this batch is visible to the worker.
-	 *
-	 * Returns the batch ID, or 0 for an empty batch.
-	 */
-	suspend fun enqueueBatch(sourceFiles: Collection<File>): Long {
-		val paths = sourceFiles.map(::validateSourcePath).distinct()
-		if (paths.isEmpty()) return 0L
-
-		return mutex.withLock {
-			check(!closed) { "Kotlin stub generation queue is closed" }
-			val batchId = ++nextBatchId
-			paths.forEach { path ->
-				pending[path] = Request(path, Operation.Generate, ++nextRevision, batchId)
-			}
-			wakeups.trySend(Unit).getOrThrow()
-			batchId
-		}
-	}
-
-	/** Enqueues removal for a deleted or renamed Kotlin source. */
-	suspend fun enqueueRemoval(sourceFile: File): Long {
-		val path = validateSourcePath(sourceFile)
-		return mutex.withLock {
-			check(!closed) { "Kotlin stub generation queue is closed" }
-			val batchId = ++nextBatchId
-			pending[path] = Request(path, Operation.Remove, ++nextRevision, batchId)
-			wakeups.trySend(Unit).getOrThrow()
-			batchId
-		}
-	}
-
-	/**
-	 * Stops accepting work, discards requests not yet started, and cancels the active worker.
-	 *
-	 * Already committed files remain valid. Project-open reconciliation or a later save can enqueue
-	 * any work that was pending when shutdown began.
-	 */
-	suspend fun shutdown() {
-		mutex.withLock {
-			closed = true
-			pending.clear()
-			wakeups.close()
-		}
-		worker.cancelAndJoin()
-	}
-
-	private suspend fun drainPending() {
-		while (true) {
-			val batch =
-				mutex.withLock {
-					if (pending.isEmpty()) {
-						emptyList()
-					} else {
-						pending.values.toList().also { pending.clear() }
-					}
-				}
-			if (batch.isEmpty()) return
-
-			for (request in batch) {
-				if (isSuperseded(request)) continue
-				try {
-					process(request)
-				} catch (error: CancellationException) {
-					// Scheduler preemption is also a CancellationException, but it must not kill the
-					// module's long-lived worker. A real queue/job cancellation still propagates.
-					currentCoroutineContext().ensureActive()
-					logger.warn(
-						"Kotlin stub request was cancelled or preempted (source={}, batch={})",
-						request.path,
-						request.batchId,
-						error,
-					)
-				} catch (error: Exception) {
-					logger.warn(
-						"Failed to process Kotlin stub request (operation={}, source={}, batch={})",
-						request.operation,
-						request.path,
-						request.batchId,
-						error,
-					)
-				}
-			}
-		}
-	}
-
-	private suspend fun process(request: Request) {
-		val sourceFile = request.path.toFile()
-		when (request.operation) {
-			Operation.Remove -> manager.remove(sourceFile)
-			Operation.Generate -> {
-				if (!sourceFile.isFile) {
-					manager.remove(sourceFile)
-					return
-				}
-
-				val result = generate(sourceFile) ?: return
-				// Do not persist a result if a newer save/delete arrived while analysis was running.
-				if (isSuperseded(request)) return
-				manager.update(sourceFile, result.generatedStubs, result.sourceHash)
-			}
-		}
-	}
-
-	private suspend fun isSuperseded(request: Request): Boolean =
-		mutex.withLock {
-			pending[request.path]?.revision?.let { it > request.revision } == true
-		}
-
-	private fun validateSourcePath(file: File): Path {
-		val path = file.toPath().toAbsolutePath().normalize()
-		require(path.startsWith(moduleRoot)) { "Kotlin source is outside module: $path" }
-		require(path.fileName?.toString()?.endsWith(".kt") == true) {
-			"Only .kt files can be queued for Java stub generation: $path"
-		}
-		return path
-	}
-
-	private enum class Operation {
-		Generate,
-		Remove,
-	}
-
-	private data class Request(
-		val path: Path,
+	private class Request(
+		val file: File,
 		val operation: Operation,
-		val revision: Long,
-		val batchId: Long,
+		val priority: Priority,
+		val attempt: Int = 0,
 	)
 
+	private val lock = Any()
+
+	// Guarded by lock. A file is in at most one of the two.
+	private val userRequests = LinkedHashMap<File, Request>()
+	private val backgroundRequests = LinkedHashMap<File, Request>()
+	private var completed = 0
+
+	/** Only says that there is work; the maps above are the work. */
+	private val wakeups = Channel<Unit>(Channel.CONFLATED)
+
+	private val _progress = MutableStateFlow(KotlinStubProgress())
+	val progress: StateFlow<KotlinStubProgress> = _progress
+
+	init {
+		scope.launch(CoroutineName("KotlinStubGeneration")) {
+			for (wakeup in wakeups) drain()
+		}
+	}
+
+	/** Adds [batch] in one step: the worker sees all of it or none of it. Never blocks. */
+	fun submit(
+		batch: StubBatch,
+		priority: Priority,
+	) {
+		val requests =
+			(batch.remove - batch.generate).map { Request(it, Operation.REMOVE, priority) } +
+				batch.generate.map { Request(it, Operation.GENERATE, priority) }
+		if (requests.isEmpty()) return
+		synchronized(lock) { requests.forEach(::put) }
+		wakeups.trySend(Unit)
+	}
+
+	private fun put(request: Request) {
+		// A scan must not push back a file the user has just saved; both read the same content.
+		if (request.priority == Priority.BACKGROUND && request.file in userRequests) return
+		backgroundRequests.remove(request.file)
+		val queue = if (request.priority == Priority.USER) userRequests else backgroundRequests
+		queue[request.file] = request
+	}
+
+	private suspend fun drain() {
+		var lastFlush = System.nanoTime()
+		while (true) {
+			val request = take() ?: break
+			val outcome =
+				guarded("process ${request.file}") {
+					when (request.operation) {
+						Operation.GENERATE -> work.generate(request.file) { isSuperseded(request) }
+						Operation.REMOVE -> StubOutcome.DONE.also { work.remove(request.file) }
+					}
+				}
+			if (outcome == StubOutcome.RETRY) retryLater(request)
+			synchronized(lock) { completed++ }
+			if (System.nanoTime() - lastFlush >= flushInterval.inWholeNanoseconds) {
+				guarded("flush") { work.flush() }
+				lastFlush = System.nanoTime()
+			}
+		}
+		guarded("flush") { work.flush() }
+	}
+
+	private fun take(): Request? =
+		synchronized(lock) {
+			val queue = userRequests.ifEmpty { backgroundRequests }
+			val request = queue.values.firstOrNull()
+			if (request == null) {
+				completed = 0
+				_progress.value = KotlinStubProgress()
+			} else {
+				queue.remove(request.file)
+				val pending = userRequests.size + backgroundRequests.size + 1
+				_progress.value = KotlinStubProgress(request.file, completed, completed + pending)
+			}
+			request
+		}
+
+	private fun isSuperseded(request: Request): Boolean =
+		synchronized(lock) { request.file in userRequests || request.file in backgroundRequests }
+
+	private fun retryLater(request: Request) {
+		if (request.attempt >= MAX_RETRIES) {
+			log.info("Giving up on the stubs of {} until its next change", request.file)
+			return
+		}
+		scope.launch {
+			delay(minOf(retryDelay * (1 shl request.attempt), MAX_RETRY_DELAY))
+			val retry = Request(request.file, request.operation, request.priority, request.attempt + 1)
+			synchronized(lock) { if (!isSuperseded(request)) put(retry) }
+			wakeups.trySend(Unit)
+		}
+	}
+
+	/** Runs [block] so that one file's failure, or its analysis being preempted, never ends the worker. */
+	private suspend fun <R> guarded(
+		what: String,
+		block: suspend () -> R,
+	): R? =
+		try {
+			block()
+		} catch (e: CancellationException) {
+			// The analysis scheduler cancels with this type too; only this coroutine's own end counts.
+			currentCoroutineContext().ensureActive()
+			log.warn("Cancelled while trying to {}", what, e)
+			null
+		} catch (e: Throwable) {
+			// Throwable: compiler internals fail with Errors, and the worker must outlive them.
+			log.error("Failed to {}", what, e)
+			null
+		}
+
 	private companion object {
-		private val logger = LoggerFactory.getLogger(KotlinStubGenerationQueue::class.java)
+		private val log = LoggerFactory.getLogger(KotlinStubGenerationQueue::class.java)
+		const val MAX_RETRIES = 8
+		val MAX_RETRY_DELAY = 10.seconds
 	}
 }

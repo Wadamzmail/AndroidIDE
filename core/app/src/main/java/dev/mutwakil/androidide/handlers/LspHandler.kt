@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.handlers
 
+import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.api.ILanguageServerRegistry
 import dev.mutwakil.androidide.lsp.java.JavaLanguageServer
@@ -36,6 +37,12 @@ object LspHandler {
 				getServer(KotlinLanguageServer.SERVER_ID) ?: register(KotlinLanguageServer())
 			}
 			getServer(XMLLanguageServer.SERVER_ID) ?: register(XMLLanguageServer())
+
+			val kotlinServer = getServer(KotlinLanguageServer.SERVER_ID) as? KotlinLanguageServer
+			val javaServer = getServer(JavaLanguageServer.SERVER_ID) as? JavaLanguageServer
+			if (kotlinServer != null && javaServer != null) {
+				KotlinStubService.start(kotlinServer, javaServer)
+			}
 		}
 	}
 
@@ -47,6 +54,8 @@ object LspHandler {
 		if (isConfigurationChange) {
 			return
 		}
+		// Before the servers it calls.
+		KotlinStubService.stop()
 		ILanguageServerRegistry.default.destroy()
 	}
 }

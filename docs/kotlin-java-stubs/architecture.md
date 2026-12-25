@@ -1,97 +1,72 @@
-# Architecture and module boundaries
-
-## Problem
-
-AndroidIDE has two different language services: Kotlin LSP uses Kotlin compiler infrastructure and
-the Kotlin Analysis API; Java LSP uses javac. A .kt file cannot be passed to javac as a Java
-compilation unit. Java completion still needs to resolve Java-visible declarations from Kotlin
-source in the current module and its compile dependencies. Generated Java stubs form this boundary.
-
-## Target data flow
+# Architecture
 
 ```text
-Kotlin save / save-all / create / rename
-                 |
-                 v
-       Kotlin LSP lifecycle event
-                 |
-                 v
-       per-module generation queue
-       (atomic batch enqueue, coalescing)
-                 |
-                 v
-      Kotlin Analysis API generator
-      (pinned LiveKtFile + KaSession)
-                 |
-                 v
-       plain generated-stub result
-                 |
-                 v
-          KotlinStubManager
-       (files + ownership metadata)
-                 |
-                 v
-      .idea/completion/kotlin-stubs
-                 |
-                 v
-         Java SourceFileManager
-              SOURCE_PATH
-                 |
-                 v
-             javac completion
+save / save-all / create / delete / rename        project ready / build finished
+                    |                                          |
+                    v                                          v
+             KotlinStubCoordinator  <-------------  reconcile every module
+                    |  one atomic batch
+                    v
+          KotlinStubGenerationQueue     one worker, USER before BACKGROUND
+                    |
+                    v
+   KotlinLanguageServer.generateJavaStubs(path)
+      KotlinJavaStubGenerator -> light classes -> JavaStubRenderer -> Java text
+                    |
+                    v
+              KotlinStubStore           files + records, one per module
+                    |  only if a file really changed
+                    v
+     JavaLanguageServer.onKotlinStubsChanged(modules)
+                    |
+                    v
+   KotlinStubSourcePath -> SourceFileManager -> javac, class names, imports
 ```
 
-This is the target architecture. The initial generator and queue now exist, but they are not wired together or connected to save/delete/rename/project-open events yet.
+## Who owns what
 
-## Module ownership
+| Module | Class | Responsibility |
+|---|---|---|
+| `:subprojects:projects` | `ModuleProject` | Where stubs live, per scope. No generation. |
+| `:lsp:kotlin` | `KotlinJavaStubGenerator` | Reads the saved file, analyzes it, returns plain text and a hash. |
+| `:lsp:kotlin` | `JavaStubRenderer` | Prints a light class as Java. |
+| `:core:app` | `KotlinStubCoordinator` | Turns events into batches; decides what is outdated. |
+| `:core:app` | `KotlinStubGenerationQueue` | Order, coalescing, retries, progress. Knows nothing about Kotlin. |
+| `:core:app` | `KotlinStubStore` | Files and records of one module. |
+| `:core:app` | `KotlinStubService` | Connects the coordinator to the real servers; started and stopped by `LspHandler`. |
+| `:java:lsp` | `KotlinStubSourcePath` | Looks stubs up for one compiler. |
 
-### :subprojects:projects
+`:core:app` depends on both language servers. Neither depends on the other or on the app: the
+coordinator receives them as functions, which is also what makes it testable.
 
-ModuleProject owns the module path contract through getJavaStubsSourceDir(). It must not generate
-files or depend on Kotlin Analysis API. The path stays under .idea/completion, outside Gradle source
-roots.
+## Decisions
 
-### :lsp:kotlin
+**Light classes, not a hand-written Kotlin-to-JVM mapping.** The bundled Analysis API contains
+`symbol-light-classes`, and `analysis-api-fir.xml` registers its `KotlinAsJavaSupport`. That is the
+compiler's own Java view of Kotlin, so `@JvmStatic`, companions, overloads, enums, variance, `suspend`
+and inheritance come out right without code of ours. The first version of the generator mapped types by
+parsing rendered strings and had to omit data classes, enums, objects, companions, nested classes and
+any class with a supertype.
 
-Owns semantic extraction. The initial KotlinJavaStubGenerator resolves through KtSymbolIndex.withLiveKtFileAsync and analyzes through LiveKtFile.analyzing at INDEXING priority. It currently emits a conservative subset of top-level facades and ordinary classes/interfaces without explicit supertypes. Convert all analysis objects into immutable plain data before leaving the analysis callback. Do not persist files here.
+**Java source on disk, not virtual file objects or class files.** Files survive a restart, so opening a
+project costs a hash per file rather than an analysis per file. Class files would need a bytecode writer.
 
-### :core:app
+**One queue for the project, not one per module.** `AnalysisScheduler` runs one Kotlin analysis at a time
+for the whole process. Several workers would only block several threads on that lock. One queue also lets
+a save overtake a project scan, and keeps a save-all atomic when it spans modules.
 
-Owns orchestration: the initial KotlinStubGenerationQueue and KotlinStubManager exist, including atomic enqueueBatch and source-hash validation. Save/save-all/delete/rename event wiring, project-open reconciliation, and eventual progress integration remain outstanding. Do not perform generation or
-filesystem work on the UI thread. The app's designated editor/project progress integration point
-will be selected later; do not invent a separate Activity-level progress UI now.
+**A separate source path for stubs, not the Java source trie.** The trie also answers "find usages" and
+the layout editor, which must not offer generated files.
 
-### :java:lsp
-
-Consumes generated Java sources. Add current-module and compile-dependency stub roots to javac
-SOURCE_PATH. Enumerate generated files through the standard file manager; do not insert them into
-the real Java source trie. Refresh compiler/file-manager caches after changes.
-
-## Dependency direction
-
-Allowed: core:app -> lsp:kotlin; core:app -> java:lsp; core:app -> subprojects:projects;
-java:lsp -> subprojects:projects; lsp:kotlin -> subprojects:projects.
-
-Forbidden: either language service depending on core:app, a Kotlin LSP <-> Java LSP cycle, or passing
-app-owned queue/manager implementation classes into language-service modules. Put a genuinely shared
-minimal data contract in a lower-level module only after inspecting its dependency graph.
-
-## Why Java source stubs?
-
-javac already resolves source declarations through SOURCE_PATH without requiring a project build.
-Stubs preserve signatures, generic types, fields, and nested declarations. Generating bytecode would
-require Kotlin compilation and build configuration, cost more, and blur the boundary between IDE
-metadata and build outputs.
+**Our own lookup, not javac's file manager.** `JavacFileManager` remembers a directory that did not exist
+as missing, so a module's first stubs would stay invisible until the project was reopened.
 
 ## Invariants
 
-1. A Kotlin source owns zero or more generated Java files.
-2. Ownership is explicit metadata, never inferred from generated class names.
-3. A source update replaces its complete generated set.
-4. Deletion removes only outputs not owned by another source.
-5. Save-all is one atomic queue batch.
-6. Work is serialized per module; modules may progress independently.
-7. A newer saved source version must win over older in-flight work.
-8. No Analysis API object escapes its session.
-9. Stubs are never Gradle build inputs.
-10. Failures are isolated per source and cannot strand the queue.
+1. A source owns its stubs through its record, never through file names.
+2. No Analysis API or PSI object leaves the analysis: results are strings.
+3. Stubs describe the saved bytes, and carry their hash.
+4. Stubs are never build inputs and never appear in `getSourceDirectories`.
+5. Main code never sees a test's stubs.
+6. Java caches are dropped only when a stub file changed, and once per batch.
+7. One file's failure never stops the queue.
