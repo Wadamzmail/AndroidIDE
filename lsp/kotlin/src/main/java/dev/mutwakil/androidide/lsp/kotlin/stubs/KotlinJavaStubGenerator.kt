@@ -258,7 +258,7 @@ internal object KotlinJavaStubGenerator {
 		isInterface: Boolean = false,
 	): String? {
 		val symbol = declaration.symbol as? KaPropertySymbol ?: return null
-		if (!symbol.isJavaVisible() || symbol.isExtension || declaration.isConst || declaration.hasJvmAbiAnnotation()) return null
+		if (!symbol.isJavaVisible() || symbol.isExtension || declaration.hasModifier(KtTokens.CONST_KEYWORD) || declaration.hasJvmAbiAnnotation()) return null
 		val type =
 			JavaTypeMapper.render(
 				renderName(symbol.returnType, KaTypeRendererForSource.WITH_QUALIFIED_NAMES),
