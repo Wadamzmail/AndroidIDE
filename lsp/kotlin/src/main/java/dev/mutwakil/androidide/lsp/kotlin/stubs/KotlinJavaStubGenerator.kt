@@ -65,7 +65,7 @@ internal object KotlinJavaStubGenerator {
 	): KotlinJavaStubGeneration? {
 		val delegate = createJobCancelChecker()
 
-		 suspend fun attempt(): KotlinJavaStubGeneration? {
+		suspend fun attempt(): KotlinJavaStubGeneration? {
 			val sourceBytes = withContext(Dispatchers.IO) { Files.readAllBytes(path) }
 			return index.withLiveKtFileAsync(path) { live ->
 				live.analyzing(
@@ -406,7 +406,6 @@ internal object JavaTypeMapper {
 		val mapped =
 			when (rawName) {
 				"kotlin.Any" -> "java.lang.Object"
-				"kotlin.Nothing" -> "java.lang.Void"
 				"kotlin.Nothing" -> "java.lang.Void"
 				"kotlin.String" -> "java.lang.String"
 				"kotlin.Throwable" -> "java.lang.Throwable"
