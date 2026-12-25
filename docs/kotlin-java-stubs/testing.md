@@ -43,4 +43,4 @@ suites. Record exact task names, results, and environmental limitations. A test 
 
 ## Tests currently present
 
-`KotlinJavaStubGeneratorTest` exercises the real Analysis API test environment for top-level facade functions/properties, ordinary class constructors and members, property accessors, visibility filtering, and primitive boxing. These tests have been added but have not yet been run in this implementation session. There are no dedicated `KotlinStubManager`, `KotlinStubGenerationQueue`, `SourceFileManager`, or end-to-end Java completion tests yet.
+`KotlinJavaStubGeneratorTest` exercises the real Analysis API test environment for top-level facade functions/properties and extension receivers, ordinary class constructors and members, JavaBean property accessors, visibility filtering, data/value-class omission, and primitive boxing. These tests have been added but have not yet been run in this implementation session. There are no dedicated `KotlinStubManager`, `KotlinStubGenerationQueue`, `SourceFileManager`, or end-to-end Java completion tests yet.

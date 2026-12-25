@@ -57,9 +57,9 @@ The generated result is a plain DTO containing the SHA-256 of the exact saved so
 
 ### Current deliberately supported surface
 
-- Public/protected top-level functions and properties in a Kotlin file facade.
+- Public/protected top-level functions and properties in a Kotlin file facade (including extension functions, with the receiver rendered as the first Java parameter).
 - Public/protected top-level ordinary classes and interfaces.
-- Direct functions and properties declared in those classes.
+- Direct functions and properties declared in those classes (including member extension functions, with their extension receiver as an explicit parameter).
 - Primary and secondary constructor parameter lists; primary-constructor `val`/`var` parameters also produce accessors.
 - Kotlin primitive, nullable primitive, common collection, array, and generic type renderings.
 
@@ -67,9 +67,9 @@ Classes with explicit supertypes are currently omitted. Inheritance is not flatt
 
 ### Current omissions
 
-This is an initial source-level projection, not a complete Kotlin/JVM ABI implementation. It omits object/companion declarations, enum and annotation classes, nested classifiers, type aliases, suspend functions, internal declarations, compiler-generated data-class members, value classes, multifile facade details, and JVM annotations such as `@JvmName`, `@JvmStatic`, `@JvmField`, `@JvmOverloads`, and `@JvmSynthetic` (declarations carrying these annotations are currently omitted rather than guessed). File-level `@file:JvmName` is also not emitted yet. It also does not yet model all wildcard variance, type-parameter bounds, platform types, or compiler-generated bridge signatures. Extend the generator only alongside focused tests for the resulting JVM signature.
+This is an initial source-level projection, not a complete Kotlin/JVM ABI implementation. It omits object/companion declarations, enum and annotation classes, nested classifiers, type aliases, suspend functions, internal declarations, data classes, value classes, multifile facade details, and JVM annotations such as `@JvmName`, `@JvmStatic`, `@JvmField`, `@JvmOverloads`, and `@JvmSynthetic` (declarations carrying these annotations are currently omitted rather than guessed). Files using file-level `@file:JvmName` are currently omitted from facade generation. It also does not yet model all wildcard variance, type-parameter bounds, platform types, or compiler-generated bridge signatures. Extend the generator only alongside focused tests for the resulting JVM signature.
 
 
 ### Generator tests
 
-`KotlinJavaStubGeneratorTest` uses the real test Analysis API environment to cover top-level facade members, ordinary classes, constructor parameters, property accessors, visibility filtering, and primitive boxing. Keep these tests focused on source declarations and add separate fixtures for every new JVM annotation or lowering rule.
+`KotlinJavaStubGeneratorTest` uses the real test Analysis API environment to cover top-level facade members and extension receivers, ordinary classes, constructor parameters, JavaBean property accessors, visibility filtering, data/value-class omission, and primitive boxing. Keep these tests focused on source declarations and add separate fixtures for every new JVM annotation or lowering rule.
