@@ -23,8 +23,8 @@ import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.nio.file.Paths
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 /**
@@ -41,6 +41,7 @@ class KotlinStubManager(
     private val stubsRoot = module.getJavaStubsSourceDir().toPath().toAbsolutePath().normalize()
     private val metadataRoot = projectRoot.resolve(".idea/completion/metadata/kotlin")
     private val gson = Gson()
+    private val lock = locks.computeIfAbsent(projectRoot) { Any() }
 
     /**
      * Replaces all stubs generated from [sourceFile].
@@ -52,6 +53,7 @@ class KotlinStubManager(
         sourceFile: File,
         generatedStubs: Map<String, String>,
     ) = withContext(Dispatchers.IO) {
+        synchronized(lock) {
         val source = requireSourcePath(sourceFile)
         require(Files.isRegularFile(source)) { "Kotlin source does not exist: $source" }
 
@@ -64,11 +66,12 @@ class KotlinStubManager(
 
         // Stage every output before replacing any existing stub. Metadata is committed last,
         // so an interrupted generation never advertises a partially generated set as current.
-        val staged = generatedStubs.map { (relativePath, contents) ->
-            val target = stubsRoot.resolve(safeStubPath(relativePath))
-            target to stageFile(target, contents)
-        }
+        val staged = mutableListOf<Pair<Path, Path>>()
         try {
+            generatedStubs.forEach { (relativePath, contents) ->
+                val target = stubsRoot.resolve(safeStubPath(relativePath))
+                staged += target to stageFile(target, contents)
+            }
             staged.forEach { (target, temporary) -> moveReplacing(temporary, target) }
             val metadata = KotlinStubMetadata(
                 sourcePath,
@@ -82,10 +85,12 @@ class KotlinStubManager(
         } finally {
             staged.forEach { (_, temporary) -> Files.deleteIfExists(temporary) }
         }
+        }
     }
 
     /** Removes all generated stubs owned by [sourceFile], if its metadata is present. */
     suspend fun remove(sourceFile: File) = withContext(Dispatchers.IO) {
+        synchronized(lock) {
         val source = sourceFile.toPath().toAbsolutePath().normalize()
         if (!source.startsWith(projectRoot)) return@withContext
         val sourcePath = projectRoot.relativize(source).toString().replace(File.separatorChar, '/')
@@ -93,6 +98,7 @@ class KotlinStubManager(
         val metadata = readMetadata(metadataFile) ?: return@withContext
         Files.deleteIfExists(metadataFile)
         deleteUnownedStubs(metadata.generatedStubs.map(::safeStubPath).toSet())
+        }
     }
 
     /**
@@ -100,14 +106,15 @@ class KotlinStubManager(
      * source roots, no longer exists, or its saved content hash no longer matches the metadata.
      */
     suspend fun reconcile(sourceRoots: Collection<File>) = withContext(Dispatchers.IO) {
-        if (!Files.isDirectory(metadataRoot)) return@withContext
+        synchronized(lock) {
+        if (!Files.isDirectory(metadataRoot)) return@synchronized
         val roots = sourceRoots.map { it.toPath().toAbsolutePath().normalize() }
         Files.list(metadataRoot).use { files ->
             files.filter { Files.isRegularFile(it) && it.fileName.toString().endsWith(".json") }
                 .forEach { metadataFile ->
                     val metadata = readMetadata(metadataFile) ?: return@forEach
                     val source = projectRoot.resolve(metadata.sourcePath).normalize()
-                    val belongsToRoot = roots.any { source.startsWith(it) }
+                    val belongsToRoot = source.startsWith(projectRoot) && roots.any { source.startsWith(it) }
                     val valid = belongsToRoot && Files.isRegularFile(source) &&
                         runCatching { sha256(Files.readAllBytes(source)) == metadata.sourceHash }.getOrDefault(false)
                     if (!valid) {
@@ -115,6 +122,7 @@ class KotlinStubManager(
                         deleteUnownedStubs(metadata.generatedStubs.map(::safeStubPath).toSet())
                     }
                 }
+        }
         }
     }
 
@@ -127,7 +135,7 @@ class KotlinStubManager(
 
     private fun safeStubPath(relativePath: String): Path {
         val path = Paths.get(relativePath).normalize()
-        require(!path.isAbsolute && path.nameCount > 0 && !path.startsWith(Paths.get(".."))) {
+        require(relativePath.isNotBlank() && !path.isAbsolute && path.nameCount > 0 && !path.startsWith(Paths.get(".."))) {
             "Stub path must be relative to the stubs directory: $relativePath"
         }
         require(path.fileName.toString().endsWith(".java")) { "Stub must be a .java file: $relativePath" }
@@ -143,6 +151,8 @@ class KotlinStubManager(
             gson.fromJson(String(Files.readAllBytes(file), Charsets.UTF_8), KotlinStubMetadata::class.java)
                 ?.takeIf {
                     it.schemaVersion == KotlinStubMetadata.SCHEMA_VERSION &&
+                        it.sourcePath.isNotBlank() &&
+                        Paths.get(it.sourcePath).fileName.toString().endsWith(".kt") &&
                         !Paths.get(it.sourcePath).isAbsolute &&
                         !Paths.get(it.sourcePath).normalize().startsWith(Paths.get("..")) &&
                         it.generatedStubs.all { path -> runCatching { safeStubPath(path) }.isSuccess }
@@ -174,8 +184,13 @@ class KotlinStubManager(
     private fun stageFile(target: Path, contents: String): Path {
         Files.createDirectories(target.parent)
         val temporary = Files.createTempFile(target.parent, ".${target.fileName}.", ".tmp")
-        Files.write(temporary, contents.toByteArray(Charsets.UTF_8))
-        return temporary
+        try {
+            Files.write(temporary, contents.toByteArray(Charsets.UTF_8))
+            return temporary
+        } catch (error: Throwable) {
+            Files.deleteIfExists(temporary)
+            throw error
+        }
     }
 
     private fun writeAtomically(target: Path, contents: String) {
@@ -213,5 +228,6 @@ class KotlinStubManager(
 
     private companion object {
         private val logger = LoggerFactory.getLogger(KotlinStubManager::class.java)
+        private val locks = java.util.concurrent.ConcurrentHashMap<Path, Any>()
     }
 }
