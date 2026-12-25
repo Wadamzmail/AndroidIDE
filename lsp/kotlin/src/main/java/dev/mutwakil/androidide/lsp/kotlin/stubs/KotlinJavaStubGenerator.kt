@@ -18,6 +18,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.typeParameters
@@ -166,35 +167,52 @@ internal object KotlinJavaStubGenerator {
 			}
 		val kind = if (isInterface) "interface" else "class"
 		val typeParameters = renderTypeParameters(symbol.typeParameters)
+		val superTypes =
+			symbol.superTypes
+				.map { JavaTypeMapper.render(renderName(it, KaTypeRendererForSource.WITH_QUALIFIED_NAMES)) }
+				.filterNot { it == "kotlin.Any" || it == "java.lang.Object" }
+		val inheritance =
+			when {
+				superTypes.isEmpty() -> ""
+				isInterface -> superTypes.joinToString(", ", " extends ")
+				else -> buildString {
+					append(" extends ").append(superTypes.first())
+					if (superTypes.size > 1) append(superTypes.drop(1).joinToString(", ", " implements "))
+				}
+			}
 		val members = mutableListOf<String>()
 
 		if (!isInterface) {
-			members += renderConstructors(declaration, name)
+			members += renderConstructors(declaration, name) ?: return null
+			declaration.primaryConstructor?.valueParameters
+				.orEmpty()
+				.filter(KtParameter::hasValOrVar)
+				.forEach { parameter -> renderConstructorProperty(parameter)?.let(members::add) }
 		}
 
 		for (member in declaration.declarations) {
 			abortIfCancelled()
 			when (member) {
-				is KtNamedFunction -> renderFunction(member, isStatic = false)?.let(members::add)
-				is KtProperty -> renderProperty(member, isStatic = false)?.let(members::add)
+				is KtNamedFunction -> renderFunction(member, isStatic = false, isInterface = isInterface)?.let(members::add)
+				is KtProperty -> renderProperty(member, isStatic = false, isInterface = isInterface)?.let(members::add)
 				// Nested classes and type aliases need binary-name and enclosing-class modelling.
 			}
 		}
 
 		return buildString {
-			append(modifiers).append(kind).append(' ').append(name).append(typeParameters).append(" {\n")
+			append(modifiers).append(kind).append(' ').append(name).append(typeParameters).append(inheritance).append(" {\n")
 			members.forEach { append(it.prependIndent("\t")).append('\n') }
 			append('}')
 		}
 	}
 
 	@OptIn(KaExperimentalApi::class)
-	private fun KaSession.renderConstructors(declaration: KtClass, className: String): List<String> {
+	private fun KaSession.renderConstructors(declaration: KtClass, className: String): List<String>? {
 		val constructors = mutableListOf<String>()
 		val primary = declaration.primaryConstructor
 		if (primary != null) {
 			val visibility = if (primary.hasModifier(KtTokens.PRIVATE_KEYWORD)) "private" else "public"
-			val parameters = primary.valueParameters.mapNotNull(::renderParameter)
+			val parameters = primary.valueParameters.map { renderParameter(it) ?: return null }
 			constructors += "$visibility $className(${parameters.joinToString(", ")}) {}"
 		} else if (declaration.secondaryConstructors.isEmpty()) {
 			constructors += "public $className() {}"
@@ -203,7 +221,7 @@ internal object KotlinJavaStubGenerator {
 		for (constructor: KtSecondaryConstructor in declaration.secondaryConstructors) {
 			val visibility =
 				if (constructor.hasModifier(KtTokens.PRIVATE_KEYWORD)) "private" else "public"
-			val parameters = constructor.valueParameters.mapNotNull(::renderParameter)
+			val parameters = constructor.valueParameters.map { renderParameter(it) ?: return null }
 			constructors += "$visibility $className(${parameters.joinToString(", ")}) {}"
 		}
 		return constructors
@@ -213,9 +231,10 @@ internal object KotlinJavaStubGenerator {
 	private fun KaSession.renderFunction(
 		declaration: KtNamedFunction,
 		isStatic: Boolean,
+		isInterface: Boolean = false,
 	): String? {
 		val symbol = declaration.symbol as? KaNamedFunctionSymbol ?: return null
-		if (!symbol.isJavaVisible() || symbol.isSuspend) return null
+		if (!symbol.isJavaVisible() || symbol.isSuspend || declaration.hasJvmAbiAnnotation()) return null
 		// A source extension is represented by a static JVM method with its receiver as parameter 0.
 		val parameters = buildList {
 			symbol.receiverType?.let { add("receiver: ${JavaTypeMapper.render(renderName(it, KaTypeRendererForSource.WITH_QUALIFIED_NAMES))}") }
@@ -232,7 +251,13 @@ internal object KotlinJavaStubGenerator {
 			)
 		val methodName = declaration.name?.toJavaIdentifier() ?: return null
 		val genericPrefix = renderTypeParameters(symbol.typeParameters).let { if (it.isEmpty()) "" else "$it " }
-		val modifiers = if (isStatic) "public static native" else "public native"
+		val visibility = symbol.visibility.toJavaVisibility()
+		val modifiers =
+			when {
+				isStatic -> "$visibility static native"
+				isInterface -> visibility
+				else -> "$visibility native"
+			}
 		return "$modifiers $genericPrefix$returnType $methodName(${parameters.joinToString(", ")})".replace(" : ", " ") + ";"
 	}
 
@@ -240,9 +265,10 @@ internal object KotlinJavaStubGenerator {
 	private fun KaSession.renderProperty(
 		declaration: KtProperty,
 		isStatic: Boolean,
+		isInterface: Boolean = false,
 	): String? {
 		val symbol = declaration.symbol as? KaPropertySymbol ?: return null
-		if (!symbol.isJavaVisible()) return null
+		if (!symbol.isJavaVisible() || symbol.isExtension || declaration.isConst || declaration.hasJvmAbiAnnotation()) return null
 		val type =
 			JavaTypeMapper.render(
 				renderName(symbol.returnType, KaTypeRendererForSource.WITH_QUALIFIED_NAMES),
@@ -250,7 +276,13 @@ internal object KotlinJavaStubGenerator {
 		val propertyName = declaration.name?.toJavaIdentifier() ?: return null
 		val suffix = propertyName.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
 		val getter = if (type == "boolean" && propertyName.startsWith("is") && propertyName.length > 2 && propertyName[2].isUpperCase()) propertyName else "get$suffix"
-		val prefix = if (isStatic) "public static native" else "public native"
+		val visibility = symbol.visibility.toJavaVisibility()
+		val prefix =
+			when {
+				isStatic -> "$visibility static native"
+				isInterface -> visibility
+				else -> "$visibility native"
+			}
 		return buildString {
 			append(prefix).append(' ').append(type).append(' ').append(getter).append("();")
 			if (!symbol.isVal) {
@@ -272,13 +304,33 @@ internal object KotlinJavaStubGenerator {
 	private fun renderTypeParameters(parameters: List<org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol>): String =
 		if (parameters.isEmpty()) "" else parameters.joinToString(", ", "<", ">") { it.name.asString().toJavaIdentifier() }
 
-	private fun KtDeclaration.isJavaVisible(): Boolean = true
-
 	private fun org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol.isJavaVisible(): Boolean =
 		visibility == KaSymbolVisibility.PUBLIC || visibility == KaSymbolVisibility.PROTECTED
 
 	private fun KaClassSymbol.isJavaVisible(): Boolean =
 		visibility == KaSymbolVisibility.PUBLIC || visibility == KaSymbolVisibility.PROTECTED
+
+	private fun KaSymbolVisibility.toJavaVisibility(): String =
+		if (this == KaSymbolVisibility.PROTECTED) "protected" else "public"
+
+	private fun KtDeclaration.hasJvmAbiAnnotation(): Boolean =
+		annotationEntries.any { it.shortName?.asString() in setOf("JvmName", "JvmStatic", "JvmField", "JvmOverloads", "JvmSynthetic") }
+
+	@OptIn(KaExperimentalApi::class)
+	private fun KaSession.renderConstructorProperty(parameter: KtParameter): String? {
+		if (parameter.hasModifier(KtTokens.PRIVATE_KEYWORD)) return null
+		val symbol = parameter.symbol as? KaValueParameterSymbol ?: return null
+		val type = JavaTypeMapper.render(renderName(symbol.returnType, KaTypeRendererForSource.WITH_QUALIFIED_NAMES))
+		val name = symbol.name.asString().toJavaIdentifier()
+		val suffix = name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+		val getter = if (type == "boolean" && name.startsWith("is") && name.length > 2 && name[2].isUpperCase()) name else "get$suffix"
+		return buildString {
+			append("public native ").append(type).append(' ').append(getter).append("();")
+			if (parameter.valOrVarKeyword?.node?.elementType == KtTokens.VAR_KEYWORD) {
+				append("\\npublic native void set").append(suffix).append('(').append(type).append(" value);")
+			}
+		}
+	}
 
 	private fun javaFile(packageName: String, body: String): String =
 		buildString {

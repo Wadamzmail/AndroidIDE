@@ -60,9 +60,16 @@ The generated result is a plain DTO containing the SHA-256 of the exact saved so
 - Public/protected top-level functions and properties in a Kotlin file facade.
 - Public/protected top-level ordinary classes and interfaces.
 - Direct functions and properties declared in those classes.
+- Primary and secondary constructor parameter lists; primary-constructor `val`/`var` parameters also produce accessors.
+- Ordinary class supertypes are rendered as Java `extends` / `implements` clauses.
 - Primary and secondary constructor signatures for ordinary classes.
 - Kotlin primitive, nullable primitive, common collection, array, and generic type renderings.
 
 ### Current omissions
 
-This is an initial source-level projection, not a complete Kotlin/JVM ABI implementation. It omits object/companion declarations, enum and annotation classes, nested classifiers, type aliases, suspend functions, internal declarations, compiler-generated data-class members, value classes, multifile facade details, and JVM annotations such as `@JvmName`, `@JvmStatic`, `@JvmField`, `@JvmOverloads`, and `@JvmSynthetic`. It also does not yet model all wildcard variance, type-parameter bounds, platform types, or compiler-generated bridge signatures. Extend the generator only alongside focused tests for the resulting JVM signature.
+This is an initial source-level projection, not a complete Kotlin/JVM ABI implementation. It omits object/companion declarations, enum and annotation classes, nested classifiers, type aliases, suspend functions, internal declarations, compiler-generated data-class members, value classes, multifile facade details, and JVM annotations such as `@JvmName`, `@JvmStatic`, `@JvmField`, `@JvmOverloads`, and `@JvmSynthetic` (declarations carrying these annotations are currently omitted rather than guessed). It also does not yet model all wildcard variance, type-parameter bounds, platform types, or compiler-generated bridge signatures. Extend the generator only alongside focused tests for the resulting JVM signature.
+
+
+### Generator tests
+
+`KotlinJavaStubGeneratorTest` uses the real test Analysis API environment to cover top-level facade members, ordinary classes, constructor parameters, property accessors, visibility filtering, and primitive boxing. Keep these tests focused on source declarations and add separate fixtures for every new JVM annotation or lowering rule.
