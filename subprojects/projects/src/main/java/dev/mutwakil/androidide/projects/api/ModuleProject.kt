@@ -148,6 +148,14 @@ abstract class ModuleProject(
 	fun getSourceDirectories(): Set<File> = getSourceDirectories(ArtifactScope.Main)
 
 	/**
+	 * The generated Java sources representing Kotlin declarations for javac completion.
+	 *
+	 * These files are IDE metadata, not build inputs. Keep them outside the module's regular
+	 * source directories and add this directory only to the Java LSP source path.
+	 */
+	fun getJavaStubsSourceDir(): File = File(projectDirPath, ".idea/completion/kotlin-stubs")
+
+	/**
 	 * Get the source directories of this module's [scope] (non-transitive). Non-main scopes are
 	 * kept out of main's, so neither main code nor dependent modules see test code.
 	 *

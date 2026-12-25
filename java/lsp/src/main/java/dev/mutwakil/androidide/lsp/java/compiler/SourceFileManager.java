@@ -130,7 +130,11 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 		System.setProperty(JavacConfigProvider.PROP_ANDROIDIDE_JAVA_HOME,
 				Environment.JAVA_HOME.getAbsolutePath());
 
-		final Set<File> sourcePath = module.getCompileSourceDirectories(scope);
+		final Set<File> sourcePath = new java.util.HashSet<>(module.getCompileSourceDirectories(scope));
+		sourcePath.add(module.getJavaStubsSourceDir());
+		for (ModuleProject dependency : module.getCompileModuleProjects(scope)) {
+			sourcePath.add(dependency.getJavaStubsSourceDir());
+		}
 		setLocationLogError(StandardLocation.SOURCE_PATH, sourcePath);
 		setLocationLogError(StandardLocation.CLASS_PATH, configureClasspaths(module));
 		listLocations(EnumSet.of(StandardLocation.CLASS_PATH, StandardLocation.PLATFORM_CLASS_PATH));
@@ -138,12 +142,10 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 
 	@Override
 	public boolean contains(Location location, FileObject file) throws IOException {
-		if (location == StandardLocation.SOURCE_PATH) {
-			SourceFileObject source = (SourceFileObject) file;
+		if (location == StandardLocation.SOURCE_PATH && file instanceof SourceFileObject source) {
 			return module.javaSourceClasses(scope).findSource(source.path) != null;
-		} else {
-			return super.contains(location, file);
 		}
+		return super.contains(location, file);
 	}
 
 	@Override
@@ -183,8 +185,7 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 
 	@Override
 	public String inferBinaryName(Location location, JavaFileObject file) {
-		if (location == StandardLocation.SOURCE_PATH) {
-			SourceFileObject source = (SourceFileObject) file;
+		if (location == StandardLocation.SOURCE_PATH && file instanceof SourceFileObject source) {
 			String packageName = packageNameOrEmpty(source.path);
 			String className = removeExtension(source.path.getFileName().toString());
 			if (!packageName.isEmpty()) {
@@ -217,12 +218,27 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 				nodes = node.getChildren().values().stream();
 			}
 
-			final Stream<JavaFileObject> stream = nodes
+			final List<JavaFileObject> result = new java.util.ArrayList<>();
+			final Set<java.net.URI> seen = new java.util.HashSet<>();
+			nodes
 					.filter(it -> it instanceof SourceClassTrie.SourceNode)
 					.map(it -> asJavaFileObject((SourceClassTrie.SourceNode) it))
-					.filter(Objects::nonNull);
+					.filter(Objects::nonNull)
+					.forEach(file -> {
+						if (seen.add(file.toUri())) {
+							result.add(file);
+						}
+					});
 
-			return stream::iterator;
+			// Kotlin stubs are ordinary .java files on SOURCE_PATH, but are intentionally not
+			// inserted into the module's Java source trie (they are generated and independently
+			// reconciled). Let the standard manager enumerate them.
+			for (JavaFileObject file : super.list(location, packageName, kinds, recurse)) {
+				if (seen.add(file.toUri())) {
+					result.add(file);
+				}
+			}
+			return result;
 		}
 
 		return super.list(location, packageName, kinds, recurse);
