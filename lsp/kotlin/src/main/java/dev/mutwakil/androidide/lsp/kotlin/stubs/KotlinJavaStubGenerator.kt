@@ -1,13 +1,11 @@
 package dev.mutwakil.androidide.lsp.kotlin.stubs
 
 import dev.mutwakil.androidide.lsp.kotlin.compiler.index.KtSymbolIndex
-import dev.mutwakil.androidide.lsp.kotlin.compiler.index.LiveKtFile
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPreemptedException
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPriority
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisScheduler
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.ScheduledCancelChecker
 import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
-import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.tasks.createJobCancelChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,20 +16,17 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.typeParameters
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClass
-import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtSecondaryConstructor
-import org.jetbrains.kotlin.psi.psiUtil.quoteIfNeeded
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -274,8 +269,10 @@ internal object KotlinJavaStubGenerator {
 				renderName(symbol.returnType, KaTypeRendererForSource.WITH_QUALIFIED_NAMES),
 			)
 		val propertyName = declaration.name?.toJavaIdentifier() ?: return null
+		val booleanIsProperty = type == "boolean" && propertyName.startsWith("is") && propertyName.length > 2 && propertyName[2].isUpperCase()
 		val suffix = propertyName.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-		val getter = if (type == "boolean" && propertyName.startsWith("is") && propertyName.length > 2 && propertyName[2].isUpperCase()) propertyName else "get$suffix"
+		val setterSuffix = if (booleanIsProperty) propertyName.removePrefix("is") else suffix
+		val getter = if (booleanIsProperty) propertyName else "get$suffix"
 		val visibility = symbol.visibility.toJavaVisibility()
 		val prefix =
 			when {
@@ -286,7 +283,7 @@ internal object KotlinJavaStubGenerator {
 		return buildString {
 			append(prefix).append(' ').append(type).append(' ').append(getter).append("();")
 			if (!symbol.isVal) {
-				append('\n').append(prefix).append(" void set").append(suffix).append('(')
+				append('\n').append(prefix).append(" void set").append(setterSuffix.replaceFirstChar { it.lowercase() }).append('(')
 				append(type).append(" value);")
 			}
 		}
@@ -322,12 +319,14 @@ internal object KotlinJavaStubGenerator {
 		val symbol = parameter.symbol as? KaValueParameterSymbol ?: return null
 		val type = JavaTypeMapper.render(renderName(symbol.returnType, KaTypeRendererForSource.WITH_QUALIFIED_NAMES))
 		val name = symbol.name.asString().toJavaIdentifier()
+		val booleanIsProperty = type == "boolean" && name.startsWith("is") && name.length > 2 && name[2].isUpperCase()
 		val suffix = name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-		val getter = if (type == "boolean" && name.startsWith("is") && name.length > 2 && name[2].isUpperCase()) name else "get$suffix"
+		val setterSuffix = if (booleanIsProperty) name.removePrefix("is") else suffix
+		val getter = if (booleanIsProperty) name else "get$suffix"
 		return buildString {
 			append("public native ").append(type).append(' ').append(getter).append("();")
 			if (parameter.valOrVarKeyword?.node?.elementType == KtTokens.VAR_KEYWORD) {
-				append('\n').append("public native void set").append(suffix).append('(').append(type).append(" value);")
+				append('\n').append("public native void set").append(setterSuffix.replaceFirstChar { it.lowercase() }).append('(').append(type).append(" value);")
 			}
 		}
 	}
