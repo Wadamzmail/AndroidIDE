@@ -16,16 +16,15 @@ package dev.mutwakil.androidide.completion.kotlin
 
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import com.google.gson.Gson
-import com.google.gson.JsonParseException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
-import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.Paths
 import java.security.MessageDigest
 
 /**
@@ -59,6 +58,7 @@ class KotlinStubManager(
         val sourcePath = projectRoot.relativize(source).toString().replace(File.separatorChar, '/')
         val sourceHash = sha256(Files.readAllBytes(source))
         val newPaths = generatedStubs.keys.map(::safeStubPath).toSet()
+        require(newPaths.size == generatedStubs.size) { "Generated stub paths must be unique after normalization" }
         val metadataFile = metadataFileFor(sourcePath)
         val previous = readMetadata(metadataFile)
 
@@ -70,7 +70,11 @@ class KotlinStubManager(
         }
         try {
             staged.forEach { (target, temporary) -> moveReplacing(temporary, target) }
-            val metadata = KotlinStubMetadata(sourcePath, sourceHash, newPaths.sorted())
+            val metadata = KotlinStubMetadata(
+                sourcePath,
+                sourceHash,
+                newPaths.map { it.toString().replace(File.separatorChar, '/') }.sorted(),
+            )
             writeAtomically(metadataFile, gson.toJson(metadata))
 
             val obsolete = previous?.generatedStubs.orEmpty().map(::safeStubPath).toSet() - newPaths
@@ -122,8 +126,8 @@ class KotlinStubManager(
     }
 
     private fun safeStubPath(relativePath: String): Path {
-        val path = Path.of(relativePath).normalize()
-        require(!path.isAbsolute && path.nameCount > 0 && !path.startsWith("..")) {
+        val path = Paths.get(relativePath).normalize()
+        require(!path.isAbsolute && path.nameCount > 0 && !path.startsWith(Paths.get(".."))) {
             "Stub path must be relative to the stubs directory: $relativePath"
         }
         require(path.fileName.toString().endsWith(".java")) { "Stub must be a .java file: $relativePath" }
@@ -136,8 +140,13 @@ class KotlinStubManager(
     private fun readMetadata(file: Path): KotlinStubMetadata? {
         if (!Files.isRegularFile(file)) return null
         return try {
-            gson.fromJson(Files.readString(file), KotlinStubMetadata::class.java)
-                ?.takeIf { it.schemaVersion == KotlinStubMetadata.SCHEMA_VERSION }
+            gson.fromJson(String(Files.readAllBytes(file), Charsets.UTF_8), KotlinStubMetadata::class.java)
+                ?.takeIf {
+                    it.schemaVersion == KotlinStubMetadata.SCHEMA_VERSION &&
+                        !Paths.get(it.sourcePath).isAbsolute &&
+                        !Paths.get(it.sourcePath).normalize().startsWith(Paths.get("..")) &&
+                        it.generatedStubs.all { path -> runCatching { safeStubPath(path) }.isSuccess }
+                }
         } catch (error: Exception) {
             logger.warn("Ignoring invalid Kotlin stub metadata: {}", file, error)
             null
@@ -165,7 +174,7 @@ class KotlinStubManager(
     private fun stageFile(target: Path, contents: String): Path {
         Files.createDirectories(target.parent)
         val temporary = Files.createTempFile(target.parent, ".${target.fileName}.", ".tmp")
-        Files.writeString(temporary, contents)
+        Files.write(temporary, contents.toByteArray(Charsets.UTF_8))
         return temporary
     }
 
@@ -173,7 +182,7 @@ class KotlinStubManager(
         Files.createDirectories(target.parent)
         val temporary = Files.createTempFile(target.parent, ".${target.fileName}.", ".tmp")
         try {
-            Files.writeString(temporary, contents)
+            Files.write(temporary, contents.toByteArray(Charsets.UTF_8))
             moveReplacing(temporary, target)
         } finally {
             Files.deleteIfExists(temporary)
