@@ -132,7 +132,7 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 
 		final Set<File> sourcePath = new java.util.HashSet<>(module.getCompileSourceDirectories(scope));
 		sourcePath.add(module.getJavaStubsSourceDir());
-		for (ModuleProject dependency : module.getCompileModuleProjects(scope)) {
+		for (ModuleProject dependency : module.getCompileModuleProjects()) {
 			sourcePath.add(dependency.getJavaStubsSourceDir());
 		}
 		setLocationLogError(StandardLocation.SOURCE_PATH, sourcePath);

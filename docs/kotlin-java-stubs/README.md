@@ -1,25 +1,59 @@
 # Kotlin-to-Java completion stubs
 
-This document describes the first implementation layer for exposing Kotlin declarations to javac.
+> **Implementation status:** infrastructure foundation only. The persistence manager and javac
+> source-path hook exist. Kotlin declaration extraction, queue-driven generation, lifecycle wiring,
+> cache invalidation, reconciliation startup, and automated tests are not complete yet. Do not
+> treat this feature as end-to-end until those items are implemented and verified.
 
-## Storage layout
+This directory documents the design and maintenance of the bridge that exposes Java-visible Kotlin
+declarations to the javac-based Java language server. javac cannot parse Kotlin source files, so the
+bridge generates Java source stubs that describe Kotlin declarations without translating bodies.
 
-Each module owns generated Java sources under `.idea/completion/kotlin-stubs`. Source ownership metadata is stored separately under `.idea/completion/metadata/kotlin`.
+## Reading order
 
-Each metadata record contains the module-relative Kotlin source path, the SHA-256 of the saved source contents, and every generated stub path owned by that source. The source path is the identity; it is not inferred from a generated class name or filename.
+1. [Architecture](architecture.md) — module responsibilities, dependency direction, and data flow.
+2. [Lifecycle and queue](lifecycle.md) — save, save-all, delete, rename, batching, and concurrency.
+3. [Metadata and storage](metadata.md) — ownership, hashes, path safety, replacement, and recovery.
+4. [Kotlin analysis](kotlin-analysis.md) — Analysis API lifetime and Java ABI generation.
+5. [javac integration](javac-integration.md) — source paths, module dependencies, and cache invalidation.
+6. [Testing](testing.md) — persistence, queue, generator, and integration test plans.
+7. [Agent guide](agent-guide.md) — mandatory instructions for future contributors and AI agents.
 
-## Lifecycle contract
+## Current implementation inventory
 
-The Kotlin Analysis API layer is responsible for producing a complete set of Java stub contents for a saved `.kt` file. It passes that set to `KotlinStubManager.update`.
+| Area | Current state |
+|---|---|
+| Module stub directory | Implemented by ModuleProject.getJavaStubsSourceDir() |
+| Persistence / metadata | Initial KotlinStubManager implementation exists |
+| javac source path | Initial SourceFileManager integration exists |
+| Kotlin Analysis API generator | Not implemented |
+| Per-module generation queue | Not implemented |
+| Atomic save-all enqueue | Design requirement; not implemented |
+| Save/delete/rename event wiring | Not implemented |
+| Project-open reconciliation wiring | Not implemented |
+| javac compiler cache invalidation | Not implemented |
+| Automated tests | Not implemented for this feature |
+| End-to-end verification | Not performed |
 
-The manager stages generated files, replaces them, writes metadata last, and then removes obsolete outputs that no remaining metadata record owns. `remove` handles a deleted source. `reconcile` is intended to run off the UI thread when a module opens; it removes records whose source disappeared, left the module's Kotlin source roots, or has a different SHA-256.
+The status above must be updated whenever code changes. A class existing is not proof that its
+lifecycle is wired or that the feature works end-to-end.
 
-The manager uses IO dispatching internally. Callers should not run file generation or reconciliation from the main thread.
+## Non-goals
 
-## javac integration
+- Stubs are IDE completion inputs, not Gradle build inputs.
+- Stubs must not be written into user-owned Java/Kotlin source roots.
+- Stubs are not compiled artifacts or runtime classes.
+- The generator must not emulate Kotlin method bodies or execute user code.
+- This bridge supplements Java completion; it does not replace Kotlin LSP completion.
 
-`ModuleProject.getJavaStubsSourceDir()` exposes the module's generated source directory. `SourceFileManager` adds that directory and dependency-module stub directories to SOURCE_PATH. Generated files are enumerated by the standard javac file manager rather than the Java source trie, which remains an index of real project Java sources.
+## Directory contract
 
-## Deliberate boundary
+For each module, generated Java sources live under .idea/completion/kotlin-stubs and ownership
+metadata lives under .idea/completion/metadata/kotlin. The module is the ownership boundary.
+Dependency modules are read-only inputs to a consumer's Java compiler and own their own stub files.
 
-This layer does not yet invoke Kotlin Analysis API or subscribe to editor save/project lifecycle events. Those need to be wired through the Kotlin LSP's existing analysis scheduler and the app's project lifecycle in a follow-up, without bypassing Analysis API thread/lifetime rules.
+## Change discipline
+
+Every code change must update the relevant document here. Metadata schema, queue semantics, Analysis
+API access, Java ABI mapping, javac lookup, and lifecycle changes require documentation and tests in
+the same logical change.
