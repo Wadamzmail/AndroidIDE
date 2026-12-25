@@ -1,11 +1,11 @@
 package dev.mutwakil.androidide.lsp.java.compiler
 
-import dev.mutwakil.androidide.projects.ProjectManagerImpl
-import dev.mutwakil.androidide.projects.api.ModuleProject
-import dev.mutwakil.androidide.projects.models.ArtifactScope
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
 import dev.mutwakil.androidide.indexing.jvm.JvmVisibility
 import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup
+import dev.mutwakil.androidide.projects.ProjectManagerImpl
+import dev.mutwakil.androidide.projects.api.ModuleProject
+import dev.mutwakil.androidide.projects.models.ArtifactScope
 
 /** The packages and top-level classes of one module's compile classpath, as import paths name them. */
 interface ClasspathPackages {
@@ -149,10 +149,14 @@ class ClasspathTypeLookup internal constructor(
 		) = ClasspathTypeLookup(
 			sourceClasses = {
 				module
-					?.javaSourceClasses(scope)
-					?.allSources()
-					?.map { it.qualifiedName }
-					.orEmpty()
+					?.let {
+						it.javaSourceClasses(scope).allSources().map { source -> source.qualifiedName } +
+							SourceFileManager
+								.forModule(it, scope)
+								.kotlinStubs
+								.classes()
+								.allClassNames()
+					}.orEmpty()
 			},
 			classpath = { module?.let(::indexedClassNames) },
 			bootClasses = bootClasses,

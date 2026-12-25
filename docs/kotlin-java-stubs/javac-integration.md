@@ -1,46 +1,39 @@
-# javac source-path integration
+# Java language server
 
 ## Source path
 
-For a Java compilation in module M and scope S, SourceFileManager must expose Java source roots
-compiled in M/S, M's own Kotlin stub root, and the stub roots of M's transitive compile module
-dependencies. ModuleProject exposes getJavaStubsSourceDir(). Its actual dependency API is
-getCompileModuleProjects() with no scope argument; do not call a non-existent scope overload.
+Each `SourceFileManager`, one per module and scope, has a `KotlinStubSourcePath` over
+`ModuleProject.getCompileJavaStubsSourceDirs(scope)`:
 
-## Keep the Java source trie clean
+- this module's stub directory of every scope that `scope` sees;
+- the main stubs of the modules it compiles against, transitively;
+- the test-fixture stubs of modules whose fixtures it uses.
 
-The Java source trie indexes real project Java sources. Generated Kotlin stubs are ephemeral IDE
-metadata and must not be inserted there. The custom list(SOURCE_PATH, ...) must merge indexed Java
-source objects with files enumerated by the standard file manager for stub roots. Deduplicate by
-normalized URI, preserve kinds/recurse behavior, and handle packages with stubs but no Java trie node.
+`SourceFileManager` asks it in `list`, `getJavaFileForInput`, `contains` and `inferBinaryName`, always
+after the Java sources, so a class written in Java wins over a stub of the same name. Everything returned
+is a `SourceFileObject`, like any Java source.
 
-For contains, inferBinaryName, and getJavaFileForInput, do not assume every object is the custom
-SourceFileObject; standard file-manager objects must be delegated safely.
+`-Xprefer=source` was already set. It makes a stub win over the class the last build left on the classpath.
 
-## Module dependencies and scopes
+## Names the user has not typed yet
 
-A consumer sees only Kotlin declarations from its compile module dependencies, not arbitrary
-workspace modules. Do not include runtime-only or unrelated roots. Confirm that transitive module
-dependencies match the Java compiler's selected artifact scope.
+`ClasspathTypeLookup` (class name completion and "add import") and `ImportCompletionProvider` search the
+stub classes too. Without this a Kotlin class would resolve once written but never be suggested.
 
-Test main and test scopes separately. A cached file manager keyed only by module can leak test
-sources into main completion; the existing cache key includes module and scope and must stay that way.
+## Invalidation
 
-## Cache invalidation
+`JavaLanguageServer.onKotlinStubsChanged(modules)`:
 
-Writing a file does not guarantee javac will discover it if compiler/file-manager state has cached
-directory or package contents. On stub changes, invalidate the relevant compiler context/file manager
-or publish a generation stamp observed by Java LSP. Prefer module-level invalidation and batch it once
-per processed batch where safe; do not clear every module cache on every individual save.
+1. makes the stub paths list their classes again;
+2. drops every compiler whose module changed or compiles against one that did. Marking it stale is not
+   enough, because a `ReusableContext` keeps the classes it has read across compiles;
+3. resets the completion cache;
+4. forgets diagnostic timestamps. They compare the Java file's own time, which a Kotlin change leaves alone;
+5. analyzes the open file again.
 
-This invalidation path is not yet implemented or verified. Do not mark javac integration complete
-until Java completion resolves a declaration from a generated stub and update/delete tests prove
-stale declarations disappear.
+It waits for a compile in progress, so call it from a background thread.
 
-## Required behavior
+## Go to definition
 
-- Added Kotlin source: Java completion resolves its Java-visible declarations.
-- Changed source: changed signatures appear and removed declarations disappear.
-- Deleted source: all owned declarations disappear unless another source still owns the output.
-- Dependency source: declarations are visible to dependent Java modules.
-- Test-only Kotlin declarations do not leak into main scope.
+`DefinitionProvider` and `ErroneousDefinitionProvider` return nothing for a stub
+(`ModuleProject.isJavaStub`). Opening it would invite edits that the next save deletes.

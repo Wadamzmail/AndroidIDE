@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import jdkx.tools.DiagnosticListener;
 import jdkx.tools.FileObject;
@@ -106,6 +107,11 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 		return new JavacFileManager(context, true, StandardCharsets.UTF_8);
 	}
 
+	/** Makes every cached file manager list the Kotlin stubs again. */
+	public static void invalidateKotlinStubs() {
+		cachedFileManagers.values().forEach(fileManager -> fileManager.kotlinStubs.invalidate());
+	}
+
 	private static SourceFileManager createForModule(@NonNull Key key) {
 		LOG.info("Creating source file manager instance for module: {}, test scope: {}", key.module(), key.scope());
 		return new SourceFileManager(key.module(), key.scope());
@@ -115,10 +121,15 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 
 	private final ArtifactScope scope;
 
+	private final KotlinStubSourcePath kotlinStubs;
+
 	private SourceFileManager(final ModuleProject module, final ArtifactScope scope) {
 		super(createDelegateFileManager());
 		this.module = module;
 		this.scope = scope;
+		this.kotlinStubs = module == null
+				? KotlinStubSourcePath.EMPTY
+				: new KotlinStubSourcePath(module.getCompileJavaStubsSourceDirs(scope).stream().map(File::toPath).collect(Collectors.toList()));
 
 		AndroidFsProviderImpl.INSTANCE.init();
 
@@ -130,11 +141,7 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 		System.setProperty(JavacConfigProvider.PROP_ANDROIDIDE_JAVA_HOME,
 				Environment.JAVA_HOME.getAbsolutePath());
 
-		final Set<File> sourcePath = new java.util.HashSet<>(module.getCompileSourceDirectories(scope));
-		sourcePath.add(module.getJavaStubsSourceDir());
-		for (ModuleProject dependency : module.getCompileModuleProjects()) {
-			sourcePath.add(dependency.getJavaStubsSourceDir());
-		}
+		final Set<File> sourcePath = module.getCompileSourceDirectories(scope);
 		setLocationLogError(StandardLocation.SOURCE_PATH, sourcePath);
 		setLocationLogError(StandardLocation.CLASS_PATH, configureClasspaths(module));
 		listLocations(EnumSet.of(StandardLocation.CLASS_PATH, StandardLocation.PLATFORM_CLASS_PATH));
@@ -142,10 +149,12 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 
 	@Override
 	public boolean contains(Location location, FileObject file) throws IOException {
-		if (location == StandardLocation.SOURCE_PATH && file instanceof SourceFileObject source) {
-			return module.javaSourceClasses(scope).findSource(source.path) != null;
+		if (location == StandardLocation.SOURCE_PATH) {
+			SourceFileObject source = (SourceFileObject) file;
+			return kotlinStubs.classNameOf(source.path) != null || module.javaSourceClasses(scope).findSource(source.path) != null;
+		} else {
+			return super.contains(location, file);
 		}
-		return super.contains(location, file);
 	}
 
 	@Override
@@ -173,6 +182,11 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 					return new SourceFileObject(path);
 				}
 			}
+			// After the Java sources: a class written in Java wins over a stub of the same name.
+			final Path stub = kind == JavaFileObject.Kind.SOURCE ? kotlinStubs.find(className) : null;
+			if (stub != null) {
+				return new SourceFileObject(stub);
+			}
 			// Fall through to disk in case we have .jar or .zip files on the source path
 		}
 		return super.getJavaFileForInput(location, className, kind);
@@ -185,7 +199,12 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 
 	@Override
 	public String inferBinaryName(Location location, JavaFileObject file) {
-		if (location == StandardLocation.SOURCE_PATH && file instanceof SourceFileObject source) {
+		if (location == StandardLocation.SOURCE_PATH) {
+			SourceFileObject source = (SourceFileObject) file;
+			String stubClassName = kotlinStubs.classNameOf(source.path);
+			if (stubClassName != null) {
+				return stubClassName;
+			}
 			String packageName = packageNameOrEmpty(source.path);
 			String className = removeExtension(source.path.getFileName().toString());
 			if (!packageName.isEmpty()) {
@@ -209,7 +228,6 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 			final ClassTrie.Node node = module.javaSourceClasses(scope).findNode(packageName);
 			final Stream<ClassTrie.Node> nodes;
 			if (node == null || node.isClass()) {
-				// A package can contain Kotlin stubs without any indexed Java source node.
 				nodes = Stream.empty();
 			} else if (recurse) {
 				nodes = node.allClassNodes().stream();
@@ -217,30 +235,24 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 				nodes = node.getChildren().values().stream();
 			}
 
-			final List<JavaFileObject> result = new java.util.ArrayList<>();
-			final Set<java.net.URI> seen = new java.util.HashSet<>();
-			nodes
+			final Stream<JavaFileObject> stream = nodes
 					.filter(it -> it instanceof SourceClassTrie.SourceNode)
 					.map(it -> asJavaFileObject((SourceClassTrie.SourceNode) it))
-					.filter(Objects::nonNull)
-					.forEach(file -> {
-						if (seen.add(file.toUri())) {
-							result.add(file);
-						}
-					});
+					.filter(Objects::nonNull);
+			final Stream<JavaFileObject> stubs = kinds.contains(JavaFileObject.Kind.SOURCE)
+					? kotlinStubs.list(packageName, recurse).stream().map(SourceFileObject::new)
+					: Stream.empty();
 
-			// Kotlin stubs are ordinary .java files on SOURCE_PATH, but are intentionally not
-			// inserted into the module's Java source trie (they are generated and independently
-			// reconciled). Let the standard manager enumerate them.
-			for (JavaFileObject file : super.list(location, packageName, kinds, recurse)) {
-				if (seen.add(file.toUri())) {
-					result.add(file);
-				}
-			}
-			return result;
+			return Stream.concat(stream, stubs)::iterator;
 		}
 
 		return super.list(location, packageName, kinds, recurse);
+	}
+
+	/** The stubs of the Kotlin sources this compiles against. */
+	@NonNull
+	public KotlinStubSourcePath getKotlinStubs() {
+		return kotlinStubs;
 	}
 
 	public void setContext(final Context context) {

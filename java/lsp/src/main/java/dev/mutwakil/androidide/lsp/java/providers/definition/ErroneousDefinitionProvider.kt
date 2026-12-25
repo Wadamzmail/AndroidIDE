@@ -25,6 +25,7 @@ import dev.mutwakil.androidide.lsp.java.utils.FindHelper
 import dev.mutwakil.androidide.models.Location
 import dev.mutwakil.androidide.models.Position
 import dev.mutwakil.androidide.progress.ICancelChecker
+import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.utils.DocumentUtils.isSameFile
 import jdkx.lang.model.element.Element
 import jdkx.lang.model.element.TypeElement
@@ -61,6 +62,10 @@ class ErroneousDefinitionProvider(
 		abortIfCancelled()
 		if (!otherFile.isPresent) {
 			log.error("Cannot find source file for class: {}", className)
+			return emptyList()
+		}
+
+		if (ModuleProject.isJavaStub(Paths.get(otherFile.get().toUri()))) {
 			return emptyList()
 		}
 

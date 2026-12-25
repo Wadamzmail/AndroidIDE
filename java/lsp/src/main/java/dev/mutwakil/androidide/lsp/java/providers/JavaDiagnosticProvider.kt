@@ -28,6 +28,7 @@ import dev.mutwakil.androidide.projects.IProjectManager
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -36,7 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @author Akash Yadav
  */
 class JavaDiagnosticProvider {
-	private val analyzeTimestamps = mutableMapOf<Path, Instant>()
+	private val analyzeTimestamps = ConcurrentHashMap<Path, Instant>()
 	private var cachedDiagnostics = DiagnosticResult.NO_UPDATE
 	private var analyzing = AtomicBoolean(false)
 	private var analyzingThread: AnalyzingThread? = null
@@ -95,6 +96,11 @@ class JavaDiagnosticProvider {
 
 	fun clearTimestamp(file: Path) {
 		analyzeTimestamps.remove(file)
+	}
+
+	/** Makes the next request for any file analyze it, whether or not it changed. */
+	fun clearTimestamps() {
+		analyzeTimestamps.clear()
 	}
 
 	private fun doAnalyze(
