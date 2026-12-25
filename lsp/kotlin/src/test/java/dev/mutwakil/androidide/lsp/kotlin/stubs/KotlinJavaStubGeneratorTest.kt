@@ -39,6 +39,7 @@ internal class KotlinJavaStubGeneratorTest : KtLspTest() {
 			open class Greeter(val prefix: String) {
 				fun greet(name: String): String = prefix + name
 				var enabled: Boolean = true
+			var isReady: Boolean = true
 			}
 			""".trimIndent(),
 		)
@@ -53,6 +54,8 @@ internal class KotlinJavaStubGeneratorTest : KtLspTest() {
 		assertThat(stub).contains("public native java.lang.String getPrefix();")
 		assertThat(stub).contains("public native boolean getEnabled();")
 		assertThat(stub).contains("public native void setEnabled(boolean value);")
+		assertThat(stub).contains("public native boolean isReady();")
+		assertThat(stub).contains("public native void setReady(boolean value);")
 	}
 
 	@Test

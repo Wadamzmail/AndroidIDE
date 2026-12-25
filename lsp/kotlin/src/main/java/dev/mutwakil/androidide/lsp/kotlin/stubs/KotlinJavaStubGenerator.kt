@@ -115,7 +115,7 @@ internal object KotlinJavaStubGenerator {
 				is KtNamedFunction -> renderFunction(declaration, isStatic = true)?.let(facadeMembers::add)
 				is KtProperty -> renderProperty(declaration, isStatic = true)?.let(facadeMembers::add)
 				is KtClass -> {
-					val name = declaration.name ?: continue
+					val name = declaration.name?.toJavaIdentifier() ?: continue
 					val rendered = renderClass(declaration) ?: continue
 					val relativePath = listOf(packagePath, "$name.java").filter(String::isNotEmpty).joinToString("/")
 					outputs[relativePath] = javaFile(packageName, rendered)
@@ -406,6 +406,7 @@ internal object JavaTypeMapper {
 		val mapped =
 			when (rawName) {
 				"kotlin.Any" -> "java.lang.Object"
+				"kotlin.Nothing" -> "java.lang.Void"
 				"kotlin.Nothing" -> "java.lang.Void"
 				"kotlin.String" -> "java.lang.String"
 				"kotlin.Throwable" -> "java.lang.Throwable"
