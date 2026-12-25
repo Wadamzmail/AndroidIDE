@@ -279,13 +279,6 @@ internal class CompilationEnvironment(
 		ktSymbolIndex.invalidateCurrent(path)
 	}
 
-	suspend fun onFileChangedOnDisk(path: Path) {
-		if (project.isDisposed || FileManager.isActive(path)) return
-		ktSymbolIndex.evictDiskCopy(path)
-		notifyElementModifiedForPath(path) { KaElementModificationType.Unknown }
-		ktSymbolIndex.submitForIndexing(path)
-	}
-
 	suspend fun onFileMoved(
 		fromPath: Path,
 		toPath: Path,

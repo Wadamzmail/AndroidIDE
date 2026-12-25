@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.lsp.kotlin.compiler
 
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
 import dev.mutwakil.androidide.lsp.kotlin.compiler.index.KtSymbolIndex
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AbstractKtModule
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPreemptedException
@@ -20,9 +21,9 @@ import dev.mutwakil.androidide.lsp.kotlin.compiler.util.SLF4JLogger
 import dev.mutwakil.androidide.lsp.kotlin.utils.SymbolVisibilityChecker
 import dev.mutwakil.androidide.lsp.kotlin.utils.toVirtualFileOrNull
 import dev.mutwakil.androidide.progress.ICancelChecker
+import dev.mutwakil.androidide.projects.FileManager
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
 import org.jetbrains.kotlin.K1Deprecation
 import org.jetbrains.kotlin.analysis.api.KaImplementationDetail
 import org.jetbrains.kotlin.analysis.api.platform.analysisMessageBus
@@ -387,6 +388,13 @@ internal abstract class AbstractCompilationEnvironment(
 		ktSymbolIndex.submitForIndexing(path)
 	}
 
+	suspend fun onFileChangedOnDisk(path: Path) {
+		if (project.isDisposed || FileManager.isActive(path)) return
+		ktSymbolIndex.evictDiskCopy(path)
+		notifyElementModifiedForPath(path) { KaElementModificationType.Unknown }
+		ktSymbolIndex.submitForIndexing(path)
+	}
+
 	suspend fun onFileRemoved(path: Path) {
 		if (project.isDisposed) return
 		notifyElementModifiedForPath(path) { ktFile ->
@@ -423,27 +431,32 @@ internal abstract class AbstractCompilationEnvironment(
 		project.writeUnlessDisposed {
 			// Must run under the write lock so the session mutation can't race a concurrent
 			// `analyze` (which only holds the read lock); see KtSymbolIndex.refreshToCurrent.
-			if (ktFile != null) {
-				KaSourceModificationService
-					.getInstance(project)
-					.handleElementModification(ktFile, typeProvider(ktFile))
-			}
+			// The platform asserts a write action of its own on top, for both events below.
+			application.runWriteAction(
+				Runnable {
+					if (ktFile != null) {
+						KaSourceModificationService
+							.getInstance(project)
+							.handleElementModification(ktFile, typeProvider(ktFile))
+					}
 
-			// A path in no module is in no session's scope; invalidating globally would only force
-			// the platform and library sessions to rebuild.
-			if (module != null) {
-				module.invalidateSearchScope()
-				project.publishModificationEvent(
-					KotlinModuleStateModificationEvent(
-						module,
-						KotlinModuleStateModificationKind.UPDATE,
-					),
-				)
-				project.analysisMessageBus
-					.syncPublisher(LLFirSessionInvalidationTopics.SESSION_INVALIDATION)
-					.afterInvalidation(setOf(module))
-				ResolutionScopeProvider.getInstance(project).invalidate(module)
-			}
+					// A path in no module is in no session's scope; invalidating globally would only force
+					// the platform and library sessions to rebuild.
+					if (module != null) {
+						module.invalidateSearchScope()
+						project.publishModificationEvent(
+							KotlinModuleStateModificationEvent(
+								module,
+								KotlinModuleStateModificationKind.UPDATE,
+							),
+						)
+						project.analysisMessageBus
+							.syncPublisher(LLFirSessionInvalidationTopics.SESSION_INVALIDATION)
+							.afterInvalidation(setOf(module))
+						ResolutionScopeProvider.getInstance(project).invalidate(module)
+					}
+				},
+			)
 		}
 	}
 
