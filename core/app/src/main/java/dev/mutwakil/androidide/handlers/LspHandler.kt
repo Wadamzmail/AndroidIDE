@@ -29,25 +29,24 @@ import dev.mutwakil.androidide.preferences.internal.KotlinPreferences
  * @author Akash Yadav
  */
 object LspHandler {
+	fun registerLanguageServers() {
+		ILanguageServerRegistry.default.apply {
+			getServer(JavaLanguageServer.SERVER_ID) ?: register(JavaLanguageServer())
+			if (KotlinPreferences.isKotlinLspEnabled) {
+				getServer(KotlinLanguageServer.SERVER_ID) ?: register(KotlinLanguageServer())
+			}
+			getServer(XMLLanguageServer.SERVER_ID) ?: register(XMLLanguageServer())
+		}
+	}
 
-    fun registerLanguageServers() {
-        ILanguageServerRegistry.default.apply {
-            getServer(JavaLanguageServer.SERVER_ID) ?: register(JavaLanguageServer())
-            if (KotlinPreferences.isKotlinLspEnabled) {
-                getServer(KotlinLanguageServer.SERVER_ID) ?: register(KotlinLanguageServer())
-            }
-            getServer(XMLLanguageServer.SERVER_ID) ?: register(XMLLanguageServer())
-        }
-    }
+	fun connectClient(client: ILanguageClient) {
+		ILanguageServerRegistry.default.connectClient(client)
+	}
 
-    fun connectClient(client: ILanguageClient) {
-        ILanguageServerRegistry.default.connectClient(client)
-    }
-
-    fun destroyLanguageServers(isConfigurationChange: Boolean) {
-        if (isConfigurationChange) {
-            return
-        }
-        ILanguageServerRegistry.default.destroy()
-    }
+	fun destroyLanguageServers(isConfigurationChange: Boolean) {
+		if (isConfigurationChange) {
+			return
+		}
+		ILanguageServerRegistry.default.destroy()
+	}
 }
