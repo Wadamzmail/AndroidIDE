@@ -67,6 +67,12 @@ abstract class ModuleProject(
 			repeated: String,
 		): String = (recursionPath.dropWhile { it != repeated } + repeated).joinToString(" -> ")
 
+		private const val JAVA_STUBS_DIR = ".idea/completion/kotlin-stubs"
+
+		/** Whether [file] is a generated stub, which has no place in the editor. */
+		@JvmStatic
+		fun isJavaStub(file: Path): Boolean = "/$JAVA_STUBS_DIR" in file.pathString
+
 		@JvmStatic
 		val COMPLETION_MODULE_KEY = Lookup.Key<ModuleProject>()
 	}
@@ -148,12 +154,25 @@ abstract class ModuleProject(
 	fun getSourceDirectories(): Set<File> = getSourceDirectories(ArtifactScope.Main)
 
 	/**
-	 * The generated Java sources representing Kotlin declarations for javac completion.
+	 * The directory of the Java stubs generated for the Kotlin sources of this module's [scope].
 	 *
-	 * These files are IDE metadata, not build inputs. Keep them outside the module's regular
-	 * source directories and add this directory only to the Java LSP source path.
+	 * These files are IDE metadata, not build inputs: they belong on the Java language server's source
+	 * path only, never in [getSourceDirectories]. Each scope has its own directory so that main code
+	 * cannot see a test's declarations.
 	 */
-	fun getJavaStubsSourceDir(): File = File(projectDirPath, ".idea/completion/kotlin-stubs")
+	@JvmOverloads
+	fun getJavaStubsSourceDir(scope: ArtifactScope = ArtifactScope.Main): File {
+		val suffix = if (scope.moduleSuffix.isEmpty()) "" else "-${scope.moduleSuffix}"
+		return File(projectDirPath, "$JAVA_STUBS_DIR$suffix")
+	}
+
+	/** The stub directories [scope] compiles against, parallel to [getCompileSourceDirectories]. */
+	fun getCompileJavaStubsSourceDirs(scope: ArtifactScope): Set<File> =
+		LinkedHashSet<File>().apply {
+			getArtifactScopes().filter(scope::sees).mapTo(this, ::getJavaStubsSourceDir)
+			(getCompileModuleProjects() + getCompileModuleProjects(scope)).mapTo(this) { it.getJavaStubsSourceDir() }
+			getTestFixturesModuleProjects(scope).mapTo(this) { it.getJavaStubsSourceDir(ArtifactScope.TestFixtures) }
+		}
 
 	/**
 	 * Get the source directories of this module's [scope] (non-transitive). Non-main scopes are
