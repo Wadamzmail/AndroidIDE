@@ -21,6 +21,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -140,7 +142,15 @@ class KotlinStubGenerationQueue(
 				try {
 					process(request)
 				} catch (error: CancellationException) {
-					throw error
+					// Scheduler preemption is also a CancellationException, but it must not kill the
+					// module's long-lived worker. A real queue/job cancellation still propagates.
+					currentCoroutineContext().ensureActive()
+					logger.warn(
+						"Kotlin stub request was cancelled or preempted (source={}, batch={})",
+						request.path,
+						request.batchId,
+						error,
+					)
 				} catch (error: Exception) {
 					logger.warn(
 						"Failed to process Kotlin stub request (operation={}, source={}, batch={})",

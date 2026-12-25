@@ -83,3 +83,7 @@ be handled safely rather than ignored forever.
 
 Expose queued count, current path, completed/failed counts, and batch identity without coupling the
 queue to an Activity or View. The designated editor/project progress integration will consume it.
+
+### Analysis cancellation and queue lifetime
+
+Kotlin Analysis API scheduler preemption is represented by a `CancellationException` subtype, but it does not mean the module queue's coroutine has been cancelled. The queue must check its own coroutine context before deciding to terminate the worker: propagate cancellation only when the worker context is inactive; otherwise log the preempted request and continue draining. A preempted generation may be retried by the generator once; if it is preempted again, that request is abandoned and a later save/reconciliation can enqueue it again.
