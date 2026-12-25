@@ -6,6 +6,7 @@ import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPriority
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisScheduler
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.ScheduledCancelChecker
 import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
+import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.tasks.createJobCancelChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,6 +19,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.receiverType
 import org.jetbrains.kotlin.analysis.api.symbols.typeParameters
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClass
@@ -76,7 +78,7 @@ internal object KotlinJavaStubGenerator {
 					if (live.isStale || !matchesDiskSnapshot(ktFile.text, sourceBytes)) {
 						return@analyzing null
 					}
-					val generated = renderFile(ktFile)
+					val generated = renderFile(ktFile, delegate)
 					delegate.abortIfCancelled()
 					if (live.isStale) null else KotlinJavaStubGeneration(sha256(sourceBytes), generated)
 				}
@@ -103,20 +105,20 @@ internal object KotlinJavaStubGenerator {
 		MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
 	@OptIn(KaExperimentalApi::class)
-	private fun KaSession.renderFile(file: KtFile): Map<String, String> {
+	private fun KaSession.renderFile(file: KtFile, cancelChecker: ICancelChecker): Map<String, String> {
 		val packageName = file.packageFqName.asString()
 		val packagePath = packageName.replace('.', '/')
 		val outputs = linkedMapOf<String, String>()
 		val facadeMembers = mutableListOf<String>()
 
 		for (declaration in file.declarations) {
-			abortIfCancelled()
+			cancelChecker.abortIfCancelled()
 			when (declaration) {
 				is KtNamedFunction -> renderFunction(declaration, isStatic = true)?.let(facadeMembers::add)
 				is KtProperty -> renderProperty(declaration, isStatic = true)?.let(facadeMembers::add)
 				is KtClass -> {
 					val name = declaration.name?.toJavaIdentifier() ?: continue
-					val rendered = renderClass(declaration) ?: continue
+					val rendered = renderClass(declaration, cancelChecker) ?: continue
 					val relativePath = listOf(packagePath, "$name.java").filter(String::isNotEmpty).joinToString("/")
 					outputs[relativePath] = javaFile(packageName, rendered)
 				}
@@ -142,7 +144,7 @@ internal object KotlinJavaStubGenerator {
 	}
 
 	@OptIn(KaExperimentalApi::class)
-	private fun KaSession.renderClass(declaration: KtClass): String? {
+	private fun KaSession.renderClass(declaration: KtClass, cancelChecker: ICancelChecker): String? {
 		val symbol = declaration.symbol as? KaClassSymbol ?: return null
 		if (symbol.classKind != KaClassKind.CLASS && symbol.classKind != KaClassKind.INTERFACE) return null
 		if (!symbol.isJavaVisible() || declaration.isData() || declaration.isValue() || declaration.isInline()) return null
@@ -181,7 +183,7 @@ internal object KotlinJavaStubGenerator {
 		}
 
 		for (member in declaration.declarations) {
-			abortIfCancelled()
+			cancelChecker.abortIfCancelled()
 			when (member) {
 				is KtNamedFunction -> renderFunction(member, isStatic = false, isInterface = isInterface)?.let(members::add)
 				is KtProperty -> renderProperty(member, isStatic = false, isInterface = isInterface)?.let(members::add)

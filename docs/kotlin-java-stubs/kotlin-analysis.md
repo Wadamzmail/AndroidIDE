@@ -53,7 +53,7 @@ use PSI for syntax and Analysis API for resolved symbols and types.
 
 The first generator entry point is `KotlinLanguageServer.generateJavaStubs(Path)`. It resolves the active `CompilationEnvironment` and delegates to `KotlinJavaStubGenerator` in the Kotlin LSP module. The generator uses `KtSymbolIndex.withLiveKtFileAsync`, then runs extraction inside `LiveKtFile.analyzing` at `AnalysisPriority.INDEXING`.
 
-The generated result is a plain DTO containing the SHA-256 of the exact saved source bytes and a map of relative Java paths to Java source text. The generator compares the pinned PSI text with the disk snapshot (normalizing only UTF-8 BOM and line endings) before rendering. A mismatch or stale pin returns no result. A scheduler preemption is retried once after waiting for the edit barrier, with a newly acquired pin.
+The generated result is a plain DTO containing the SHA-256 of the exact saved source bytes and a map of relative Java paths to Java source text. The generator compares the pinned PSI text with the disk snapshot (normalizing only UTF-8 BOM and line endings) before rendering. A mismatch or stale pin returns no result. A scheduler preemption is retried once after waiting for the edit barrier, with a newly acquired pin. The same job-backed `ICancelChecker` is passed into declaration rendering and checked between top-level and class-member declarations, so large files remain cooperatively cancellable during source projection.
 
 ### Current deliberately supported surface
 
