@@ -1,7 +1,7 @@
 # Kotlin-to-Java completion stubs
 
 > **Implementation status:** infrastructure foundation only. The persistence manager and javac
-> source-path hook exist. Kotlin declaration extraction, queue-driven generation, lifecycle wiring,
+> source-path hook exist. Kotlin declaration extraction, lifecycle wiring,
 > cache invalidation, reconciliation startup, and automated tests are not complete yet. Do not
 > treat this feature as end-to-end until those items are implemented and verified.
 
@@ -27,8 +27,8 @@ bridge generates Java source stubs that describe Kotlin declarations without tra
 | Persistence / metadata | Initial KotlinStubManager implementation exists |
 | javac source path | Initial SourceFileManager integration exists |
 | Kotlin Analysis API generator | Not implemented |
-| Per-module generation queue | Not implemented |
-| Atomic save-all enqueue | Design requirement; not implemented |
+| Per-module generation queue | Initial queue implementation exists; not yet wired to lifecycle events |
+| Atomic save-all enqueue | Implemented by enqueueBatch; not yet wired to save-all |
 | Save/delete/rename event wiring | Not implemented |
 | Project-open reconciliation wiring | Not implemented |
 | javac compiler cache invalidation | Not implemented |

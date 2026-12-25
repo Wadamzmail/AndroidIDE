@@ -19,7 +19,7 @@ A document close is not a deletion and must not remove generated stubs.
 
 ## Queue topology
 
-Use one logical queue per Gradle module. One module worker serializes filesystem commits and
+The initial app-layer implementation is KotlinStubGenerationQueue. It uses one logical queue per Gradle module. One module worker serializes filesystem commits and
 prevents concurrent generations from racing over shared metadata. Different modules may progress
 independently, subject to Kotlin compiler scheduling and resource limits. Do not launch one coroutine
 per saved file.

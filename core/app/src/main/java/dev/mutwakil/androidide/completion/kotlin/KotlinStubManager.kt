@@ -53,6 +53,7 @@ class KotlinStubManager(
 	suspend fun update(
 		sourceFile: File,
 		generatedStubs: Map<String, String>,
+		expectedSourceHash: String,
 	) = withContext(Dispatchers.IO) {
 		synchronized(lock) {
 			val source = requireSourcePath(sourceFile)
@@ -60,6 +61,9 @@ class KotlinStubManager(
 
 			val sourcePath = projectRoot.relativize(source).toString().replace(File.separatorChar, '/')
 			val sourceHash = sha256(Files.readAllBytes(source))
+			require(sourceHash == expectedSourceHash) {
+				"Kotlin source changed after stub generation: $source"
+			}
 			val newPaths = generatedStubs.keys.map(::safeStubPath).toSet()
 			require(newPaths.size == generatedStubs.size) {
 				"Generated stub paths must be unique after normalization"
@@ -74,6 +78,10 @@ class KotlinStubManager(
 				generatedStubs.forEach { (relativePath, contents) ->
 					val target = stubsRoot.resolve(safeStubPath(relativePath))
 					staged += target to stageFile(target, contents)
+				}
+				// Recheck after staging: generation may have taken long enough for another save to land.
+				require(sha256(Files.readAllBytes(source)) == expectedSourceHash) {
+					"Kotlin source changed while staging generated stubs: $source"
 				}
 				staged.forEach { (target, temporary) -> moveReplacing(temporary, target) }
 
