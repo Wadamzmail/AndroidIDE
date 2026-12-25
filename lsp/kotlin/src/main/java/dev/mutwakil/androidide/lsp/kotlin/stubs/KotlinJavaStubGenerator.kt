@@ -327,7 +327,7 @@ internal object KotlinJavaStubGenerator {
 		return buildString {
 			append("public native ").append(type).append(' ').append(getter).append("();")
 			if (parameter.valOrVarKeyword?.node?.elementType == KtTokens.VAR_KEYWORD) {
-				append("\\npublic native void set").append(suffix).append('(').append(type).append(" value);")
+				append('\n').append("public native void set").append(suffix).append('(').append(type).append(" value);")
 			}
 		}
 	}
