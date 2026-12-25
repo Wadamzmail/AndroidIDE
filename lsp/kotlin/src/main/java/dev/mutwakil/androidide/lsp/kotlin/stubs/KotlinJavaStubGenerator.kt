@@ -123,7 +123,9 @@ internal object KotlinJavaStubGenerator {
 			}
 		}
 
-		if (facadeMembers.isNotEmpty()) {
+		val hasCustomFacadeName =
+			file.fileAnnotationList?.annotationEntries?.any { it.shortName?.asString() == "JvmName" } == true
+		if (facadeMembers.isNotEmpty() && !hasCustomFacadeName) {
 			val facadeName = file.name.removeSuffix(".kt").toJavaIdentifier() + "Kt"
 			val body =
 				buildString {
@@ -162,19 +164,12 @@ internal object KotlinJavaStubGenerator {
 			}
 		val kind = if (isInterface) "interface" else "class"
 		val typeParameters = renderTypeParameters(symbol.typeParameters)
-		val superTypes =
-			symbol.superTypes
-				.map { JavaTypeMapper.render(renderName(it, KaTypeRendererForSource.WITH_QUALIFIED_NAMES)) }
-				.filterNot { it == "kotlin.Any" || it == "java.lang.Object" }
-		val inheritance =
-			when {
-				superTypes.isEmpty() -> ""
-				isInterface -> superTypes.joinToString(", ", " extends ")
-				else -> buildString {
-					append(" extends ").append(superTypes.first())
-					if (superTypes.size > 1) append(superTypes.drop(1).joinToString(", ", " implements "))
-				}
+		// Inheritance is omitted until the generator can distinguish class and interface supertypes
+		// and preserve their generic arguments without guessing at the JVM signature.
+		if (symbol.superTypes.any {
+				JavaTypeMapper.render(renderName(it, KaTypeRendererForSource.WITH_QUALIFIED_NAMES)) != "java.lang.Object"
 			}
+		) return null
 		val members = mutableListOf<String>()
 
 		if (!isInterface) {
@@ -195,7 +190,7 @@ internal object KotlinJavaStubGenerator {
 		}
 
 		return buildString {
-			append(modifiers).append(kind).append(' ').append(name).append(typeParameters).append(inheritance).append(" {\n")
+			append(modifiers).append(kind).append(' ').append(name).append(typeParameters).append(" {\n")
 			members.forEach { append(it.prependIndent("\t")).append('\n') }
 			append('}')
 		}
@@ -391,7 +386,11 @@ internal object JavaTypeMapper {
 		if (source == "*") return "?"
 		if (source.startsWith("out ")) return "? extends ${render(source.removePrefix("out "), genericArgument = true)}"
 		if (source.startsWith("in ")) return "? super ${render(source.removePrefix("in "), genericArgument = true)}"
-		if (" -> " in source || source.startsWith("suspend ")) return "kotlin.jvm.functions.Function"
+		if (" -> " in source || source.startsWith("suspend ")) return "kotlin.jvm.functions.Function1"
+		if (source.startsWith("kotlin.Function")) {
+			val arity = source.substringAfter("kotlin.Function", "").takeWhile(Char::isDigit)
+			if (arity.isNotEmpty()) return "kotlin.jvm.functions.Function$arity"
+		}
 		val nullable = source.endsWith("?")
 		val nonNull = source.removeSuffix("?")
 		val genericStart = nonNull.indexOf('<')
@@ -407,6 +406,7 @@ internal object JavaTypeMapper {
 		val mapped =
 			when (rawName) {
 				"kotlin.Any" -> "java.lang.Object"
+				"kotlin.Nothing" -> "java.lang.Void"
 				"kotlin.String" -> "java.lang.String"
 				"kotlin.Throwable" -> "java.lang.Throwable"
 				"kotlin.CharSequence" -> "java.lang.CharSequence"
