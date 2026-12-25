@@ -207,12 +207,11 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 			}
 
 			final ClassTrie.Node node = module.javaSourceClasses(scope).findNode(packageName);
-			if (node == null || node.isClass()) {
-				return emptyList();
-			}
-
 			final Stream<ClassTrie.Node> nodes;
-			if (recurse) {
+			if (node == null || node.isClass()) {
+				// A package can contain Kotlin stubs without any indexed Java source node.
+				nodes = Stream.empty();
+			} else if (recurse) {
 				nodes = node.allClassNodes().stream();
 			} else {
 				nodes = node.getChildren().values().stream();
