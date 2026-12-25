@@ -13,6 +13,7 @@ internal class KotlinJavaStubGeneratorTest : KtLspTest() {
 			"""
 			package sample
 			fun greet(name: String): String = name
+			fun String.repeatText(times: Int): String = repeat(times)
 			val answer: Int = 42
 			var enabled: Boolean = true
 			private fun hidden(): Unit {}
@@ -25,6 +26,7 @@ internal class KotlinJavaStubGeneratorTest : KtLspTest() {
 		assertThat(result).isNotNull()
 		val stub = requireNotNull(result).generatedStubs.getValue("sample/FacadeKt.java")
 		assertThat(stub).contains("public static native java.lang.String greet(java.lang.String name);")
+		assertThat(stub).contains("public static native java.lang.String repeatText(java.lang.String receiver, int times);")
 		assertThat(stub).contains("public static native int getAnswer();")
 		assertThat(stub).contains("public static native void setEnabled(boolean value);")
 		assertThat(stub).doesNotContain("hidden")

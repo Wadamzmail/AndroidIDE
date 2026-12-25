@@ -227,7 +227,7 @@ internal object KotlinJavaStubGenerator {
 		if (!symbol.isJavaVisible() || symbol.isSuspend || declaration.hasJvmAbiAnnotation()) return null
 		// A source extension is represented by a static JVM method with its receiver as parameter 0.
 		val parameters = buildList {
-			symbol.receiverType?.let { add("receiver: ${JavaTypeMapper.render(renderName(it, KaTypeRendererForSource.WITH_QUALIFIED_NAMES))}") }
+			symbol.receiverType?.let { add("receiver : ${JavaTypeMapper.render(renderName(it, KaTypeRendererForSource.WITH_QUALIFIED_NAMES))}") }
 			symbol.valueParameters.forEach { parameter ->
 				val type = JavaTypeMapper.render(renderName(parameter.returnType, KaTypeRendererForSource.WITH_QUALIFIED_NAMES))
 				val renderedType = if (parameter.isVararg) type.removeSuffix("[]") + "..." else type
@@ -351,7 +351,7 @@ internal object KotlinJavaStubGenerator {
 		return buildString {
 			append(if (parameter.hasModifier(KtTokens.PROTECTED_KEYWORD)) "protected native " else "public native ").append(type).append(' ').append(getter).append("();")
 			if (parameter.valOrVarKeyword?.node?.elementType == KtTokens.VAR_KEYWORD) {
-				append('\n').append("public native void set").append(setterSuffix.replaceFirstChar { it.lowercase() }).append('(').append(type).append(" value);")
+				append('\n').append(if (parameter.hasModifier(KtTokens.PROTECTED_KEYWORD)) "protected native void set" else "public native void set").append(setterSuffix).append('(').append(type).append(" value);")
 			}
 		}
 	}
