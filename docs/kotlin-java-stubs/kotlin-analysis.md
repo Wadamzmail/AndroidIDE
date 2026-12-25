@@ -48,3 +48,21 @@ must never represent executable Kotlin behavior.
 Write down the supported subset and unsupported cases before implementation. Expand incrementally
 with Kotlin fixtures and golden Java-source assertions. Do not parse Kotlin semantically with regex;
 use PSI for syntax and Analysis API for resolved symbols and types.
+
+## Initial generator implementation
+
+The first generator entry point is `KotlinLanguageServer.generateJavaStubs(Path)`. It resolves the active `CompilationEnvironment` and delegates to `KotlinJavaStubGenerator` in the Kotlin LSP module. The generator uses `KtSymbolIndex.withLiveKtFileAsync`, then runs extraction inside `LiveKtFile.analyzing` at `AnalysisPriority.INDEXING`.
+
+The generated result is a plain DTO containing the SHA-256 of the exact saved source bytes and a map of relative Java paths to Java source text. The generator compares the pinned PSI text with the disk snapshot (normalizing only UTF-8 BOM and line endings) before rendering. A mismatch or stale pin returns no result. A scheduler preemption is retried once after waiting for the edit barrier, with a newly acquired pin.
+
+### Current deliberately supported surface
+
+- Public/protected top-level functions and properties in a Kotlin file facade.
+- Public/protected top-level ordinary classes and interfaces.
+- Direct functions and properties declared in those classes.
+- Primary and secondary constructor signatures for ordinary classes.
+- Kotlin primitive, nullable primitive, common collection, array, and generic type renderings.
+
+### Current omissions
+
+This is an initial source-level projection, not a complete Kotlin/JVM ABI implementation. It omits object/companion declarations, enum and annotation classes, nested classifiers, type aliases, suspend functions, internal declarations, compiler-generated data-class members, value classes, multifile facade details, and JVM annotations such as `@JvmName`, `@JvmStatic`, `@JvmField`, `@JvmOverloads`, and `@JvmSynthetic`. It also does not yet model all wildcard variance, type-parameter bounds, platform types, or compiler-generated bridge signatures. Extend the generator only alongside focused tests for the resulting JVM signature.

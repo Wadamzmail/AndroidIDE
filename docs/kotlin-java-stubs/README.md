@@ -1,7 +1,7 @@
 # Kotlin-to-Java completion stubs
 
 > **Implementation status:** infrastructure foundation only. The persistence manager and javac
-> source-path hook exist. Kotlin declaration extraction, lifecycle wiring,
+> source-path hook exist. Lifecycle wiring,
 > cache invalidation, reconciliation startup, and automated tests are not complete yet. Do not
 > treat this feature as end-to-end until those items are implemented and verified.
 
@@ -57,3 +57,7 @@ Dependency modules are read-only inputs to a consumer's Java compiler and own th
 Every code change must update the relevant document here. Metadata schema, queue semantics, Analysis
 API access, Java ABI mapping, javac lookup, and lifecycle changes require documentation and tests in
 the same logical change.
+
+## Generator entry point
+
+The first Analysis API-backed generator is implemented in `:lsp:kotlin` as `KotlinJavaStubGenerator`, exposed through `KotlinLanguageServer.generateJavaStubs(Path)`. See [kotlin-analysis.md](kotlin-analysis.md) for its supported declaration surface and current ABI omissions. The app queue is not wired to this entry point yet.

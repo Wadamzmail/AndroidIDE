@@ -43,6 +43,8 @@ import dev.mutwakil.androidide.lsp.kotlin.format.KotlinCodeFormatter
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findDefinitionAt
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findUsagesAt
 import dev.mutwakil.androidide.lsp.kotlin.signaturehelp.doSignatureHelp
+import dev.mutwakil.androidide.lsp.kotlin.stubs.KotlinJavaStubGeneration
+import dev.mutwakil.androidide.lsp.kotlin.stubs.KotlinJavaStubGenerator
 import dev.mutwakil.androidide.lsp.models.CodeFormatResult
 import dev.mutwakil.androidide.lsp.models.CompletionParams
 import dev.mutwakil.androidide.lsp.models.CompletionResult
@@ -207,6 +209,13 @@ class KotlinLanguageServer : ILanguageServer {
 
 	/** Returns the [CompilationEnvironment] responsible for [file], or null if the compiler is not ready. */
 	internal fun compilationEnvironmentFor(file: Path): CompilationEnvironment? = compiler?.compilationEnvironmentFor(file)
+
+	/** Generates Java source stubs for the saved Kotlin source at [file]. */
+	suspend fun generateJavaStubs(file: Path): KotlinJavaStubGeneration? {
+		if (!DocumentUtils.isKotlinFile(file)) return null
+		val environment = compiler?.compilationEnvironmentFor(file) ?: return null
+		return KotlinJavaStubGenerator.generate(environment.ktSymbolIndex, file)
+	}
 
 	override fun applySettings(settings: IServerSettings?) {
 		this._settings = settings
