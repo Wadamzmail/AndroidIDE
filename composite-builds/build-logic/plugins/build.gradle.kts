@@ -30,7 +30,7 @@ repositories {
 
 tasks.withType<KotlinCompile> {
   compilerOptions {
-    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
   }
 }
 
@@ -81,7 +81,7 @@ tasks.withType<KotlinCompile> {
   compilerOptions {
     apiVersion.set(KotlinVersion.KOTLIN_2_1)
     languageVersion.set(KotlinVersion.KOTLIN_2_1)
-    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     compilerOptions.freeCompilerArgs.add("-Xuse-fir-lt=false")
   }
 }

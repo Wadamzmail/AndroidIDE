@@ -42,5 +42,5 @@ object BuildConfig {
   const val NDK_VERSION ="28.2.13676358" //"26.1.10909125"
 
   /** The source and target Java compatibility. */
-  val JAVA_VERSION = JavaVersion.VERSION_17
+  val JAVA_VERSION = JavaVersion.VERSION_21
 }
