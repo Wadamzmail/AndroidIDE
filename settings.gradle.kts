@@ -97,6 +97,9 @@ buildscript {
 	}
 	dependencies {
 		classpath("com.mooltiverse.oss.nyx:gradle:2.5.2")
+		// Nyx brings 2.8.0, and every plugin sees this classpath first. The Android Gradle Plugin needs
+		// the version it declares to install a missing NDK.
+		classpath("commons-io:commons-io:2.16.1")
 	}
 }
 
