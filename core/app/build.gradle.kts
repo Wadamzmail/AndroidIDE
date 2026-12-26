@@ -62,9 +62,7 @@ android {
 
 	buildTypes {
 		release {
-			// AGP 9 leaves this to R8, which keeps what the code it traces uses. proguard-rules.pro has
-			// -dontshrink, so R8 traces nothing and removes almost every resource.
-			isShrinkResources = false
+			isShrinkResources = true
 			manifestPlaceholders["sentryDsn"] = ""
 		}
 		debug {
