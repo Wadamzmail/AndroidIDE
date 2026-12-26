@@ -233,6 +233,75 @@ internal class KotlinJavaStubGeneratorTest : KtLspTest() {
 	}
 
 	@Test
+	fun `annotation defaults are valid values of their type`() =
+		assertJavaCompiles(
+			"""
+			enum class Level { `class`, LOW }
+			annotation class Deep(val number: Int, val text: String = "")
+			annotation class Inner(val required: String, val deep: Deep, val all: Array<Deep>, val level: Level)
+			annotation class Info(
+				val number: kotlin.reflect.KClass<out Number> = Int::class,
+				val exact: kotlin.reflect.KClass<String> = String::class,
+				val level: Level = Level.LOW,
+				val inner: Inner = Inner("x", Deep(1), [], Level.LOW),
+			)
+			""",
+			"@Info void ok() {}",
+		)
+
+	@Test
+	fun `an enum constant Java cannot write does not cost the others`() =
+		assertJavaCompiles("enum class E { `class`, OK, `with space` }", "E use() { return E.OK; }")
+
+	@Test
+	fun `overloads that differ only in array dimensions or nesting are both kept`() =
+		assertJavaCompiles(
+			"""
+			class Box<T> { inner class A; inner class B }
+			class Picker {
+				constructor(xs: Array<List<String>>)
+				constructor(xs: Array<Array<List<String>>>)
+				fun pick(xs: Array<List<String>>) {}
+				fun pick(xs: Array<Array<List<String>>>) {}
+				fun nested(a: Box<String>.A) {}
+				fun nested(b: Box<String>.B) {}
+			}
+			""",
+			"""
+			void use(java.util.List<String>[] one, java.util.List<String>[][] two, Box<String>.A a, Box<String>.B b) {
+				new Picker(one).pick(one);
+				new Picker(two).pick(two);
+				new Picker(one).nested(a);
+				new Picker(one).nested(b);
+			}
+			""",
+		)
+
+	@Test
+	fun `a super call picks one of several constructors`() =
+		assertJavaCompiles(
+			"""
+			open class Base {
+				constructor(a: List<String>)
+				constructor(a: Set<String>)
+			}
+			class Child : Base(emptyList<String>())
+			open class Generic<T, U : Number> {
+				constructor(a: T, b: Int)
+				constructor(a: U, b: String)
+			}
+			class Bound : Generic<String, Long>("", 1)
+			class Open<X : CharSequence>(x: X) : Generic<X, Long>(x, 1)
+			open class Arrays {
+				constructor(a: Array<String>)
+				constructor(a: Array<List<Int>>)
+			}
+			class ArrayChild : Arrays(arrayOf(""))
+			""",
+			"void use() { new Child(); new Bound(); new ArrayChild(); }",
+		)
+
+	@Test
 	fun `private members and constructors stay hidden`() {
 		assertJavaRejects("class A { private fun f() {} }", "void use() { new A().f(); }")
 		assertJavaRejects("class A private constructor()", "void use() { new A(); }")
@@ -321,6 +390,19 @@ internal class KotlinJavaStubGeneratorTest : KtLspTest() {
 		assertThat(stubs.keys).containsExactly("sample/A.java", "sample/B.java")
 		assertThat(stubs.getValue("sample/A.java")).contains("after()")
 		assertThat(stubs.getValue("sample/A.java")).doesNotContain("before()")
+	}
+
+	@Test
+	fun `a closed file whose old PSI is in use is worth retrying`() {
+		generate("package sample\nclass A { fun before() {} }", "Pinned.kt")
+		val path = path("Pinned.kt")
+		runBlocking {
+			env.ktSymbolIndex.withLiveKtFileAsync(path) {
+				path.writeText("package sample\nclass A { fun after() {} }")
+				assertThat((result("Pinned.kt") as KotlinJavaStubResult.Unavailable).canRetry).isTrue()
+			}
+		}
+		assertThat((result("Pinned.kt") as KotlinJavaStubResult.Generated).stubs.values.single()).contains("after()")
 	}
 
 	@Test

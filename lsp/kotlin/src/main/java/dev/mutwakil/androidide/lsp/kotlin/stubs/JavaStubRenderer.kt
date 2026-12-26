@@ -10,9 +10,11 @@ import org.jetbrains.kotlin.com.intellij.psi.PsiMethod
 import org.jetbrains.kotlin.com.intellij.psi.PsiModifier
 import org.jetbrains.kotlin.com.intellij.psi.PsiModifierListOwner
 import org.jetbrains.kotlin.com.intellij.psi.PsiPrimitiveType
+import org.jetbrains.kotlin.com.intellij.psi.PsiSubstitutor
 import org.jetbrains.kotlin.com.intellij.psi.PsiType
 import org.jetbrains.kotlin.com.intellij.psi.PsiTypeParameterListOwner
 import org.jetbrains.kotlin.com.intellij.psi.PsiWildcardType
+import org.jetbrains.kotlin.com.intellij.psi.util.TypeConversionUtil
 
 /**
  * Prints a light class as a Java source file javac can compile.
@@ -67,7 +69,7 @@ internal class JavaStubRenderer(
 		line(header)
 		depth++
 		if (kind == Kind.ENUM) {
-			line(cls.fields.filterIsInstance<PsiEnumConstant>().joinToString(", ") { it.name } + ";")
+			line(enumConstants(cls).joinToString(", ", postfix = ";"))
 		}
 		cls.fields.forEach { field ->
 			checkCancelled()
@@ -85,6 +87,12 @@ internal class JavaStubRenderer(
 		depth--
 		line("}")
 	}
+
+	private fun enumConstants(cls: PsiClass): List<String> =
+		cls.fields
+			.filterIsInstance<PsiEnumConstant>()
+			.map { it.name }
+			.filter(::isJavaIdentifier)
 
 	private fun supertypes(
 		cls: PsiClass,
@@ -156,16 +164,29 @@ internal class JavaStubRenderer(
 		if (candidates.isEmpty() || candidates.any { it.parameterList.isEmpty }) return ""
 		val target = candidates.minBy { it.parameterList.parametersCount }
 		val isOverloaded = candidates.count { it.parameterList.parametersCount == target.parameterList.parametersCount } > 1
+		val substitutor =
+			cls.extendsListTypes
+				.firstOrNull()
+				?.resolveGenerics()
+				?.substitutor ?: PsiSubstitutor.EMPTY
 		val arguments =
 			target.parameterList.parameters.filterNot { it.isVarArgs }.joinToString(", ") { parameter ->
 				val type = parameter.type
 				when {
-					type is PsiPrimitiveType -> placeholder(type)
+					type is PsiPrimitiveType -> {
+						placeholder(type)
+					}
 
-					// A cast picks the overload; without one it could only name a type parameter wrongly.
-					isOverloaded && (type as? PsiClassType)?.parameters.isNullOrEmpty() -> "(${typeText(type)}) null"
+					// Picks the overload. The superclass's type parameters mean nothing here, so they are
+					// substituted, or erased where nothing replaces them.
+					isOverloaded -> {
+						val argument = substitutor.substitute(type).takeUnless { target.hasTypeParameters() }
+						"(${typeText(argument ?: TypeConversionUtil.erasure(type))}) null"
+					}
 
-					else -> "null"
+					else -> {
+						"null"
+					}
 				}
 			}
 		return "super($arguments); "
@@ -235,33 +256,32 @@ internal class JavaStubRenderer(
 
 	/** Only whether a default exists matters to Java callers, so an unprintable one becomes a placeholder. */
 	private fun annotationDefault(method: PsiMethod): String {
-		if ((method as? PsiAnnotationMethod)?.defaultValue == null) return ""
+		if (!hasDefault(method)) return ""
 		val type = method.returnType ?: return ""
-		val value =
-			when {
-				type is PsiArrayType -> {
-					"{}"
-				}
+		return " default ${annotationValue(type)}"
+	}
 
-				type is PsiPrimitiveType -> {
-					primitiveZero(type)
-				}
+	private fun hasDefault(method: PsiMethod) = (method as? PsiAnnotationMethod)?.defaultValue != null
 
-				type.canonicalText == JAVA_LANG_STRING -> {
-					"\"\""
-				}
+	/** Some value an annotation attribute of [type] may have. */
+	private fun annotationValue(type: PsiType): String {
+		if (type is PsiArrayType) return "{}"
+		if (type is PsiPrimitiveType) return primitiveZero(type)
+		if (type.canonicalText == JAVA_LANG_STRING) return "\"\""
+		if (type !is PsiClassType) return "null"
+		if (type.rawType().canonicalText == JAVA_LANG_CLASS) return "${classWithinBound(type.parameters.firstOrNull())}.class"
 
-				type.canonicalText.startsWith("java.lang.Class") -> {
-					"java.lang.Object.class"
-				}
+		val target = type.resolve()
+		if (target?.isEnum == true) return "${typeText(type)}.${enumConstants(target).firstOrNull()}"
+		val required = target?.methods.orEmpty().filter { !hasDefault(it) && isNameable(it, it.name) }
+		return "@${typeText(type)}" +
+			required.joinToString(", ", "(", ")") { "${it.name} = ${it.returnType?.let(::annotationValue)}" }
+	}
 
-				else -> {
-					val target = (type as? PsiClassType)?.resolve()
-					val constant = target?.takeIf(PsiClass::isEnum)?.fields?.firstOrNull { it is PsiEnumConstant }
-					constant?.let { "${typeText(type)}.${it.name}" } ?: "@${typeText(type)}"
-				}
-			}
-		return " default $value"
+	/** A class that is allowed as the `T` of a `Class<T>` with the argument [argument]. */
+	private fun classWithinBound(argument: PsiType?): String {
+		val bound = if (argument is PsiWildcardType) argument.bound else argument
+		return bound?.let { typeText(TypeConversionUtil.erasure(it)) } ?: JAVA_LANG_OBJECT
 	}
 
 	private fun typeText(type: PsiType): String {
@@ -279,7 +299,7 @@ internal class JavaStubRenderer(
 		}
 
 	private fun signature(method: PsiMethod): String =
-		method.parameterList.parameters.joinToString(",", "${method.name}(", ")") { it.type.canonicalText.substringBefore('<') }
+		method.parameterList.parameters.joinToString(",", "${method.name}(", ")") { TypeConversionUtil.erasure(it.type).canonicalText }
 
 	private fun isNameable(
 		member: PsiModifierListOwner,
@@ -334,6 +354,7 @@ internal class JavaStubRenderer(
 
 	private companion object {
 		const val JAVA_LANG_OBJECT = "java.lang.Object"
+		const val JAVA_LANG_CLASS = "java.lang.Class"
 		const val JAVA_LANG_STRING = "java.lang.String"
 		const val DEFAULT_IMPLS = "DefaultImpls"
 

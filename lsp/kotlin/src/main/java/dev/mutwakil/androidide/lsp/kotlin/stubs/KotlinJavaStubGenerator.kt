@@ -56,8 +56,10 @@ internal object KotlinJavaStubGenerator {
 	/** Not worth retrying: an open file is generated again when it is saved. */
 	private val PSI_NOT_SAVED_TEXT = KotlinJavaStubResult.Unavailable("its PSI is not the saved text", canRetry = false)
 
+	private val PSI_OUTDATED = KotlinJavaStubResult.Unavailable("its PSI is outdated", canRetry = true)
+
 	/** Increase whenever the same source would now render differently, so stored stubs regenerate. */
-	const val VERSION = 1
+	const val VERSION = 2
 
 	/**
 	 * Generates the stubs of [path] at the lowest analysis priority.
@@ -84,7 +86,9 @@ internal object KotlinJavaStubGenerator {
 		val attempt = analyze(index, path, bytes)
 		if (attempt != PSI_NOT_SAVED_TEXT || FileManager.isActive(path)) return attempt
 		environment.onFileChangedOnDisk(path)
-		return analyze(index, path, bytes)
+		val reloaded = analyze(index, path, bytes)
+		// It changed again meanwhile, and no save will follow for a closed file.
+		return if (reloaded == PSI_NOT_SAVED_TEXT) PSI_OUTDATED else reloaded
 	}
 
 	private suspend fun analyze(
@@ -95,6 +99,8 @@ internal object KotlinJavaStubGenerator {
 		val delegate = createJobCancelChecker()
 		return try {
 			index.withLiveKtFileAsync(path) { live ->
+				// Reloading a file does not replace the PSI another request, such as find usages, has pinned.
+				if (!live.read(KtFile::isValid)) return@withLiveKtFileAsync PSI_OUTDATED
 				val checker = ScheduledCancelChecker(delegate)
 				live.analyzing(AnalysisPriority.INDEXING, checker) { ktFile ->
 					if (live.isStale || !matches(ktFile.text, bytes)) {

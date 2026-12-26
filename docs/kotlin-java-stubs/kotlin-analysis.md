@@ -35,13 +35,13 @@ It prints and makes no ABI decisions, with these exceptions:
 | Private members, names Java cannot write, names with `$` | Left out | Java cannot or should not call them |
 | Private constructor | Kept | Without it javac adds a public one |
 | Method body | `{ throw null; }` | Smallest body that type-checks |
-| Constructor whose superclass has no empty one | `super(null, ...)` | javac checks it; a cast is added when overloads are ambiguous |
+| Constructor whose superclass has no empty one | `super(null, ...)` | javac checks it; a cast is added when the superclass has overloads |
 | `const val` | Its literal | Java needs it for `switch` and annotations |
 | Other `final` field | A non-constant placeholder such as `(int) (java.lang.Integer) null` | A literal would be folded as if it were the value |
 | Abstract enum method | A body | The entries that implement it are not printed |
 | `values()` and `valueOf()` | Left out | javac adds them |
 | Interface `DefaultImpls` | Left out | Repeats the interface's own members |
-| Annotation default | A placeholder | Only whether one exists matters to the caller |
+| Annotation default | A placeholder valid for the type, with the required attributes of a nested annotation | Only whether one exists matters to the caller. `KClass<out List<*>>` has none, so that stub has an error |
 | `@Deprecated` | Kept | The editor strikes it through |
 
 `hasUnresolvedTypes` is set when a type does not resolve, such as a class only a build generates. The
