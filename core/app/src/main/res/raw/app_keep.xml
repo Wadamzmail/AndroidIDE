@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources found by name: the template previews and the layout editor's palette icons. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+	tools:keep="@drawable/*_activity,@drawable/native_cpp,@mipmap/ic_palette_*" />
