@@ -17,6 +17,9 @@
 
 package dev.mutwakil.androidide.lsp.java.providers.completion
 
+import dev.mutwakil.androidide.lsp.models.MatchLevel.CASE_SENSITIVE_EQUAL
+import jdkx.lang.model.type.TypeKind
+import jdkx.lang.model.element.PackageElement
 import dev.mutwakil.androidide.lsp.api.IServerSettings
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
 import dev.mutwakil.androidide.lsp.java.compiler.JavaCompilerService
@@ -74,7 +77,16 @@ class MemberSelectCompletionProvider(
 
     
     abortCompletionIfCancelled()
-    return when (val type = trees.getTypeMirror(exprPath)) {
+    val type = trees.getTypeMirror(exprPath)
+    // javac has no members to list for a package, and an unknown one comes out as an error type.
+    if (trees.getElement(exprPath) is PackageElement || type == null || type.kind == TypeKind.ERROR) {
+      val members = completePackageMembers(select.expression.toString(), partial)
+      if (members.isNotEmpty()) {
+        return CompletionResult(members)
+      }
+    }
+
+    return when (type) {
       is ArrayType -> completeArrayMemberSelect(isStatic, partial)
       is TypeVariable ->
         completeTypeVariableMemberSelect(task, scope, type, isStatic, partial, endsWithParen)
@@ -83,6 +95,27 @@ class MemberSelectCompletionProvider(
         completeDeclaredTypeMemberSelect(task, scope, type, isStatic, partial, endsWithParen)
 
       else -> CompletionResult.EMPTY
+    }
+  }
+
+  /** The packages and classes below [packageName], inserted by name as the code qualifies them. */
+  private fun completePackageMembers(packageName: String, partial: String): List<CompletionItem> {
+    val children =
+      try {
+        compiler.importPathChildren().ofPackage(packageName).toList()
+      } catch (e: ImportCompletionProvider.RequireMemberCompletionException) {
+        // It names a class after all, so there is no package to list.
+        return emptyList()
+      }
+
+    return children.mapNotNull { child ->
+      abortCompletionIfCancelled()
+      val level = if (partial.isEmpty()) CASE_SENSITIVE_EQUAL else matchLevel(child.name, partial)
+      when {
+        level == NO_MATCH -> null
+        child.isClass -> classItem(child.qualifiedName, level)
+        else -> packageItem(child.qualifiedName, level)
+      }
     }
   }
 

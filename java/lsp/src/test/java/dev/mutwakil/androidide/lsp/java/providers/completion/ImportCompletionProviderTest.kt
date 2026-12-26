@@ -4,6 +4,9 @@ import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
 import openjdk.source.util.TreePath
+import openjdk.tools.javac.api.JavacTaskImpl
+import openjdk.source.util.TreePathScanner
+import openjdk.source.tree.MemberSelectTree
 import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 import dev.mutwakil.androidide.lsp.java.compiler.ClasspathClassNames
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
@@ -71,6 +74,32 @@ class ImportCompletionProviderTest {
 	}
 
 	private fun List<CompletionItem>.labels() = map { it.ideLabel }
+
+	@Test
+	fun `the members of a package are completed in code`() {
+		JavacFixture("class Fixture { Object o = com.indexed.Wid; }").use { code ->
+			val select = mutableListOf<TreePath>()
+			object : TreePathScanner<Unit, Unit>() {
+				override fun visitMemberSelect(
+					node: MemberSelectTree,
+					p: Unit?,
+				) {
+					if (node.identifier.contentEquals("Wid")) select += currentPath
+					super.visitMemberSelect(node, p)
+				}
+			}.scan(code.root, Unit)
+			val task = mockk<CompileTask> { every { root(any<Path>()) } returns code.root }
+			// `task` is a field of a Java class, which a mock cannot stub.
+			CompileTask::class.java.getField("task").apply { isAccessible = true }.set(task, code.task)
+			val compiler = compilerWithClasspath(module(), FakeClasspathPackages(listOf("com.indexed.Widget")), emptySet())
+			val provider = MemberSelectCompletionProvider(Paths.get("Fixture.java"), 0, compiler, DefaultServerSettings())
+
+			val items = provider.complete(task, select.single(), "Wid", false).items
+
+			assertThat(items.labels()).containsExactly("Widget")
+			assertThat(items.single().additionalEditHandler).isNull()
+		}
+	}
 
 	@Test
 	fun `a package only the class index holds is completed`() {

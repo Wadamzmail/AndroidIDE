@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.lsp.java.providers.completion
 
+import dev.mutwakil.androidide.lsp.models.MatchLevel.NO_MATCH
 import dev.mutwakil.androidide.lsp.api.IServerSettings
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
 import dev.mutwakil.androidide.lsp.java.compiler.JavaCompilerService
@@ -68,6 +69,17 @@ class IdentifierCompletionProvider(
           ClassNamesCompletionProvider(file, cursor, compiler, settings, path.compilationUnit)
             .complete(task, path, partial, endsWithParen)
         list.addAll(classNames.items)
+      }
+    }
+
+    abortCompletionIfCancelled()
+    // A fully qualified name starts with a top level package.
+    if (partial.isNotEmpty()) {
+      for (child in compiler.importPathChildren().of("")) {
+        val level = matchLevel(child.name, partial)
+        if (!child.isClass && level != NO_MATCH) {
+          list.add(packageItem(child.qualifiedName, level))
+        }
       }
     }
 
