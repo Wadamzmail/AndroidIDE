@@ -10,16 +10,16 @@
 	<string name="idepref_group_summary">Diskutieren Sie hier über Features, Bugs und Verbesserungen.</string>
 	<string name="idepref_changelog_summary">Was ist neu in der Version?</string>
 	<string name="idepref_about_summary">Mehr über AndroidIDE.</string>
-	<string name="title_socials">Socials</string>
-	<string name="title_contributors">Contributors</string>
-	<string name="summary_contributors">Top community contributors.</string>
-	<string name="title_github_contributors">GitHub Contributors</string>
-	<string name="title_crowdin_translators">Crowdin Translators</string>
-	<string name="title_misc">Misc</string>
-	<string name="title_contribute">Contribute</string>
-	<string name="summary_contribute">It\'s not just an IDE, it\'s a community. Contribute code, ideas, and passion to AndroidIDE.</string>
-	<string name="title_open_source_licenses">Open source licenses</string>
-	<string name="summary_open_source_licenses">View open source licenses.</string>
+	<string name="title_socials">Soziale Netzwerke</string>
+	<string name="title_contributors">Mitwirkende</string>
+	<string name="summary_contributors">Die wichtigsten Mitwirkenden aus der Community.</string>
+	<string name="title_github_contributors">Mitwirkende auf GitHub</string>
+	<string name="title_crowdin_translators">Übersetzer auf Crowdin</string>
+	<string name="title_misc">Sonstiges</string>
+	<string name="title_contribute">Mitmachen</string>
+	<string name="summary_contribute">Mehr als eine IDE: eine Community. Trage Code, Ideen und Leidenschaft zu AndroidIDE bei.</string>
+	<string name="title_open_source_licenses">Open-Source-Lizenzen</string>
+	<string name="summary_open_source_licenses">Open-Source-Lizenzen anzeigen.</string>
 
 	<!-- App, about and community: actions -->
 	<string name="need_help">Brauchen Sie Hilfe?</string>
@@ -44,18 +44,34 @@
 
 	<!-- Common: actions -->
 	<string name="reset">Zur&#xFC;cksetzen</string>
+	<string name="msg_ok">OK</string>
+	<string name="create">Erstellen</string>
+	<string name="back">Zurück</string>
 	<string name="save">Speichern</string>
 	<string name="yes">Ja</string>
 	<string name="no">Nein</string>
 	<string name="exit">Verlassen</string>
+	<string name="navigate_up">Nach oben</string>
+	<string name="options">Optionen</string>
+	<string name="history">Verlauf</string>
+	<string name="cancel">Abbrechen</string>
 	<string name="btn_close">Schließen</string>
+	<string name="close">Schließen</string>
+	<string name="retry">Erneut versuchen</string>
 	<string name="title_apply">Übernehmen</string>
 	<string name="title_discard">Verwerfen</string>
+	<string name="dismiss">Verwerfen</string>
+
+	<!-- Common: labels -->
+	<string name="unknown">Unbekannt</string>
 
 	<!-- Common: messages -->
 	<string name="msg_empty_view">Keine Daten vorhanden</string>
+	<string name="warning">Warnung</string>
+	<string name="error">Fehler</string>
+	<string name="unknown_error">"Ein unbekannter Fehler ist aufgetreten. "</string>
 	<string name="please_wait">Bitte warten Sie einen Moment &#x2026;</string>
-	<string name="msg_app_unavailable_for_intent">No application available to handle intent.</string>
+	<string name="msg_app_unavailable_for_intent">Keine Anwendung für diese Aktion verfügbar.</string>
 
 	<!-- Statistics and privacy: titles -->
 	<string name="title_privacy">Datenschutz</string>
@@ -78,20 +94,23 @@
 	<string name="msg_androidide_statistics">Helfen Sie uns AndroidIDE zu verbessern, indem Sie anonyme Statistiken erlauben. Wir sammeln grundlegende Informationen über Ihr Gerät nur für Benutzer-Basisstatistiken. Die exakten Daten, die geteilt werden, können in den Einstellungen eingesehen werden. Ihre Daten sind sicher und werden nicht an Dritte weitergegeben. Sie können jederzeit in den Einstellungen widersprechen.</string>
 
 	<!-- Device compatibility and crash reports: titles -->
+	<string name="no_ide_title">AndroidIDE-Komponenten fehlen</string>
+	<string name="no_ide_summary">Diese Anwendung scheint unvollständig oder inoffiziell zu sein, da das erforderliche AndroidIDE-Buildsystem fehlt. Für den vollen Funktionsumfang installiere bitte das offizielle AndroidIDE aus einer vertrauenswürdigen Quelle.</string>
 	<string name="title_unsupported_device">Dein Gerät wird nicht unterstützt</string>
 	<string name="title_experiment_flavor">Experimentell</string>
 	<string name="title_install_location_error">Installationsfehler</string>
 	<string name="title_unsupported_user">Nicht unterstützter Nutzer</string>
 
 	<!-- Device compatibility and crash reports: messages -->
-	<string name="msg_unsupported_device">You are using %1$s variant of AndroidIDE on a %2$s-only device. This configuration is not supported. Please install the %2$s variant of AndroidIDE.</string>
+	<string name="msg_unsupported_device">Du verwendest die %1$s-Variante von AndroidIDE auf einem reinen %2$s-Gerät. Diese Konfiguration wird nicht unterstützt. Bitte installiere die %2$s-Variante von AndroidIDE.</string>
 	<string name="msg_ide_crashed">AndroidIDE ist abgest&#xFC;rzt</string>
 	<string name="msg_report_crash">Bitte &#xF6;ffnen Sie ein Issue auf GitHub mit dem folgenden Stacktrace:</string>
 	<string name="msg_crash_report_hint">Klicken Sie auf die Schaltfl&#xE4;che unten, um den Log zu kopieren und die Problemseite zu &#xF6;ffnen.</string>
 	<string name="msg_copy_report_action">Kopieren und melden</string>
-	<string name="msg_experimental_flavor">You are using %1$s variant of AndroidIDE on a %2$s device. This configuration may work, but it\'ll result in reduced performance and possible security vulnerabilities. Please avoid using this configuration whenever possible.</string>
+	<string name="msg_experimental_flavor">Du verwendest die %1$s-Variante von AndroidIDE auf einem %2$s-Gerät. Diese Konfiguration funktioniert möglicherweise, führt aber zu geringerer Leistung und möglichen Sicherheitslücken. Bitte vermeide sie nach Möglichkeit.</string>
 
 	<!-- Setup and permissions: titles -->
+	<string name="ide_install_title">AndroidIDE-Buildsystem</string>
 	<string name="title_installation_failed">Installation fehlgeschlagen</string>
 	<string name="title_install_tools">SDK-Installation</string>
 	<string name="subtitle_install_tools">Entwicklungstools installieren</string>
@@ -103,22 +122,34 @@
 	<string name="permission_title_install_packages">Pakete installieren</string>
 	<string name="onboarding_title_permissions">Berechtigungen</string>
 	<string name="onboarding_subtitle_permissions">AndroidIDE benötigt folgende Berechtigungen</string>
+	<string name="permission_title_overlay_window">Overlay-Fenster</string>
+	<string name="permission_desc_overlay_window">AndroidIDE-Dev erlauben, Fenster über anderen Apps anzuzeigen.</string>
+	<string name="permission_overlay_restricted_dialog_title">Eingeschränkte Einstellungen aktivieren</string>
+	<string name="permission_title_notifications">Benachrichtigungen</string>
+	<string name="permission_desc_notifications">AndroidIDE-Dev erlauben, Benachrichtigungen anzuzeigen.</string>
 
 	<!-- Setup and permissions: actions -->
+	<string name="btn_proceed_str">Fortfahren</string>
 	<string name="get_started">Loslegen</string>
+	<string name="open_ide_cfg_msg">Einstellungen öffnen</string>
 	<string name="title_grant">Gewähren</string>
 	<string name="action_auto_install">Automatische Installation</string>
 	<string name="action_manual_install">Manuelle Installation</string>
 	<string name="action_install_git">Git installieren</string>
 	<string name="action_install_openssh">OpenSSH installieren</string>
+	<string name="permission_overlay_open_app_info">App-Info öffnen</string>
 
 	<!-- Setup and permissions: labels -->
-	<string name="permlab_bind_logger_service">bind to log service</string>
+	<string name="cfg_installed_ndk_version">Installierte NDK-Version: %s</string>
+	<string name="cfg_installed_cmake_version">Installierte CMake-Version: %s</string>
+	<string name="permlab_bind_logger_service">mit dem Protokolldienst verbinden</string>
 	<string name="permdesc_bind_logger_service">Erlaubt dieser Anwendung, sich an den Protokollierungsdienst von AndroidIDE anzubinden. Diese Berechtigung ist erforderlich, damit AndroidIDE die Protokolle der Anwendung lesen kann.</string>
 	<string name="hint_android_sdk_version">Android SDK Version</string>
 	<string name="hin_jdk_version">JDK Version</string>
 
 	<!-- Setup and permissions: messages -->
+	<string name="no_internet">Keine Internetverbindung</string>
+	<string name="ide_ask_install_message">Möchtest du %1$s wirklich installieren?</string>
 	<string name="preparing_first">Vorbereiten. Der erste Build kann bis zu 10 bis 15 Minuten dauern!</string>
 	<string name="msg_chmod_exec">Ausführbare Berechtigungen festlegen…</string>
 	<string name="msg_linking">Verlinken von %1$s zu %2$s</string>
@@ -128,7 +159,18 @@
 	<string name="msg_no_internet">Es sieht so aus, als wären sie offline. Überprüfen Sie Ihre Internetverbindung.</string>
 	<string name="msg_connected_to_cellular">Achtung! Du benutzt mobile Daten.</string>
 	<string name="msg_connected_to_metered_connection">Achtung! Du befindest dich in einem getakteten Netzwerk.</string>
-	<string name="msg_disable_background_data_restriction">Disable background data restriction to avoid installation failures.</string>
+	<string name="msg_disable_background_data_restriction">Deaktiviere die Beschränkung der Hintergrunddaten, um Installationsfehler zu vermeiden.</string>
+	<string name="err_no_activity_to_handle_action">Keine Aktivität für die Aktion %1$s vorhanden</string>
+	<string name="permission_overlay_restricted_dialog_message">Android hat den Schalter “Über anderen Apps einblenden” deaktiviert, weil AndroidIDE-Dev nicht aus einem App-Store installiert wurde. So aktivierst du ihn:</string>
+	<string name="permission_overlay_unsupported_hint">Der schwebende Debugger ist auf diesem Gerät nicht verfügbar.</string>
+	<string name="permission_overlay_restricted_settings_hint">Wenn du diese Berechtigung nicht aktivieren kannst, öffne die App-Info von AndroidIDE-Dev, tippe auf das Dreipunkt-Menü und aktiviere die eingeschränkten Einstellungen.</string>
+
+	<!-- Setup and permissions: lists -->
+	<string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[Tippe auf dem Bildschirm <b>App-Info</b> auf das Dreipunkt-Menü (⋮) in der oberen Ecke.]]></item>
+		<item><![CDATA[Tippe auf <b>Eingeschränkte Einstellungen zulassen</b>.]]></item>
+		<item><![CDATA[Öffne <b>Über anderen Apps einblenden</b> und aktiviere es für AndroidIDE-Dev.]]></item>
+	</string-array>
 
 	<!-- Terminal: titles -->
 	<string name="title_terminal">Konsole</string>
@@ -140,38 +182,318 @@
 	<string name="msg_cannot_create_terminal_session">Terminalsitzung kann nicht erstellt werden</string>
 	<string name="msg_terminal_new_sessions_disabled">Sitzung kann nicht erstellt werden. Neue Sitzungen sind deaktiviert!</string>
 
+	<!-- Asset Studio: titles -->
+	<string name="asset_studio_title">Asset Studio</string>
+	<string name="asset_studio_subtitle">Drawables &amp; Symbole erstellen</string>
+
+	<!-- Asset Studio: actions -->
+	<string name="asset_studio_launch">Studio starten</string>
+	<string name="asset_studio_create_drawable">Drawable erstellen</string>
+	<string name="asset_studio_create_icon">Symbol erstellen</string>
+	<string name="asset_studio_import_image">Bild importieren</string>
+
+	<!-- Asset Studio: labels -->
+	<string name="asset_studio_recent_assets">Zuletzt verwendete Assets</string>
+	<string name="asset_studio_quick_actions">Schnellaktionen</string>
+	<string name="asset_studio_launch_description">Vollständige Asset-Studio-Oberfläche öffnen</string>
+
+	<!-- Submodule maker: titles -->
+	<string name="sub_module_maker_title">Untermodul-Assistent</string>
+	<string name="sub_module_maker_subtitle">Neue Untermodule für dein Projekt erstellen</string>
+	<string name="sub_module_info_title">Über Untermodule</string>
+
+	<!-- Submodule maker: actions -->
+	<string name="sub_module_create">Modul erstellen</string>
+
+	<!-- Submodule maker: labels -->
+	<string name="sub_module_configuration">Modulkonfiguration</string>
+	<string name="sub_module_language">Programmiersprache</string>
+	<string name="sub_module_name_hint">Modulnamen eingeben (z. B. feature, utils)</string>
+
+	<!-- Submodule maker: messages -->
+	<string name="sub_module_name_valid">Gültiger Modulname</string>
+	<string name="sub_module_name_invalid">Ungültiger Modulname</string>
+	<string name="sub_module_created_success">Modul \'%1$s\' erfolgreich erstellt!</string>
+	<string name="sub_module_created_error">Modul konnte nicht erstellt werden: %1$s</string>
+	<string name="sub_module_info_description">Untermodule helfen dir, dein Projekt in kleinere, überschaubare Komponenten aufzuteilen. Jedes Modul kann eigene Abhängigkeiten und eine eigene Build-Konfiguration haben.</string>
+
+	<!-- Dependency updater: titles -->
+	<string name="updates_available">%s Abhängigkeitsupdates</string>
+
+	<!-- Dependency updater: actions -->
+	<string name="skip_for_1_min">1 Min. überspringen</string>
+	<string name="update_all">Alle aktualisieren</string>
+
+	<!-- Dependency updater: messages -->
+	<string name="you_have_new_dependency_update">Neue Abhängigkeitsupdates sind verfügbar.</string>
+	<string name="updater_no_updates_available">Keine Updates verfügbar</string>
+	<string name="updater_check_failed">Suche nach Updates fehlgeschlagen</string>
+
+	<!-- Git: titles -->
+	<string name="diff_viewer">Diff-Ansicht</string>
+	<string name="git_create_branch_title">Neuen Branch erstellen</string>
+	<string name="git_checkout_conflict_title">Checkout-Konflikt</string>
+	<string name="git_credentials_title">Git-Anmeldedaten</string>
+	<string name="git_merge_failed_title">Merge fehlgeschlagen</string>
+	<string name="git_merge_conflict_title">Merge-Konflikt</string>
+	<string name="merge_dialog_title">Branch mergen?</string>
+	<string name="checkout_dialog_title">Branch wechseln?</string>
+
 	<!-- Git: actions -->
 	<string name="git_clone">Klonen</string>
 	<string name="git_clone_repo">Repository klonen</string>
+	<string name="git_refresh">Aktualisieren</string>
+	<string name="use_authentication">Authentifizierung verwenden</string>
+	<string name="clone_project">Projekt klonen</string>
+	<string name="clone_git_project">Projekt klonen</string>
+	<string name="commit">Commit</string>
+	<string name="view_commit_history">Commit-Verlauf anzeigen</string>
+	<string name="cancel_clone">Klonen abbrechen</string>
+	<string name="initialize_repository">Repository initialisieren</string>
+	<string name="add_commit_watermark">Vermerk zur Commit-Nachricht hinzufügen</string>
+	<string name="git_create_branch">Branch erstellen</string>
+	<string name="push">Push</string>
+	<string name="pull">Pull</string>
+	<string name="git_credentials_clear">Anmeldedaten löschen</string>
+	<string name="abort_merge">Merge abbrechen</string>
+	<string name="git_merge_branch">%1$s in aktuellen Branch mergen</string>
+	<string name="no_save_before_git_action">Ohne Speichern fortfahren</string>
+	<string name="save_before_git_action">Vor dem Fortfahren speichern</string>
+	<string name="mark_as_resolved">Als gelöst markieren</string>
+	<string name="check_all">Alle auswählen</string>
+	<string name="uncheck_all">Auswahl aufheben</string>
+	<string name="proceed_with_git_action">Fortfahren</string>
+	<string name="initialize_git_repository">Git-Repository initialisieren</string>
 
 	<!-- Git: labels -->
-	<string name="git_clone_repo_url">Repository URL</string>
+	<string name="git_clone_repo_url">Repository-URL</string>
+	<string name="repository_url">Repository-URL</string>
+	<string name="local_path">Lokaler Pfad</string>
+	<string name="username">Benutzername</string>
+	<string name="personal_access_token">Persönliches Zugriffstoken</string>
+	<string name="commit_summary">Zusammenfassung (erforderlich)</string>
+	<string name="commit_description_optional">Beschreibung</string>
+	<string name="git_commit_history">Git-Commit-Verlauf</string>
+	<string name="git_committing_email">E-Mail - %1$s</string>
+	<string name="author_not_set">Nicht festgelegt</string>
+	<string name="current_branch_name">Aktueller Branch: %1$s</string>
+	<string name="current_branch">Aktueller Branch</string>
+	<string name="changed_files_count">Geänderte Dateien: %1$d</string>
+	<string name="git_branches">Branches</string>
+	<string name="git_local_branches">Lokal</string>
+	<string name="git_remote_branches">Remote</string>
+	<string name="git_branch_name_hint">Branch-Name</string>
+	<string name="git_search_branches">Branches suchen…</string>
+	<string name="merge_conflicts">Merge-Konflikte</string>
 
 	<!-- Git: messages -->
 	<string name="git_clone_in_progress">Repository wird geklont</string>
 	<string name="git_clone_success">Git Klon erfolgreich</string>
 	<string name="git_clone_failed">Fehler beim Klonen des Git-Repositorys</string>
+	<string name="destination_directory_not_empty">Das Zielverzeichnis ist nicht leer</string>
+	<string name="clone_successful">Klonen erfolgreich!</string>
+	<string name="clone_failed">Klonen fehlgeschlagen: %1$s</string>
+	<string name="cloning_repo">Repository wird geklont…</string>
+	<string name="no_uncommitted_changes">Keine nicht committeten Änderungen</string>
+	<string name="unable_to_load_diff">Diff konnte nicht geladen werden</string>
+	<string name="diff_loading">Git-Diff wird geladen…</string>
+	<string name="no_commit_history">Kein Commit-Verlauf</string>
+	<string name="commit_not_pushed">Dieser Commit wurde noch nicht in das Remote-Repository gepusht</string>
+	<string name="commit_pushed">Dieser Commit wurde in das Remote-Repository gepusht</string>
+	<string name="no_internet_connection">Keine Internetverbindung. Bitte prüfe dein Netzwerk und versuche es erneut.</string>
+	<string name="connection_lost">Verbindung während des Downloads verloren. Bitte prüfe deine Internetverbindung und versuche es erneut.</string>
+	<string name="initialising_clone">Klonen wird vorbereitet…</string>
+	<string name="cancelling_clone">Klonen wird abgebrochen…</string>
+	<string name="checkout_conflict_message">Checkout-Konflikt: Bitte committe oder stashe deine lokalen Änderungen vor dem Pull. Dateien mit Konflikten:\n%1$s</string>
+	<string name="git_init_failed">Git-Repository konnte nicht initialisiert werden</string>
+	<string name="git_watermark_disabled_globally">In den Einstellungen global deaktiviert</string>
+	<string name="git_watermark_save_failed">Vermerk-Einstellung konnte nicht aktualisiert werden</string>
+	<string name="git_committing_as">Commit als %1$s</string>
+	<string name="git_update_config_in_preferences">Du kannst deine Git-Konfiguration in den Einstellungen ändern.</string>
+	<string name="not_a_git_repo">Dieses Projekt ist kein Git-Repository</string>
+	<string name="git_checkout_success">Zu Branch \'%1$s\' gewechselt</string>
+	<string name="git_checkout_failed">Branch konnte nicht gewechselt werden</string>
+	<string name="git_checkout_conflict_msg">Der Branch kann nicht gewechselt werden, da nicht committete Änderungen überschrieben würden. Bitte committe oder stashe deine Änderungen vorher.\n\nDateien mit Konflikten:\n%1$s</string>
+	<string name="git_create_branch_invalid_name">Bitte gib einen gültigen Branch-Namen ein</string>
+	<string name="git_branch_already_exists">Ein Branch namens %1$s existiert bereits</string>
+	<string name="git_branches_load_failed">Branches konnten nicht geladen werden</string>
+	<string name="pushing">Push läuft…</string>
+	<string name="push_successful">Push erfolgreich!</string>
+	<string name="push_failed">Push fehlgeschlagen</string>
+	<string name="push_rejected_nonfastforward">Push abgelehnt: Dein Branch liegt hinter dem Remote-Branch zurück. Bitte führe vor dem Push einen Pull aus, um Konflikte zu lösen.</string>
+	<string name="pulling">Pull läuft…</string>
+	<string name="pull_successful">Pull erfolgreich!</string>
+	<string name="pull_failed">Pull fehlgeschlagen</string>
+	<string name="git_credentials_message">Gib deine Anmeldedaten ein, um Änderungen mit dem Remote-Repository zu synchronisieren.</string>
+	<string name="repo_authorization_error">Authentifizierung fehlgeschlagen. Stelle sicher, dass dein persönliches Zugriffstoken die Berechtigung \'repo\' hat, oder lösche die Anmeldedaten und gib sie neu ein.</string>
+	<string name="info_merge_conflicts">Pull mit Konflikten abgeschlossen!\nWähle die Dateien mit Konflikten aus der Liste aus, löse die markierten Stellen im Editor, speichere die Dateien und committe deine Änderungen.</string>
+	<string name="confirm_abort_merge">Möchtest du den aktuellen Merge wirklich abbrechen? Alle Konfliktlösungen gehen verloren.</string>
+	<string name="git_no_branches_found">Keine Branches gefunden</string>
+	<string name="git_merge_success">%1$s erfolgreich in %2$s gemergt</string>
+	<string name="git_merge_failed">%1$s konnte nicht gemergt werden</string>
+	<string name="git_merge_conflict_msg">Beim Mergen von %1$s in %2$s sind Konflikte aufgetreten. Bitte löse sie oder brich den Merge ab.</string>
+	<string name="git_merge_local_changes">Merge nicht möglich, da nicht committete Änderungen überschrieben würden. Committe oder verwirf sie zuerst.\n\nBetroffene Dateien:\n%1$s</string>
+	<string name="git_already_up_to_date">Bereits aktuell</string>
+	<string name="msg_save_before_git_action">Du hast nicht gespeicherte Änderungen. Möchtest du sie vor dem Fortfahren speichern?</string>
+	<string name="merge_dialog_message">Du bist dabei, \'%1$s\' in \'%2$s\' zu mergen. Möchtest du wirklich fortfahren?</string>
+	<string name="checkout_dialog_message">Du bist dabei, zu Branch \'%1$s\' zu wechseln. Möchtest du wirklich fortfahren?</string>
+
+	<!-- Git: content descriptions -->
+	<string name="desc_file_added">Datei hinzugefügt</string>
+	<string name="desc_file_modified">Datei geändert</string>
+	<string name="desc_file_deleted">Datei gelöscht</string>
+	<string name="desc_file_untracked">Datei nicht verfolgt</string>
+	<string name="desc_file_renamed">Datei umbenannt</string>
+	<string name="desc_file_conflicted">Datei mit Konflikt</string>
+
+	<!-- Floating windows: actions -->
+	<string name="undock">Abdocken</string>
+
+	<!-- Floating windows: messages -->
+	<string name="msg_floating_window_open_failed">“%1$s” konnte nicht in einem schwebenden Fenster geöffnet werden.</string>
+	<string name="msg_undock_save_failed">“%1$s” konnte nicht gespeichert werden. Abdocken abgebrochen.</string>
+	<string name="msg_floating_close_save_failed">“%1$s” konnte nicht gespeichert werden. Die nicht gespeicherten Änderungen wurden mit dem Projekt verworfen.</string>
+
+	<!-- Floating windows: content descriptions -->
+	<string name="floating_window_action_minimize">Minimieren</string>
+	<string name="floating_window_action_restore">Wiederherstellen</string>
+	<string name="floating_window_action_maximize">Maximieren</string>
+	<string name="floating_window_action_dock">Im Editor andocken</string>
+	<string name="floating_window_action_close">Schließen</string>
+
+	<!-- Metrics: titles -->
+	<string name="metrics_title_memory">Speichernutzung</string>
+	<string name="metrics_title_network">Netzwerkverkehr</string>
+	<string name="metrics_carousel_window_title">Messwerte</string>
+	<string name="metrics_sampling_rate_title">Abtastrate</string>
+	<string name="metrics_title_power">Temperatur und Leistung</string>
+
+	<!-- Metrics: actions -->
+	<string name="metrics_carousel_previous">Vorheriger Messwert</string>
+	<string name="metrics_carousel_next">Nächster Messwert</string>
+	<string name="metrics_carousel_snapshot">Diagrammbild speichern</string>
+	<string name="metrics_carousel_export">Messdaten speichern</string>
+
+	<!-- Metrics: labels -->
+	<string name="metrics_sampling_rate_entry">Alle %1$s</string>
+	<string name="metrics_annotation_build_started">Build gestartet</string>
+	<string name="metrics_annotation_build_finished">Build abgeschlossen</string>
+	<string name="metrics_annotation_build_failed">Build fehlgeschlagen</string>
+	<string name="metrics_annotation_build_cancelled">Build abgebrochen</string>
+	<string name="metrics_power_temperature">Akkutemperatur</string>
+	<string name="metrics_power_draw">Leistung</string>
+	<string name="metrics_network_received">Empfangen</string>
+	<string name="metrics_network_transmitted">Gesendet</string>
+	<string name="metrics_axis_now">jetzt</string>
+	<string name="metrics_value_unavailable">k. A.</string>
+
+	<!-- Metrics: messages -->
+	<string name="metrics_carousel_undocked">Die Messwerte befinden sich in einem schwebenden Fenster.\nTippe einmal, um sie zurückzuholen.</string>
+	<string name="metrics_sampling_rate_unavailable">%1$s (benötigt ein 64-Bit-Gerät)</string>
+	<string name="msg_metrics_snapshot_failed">Das Diagrammbild konnte nicht gespeichert werden.</string>
+	<string name="msg_metrics_export_failed">Die Messdaten konnten nicht gespeichert werden.</string>
+
+	<!-- Metrics: content descriptions -->
+	<string name="metrics_carousel_memory_chart">Diagramm der Speichernutzung</string>
+	<string name="metrics_network_chart">Diagramm des Netzwerkverkehrs</string>
+	<string name="metrics_power_chart">Diagramm für Temperatur und Leistung</string>
+
+	<!-- Status line: messages -->
+	<string name="msg_unreadable_classpath_jars">Einige Abhängigkeiten konnten nicht gelesen werden und wurden übersprungen, die Codevervollständigung ist daher möglicherweise unvollständig: %1$s. Synchronisiere das Projekt, um die Abhängigkeiten erneut herunterzuladen.</string>
+	<string name="msg_unreadable_classpath_jars_overflow">%1$s und %2$d weitere</string>
+	<string name="status_indexing_classes">Klassen werden indexiert (%1$d/%2$d)</string>
+	<string name="status_indexing_percent">Klassen werden indexiert: %1$d%%</string>
+	<string name="status_indexing_percent_eta">Klassen werden indexiert: %1$d%%, %2$s</string>
+	<string name="status_indexing_less_than_minute">noch weniger als eine Minute</string>
+	<string name="status_generating_kotlin_stubs">Kotlin-Stubs werden erzeugt (%1$d/%2$d)</string>
+	<string name="transform_progress_done">Bibliotheken werden vorbereitet: Schritt %1$s fertig</string>
+	<string name="transform_progress_of_total">Bibliotheken werden vorbereitet: Schritt %1$s von etwa %2$s</string>
+	<string name="transform_elapsed">%1$s vergangen</string>
+	<string name="transform_first_run">%1$s vergangen (erster Durchlauf)</string>
+	<string name="transform_almost_done">fast fertig</string>
+	<string name="transform_status_line">%1$s, %2$s</string>
+	<string name="msg_transform_notice">Der erste Build nach diesem Update bereitet die Bibliotheken des Projekts neu vor. Auf langsameren Smartphones dauert das mehrere Minuten.</string>
+
+	<!-- Status line: quantities -->
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="one">noch etwa %d Min.</item>
+		<item quantity="other">noch etwa %d Min.</item>
+	</plurals>
+	<plurals name="transform_minutes_left">
+		<item quantity="one">noch etwa %1$d Min.</item>
+		<item quantity="other">noch etwa %1$d Min.</item>
+	</plurals>
 
 	<!-- Logs and output: titles -->
 	<string name="app_logs">App-Protokolle</string>
 	<string name="ide_logs">IDE-Protokolle</string>
 	<string name="title_clear_output">Ausgabe s&#xE4;ubern</string>
 	<string name="build_output">Build-Ausgabe</string>
-	<string name="title_disconnect_log_senders">Disconnect log senders</string>
+	<string name="title_disconnect_log_senders">Protokollsender trennen</string>
 
 	<!-- Logs and output: actions -->
 	<string name="view_diags">Diagnose</string>
+	<string name="log_action_filter">Filtern</string>
+	<string name="log_action_search">Suchen</string>
+	<string name="log_action_share">Teilen</string>
+	<string name="log_action_clear">Leeren</string>
+	<string name="log_filter_hide">Filterleiste ausblenden</string>
+
+	<!-- Logs and output: labels -->
+	<string name="log_filter_hint">Zeilen filtern</string>
+	<string name="log_filter_level_verbose">Ausführlich</string>
+	<string name="log_filter_level_debug">Debug</string>
+	<string name="log_filter_level_info">Info</string>
+	<string name="log_filter_level_warning">Warnung</string>
+	<string name="log_filter_level_error">Fehler</string>
+	<string name="log_filter_line_numbers">Zeilennummern</string>
+	<string name="log_filter_timestamps">Zeitstempel</string>
+	<string name="log_filter_deltas">Zeitdifferenzen</string>
+	<string name="tooltip_search_output">In Ausgabe suchen</string>
+	<string name="tooltip_filter_output">Ausgabe filtern</string>
 
 	<!-- Logs and output: messages -->
+	<string name="msg_diagnostics_copied">Diagnosen in die Zwischenablage kopiert</string>
+	<string name="msg_no_diagnostics_to_copy">Keine Diagnosen zum Kopieren</string>
+	<string name="msg_no_filter_matches">Keine passenden Protokolleinträge gefunden.</string>
 	<string name="msg_output_text_extraction_failed">Fehler beim empfangen des Textes vom Editor</string>
 	<string name="msg_swipe_for_output">Swipe nach oben für @@build output@@.</string>
-	<string name="msg_emptyview_applogs">Run the debug variant of your application to view its logs here.</string>
-	<string name="msg_logsender_disabled">LogSender is disabled. You can enable it in preferences.</string>
+	<string name="msg_emptyview_applogs">Führe die Debug-Variante deiner Anwendung aus, um ihre Protokolle hier zu sehen.</string>
+	<string name="msg_logsender_disabled">LogSender ist deaktiviert. Du kannst ihn in den Einstellungen aktivieren.</string>
 	<string name="msg_emptyview_idelogs">Protokolle der IDE werden hier angezeigt.</string>
 	<string name="msg_emptyview_diagnostics">Datei öffnen, um die Diagnose Ergebnisse anzuzeigen</string>
-	<string name="msg_emptyview_buildoutput">"Build the application or run a task to see its build output here. "</string>
+	<string name="msg_emptyview_buildoutput">"Erstelle die Anwendung oder führe eine Aufgabe aus, um die Build-Ausgabe hier zu sehen. "</string>
+	<string name="msg_stack_frame_source_not_found">Keine Projektquelle für %1$s gefunden</string>
+	<string name="msg_stack_frame_open_failed">Die Quelle für %1$s konnte nicht geöffnet werden</string>
+
+	<!-- Logs and output: content descriptions -->
+	<string name="cd_enable_word_wrap">Zeilenumbruch aktivieren</string>
+	<string name="cd_disable_word_wrap">Zeilenumbruch deaktivieren</string>
+	<string name="cd_output_view_options">Ansichtsoptionen</string>
+
+	<!-- Compose preview: titles -->
+	<string name="title_preview_compose">Compose-Vorschau</string>
+	<string name="title_compose_preview">Compose-Vorschau</string>
+	<string name="preview_empty_title">Keine @Preview-Composables gefunden</string>
+	<string name="preview_build_required_title">Build erforderlich</string>
+	<string name="preview_error_title">Vorschaufehler</string>
+
+	<!-- Compose preview: actions -->
+	<string name="toggle_preview_mode">Vorschaumodus umschalten</string>
+	<string name="preview_build_project">Projekt bauen</string>
+
+	<!-- Compose preview: labels -->
+	<string name="compose_preview_label">Compose-Vorschau</string>
+
+	<!-- Compose preview: messages -->
+	<string name="preview_initializing">Compose-Vorschau wird initialisiert…</string>
+	<string name="preview_empty_message">Füge einer @Composable-Funktion die Annotation @Preview hinzu, um sie hier zu sehen</string>
+	<string name="preview_building_project">Projekt wird gebaut…</string>
+	<string name="preview_build_required_message">Baue das Projekt, um die Vorschau über mehrere Dateien zu aktivieren</string>
 
 	<!-- Layout designer: titles -->
+	<string name="preview_render_error_title">Vorschau nicht verfügbar</string>
+	<string name="xml_validation_error_title">Fehler im Layout-XML</string>
 	<string name="title_preview_layout">Layout Vorschau</string>
 	<string name="title_viewaction_delete">L&#xF6;schen</string>
 	<string name="msg_yesno_def_title">Bitte best&#xE4;tigen</string>
@@ -184,6 +506,16 @@
 	<string name="hint_attr_value">Attributwert</string>
 
 	<!-- Layout designer: messages -->
+	<string name="preview_render_error_message">Es konnte keine Stammansicht erstellt werden. Das XML ist leer oder enthält kein gültiges oberstes Element.</string>
+	<string name="xml_validation_error_invalid_file">Die ausgewählte Datei ist kein gültiges Android-XML-Layout.</string>
+	<string name="xml_error_parse">Dieses Layout-XML konnte nicht gelesen werden. %1$s</string>
+	<string name="xml_error_io">Dieses Layout-XML konnte nicht geöffnet werden. %1$s</string>
+	<string name="xml_error_generic">Dieses Layout konnte nicht geöffnet werden. %1$s</string>
+	<string name="xml_error_single_child_container">%1$s kann nur ein direktes untergeordnetes Element haben. Fasse deine Views in einem Container wie LinearLayout oder ConstraintLayout zusammen.</string>
+	<string name="xml_error_add_child_failed">%1$s konnte nicht in %2$s platziert werden. Prüfe die View-Hierarchie.</string>
+	<string name="xml_validation_error_generic">Dieses Layout konnte nicht geöffnet werden. Korrigiere das XML und versuche es erneut.</string>
+	<string name="msg_unsupported_color_format">Nicht unterstütztes Farbformat: %s</string>
+	<string name="msg_font_copy_failed">Die Schriftdatei konnte nicht gespeichert werden. Bitte versuche es erneut.</string>
 	<string name="msg_yesno_def_message">Bist du dir sicher?</string>
 	<string name="msg_empty_ui_layout">Es wurden keine View hinzugef&#xFC;gt. Zum Hinzuf&#xFC;gen klicken.</string>
 	<string name="msg_generate_xml_failed">XML-Code konnte nicht generiert werden</string>
@@ -193,9 +525,132 @@
 	<string name="msg_color_picker_pick">Auswählen</string>
 	<string name="msg_select_attr">Wählen Sie ein Attribut aus der folgenden Liste</string>
 
+	<!-- Layout designer: content descriptions -->
+	<string name="cd_more_options">Weitere Optionen</string>
+	<string name="cd_add">Hinzufügen</string>
+
+	<!-- Extract variable: titles -->
+	<string name="title_extract_variable">Variable extrahieren</string>
+
+	<!-- Extract variable: actions -->
+	<string name="action_extract_variable">Variable extrahieren</string>
+	<string name="action_extract">Extrahieren</string>
+
+	<!-- Extract variable: labels -->
+	<string name="label_extract_scope_method">Methode %1$s</string>
+	<string name="label_extract_scope_constructor">Konstruktor</string>
+	<string name="label_extract_scope_static_initializer">statischer Initialisierer</string>
+	<string name="label_extract_scope_initializer">Initialisierer</string>
+	<string name="label_extract_scope_lambda">Lambda</string>
+	<string name="label_extract_scope_if_block">if-Block</string>
+	<string name="label_extract_scope_else_block">else-Block</string>
+	<string name="label_extract_scope_for_loop">for-Schleife</string>
+	<string name="label_extract_scope_while_loop">while-Schleife</string>
+	<string name="label_extract_scope_do_while_loop">do-while-Schleife</string>
+	<string name="label_extract_scope_try_block">try-Block</string>
+	<string name="label_extract_scope_finally_block">finally-Block</string>
+	<string name="label_extract_scope_catch_block">catch-Block</string>
+	<string name="label_extract_scope_synchronized_block">synchronized-Block</string>
+	<string name="label_extract_scope_switch_rule">switch-Regel</string>
+	<string name="label_extract_scope_switch_case">switch-Fall</string>
+	<string name="label_extract_scope_block">Block</string>
+	<string name="label_extract_scope_if_branch">if-Zweig</string>
+	<string name="label_extract_scope_else_branch">else-Zweig</string>
+	<string name="label_extract_scope_for_body">for-Rumpf</string>
+	<string name="label_extract_scope_while_body">while-Rumpf</string>
+	<string name="label_extract_scope_do_while_body">do-while-Rumpf</string>
+	<string name="label_extract_variable_expression">Ausdruck</string>
+	<string name="label_extract_variable_name">Name</string>
+	<string name="label_extract_variable_scope">Deklarieren in</string>
+
+	<!-- Extract variable: messages -->
+	<string name="msg_extract_variable_name_invalid_java">Kein gültiger Java-Name</string>
+	<string name="msg_extract_variable_name_keyword_java">Das ist ein Java-Schlüsselwort</string>
+	<string name="msg_extract_variable_name_blank">Namen eingeben</string>
+	<string name="msg_extract_variable_name_invalid">Kein gültiger Kotlin-Name</string>
+	<string name="msg_extract_variable_name_keyword">Das ist ein Kotlin-Schlüsselwort</string>
+	<string name="msg_extract_variable_name_taken">Dieser Name wird bereits verwendet</string>
+	<string name="msg_extract_variable_nothing_to_extract">Hier gibt es keinen Ausdruck zum Extrahieren</string>
+	<string name="msg_extract_variable_file_changed">Die Datei wurde geändert. Versuche das Extrahieren erneut.</string>
+
+	<!-- Extract variable: quantities -->
+	<plurals name="label_extract_variable_replace_all">
+		<item quantity="one">%1$d Vorkommen ersetzen</item>
+		<item quantity="other">Alle %1$d Vorkommen ersetzen</item>
+	</plurals>
+
+	<!-- Extract method: titles -->
+	<string name="title_extract_method">Methode extrahieren</string>
+
+	<!-- Extract method: actions -->
+	<string name="action_extract_method">Methode extrahieren</string>
+
+	<!-- Extract method: labels -->
+	<string name="label_extract_method_signature">Signatur</string>
+
+	<!-- Extract method: messages -->
+	<string name="msg_extract_method_file_changed">Die Datei wurde geändert. Versuche das Extrahieren erneut.</string>
+	<string name="msg_extract_method_not_single_region">Wähle einen Ausdruck oder ganze Anweisungen innerhalb eines Blocks aus</string>
+	<string name="msg_extract_method_could_not_analyse">Die Auswahl konnte nicht analysiert werden. Versuche es erneut.</string>
+	<string name="msg_extract_method_multiple_outputs">Die Auswahl erzeugt mehr als einen Wert: %1$s</string>
+	<string name="msg_extract_method_output_not_returnable">Die Auswahl erzeugt %1$s, was nicht als Rückgabewert zurückgegeben werden kann</string>
+	<string name="msg_extract_method_reassigns_outer_var">Die Auswahl weist %1$s einen Wert zu, das außerhalb deklariert ist</string>
+	<string name="msg_extract_method_exits_region">Die Auswahl springt mit return, break oder continue aus sich heraus</string>
+	<string name="msg_extract_method_anonymous_extension_function">Die Auswahl liegt in einer anonymen Erweiterungsfunktion</string>
+	<string name="msg_extract_method_inner_implicit_receiver">Die Auswahl verwendet Member des umgebenden Empfängers %1$s</string>
+	<string name="msg_extract_method_uses_type_parameter">Die Auswahl verwendet den Typparameter %1$s</string>
+	<string name="msg_extract_method_unrenderable_type">Ein Typ in der Auswahl kann nicht ausgeschrieben werden</string>
+	<string name="msg_extract_method_uses_backing_field">Die Auswahl verwendet das Backing Field der Property, das nur in diesem Accessor existiert</string>
+	<string name="msg_extract_method_smart_cast_parameter">Die Auswahl verwendet %1$s unter einem Smart Cast, der außerhalb der Auswahl nicht gilt</string>
+	<string name="msg_extract_method_captured_local_declaration">Die Auswahl verwendet %1$s, das nach dem Verschieben nicht mehr im Gültigkeitsbereich liegt</string>
+	<string name="msg_extract_method_reassigns_outer_var_value_used">Die Auswahl weist %1$s einen Wert zu und erzeugt zusätzlich einen Wert, die neue Funktion kann aber nur einen zurückgeben</string>
+	<string name="msg_extract_method_reassigns_outer_var_closure">Die Auswahl weist %1$s einen Wert zu, das auch von einem Lambda oder einer lokalen Funktion verwendet wird, die zu einem anderen Zeitpunkt laufen kann</string>
+	<string name="msg_extract_method_reassigns_outer_var_try">Die Auswahl weist %1$s in einem try-Block einen Wert zu, ein catch würde also den alten Wert sehen, wenn die Auswahl eine Ausnahme wirft</string>
+	<string name="msg_extract_method_reassigns_outer_var_catching_call">Die Auswahl weist %1$s in einem Lambda einen Wert zu, dessen Inline-Funktion eine Ausnahme abfangen kann, der Code danach würde also den alten Wert sehen, wenn die Auswahl eine Ausnahme wirft</string>
+	<string name="msg_extract_method_reassigns_outer_var_smart_cast">Die Auswahl weist %1$s einen Wert zu, das unter einem Smart Cast verwendet wird, der das Verschieben nicht überstehen würde</string>
+	<string name="msg_extract_method_public_inline_function">Die Auswahl liegt in einer öffentlichen Inline-Funktion, die die neue private Funktion nicht aufrufen kann</string>
+	<string name="msg_extract_method_smart_cast_lost">Der Code nach der Auswahl verwendet %1$s unter einem Smart Cast aus der Auswahl, den ein Aufruf der neuen Funktion nicht weitergeben würde</string>
+	<string name="msg_extract_method_inlined_lambda_parameter">Die Auswahl verwendet %1$s, einen Lambda-Parameter dieser Inline-Funktion, der nur hier aufgerufen und nicht an eine neue Funktion übergeben werden kann</string>
+
+	<!-- Inline variable: titles -->
+	<string name="title_inline_variable">Variable inline setzen</string>
+
+	<!-- Inline variable: actions -->
+	<string name="action_inline_variable">Variable inline setzen</string>
+
+	<!-- Inline variable: labels -->
+	<string name="label_inline_variable_value">Wert</string>
+	<string name="label_inline_variable_this_reference">Nur diese Referenz inline setzen</string>
+	<string name="label_inline_variable_all_and_delete">Alle %1$d Referenzen inline setzen und %2$s entfernen</string>
+	<string name="label_inline_variable_all_keeping">Alle %1$d Referenzen inline setzen, %2$s behalten</string>
+	<string name="label_inline_variable_partial">%1$d von %2$d Referenzen inline setzen, %3$s behalten</string>
+
+	<!-- Inline variable: messages -->
+	<string name="msg_inline_variable_not_a_variable">Setze den Cursor auf eine lokale Variable oder eine ihrer Verwendungen</string>
+	<string name="msg_inline_variable_not_local">Nur lokale Variablen können inline gesetzt werden</string>
+	<string name="msg_inline_variable_no_initializer">%1$s hat bei der Deklaration keinen Wert</string>
+	<string name="msg_inline_variable_destructuring">Eine destrukturierende Deklaration kann nicht inline gesetzt werden</string>
+	<string name="msg_inline_variable_declared_type">%1$s ist als %2$s deklariert, und die Verwendungen benötigen diesen Typ</string>
+	<string name="msg_inline_variable_never_used">%1$s wird nie verwendet</string>
+	<string name="msg_inline_variable_nothing_inlinable">Keine Verwendung von %1$s kann sicher inline gesetzt werden</string>
+	<string name="msg_inline_variable_reference_not_inlinable">Diese Verwendung von %1$s kann nicht sicher inline gesetzt werden</string>
+	<string name="msg_inline_variable_could_not_analyse">Die Datei konnte nicht analysiert werden. Versuche es erneut.</string>
+	<string name="msg_inline_variable_file_changed">Die Datei wurde geändert. Versuche es erneut.</string>
+	<string name="msg_inline_variable_inlined_partially">%1$d von %2$d Referenzen auf %3$s inline gesetzt, Deklaration beibehalten</string>
+
+	<!-- Inline variable: quantities -->
+	<plurals name="msg_inline_variable_inlined_all">
+		<item quantity="one">%1$d Referenz auf %2$s inline gesetzt und Deklaration entfernt</item>
+		<item quantity="other">%1$d Referenzen auf %2$s inline gesetzt und Deklaration entfernt</item>
+	</plurals>
+	<plurals name="msg_inline_variable_inlined_keeping">
+		<item quantity="one">%1$d Referenz auf %2$s inline gesetzt, Deklaration beibehalten</item>
+		<item quantity="other">%1$d Referenzen auf %2$s inline gesetzt, Deklaration beibehalten</item>
+	</plurals>
+
 	<!-- Code actions: titles -->
 	<string name="title_fix_imports">Importe korrigieren</string>
-	<string name="title_class_chooser">Which %1$s?</string>
+	<string name="title_class_chooser">Welche %1$s?</string>
 
 	<!-- Code actions: actions -->
 	<string name="action_import_classes">Klasse(n) importieren</string>
@@ -209,9 +664,15 @@
 	<string name="action_remove_class">Klasse entfernen</string>
 	<string name="action_remove_method">Entferne Methode</string>
 	<string name="action_remove_unused_throws">Entfernen von nicht verwendeten \'throws\'</string>
-	<string name="action_suppress_unchecked_warning">Suppress \'unchecked\' warning</string>
+	<string name="action_suppress_unchecked_warning">Warnung \'unchecked\' unterdrücken</string>
 	<string name="action_uncomment_line">Kommentar entfernen</string>
 	<string name="action_convert_to_statement">In Statement konvertieren</string>
+	<string name="action_surround_with_try_catch">Mit try/catch umgeben</string>
+	<string name="action_null_safety_fixes">Null-Sicherheit beheben</string>
+	<string name="action_null_safety_assert">Nicht-null-Zusicherung hinzufügen (!!)</string>
+	<string name="action_null_safety_safe_call">In sicheren Aufruf ändern (?.)</string>
+	<string name="action_null_safety_elvis">Elvis-Operator hinzufügen (?:)</string>
+	<string name="action_implement_members">Member implementieren</string>
 	<string name="action_override_superclass_methods">Überschreibe Superclass Methoden</string>
 	<string name="action_generate_toString">toString() generieren</string>
 	<string name="action_remove_unused_imports">Unbenutzte Importe entfernen</string>
@@ -221,6 +682,7 @@
 	<!-- Code actions: messages -->
 	<string name="msg_cannot_perform_fix">Schnellkorrektur kann nicht durchgef&#xFC;hrt werden</string>
 	<string name="msg_performing_actions">Korrekturen durchf&#xFC;hren&#x2026;</string>
+	<string name="msg_no_imports_found">Keine Importe gefunden</string>
 	<string name="msg_select_fields">Felder auswählen</string>
 	<string name="msg_no_fields_selected">Es wurde kein Feld ausgewählt.</string>
 	<string name="msg_no_fields_found">Keine Feld gefunden</string>
@@ -233,8 +695,14 @@
 	<string name="msg_toString_overridden">toString() wurde bereits überschrieben</string>
 	<string name="msg_cannot_generate_constructor">Konstruktor kann nicht erstellt werden</string>
 	<string name="msg_constructor_available">Ein Konstruktor mit denselben Parametertypen ist bereits verfügbar</string>
+	<string name="msg_import_file_changed">Die Datei wurde geändert. Versuche den Import erneut</string>
 	<string name="msg_no_unresolved_classes">Keine ungelösten Klassennamen gefunden</string>
 	<string name="msg_codeaction_failed">Fehler beim Ausführen der Aktion</string>
+	<string name="msg_no_importable_class">Keine importierbare Klasse namens \'%1$s\'.</string>
+	<string name="msg_no_importable_class_indexing">Keine importierbare Klasse namens \'%1$s\'. Bibliotheken werden noch indexiert.</string>
+
+	<!-- Code navigation: titles -->
+	<string name="title_document_outline">Gliederung</string>
 
 	<!-- Code navigation: actions -->
 	<string name="action_goto_definition">Gehe zur Definition</string>
@@ -248,6 +716,31 @@
 	<string name="msg_finding_definition">Definition finden&#x2026;</string>
 	<string name="msg_no_definition">Definition nicht gefunden</string>
 	<string name="msg_no_references">Keine Referenzen gefunden</string>
+	<string name="outline_no_file_open">Keine Datei geöffnet</string>
+	<string name="outline_unsupported">Keine Gliederung für %1$s verfügbar</string>
+	<string name="outline_empty">Keine Symbole in dieser Datei gefunden</string>
+	<string name="outline_loading">Gliederung wird erstellt...</string>
+
+	<!-- Code navigation: content descriptions -->
+	<string name="cd_outline_expand">Ausklappen</string>
+	<string name="cd_outline_collapse">Einklappen</string>
+	<string name="cd_outline_kind_class">Klasse</string>
+	<string name="cd_outline_kind_interface">Interface</string>
+	<string name="cd_outline_kind_enum">Enum</string>
+	<string name="cd_outline_kind_enum_member">Enum-Element</string>
+	<string name="cd_outline_kind_record">Record</string>
+	<string name="cd_outline_kind_annotation">Annotation</string>
+	<string name="cd_outline_kind_object">Objekt</string>
+	<string name="cd_outline_kind_companion">Companion-Objekt</string>
+	<string name="cd_outline_kind_type_alias">Typalias</string>
+	<string name="cd_outline_kind_constructor">Konstruktor</string>
+	<string name="cd_outline_kind_method">Methode</string>
+	<string name="cd_outline_kind_field">Feld</string>
+	<string name="cd_outline_kind_property">Eigenschaft</string>
+	<string name="cd_outline_kind_element">Element</string>
+
+	<!-- Search and replace: titles -->
+	<string name="title_replace_report">Einige Dateien wurden nicht geändert</string>
 
 	<!-- Search and replace: actions -->
 	<string name="menu_find">Finden</string>
@@ -256,10 +749,17 @@
 	<string name="view_search_results">Suchergebnisse</string>
 	<string name="replace">Ersetzen</string>
 	<string name="replaceAll">Alle ersetzen</string>
+	<string name="menu_replace_project">Im Projekt ersetzen</string>
+	<string name="btn_find_matches">Treffer suchen</string>
 
 	<!-- Search and replace: labels -->
 	<string name="text_to_search">Zu suchender Text</string>
 	<string name="hint_find_project_filter">Dateiendungen filtern (optional)</string>
+	<string name="hint_replace_with">Ersetzen durch</string>
+	<string name="label_match_case">Groß-/Kleinschreibung beachten</string>
+	<string name="label_whole_word">Ganzes Wort</string>
+	<string name="label_project_files">Projektdateien außerhalb von Modulen</string>
+	<string name="hint_file_search">Dateien suchen</string>
 
 	<!-- Search and replace: messages -->
 	<string name="msg_search_modules">In Modulen suchen</string>
@@ -271,6 +771,33 @@
 	<string name="msg_replacement">Ersetzen</string>
 	<string name="msg_ignore_case">Groß-/Kleinschreibung ignorieren</string>
 	<string name="msg_use_regex">Regex verwenden</string>
+	<string name="msg_replace_done">%1$d in %2$d Datei(en) ersetzt</string>
+	<string name="msg_replace_done_with_issues">%1$d in %2$d Datei(en) ersetzt, %3$d übersprungen, %4$d fehlgeschlagen</string>
+	<string name="msg_replace_undone">%1$d Datei(en) wiederhergestellt</string>
+	<string name="msg_replace_busy">Eine Ersetzung läuft noch</string>
+	<string name="reason_changed_since_search">seit der Suche geändert, erneut suchen</string>
+	<string name="reason_changed_since_replace">seit der Ersetzung geändert</string>
+	<string name="reason_tab_closed">Tab wurde geschlossen</string>
+	<string name="msg_file_search_enter_opens">Eingabetaste öffnet %1$s</string>
+	<string name="msg_file_search_too_many">%1$d Dateien. Die Eingabetaste öffnet höchstens %2$d, grenze also das Muster ein.</string>
+	<string name="msg_file_search_no_matches">Keine passenden Dateien</string>
+	<string name="msg_file_search_invalid_pattern">Ungültiges Muster: %1$s</string>
+	<string name="msg_no_search_matches">Keine Suchtreffer gefunden.</string>
+
+	<!-- Search and replace: quantities -->
+	<plurals name="msg_replace_n_matches">
+		<item quantity="one">%1$d Treffer in %2$d Datei(en) ersetzen</item>
+		<item quantity="other">%1$d Treffer in %2$d Datei(en) ersetzen</item>
+	</plurals>
+	<plurals name="msg_file_search_enter_opens_all">
+		<item quantity="one">%1$d Datei, Eingabetaste öffnet sie</item>
+		<item quantity="other">%1$d Dateien, Eingabetaste öffnet alle</item>
+	</plurals>
+
+	<!-- Search and replace: content descriptions -->
+	<string name="cd_toolbar_replace_in_project">Im Projekt ersetzen</string>
+	<string name="cd_replace_match_checkbox">Treffer in %1$s, Zeile %2$d einbeziehen</string>
+	<string name="cd_replace_file_checkbox">Alle Treffer in %1$s einbeziehen</string>
 
 	<!-- Editor: titles -->
 	<string name="title_files_unsaved">Ungespeicherte Dateien</string>
@@ -279,6 +806,7 @@
 
 	<!-- Editor: actions -->
 	<string name="copy" tools:override="true">Kopieren</string>
+	<string name="close_without_saving">Schließen, ohne Dateien zu speichern</string>
 	<string name="action_closeAll">Alle schlie&#xDF;en</string>
 	<string name="action_closeOthers">Andere schlie&#xDF;en</string>
 	<string name="action_closeThis">Diese Datei schlie&#xDF;en</string>
@@ -288,26 +816,47 @@
 	<string name="action_expand_selection">Auswahl erweitern</string>
 	<string name="previous">Zurück</string>
 	<string name="next">Nächste</string>
+	<string name="save_and_close">Speichern und schließen</string>
 
 	<!-- Editor: messages -->
+	<string name="msg_clipboard_copy_failed">Kopieren in die Zwischenablage fehlgeschlagen</string>
 	<string name="copied">Erfolgreich kopiert!</string>
 	<string name="all_saved">Alle Dateien gespeichert!</string>
 	<string name="save_failed">Die Dateien konnten nicht gespeichert werden</string>
 	<string name="msg_files_unsaved">Einige Dateien wurden noch nicht gespeichert. Möchtest du diese nun speichern? Nicht gespeicherte Dateien: %s</string>
+	<string name="msg_drawer_for_files">Öffne die linke Leiste für @@Dateien@@.</string>
 	<string name="msg_files_being_saved">Ein Speichervorgang wird bereits ausgeführt!</string>
+	<string name="msg_format_failed">Die Datei konnte nicht formatiert werden: %1$s</string>
+	<string name="msg_format_failed_unexpected">Die Datei konnte nicht formatiert werden. Details findest du in den IDE-Protokollen.</string>
+
+	<!-- Editor: content descriptions -->
+	<string name="info_icon_content_description">Infosymbol</string>
+
+	<!-- Templates and project wizard: titles -->
+	<string name="native_error_title">NDK erforderlich</string>
 
 	<!-- Templates and project wizard: actions -->
 	<string name="create_project">Projekt erstellen</string>
+	<string name="include_test_str">Android-Tests einbeziehen</string>
+	<string name="use_cmake">CMake-Buildsystem verwenden</string>
+	<string name="browse">Durchsuchen</string>
+	<string name="use_gradle_kotlin_dsl">Gradle Kotlin DSL (.kts) verwenden</string>
 
 	<!-- Templates and project wizard: labels -->
 	<string name="minimum_sdk">Mindest SDK</string>
 	<string name="package_name">Paketnamen</string>
 	<string name="project_app_name">App Name</string>
+	<string name="native_language">Native Sprache</string>
+	<string name="ndk_version_auto">NDK: Automatisch</string>
+	<string name="choose_template">Vorlage auswählen</string>
+	<string name="project_configuration">Projektkonfiguration</string>
+	<string name="project_location">Projektspeicherort</string>
+	<string name="language">Sprache</string>
 	<string name="template_basic">Basis Projekt</string>
 	<string name="template_empty">Leeres Projekt</string>
 	<string name="template_navigation_drawer">Projekt mit NavigationDrawer</string>
-	<string name="template_navigation_tabs">Bottom Navigation Activity</string>
-	<string name="template_tabs">Tabbed Activity</string>
+	<string name="template_navigation_tabs">Activity mit unterer Navigation</string>
+	<string name="template_tabs">Activity mit Tabs</string>
 	<string name="template_no_activity">Keine Activity</string>
 	<string name="template_no_AndroidX">Ohne AndroidX</string>
 	<string name="wizard_save_location">Speicherstandort</string>
@@ -316,8 +865,10 @@
 	<string name="wizard_module_type">Modul-Typ</string>
 
 	<!-- Templates and project wizard: messages -->
+	<string name="error_ndk_not_found_or_incompatible">Keine oder nur eine inkompatible NDK-Installation gefunden. Bitte installiere das NDK in den IDE-Einstellungen.</string>
 	<string name="project_created_successfully">Projekt erfolgreich erstellt!</string>
 	<string name="project_creation_failed">Das Projekt konnte nicht erstellt werden</string>
+	<string name="msg_cannnot_empty">Das Feld darf nicht leer sein!</string>
 	<string name="msg_empty_package">Paketname ist leer</string>
 	<string name="msg_package_is_not_valid">Der Paketname ist nicht zulässig</string>
 	<string name="msg_package_is_to_long">Der Paketname ist zu lang</string>
@@ -339,6 +890,8 @@
 	<string name="title_confirm_delete">L&#xF6;schen best&#xE4;tigen</string>
 
 	<!-- Files: actions -->
+	<string name="delete">L&#xF6;schen</string>
+	<string name="rename">Umbenennen</string>
 	<string name="new_file">Neue Datei</string>
 	<string name="create_auto_layout">Erstelle eine Layout-Datei</string>
 	<string name="new_java_class">Neue Java-Klasse</string>
@@ -347,6 +900,8 @@
 	<string name="copy_path">Pfad kopieren</string>
 	<string name="rename_file">Umbenennen</string>
 	<string name="delete_file">L&#xF6;schen</string>
+	<string name="new_kotlin_class">Neue Kotlin-Klasse</string>
+	<string name="pick_folder">Ordner auswählen</string>
 
 	<!-- Files: labels -->
 	<string name="text_create">Erstellen</string>
@@ -361,8 +916,11 @@
 	<string name="classtype_activity">Aktivity</string>
 	<string name="title_interface">Interface</string>
 	<string name="classtype_enum">Enum</string>
+	<string name="filetype_source">Quelldatei</string>
+	<string name="filetype_header">Header</string>
 
 	<!-- Files: messages -->
+	<string name="file_name_too_long">Der Dateiname darf höchstens 40 Zeichen lang sein</string>
 	<string name="msg_folder_creation_failed">Ordner konnte nicht erstellt werden!</string>
 	<string name="msg_file_creation_failed">Erstellen der Datei fehlgeschlagen!</string>
 	<string name="msg_layout_file_creation_failed">Es konnte keine Layout-Datei erstellt werden!</string>
@@ -382,14 +940,19 @@
 	<string name="msg_newfile_dest">Ziel: %s/</string>
 	<string name="msg_failed_list_files">Projektdateien konnten nicht aufgelistet werden!</string>
 	<string name="msg_file_tree">Dateipfad</string>
+	<string name="msg_no_subfolders">Der Ordner %1$s enthält keine Unterordner.</string>
 	<string name="err_invalid_data_by_intent">Der Intent hat falsche Daten zurückgeliefert</string>
 	<string name="msg_select_from_primary_storage">Wählen Sie ein Verzeichnis aus dem Primärspeicher aus</string>
 	<string name="err_authority_not_allowed">Authority \'%s\' ist nicht erlaubt</string>
+	<string name="storage_not_accessible">Der Speicher ist nicht zugänglich. Stelle sicher, dass das Gerät entsperrt ist, und versuche es erneut.</string>
+
+	<!-- Files: content descriptions -->
+	<string name="cd_delete">L&#xF6;schen</string>
 
 	<!-- Build and run: titles -->
 	<string name="title_first_build">Erster Build</string>
 	<string name="title_gradle_service_notification_ticker">Gradle build service gestartet</string>
-	<string name="title_gradle_service_notification">Gradle build service</string>
+	<string name="title_gradle_service_notification">Gradle-Build-Dienst</string>
 	<string name="title_cancel_build">Build abbrechen</string>
 	<string name="title_sync_project">Projekt synchronisieren</string>
 	<string name="title_gradle_service_notification_channel">AndroidIDE Gradle-Build-Service</string>
@@ -409,10 +972,20 @@
 	<string name="hint_search_tasks">Aufgaben suchen…</string>
 
 	<!-- Build and run: messages -->
+	<string name="build_in_progress_warning">Es läuft bereits ein Build. Neue Anfrage wird ignoriert.</string>
+	<string name="error_build_service_not_found">Build-Dienst nicht gefunden.</string>
+	<string name="error_task_execution_failed">Ausführung der Aufgabe fehlgeschlagen.</string>
+	<string name="error_no_output_listing_file">Keine Ausgabeliste im Projektmodell gefunden.</string>
+	<string name="error_no_apk_in_output_listing">Keine APK in der Ausgabeliste gefunden.</string>
+	<string name="error_apk_not_exist">Die angegebene APK-Datei existiert nicht: %1$s</string>
+	<string name="info_build_cancelled">Der Build wurde vom Benutzer abgebrochen.</string>
+	<string name="error_quick_run_failed">Schnellstart fehlgeschlagen.</string>
+	<string name="status_building">Build läuft…</string>
 	<string name="msg_sync_needed">Die Gradle-Dateien haben sich ver&#xE4;ndert. Bitte starte den Build Prozess um diese zu Synchronisieren.</string>
 	<string name="preparing">Vorbereiten</string>
 	<string name="msg_installing_gradlew">Gradle Wrapper ist nicht verf&#xFC;gbar!\nStandard-Wrapper wird installiert. Gradle v7.4 wird bei Bedarf heruntergeladen.</string>
 	<string name="msg_first_build">Dies ist der erste Build, nachdem Sie AndroidIDE installiert haben. Der erste Build dauert normalerweise einige Zeit, da Gradle ben&#xF6;tigte Dateien herunterl&#xE4;dt. Dieser Vorgang kann etwa 10 bis 15 Minuten dauern. Dies h&#xE4;ngt jedoch von Ihrer Netzwerkverbindung ab.\n\nBitte haben Sie etwas Geduld &#x2026;</string>
+	<string name="msg_project_initialization_failed_with_name">Projektinitialisierung für %1$s fehlgeschlagen</string>
 	<string name="msg_initializing_project">Projekt initialisiert</string>
 	<string name="msg_project_initialized">Projekt initialisiert</string>
 	<string name="msg_project_initialization_failed">Initialiserung des Projekts fehlgeschlagen</string>
@@ -428,17 +1001,22 @@
 	<string name="msg_err_select_tasks">Bitte wählen Sie die auszuführenden Aufgaben</string>
 	<string name="msg_tasks_to_run">Die folgenden Aufgaben werden in der Reihenfolge ausgeführt. Zum Bestätigen erneut auf \'Ausführen\' klicken.\n\n%1$s</string>
 	<string name="msg_loading_tasks">Aufgaben werden geladen...</string>
-	<string name="msg_app_launch_failed">Launch failed. Install the application first.</string>
+	<string name="msg_app_launch_failed">Start fehlgeschlagen. Installiere zuerst die Anwendung.</string>
 	<string name="msg_tooling_server_unavailable">Tooling API Server ist nicht verfügbar. Überprüfen Sie die Build-Ausgabe und IDE-Logs auf Fehler.</string>
-	<string name="msg_build_variants_fetch_failed">Failed to fetch build variants</string>
-	<string name="err_selected_variant_not_found">Selected build variant not found</string>
+	<string name="msg_build_variants_fetch_failed">Build-Varianten konnten nicht abgerufen werden</string>
+	<string name="err_selected_variant_not_found">Ausgewählte Build-Variante nicht gefunden</string>
 	<string name="err_cannot_determine_package">App kann nicht ausgeführt werden. Paketname kann nicht ermittelt werden.</string>
 	<string name="msg_launch_failure_no_app_module">Anwendung kann nicht ausgeführt werden. Keine Anwendungsmodule im Projekt gefunden.</string>
+	<string name="msg_build_cancel_failed">Der Build konnte nicht gestoppt werden.</string>
 
 	<!-- Projects: titles -->
 	<string name="title_confirm_open_project">Letztes Projekt &#xF6;ffnen?</string>
 	<string name="title_close_project">Dieses Projekt schlie&#xDF;en</string>
 	<string name="title_confirm_project_close">Projekt schlie&#xDF;en</string>
+	<string name="project_info_title">Grundlegende Projektinfos</string>
+	<string name="project_info_general_title">Allgemein</string>
+	<string name="project_info_structure_title">Struktur</string>
+	<string name="project_info_build_title">Build</string>
 	<string name="title_open_projects">Letztes Projekt &#xF6;ffnen</string>
 	<string name="title_confirm_project_open">Projekt &#xF6;ffnung best&#xE4;tigen</string>
 
@@ -446,15 +1024,64 @@
 	<string name="new_project">Neues Projekt</string>
 	<string name="msg_create_new_project">Neues Projekt erstellen</string>
 	<string name="msg_open_existing_project">Vorhandenes Projekt &#xF6;ffnen</string>
+	<string name="open_from_folder">Aus Ordner öffnen</string>
+	<string name="find_saved_project">Gespeichertes Projekt suchen</string>
+	<string name="reset_sorting">Zur&#xFC;cksetzen</string>
+	<string name="apply_sorting">Sortieren</string>
+	<string name="filter_chip_remove_sort">Sortierung entfernen</string>
+	<string name="filter_chip_remove_search">Suchfilter entfernen</string>
+	<string name="cancel_project_text">Abbrechen</string>
+	<string name="toggle_sorting">Sortierung umschalten</string>
+	<string name="delete_project">Projekt löschen</string>
+	<string name="rename_project">Projekt umbenennen</string>
+
+	<!-- Projects: labels -->
+	<string name="date_created_label">Erstellt</string>
+	<string name="date_modified_label">Geändert</string>
+	<string name="search_projects_hint">Projekte nach Namen suchen…</string>
+	<string name="sort_projects_label">Projekte sortieren</string>
+	<string name="sort_by_hint">Sortieren nach</string>
+	<string name="sort_by_name">Name</string>
+	<string name="sort_by_created">Erstellt</string>
+	<string name="sort_by_modified">Bearbeitet</string>
+	<string name="filters_active">Filter aktiv</string>
+	<string name="project_info">Info</string>
+	<string name="project_info_name">Projektname</string>
+	<string name="project_info_path">Projektpfad</string>
+	<string name="project_info_template">Basisvorlage</string>
+	<string name="project_info_size">Projektgröße</string>
+	<string name="project_info_files_count">Anzahl der Dateien</string>
+	<string name="project_info_gradle_v">Gradle-Version</string>
+	<string name="project_info_kotlin_v">Kotlin-Version</string>
+	<string name="project_info_java_v">Java-Version</string>
+	<string name="project_name">Projektname</string>
 
 	<!-- Projects: messages -->
 	<string name="msg_picked_isnt_dir">Ausgew&#xE4;hlte Datei ist kein Verzeichnis!</string>
 	<string name="msg_create_new_project_greeting">Starten Sie Ihr neues gro&#xDF;artiges Projekt!</string>
 	<string name="msg_confirm_open_project">Möchten Sie das zuletzt geöffnete Projekt öffnen? Das geöffnete Projekt war:\n%s</string>
 	<string name="msg_opened_project_does_not_exist">Zuletzt ge&#xF6;ffnetes Projekt existiert nicht!</string>
+	<string name="msg_project_cache_read_failure">Projekt-Cache konnte nicht gelesen werden</string>
+	<string name="msg_recent_projects">Letzte Projekte</string>
+	<string name="msg_create_new_from_recent">Tippe auf „Neues Projekt“, um ein neues Projekt zu erstellen, oder\n@@öffne es aus einem Ordner@@</string>
+	<string name="msg_no_recent_projects">Du hast keine letzten Projekte</string>
+	<string name="loading_project">Projekt wird geladen…</string>
+	<string name="msg_delete_selected_project">Möchtest du das ausgewählte Projekt wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</string>
+	<string name="msg_error_opening_project">Fehler beim Öffnen des Projekts.</string>
+	<string name="msg_delete_existing_project">Gespeichertes Projekt löschen</string>
+	<string name="msg_delete_existing_project_failed">Vorhandenes Projekt konnte nicht gelöscht werden.</string>
+	<string name="msg_no_projects_to_delete">Es sind keine Projekte zum Löschen vorhanden.</string>
+	<string name="msg_create_new_project_instruction">Tippe auf „Neues Projekt“, um ein neues Projekt zu erstellen.</string>
 	<string name="msg_confirm_project_close">M&#xF6;chten Sie dieses Projekt wirklich schlie&#xDF;en? Alle gestarteten Gradle-Daemons werden gestoppt, nachdem dieses Projekt geschlossen wurde.</string>
 	<string name="msg_open_projects">Wenn diese Option aktiviert ist, merkt sich die IDE das zuletzt ge&#xF6;ffnete Projekt und &#xF6;ffnet dieses beim n&#xE4;chsten Start.</string>
 	<string name="msg_confirm_project_open">Vor dem &#xD6;ffnen des zuletzt ge&#xF6;ffneten Projekts nachfragen.</string>
+	<string name="msg_new_project_name">Neuen Projektnamen eingeben</string>
+	<string name="msg_delete_project">Möchtest du das Projekt wirklich entfernen?</string>
+	<string name="msg_current_name_unavailable">Der aktuelle Name ist nicht verfügbar!</string>
+	<string name="project_directory_invalid">%s ist kein gültiger Android-Projektordner. Bitte öffne einen anderen Ordner.</string>
+	<string name="msg_cannot_access_folder">Auf den Ordner %1$s kann nicht zugegriffen werden. Prüfe die Speicherberechtigungen.</string>
+	<string name="msg_no_valid_projects">Keine gültigen Android-Projekte in %1$s gefunden</string>
+	<string name="msg_skipped_invalid_projects">Einige Ordner wurden übersprungen, da sie keine gültigen Android-Projektordner sind.</string>
 	<string name="msg_dir_picker_failed">Fehler beim Starten der Verzeichnisauswahl : %1$s</string>
 	<string name="msg_project_dir_inaccessible">Projektverzeichnis ist nicht erreichbar</string>
 	<string name="msg_file_is_not_dir">Ausgewählte Datei ist kein Verzeichnis</string>
@@ -475,8 +1102,8 @@
 	<string name="idepref_general_themeSelector_title">Erscheinungsbild</string>
 	<string name="idepref_general_themeSelector_summary">Wählen Sie ein Theme für AndroidIDE aus (erfordert Neustart).</string>
 	<string name="idepref_general_projectConfig">Projektkonfiguration</string>
-	<string name="theme_blue_wave">Blue Wave</string>
-	<string name="theme_sunny_glow">Sunny Glow</string>
+	<string name="theme_blue_wave">Blaue Welle</string>
+	<string name="theme_sunny_glow">Sonnenglanz</string>
 	<string name="theme_material_you">Material You</string>
 	<string name="idepref_general_localeSelector_title">Sprache</string>
 	<string name="idepref_general_localeSelector_summary">Wähle eine Sprache für AndroidIDE aus.</string>
@@ -486,7 +1113,7 @@
 	<string name="title_change_text_size">Editor Schriftgr&#xF6;&#xDF;e</string>
 	<string name="idepref_editor_fontsize_title">Schriftgr&#xF6;&#xDF;e</string>
 	<string name="idepref_editor_fontsize_summary">Schriftgr&#xF6;&#xDF;e des Editors</string>
-	<string name="idepref_editor_paintingflags_title">Non-printable painting flags</string>
+	<string name="idepref_editor_paintingflags_title">Darstellung nicht druckbarer Zeichen</string>
 	<string name="idepref_editor_paintingflags_summary">W&#xE4;hlen Sie aus, welche nicht anzeigbaren Zeichen vom Editor gezeichnet werden sollen</string>
 	<string name="idepref_editor_word_wrap_title">Zeilenumbruch</string>
 	<string name="idepref_editor_word_wrap_summary">Wordwrap des Editor benutzen</string>
@@ -504,7 +1131,7 @@
 	<string name="idepref_visiblePassword_title">Sichtbares Passwort-Flag</string>
 	<string name="idepref_visiblePassword_summary">Für sichtbares Passworteingabetyp-Flag im Editor verwenden. Dadurch wird sichergestellt, dass keine Vorschläge per Softkeyboard gemacht werden.</string>
 	<string name="idepref_useIcu_title">ICU lib benutzen</string>
-	<string name="idepref_useIcu_summary">Use ICU library to use retrive word edges for double-tap and long-press word selection.</string>
+	<string name="idepref_useIcu_summary">ICU-Bibliothek verwenden, um Wortgrenzen bei der Wortauswahl durch Doppeltippen und langes Drücken zu bestimmen.</string>
 	<string name="idepref_editor_useSoftTabs_title">Soft tab benutzen</string>
 	<string name="idepref_editor_useSoftTabs_summary">Wählen Sie, ob Leerzeichen anstelle von Tab verwendet werden sollen (\\t).</string>
 	<string name="idepref_customFont_title">Eigene Schriftart verwenden</string>
@@ -513,13 +1140,13 @@
 	<string name="idepref_editor_colorScheme_summary">Farbschema für den Editor auswählen</string>
 	<string name="title_reload_color_schemes">Farbschemen neu laden</string>
 	<string name="idepref_deleteEmptyLines_title">Leere Zeilen löschen, wenn Backspace gedrückt wird</string>
-	<string name="idepref_deleteEmptyLines_summary">Whether the editor should delete empty lines on a single backspace key event.</string>
+	<string name="idepref_deleteEmptyLines_summary">Legt fest, ob der Editor leere Zeilen mit einem Druck auf die Rücktaste löscht.</string>
 	<string name="idepref_deleteTabs_title">Tab mit Backspace löschen</string>
 	<string name="idepref_deleteTabs_summary">Wenn aktiviert, löscht der Editor Leerzeichen, die der Tab-Breite entsprechen, wenn die Backspace-Taste gedrückt wird.</string>
-	<string name="idepref_editor_stickScroll_title">Sticky scroll</string>
+	<string name="idepref_editor_stickScroll_title">Fixiertes Scrollen</string>
 	<string name="idepref_editor_stickyScroll_summary">Zeige den aktuellen Bereich oben während des Scrollens im Editor.</string>
-	<string name="idepref_editor_pinLineNumbers_title">Pin line numbers</string>
-	<string name="idepref_editor_pinLineNumbers_summary">Whether the editor should pin line number panel when scrolled horizontally.</string>
+	<string name="idepref_editor_pinLineNumbers_title">Zeilennummern anheften</string>
+	<string name="idepref_editor_pinLineNumbers_summary">Legt fest, ob die Zeilennummern beim horizontalen Scrollen fixiert bleiben.</string>
 
 	<!-- Preferences: Java -->
 	<string name="idepref_java_matchLower_title">Vervollständigungen in Kleinbuchstaben nutzen</string>
@@ -528,6 +1155,12 @@
 	<string name="idepref_java_useGoogleStyle_summary">Verwenden Sie die Codeformatierungskonfiguration im Google-Java-Stil zum Formatieren des Java-Quellcodes.</string>
 	<string name="idepref_java_diagnosticEnabled_title">Diagnostik aktiviert</string>
 	<string name="idepref_java_diagnosticsEnabled_summary">(EXPERIMENTELL) Sollen die Java-Quellcodedateien auf Fehler analysiert werden oder nicht.</string>
+	<string name="idepref_java_previewfeaturesenabled_title">Java-Vorschaufunktionen aktiviert</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">(EXPERIMENTELL) Aktiviert experimentelle Funktionen des Java-Compilers</string>
+
+	<!-- Preferences: Kotlin -->
+	<string name="idepref_kotlin_lspEnabled_title">Kotlin-LSP aktiviert</string>
+	<string name="idepref_kotlin_lspEnabled_summary">Kotlin-LSP-Funktionen aktivieren (Vervollständigung, Diagnosen, Codeformatierung)</string>
 
 	<!-- Preferences: XML formatting -->
 	<string name="idepref_xml_trimFinalNewLine_title">Letzte Zeile löschen</string>
@@ -538,54 +1171,75 @@
 	<string name="idepref_xml_splitAttributes_summary">Attribute in neuer Zeile formatieren</string>
 	<string name="idepref_xml_joinCDataLines_title">CDATA-Zeilen verbinden</string>
 	<string name="idepref_xml_joinCDataLines_summary">Inhalt innerhalb von CDATA normalisieren.</string>
-	<string name="idepref_xml_joinComment_title">Join comment lines</string>
+	<string name="idepref_xml_joinComment_title">Kommentarzeilen zusammenfügen</string>
 	<string name="idepref_xml_joinComment_summary">Normalisiere Content in Kommentaren.</string>
 	<string name="idepref_xml_joinContent_title">Content-Zeilen verbinden</string>
 	<string name="idepref_xml_joinContent_summary">Normalisiere Inhalte in Elementen.</string>
 	<string name="idepref_xml_spaceBeforeEmptyClose_title">Leerzeichen vor leerem Schließungs-Tag</string>
 	<string name="idepref_xml_spaceBeforeEmptyClose_summary">Leerzeichen vor dem Schließen von Self-Closing Klammern einfügen.</string>
 	<string name="idepref_xml_preserveEmptyContent_title">Leeren Inhalt beibehalten</string>
-	<string name="idepref_xml_preserveEmptyContent_summary">Preserve empty content inside elements (whitespaces, new lines, tabs, etc).</string>
-	<string name="idepref_xml_preserveAttrLineBreaks_title">Preserve attribute line breaks</string>
-	<string name="idepref_xml_preserveAttrLineBreaks_summary">Preserve line breaks between attributes.</string>
+	<string name="idepref_xml_preserveEmptyContent_summary">Leeren Inhalt in Elementen beibehalten (Leerzeichen, Zeilenumbrüche, Tabs usw.).</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_title">Zeilenumbrüche bei Attributen beibehalten</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_summary">Zeilenumbrüche zwischen Attributen beibehalten.</string>
 	<string name="idepref_xml_closingBrackNewLine_title">Schließe Klammer in neuer Zeile</string>
 	<string name="idepref_xml_closingBrackNewLine_summary">Schließende Klammer in einer neuen Zeile setzen.</string>
-	<string name="idepref_xml_trimTrailingWs_title">Trim trailing whitespace</string>
+	<string name="idepref_xml_trimTrailingWs_title">Leerzeichen am Zeilenende entfernen</string>
 	<string name="idepref_xml_trimTrailingWs_summary">Entferne zusätzliche Leerzeichen am Ende der Zeilen.</string>
 	<string name="idepref_maxLineWidth_title">Max. Linienbreite</string>
 	<string name="idepref_maxLineWidth_summary">Die maximale Anzahl an Zeichen die eine Zeile haben soll.</string>
-	<string name="idepref_splitAttrIndentSize_title">Split attributes indent size</string>
+	<string name="idepref_splitAttrIndentSize_title">Einzug für aufgeteilte Attribute</string>
 	<string name="idepref_splitAttrIndentSize_summary">The number of spaces to indent for split attributes.</string>
 	<string name="idepref_preservedNewLines_title">Neue Zeilen beibehalten</string>
 	<string name="idepref_preservedNewLines_summary">Die maximale Anzahl an kontinuierlichen Zeilenumbrüchen, die erhalten bleiben sollten.</string>
-	<string name="idepref_emptyElements_title">Empty elements behaviour</string>
+	<string name="idepref_emptyElements_title">Verhalten bei leeren Elementen</string>
 	<string name="idepref_emptyElements_summary">Wähl das Formatierungsverhalten für leere Elemente aus.</string>
 	<string name="xml_formatting_options">XML-Formatierungsoptionen</string>
 	<string name="xml_formatting_options_summary">XML-Formatierer konfigurieren</string>
 
 	<!-- Preferences: build and run -->
+	<string name="pref_ide_configurations">IDE-Konfigurationen</string>
+	<string name="idepref_ide_configurations_summary">IDE-Konfiguration festlegen und aktualisieren</string>
 	<string name="idepref_build_clearCache_title">Gradle-Caches l&#xF6;schen</string>
 	<string name="idepref_build_clearCache_summary">L&#xF6;schen Sie das Gradle-Cache-Verzeichnis. Dadurch werden alle von Gradle heruntergeladenen Dateien gel&#xF6;scht. Erforderliche Dateien werden im n&#xE4;chsten Build erneut heruntergeladen.</string>
 	<string name="idepref_build_customgradlecommands_title">Zus&#xE4;tzliche Gradle-Befehle</string>
 	<string name="idepref_build_customgradlecommands_summary">W&#xE4;hlen Sie zus&#xE4;tzliche Befehle aus, die beim Ausf&#xFC;hren jeder Aufgabe hinzugef&#xFC;gt werden</string>
-	<string name="idepref_build_title">Build &amp; Run</string>
+	<string name="idepref_build_title">Erstellen &amp; Ausführen</string>
 	<string name="title_default_shell">Verwenden Sie die System-Shell im Terminal</string>
 	<string name="msg_default_shell">Wenn aktiviert, wird \'/system/bin/sh\' im Terminal verwendet.</string>
 	<string name="msg_clear_cache">Dies löscht das Cache-Verzeichnis, das von Gradle erstellt wurde. Wenn Sie es löschen, kann der nächste Build etwas länger dauern, als gewöhnlich, da Gradle die benötigten Dateien erneut herunterlädt.\n\nSind Sie sicher, dass Sie die Caches löschen möchten?</string>
+	<string name="idepref_gradle_auto_tune_title">Automatische Gradle-Optimierung</string>
+	<string name="idepref_gradle_auto_tune_summary">Passt die Gradle-Build-Einstellungen automatisch an die Hardware deines Geräts und die aktuelle Temperatur an.</string>
+	<string name="idepref_dependencies_updater_title">Abhängigkeiten-Updater</string>
+	<string name="idepref_dependencies_updater_summary">Beim Öffnen von build.gradle(.kts) einen Dialog anzeigen, der deklarierte Abhängigkeiten automatisch aktualisiert.</string>
 	<string name="idepref_title_customGradleInstallation">Benutzerdefinierte Installation von Gradle</string>
 	<string name="idepref_msg_customGradleInstallation">Geben Sie eine benutzerdefinierte Gradle-Installation an, die für den Build verwendet werden soll. Dies ÜBERSCHREIBT die in gradle-wrapper.properties angegebene Version</string>
 	<string name="idepref_buildnrun_summary">Gradle-Build konfigurieren.</string>
 	<string name="idepref_launchAppAfterInstall_title">App nach der Installation ausführen</string>
-	<string name="idepref_launchAppAfterInstall_summary">If enabled, the IDE will (without confirmation) launch the application right after it is installed.</string>
-	<string name="idepref_jdkVersion_title">JDK version</string>
-	<string name="idepref_jdkVersion_summary">Currently selected: %1$s (requires restart if changed)</string>
+	<string name="idepref_launchAppAfterInstall_summary">Wenn aktiviert, startet die IDE die Anwendung direkt nach der Installation (ohne Rückfrage).</string>
+	<string name="idepref_jdkVersion_title">JDK-Version</string>
+	<string name="idepref_jdkVersion_summary">Aktuell ausgewählt: %1$s (Neustart bei Änderung erforderlich)</string>
+
+	<!-- Preferences: Git -->
+	<string name="idepref_git_summary">Git-Konfiguration festlegen und aktualisieren</string>
+	<string name="idepref_git_author_title">Autorenidentität</string>
+	<string name="idepref_git_author_summary">Name und E-Mail für Commits festlegen</string>
+	<string name="idepref_git_user_name_title">Benutzername</string>
+	<string name="idepref_git_user_name_summary">Wird als Autorenname in Commits verwendet</string>
+	<string name="idepref_git_user_email_title">E-Mail des Benutzers</string>
+	<string name="idepref_git_user_email_summary">Wird als Autoren-E-Mail in Commits verwendet</string>
+	<string name="idepref_git_author_missing_warning">Lege den Git-Autor in den Einstellungen fest, um Commits zu aktivieren.\nTippe auf den Avatar für weitere Infos.</string>
+	<string name="idepref_git_add_commit_watermark">Vermerk zu Commits hinzufügen</string>
+	<string name="idepref_git_add_commit_watermark_summary">Fügt Git-Commits automatisch einen Hinweis auf AndroidIDE-dev hinzu. Du kannst ihn für einzelne Projekte im Git-Tab deaktivieren.</string>
+	<string name="idepref_git_commit_watermark_title">Commit-Vermerk</string>
 
 	<!-- Preferences: developer options -->
 	<string name="title_developer_options">Entwickleroptionen</string>
 	<string name="idepref_devOptions_summary">Experimentelle/Debugging Optionen für AndroidIDE</string>
-	<string name="idepref_group_debugging">Debugging</string>
+	<string name="idepref_group_debugging">Fehlersuche</string>
 	<string name="idepref_devOptions_dumpLogs_title">Protokolle ausgeben</string>
 	<string name="idepref_devOptions_dumpLogs_summary">AndroidIDE-Logs in $HOME/.androidide/logs ausgeben</string>
 	<string name="idepref_devOptions_enableLogsender_title">LogSender aktivieren</string>
-	<string name="idepref_devOptions_enableLogsender_summary">When disabled, logs from applications won\'t be shown in AndroidIDE</string>
+	<string name="idepref_devOptions_enableLogsender_summary">Wenn deaktiviert, werden Protokolle von Anwendungen nicht in AndroidIDE angezeigt</string>
+	<string name="idepref_devOptions_ideLogsDebugging_title">Debugging der IDE-Protokolle</string>
+	<string name="idepref_devOptions_ideLogsDebugging_summary">Debug-Protokolle in die IDE-Protokolle aufnehmen</string>
 </resources>

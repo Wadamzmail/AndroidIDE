@@ -8,7 +8,7 @@
 	<string name="title_translations">Translations</string>
 	<string name="idepref_github_summary">AndroidIDE is open source!</string>
 	<string name="idepref_channel_summary">Subscribe for latest updates.</string>
-	<string name="idepref_group_summary">Discuss featues, bugs and improvements here.</string>
+	<string name="idepref_group_summary">Discuss features, bugs and improvements here.</string>
 	<string name="idepref_changelog_summary">What\'s new in this version?</string>
 	<string name="idepref_about_summary">More about AndroidIDE.</string>
 	<string name="title_socials">Socials</string>
@@ -107,7 +107,7 @@
 
 	<!-- Device compatibility and crash reports: messages -->
 	<string name="msg_unsupported_device">You are using %1$s variant of AndroidIDE on a %2$s-only device. This configuration is not supported. Please install the %2$s variant of AndroidIDE.</string>
-	<string name="hmmm">¯\\_(ツ)_/¯</string>
+	<string name="hmmm" translatable="false">¯\\_(ツ)_/¯</string>
 	<string name="msg_ide_crashed">AndroidIDE crashed</string>
 	<string name="msg_report_crash">Please open an issue on github with the following stacktrace :</string>
 	<string name="msg_crash_report_hint">Click on the button below to copy log and open issues page.</string>
@@ -131,7 +131,7 @@
 	<string name="permission_desc_overlay_window">Allow AndroidIDE-Dev to display overlay windows over other apps.</string>
 	<string name="permission_overlay_restricted_dialog_title">Enable restricted settings</string>
 	<string name="permission_title_notifications">Notifications</string>
-	<string name="permission_desc_notifications">Allow AndroidIDE-Dev display notifications.</string>
+	<string name="permission_desc_notifications">Allow AndroidIDE-Dev to display notifications.</string>
 
 	<!-- Setup and permissions: actions -->
 	<string name="btn_proceed_str">Proceed</string>
@@ -168,7 +168,7 @@
 	<string name="err_no_activity_to_handle_action">No activity to handle action %1$s</string>
 	<string name="permission_overlay_restricted_dialog_message">Android turned off the “Display over other apps” switch because AndroidIDE-Dev was installed from outside an app store. To turn it on:</string>
 	<string name="permission_overlay_unsupported_hint">Floating debugger is not available on this device.</string>
-	<string name="permission_overlay_restricted_settings_hint">If you can\'t enable this permission, display App info for Code on the Go, tap the three-dot menu, and enable restricted settings.</string>
+	<string name="permission_overlay_restricted_settings_hint">If you can\'t enable this permission, open App info for AndroidIDE-Dev, tap the three-dot menu, and enable restricted settings.</string>
 
 	<!-- Setup and permissions: lists -->
 	<string-array name="overlay_restricted_settings_steps">
@@ -200,7 +200,7 @@
 	<!-- Asset Studio: labels -->
 	<string name="asset_studio_recent_assets">Recent Assets</string>
 	<string name="asset_studio_quick_actions">Quick Actions</string>
-	<string name="asset_studio_default_path">res/drawable</string>
+	<string name="asset_studio_default_path" translatable="false">res/drawable</string>
 	<string name="asset_studio_launch_description">Open the full Asset Studio interface</string>
 
 	<!-- Submodule maker: titles -->
@@ -214,8 +214,8 @@
 	<!-- Submodule maker: labels -->
 	<string name="sub_module_configuration">Module Configuration</string>
 	<string name="sub_module_language">Programming Language</string>
-	<string name="sub_module_kotlin">Kotlin</string>
-	<string name="sub_module_java">Java</string>
+	<string name="sub_module_kotlin" translatable="false">Kotlin</string>
+	<string name="sub_module_java" translatable="false">Java</string>
 	<string name="sub_module_name_hint">Enter module name (e.g., feature, utils)</string>
 
 	<!-- Submodule maker: messages -->
@@ -238,7 +238,7 @@
 	<string name="updater_check_failed">Failed to check for updates</string>
 
 	<!-- Git: titles -->
-	<string name="git_title">Git</string>
+	<string name="git_title" translatable="false">Git</string>
 	<string name="diff_viewer">Diff Viewer</string>
 	<string name="git_create_branch_title">Create new branch</string>
 	<string name="git_checkout_conflict_title">Checkout conflict</string>
@@ -398,7 +398,7 @@
 	<string name="metrics_axis_now">now</string>
 	<string name="metrics_value_unavailable">n/a</string>
 	<!-- A chart legend entry: the series name, then its latest value. -->
-	<string name="metrics_legend_entry">%1$s %2$s</string>
+	<string name="metrics_legend_entry" translatable="false">%1$s %2$s</string>
 
 	<!-- Metrics: messages -->
 	<string name="metrics_carousel_undocked">Metrics are in a floating window.\nSingle-tap to bring them back.</string>
@@ -933,10 +933,10 @@
 	<string name="project_configuration">Project Configuration</string>
 	<string name="project_location">Project location</string>
 	<string name="language">Language</string>
-	<string name="java">Java</string>
-	<string name="kotlin">Kotlin</string>
-	<string name="default_project_name">MyApplication</string>
-	<string name="default_package_name">com.example.myapplication</string>
+	<string name="java" translatable="false">Java</string>
+	<string name="kotlin" translatable="false">Kotlin</string>
+	<string name="default_project_name" translatable="false">MyApplication</string>
+	<string name="default_package_name" translatable="false">com.example.myapplication</string>
 	<string name="template_basic">Basic Project</string>
 	<string name="template_empty">Empty project</string>
 	<string name="template_navigation_drawer">Navigation drawer project</string>
@@ -1002,10 +1002,10 @@
 	<string name="classtype_activity">Activity</string>
 	<string name="title_interface">Interface</string>
 	<string name="classtype_enum">Enum</string>
-	<string name="lan_java">Java</string>
-	<string name="lang_kotlin">Kotlin</string>
-	<string name="lang_c">C</string>
-	<string name="lang_cpp">C++</string>
+	<string name="lan_java" translatable="false">Java</string>
+	<string name="lang_kotlin" translatable="false">Kotlin</string>
+	<string name="lang_c" translatable="false">C</string>
+	<string name="lang_cpp" translatable="false">C++</string>
 	<string name="filetype_source">Source</string>
 	<string name="filetype_header">Header</string>
 	<string name="xml" translatable="false">XML</string>
@@ -1073,7 +1073,7 @@
 	<string name="info_build_cancelled">Build was cancelled by the user.</string>
 	<string name="error_quick_run_failed">Quick Run failed.</string>
 	<string name="status_building">Building…</string>
-	<string name="init_failed_with_reason">%1$s: %2$s</string>
+	<string name="init_failed_with_reason" translatable="false">%1$s: %2$s</string>
 	<string name="msg_sync_needed">Gradle files have changed. Please rebuild your project to sync dependencies and configurations.</string>
 	<string name="preparing">Preparing</string>
 	<string name="msg_installing_gradlew">Gradle Wrapper is not available!\nInstalling default one. Gradle v7.4 will be downloaded if necessary.</string>
@@ -1129,7 +1129,7 @@
 	<string name="rename_project">Rename project</string>
 
 	<!-- Projects: labels -->
-	<string name="date">%1$s: %2$s</string>
+	<string name="date" translatable="false">%1$s: %2$s</string>
 	<string name="date_created_label">Created</string>
 	<string name="date_modified_label">Modified</string>
 	<string name="search_projects_hint">Search projects by name…</string>
@@ -1170,7 +1170,7 @@
 	<string name="msg_open_projects">If checked, the IDE will remember the last opened project and it will be reopened on next startup.</string>
 	<string name="msg_confirm_project_open">Ask before opening last opened project.</string>
 	<string name="msg_new_project_name">Enter new project name</string>
-	<string name="msg_delete_project">Are you sure want to remove the project?</string>
+	<string name="msg_delete_project">Are you sure you want to remove the project?</string>
 	<string name="msg_current_name_unavailable">Current name is unavailable!</string>
 	<string name="project_directory_invalid">%s is not a valid Android project folder. Please open another folder instead.</string>
 	<string name="msg_cannot_access_folder">Cannot access folder %1$s. Check storage permissions.</string>
@@ -1182,7 +1182,7 @@
 	<string name="msg_project_dir_doesnt_exist">Project directory does not exist</string>
 
 	<!-- Projects: lists -->
-	<string-array name="sort_options">
+	<string-array name="sort_options" translatable="false">
 		<item>@string/sort_by_name</item>
 		<item>@string/sort_by_created</item>
 		<item>@string/sort_by_modified</item>
@@ -1233,7 +1233,7 @@
 	<string name="idepref_visiblePassword_title">Visible password flag</string>
 	<string name="idepref_visiblePassword_summary">Use for visible password input type flag in editor. This makes sure that no suggestions are proposed by soft keyboard.</string>
 	<string name="idepref_useIcu_title">Use ICU lib</string>
-	<string name="idepref_useIcu_summary">Use ICU library to use retrive word edges for double-tap and long-press word selection.</string>
+	<string name="idepref_useIcu_summary">Use the ICU library to find word edges for double-tap and long-press word selection.</string>
 	<string name="idepref_editor_useSoftTabs_title">Use soft tab</string>
 	<string name="idepref_editor_useSoftTabs_summary">Choose whether to use spaces instead of tab character (\\t).</string>
 	<string name="idepref_customFont_title">Use custom font</string>
@@ -1259,10 +1259,10 @@
 	<string name="idepref_java_diagnosticEnabled_title">Diagnostics enabled</string>
 	<string name="idepref_java_diagnosticsEnabled_summary">(EXPERIMENTAL) Whether the Java source files should be analyzed for errors or not.</string>
 	<string name="idepref_java_previewfeaturesenabled_title">Java Preview Features Enabled</string>
-	<string name="idepref_java_previewfeaturesenabled_summary">(EXPERMENTAL) Enables expermantal java compiler features</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">(EXPERIMENTAL) Enables experimental Java compiler features</string>
 
 	<!-- Preferences: Kotlin -->
-	<string name="idepref_editor_category_kotlin">Kotlin</string>
+	<string name="idepref_editor_category_kotlin" translatable="false">Kotlin</string>
 	<string name="idepref_kotlin_lspEnabled_title">Kotlin LSP enabled</string>
 	<string name="idepref_kotlin_lspEnabled_summary">Enable kotlin LSP features (Completions ,Diagnostics, Code Formatting)</string>
 
@@ -1326,7 +1326,7 @@
 	<string name="idepref_jdkVersion_summary">Currently selected: %1$s (requires restart if changed)</string>
 
 	<!-- Preferences: Git -->
-	<string name="idepref_git_title">Git</string>
+	<string name="idepref_git_title" translatable="false">Git</string>
 	<string name="idepref_git_summary">Set and update Git configuration</string>
 	<string name="idepref_git_author_title">Author Identity</string>
 	<string name="idepref_git_author_summary">Set the name and email used for commits</string>
@@ -1336,7 +1336,7 @@
 	<string name="idepref_git_user_email_summary">Used as author email in commits</string>
 	<string name="idepref_git_author_missing_warning">Configure Git author in Preferences to enable commits.\nClick on the avatar for more info.</string>
 	<string name="idepref_git_add_commit_watermark">Add watermark to commits</string>
-	<string name="idepref_git_add_commit_watermark_summary">Automatically adds a AndroidIDE-dev credit to Git commits. You can disable it for individual projects in the Git tab.</string>
+	<string name="idepref_git_add_commit_watermark_summary">Automatically adds an AndroidIDE-dev credit to Git commits. You can disable it for individual projects in the Git tab.</string>
 	<string name="idepref_git_commit_watermark_title">Commit watermark</string>
 
 	<!-- Preferences: developer options -->

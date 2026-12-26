@@ -44,16 +44,32 @@
 
 	<!-- Common: actions -->
 	<string name="reset">रिसेट</string>
+	<string name="msg_ok">ठीक है</string>
+	<string name="create">बनाए</string>
+	<string name="back">वापस</string>
 	<string name="save">सेव</string>
 	<string name="yes">हां</string>
 	<string name="no">नहीं</string>
 	<string name="exit">बाहर निकले</string>
+	<string name="navigate_up">ऊपर जाएँ</string>
+	<string name="options">विकल्प</string>
+	<string name="history">इतिहास</string>
+	<string name="cancel">रद्द करें</string>
 	<string name="btn_close">बंद करे</string>
+	<string name="close">बंद करे</string>
+	<string name="retry">फिर से कोशिश करें</string>
 	<string name="title_apply">लागू करें</string>
 	<string name="title_discard">रद्द करें</string>
+	<string name="dismiss">बंद करें</string>
+
+	<!-- Common: labels -->
+	<string name="unknown">अज्ञात</string>
 
 	<!-- Common: messages -->
 	<string name="msg_empty_view">कोई डेटा नहीं</string>
+	<string name="warning">चेतावनी</string>
+	<string name="error">त्रुटि</string>
+	<string name="unknown_error">"कोई अज्ञात त्रुटि हुई। "</string>
 	<string name="please_wait">कृपया कुछ क्षण प्रतीक्षा करें…</string>
 	<string name="msg_app_unavailable_for_intent">इंटेंट को संभालने के लिए कोई एप्लिकेशन उपलब्ध नहीं है।</string>
 
@@ -78,6 +94,8 @@
 	<string name="msg_androidide_statistics">अनाम आँकड़े प्रदान करके AndroidIDE को बेहतर बनाने में हमारी सहायता करें। हम केवल उपयोगकर्ता आधार आंकड़ों के लिए आपके डिवाइस के बारे में बुनियादी जानकारी एकत्र करते हैं। साझा किया गया सटीक डेटा प्राथमिकताओं में देखा जा सकता है। आपका डेटा सुरक्षित है और तृतीय-पक्ष सेवाओं के साथ साझा नहीं किया जाता है। आप प्राथमिकताओं में किसी भी समय ऑप्ट-आउट कर सकते हैं।</string>
 
 	<!-- Device compatibility and crash reports: titles -->
+	<string name="no_ide_title">AndroidIDE घटक मौजूद नहीं हैं</string>
+	<string name="no_ide_summary">यह ऐप अधूरा या अनौपचारिक लगता है, क्योंकि इसमें ज़रूरी AndroidIDE बिल्ड सिस्टम नहीं है। सभी सुविधाओं के लिए कृपया किसी भरोसेमंद स्रोत से आधिकारिक AndroidIDE इंस्टॉल करें।</string>
 	<string name="title_unsupported_device">डिवाइस समर्थित नहीं है</string>
 	<string name="title_experiment_flavor">प्रयोगात्मक</string>
 	<string name="title_install_location_error">इनस्टॉल करने में विफल</string>
@@ -92,6 +110,7 @@
 	<string name="msg_experimental_flavor">आप %2$s डिवाइस पर AndroidIDE के %1$s संस्करण का उपयोग कर रहे हैं। यह कॉन्फ़िगरेशन काम कर सकता है, लेकिन इसके परिणामस्वरूप प्रदर्शन में कमी आएगी और संभावित सुरक्षा कमजोरियाँ होंगी। कृपया जब भी संभव हो इस कॉन्फ़िगरेशन का उपयोग करने से बचें।</string>
 
 	<!-- Setup and permissions: titles -->
+	<string name="ide_install_title">AndroidIDE बिल्ड सिस्टम</string>
 	<string name="title_installation_failed">इंस्टॉल करने में विफल रहा</string>
 	<string name="title_install_tools">SDK इंस्टालेशन</string>
 	<string name="subtitle_install_tools">विकास उपकरण इनस्टॉल करें</string>
@@ -103,22 +122,34 @@
 	<string name="permission_title_install_packages">पैकेज इनस्टॉल करने की अनुमति</string>
 	<string name="onboarding_title_permissions">अनुमति</string>
 	<string name="onboarding_subtitle_permissions">AndroidIDE को निम्नलिखित अनुमतियों की आवश्यकता है</string>
+	<string name="permission_title_overlay_window">ओवरले विंडो</string>
+	<string name="permission_desc_overlay_window">AndroidIDE-Dev को दूसरे ऐप के ऊपर विंडो दिखाने दें।</string>
+	<string name="permission_overlay_restricted_dialog_title">प्रतिबंधित सेटिंग चालू करें</string>
+	<string name="permission_title_notifications">सूचनाएँ</string>
+	<string name="permission_desc_notifications">AndroidIDE-Dev को सूचनाएँ दिखाने दें।</string>
 
 	<!-- Setup and permissions: actions -->
+	<string name="btn_proceed_str">जारी रखें</string>
 	<string name="get_started">प्रारंभ करें</string>
+	<string name="open_ide_cfg_msg">सेटिंग खोलें</string>
 	<string name="title_grant">अनुमति दें</string>
 	<string name="action_auto_install">आटोमेटिक इंस्टालेशन</string>
 	<string name="action_manual_install">मैन्युअल इंस्टालेशन</string>
 	<string name="action_install_git">Git इनस्टॉल करें</string>
 	<string name="action_install_openssh">OpenSSH इनस्टॉल करें</string>
+	<string name="permission_overlay_open_app_info">ऐप की जानकारी खोलें</string>
 
 	<!-- Setup and permissions: labels -->
+	<string name="cfg_installed_ndk_version">इंस्टॉल किया गया NDK संस्करण: %s</string>
+	<string name="cfg_installed_cmake_version">इंस्टॉल किया गया CMake संस्करण: %s</string>
 	<string name="permlab_bind_logger_service">लॉग सेवा से आबद्ध करें</string>
 	<string name="permdesc_bind_logger_service">इस एप्लिकेशन को AndroidIDE की लॉगिंग सेवा से जुड़ने की अनुमति देता है। इस एप्लिकेशन के लॉग पढ़ने के लिए AndroidIDE के लिए यह अनुमति आवश्यक है।</string>
 	<string name="hint_android_sdk_version">Android SDK वर्जन</string>
 	<string name="hin_jdk_version">JDK वर्जन</string>
 
 	<!-- Setup and permissions: messages -->
+	<string name="no_internet">इंटरनेट कनेक्शन नहीं है</string>
+	<string name="ide_ask_install_message">क्या आप वाकई %1$s इंस्टॉल करना चाहते हैं?</string>
 	<string name="preparing_first">तैयार कर रहे हैं। पहले निर्माण में 10–15 मिनट तक लग सकते हैं!</string>
 	<string name="msg_chmod_exec">एक्सेक्यूटबले अनुमति सेट कर रहा है…</string>
 	<string name="msg_linking">%2$s %1$s से लिंक हो रहा है</string>
@@ -129,6 +160,17 @@
 	<string name="msg_connected_to_cellular">ध्यान दें! आप सेल्युलर डेटा का उपयोग कर रहे हैं.</string>
 	<string name="msg_connected_to_metered_connection">ध्यान दें! आप मीटर्ड नेटवर्क पर हैं.</string>
 	<string name="msg_disable_background_data_restriction">इंस्टालेशन विफलता से बचने के लिए बैकग्राउंड डेटा अक्षम करे।</string>
+	<string name="err_no_activity_to_handle_action">कार्रवाई %1$s को सँभालने के लिए कोई गतिविधि नहीं है</string>
+	<string name="permission_overlay_restricted_dialog_message">Android ने “दूसरे ऐप के ऊपर दिखाएँ” विकल्प बंद कर दिया है, क्योंकि AndroidIDE-Dev किसी ऐप स्टोर से इंस्टॉल नहीं हुआ था। इसे चालू करने के लिए:</string>
+	<string name="permission_overlay_unsupported_hint">फ़्लोटिंग डीबगर इस डिवाइस पर उपलब्ध नहीं है।</string>
+	<string name="permission_overlay_restricted_settings_hint">अगर आप यह अनुमति चालू नहीं कर पा रहे हैं, तो AndroidIDE-Dev की ऐप जानकारी खोलें, तीन बिंदु वाले मेन्यू पर टैप करें और प्रतिबंधित सेटिंग चालू करें।</string>
+
+	<!-- Setup and permissions: lists -->
+	<string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[<b>ऐप की जानकारी</b> स्क्रीन पर, ऊपरी कोने में तीन बिंदु वाले मेन्यू (⋮) पर टैप करें।]]></item>
+		<item><![CDATA[<b>प्रतिबंधित सेटिंग की अनुमति दें</b> पर टैप करें।]]></item>
+		<item><![CDATA[<b>दूसरे ऐप के ऊपर दिखाएँ</b> खोलें और इसे AndroidIDE-Dev के लिए चालू करें।]]></item>
+	</string-array>
 
 	<!-- Terminal: titles -->
 	<string name="title_terminal">टर्मिनल</string>
@@ -140,17 +182,247 @@
 	<string name="msg_cannot_create_terminal_session">टर्मिनल सेशन बनाने में असमर्थ</string>
 	<string name="msg_terminal_new_sessions_disabled">सेशन नहीं बनाया जा सकता. नए सेशन अक्षम हैं!</string>
 
+	<!-- Asset Studio: titles -->
+	<string name="asset_studio_title">Asset Studio</string>
+	<string name="asset_studio_subtitle">ड्रॉएबल और आइकन निर्माता</string>
+
+	<!-- Asset Studio: actions -->
+	<string name="asset_studio_launch">स्टूडियो खोलें</string>
+	<string name="asset_studio_create_drawable">ड्रॉएबल बनाएँ</string>
+	<string name="asset_studio_create_icon">आइकन बनाएँ</string>
+	<string name="asset_studio_import_image">इमेज इंपोर्ट करें</string>
+
+	<!-- Asset Studio: labels -->
+	<string name="asset_studio_recent_assets">हाल की एसेट</string>
+	<string name="asset_studio_quick_actions">त्वरित कार्रवाइयाँ</string>
+	<string name="asset_studio_launch_description">Asset Studio का पूरा इंटरफ़ेस खोलें</string>
+
+	<!-- Submodule maker: titles -->
+	<string name="sub_module_maker_title">सब-मॉड्यूल निर्माता</string>
+	<string name="sub_module_maker_subtitle">अपने प्रोजेक्ट के लिए नए सब-मॉड्यूल बनाएँ</string>
+	<string name="sub_module_info_title">सब-मॉड्यूल के बारे में</string>
+
+	<!-- Submodule maker: actions -->
+	<string name="sub_module_create">मॉड्यूल बनाएँ</string>
+
+	<!-- Submodule maker: labels -->
+	<string name="sub_module_configuration">मॉड्यूल कॉन्फ़िगरेशन</string>
+	<string name="sub_module_language">प्रोग्रामिंग भाषा</string>
+	<string name="sub_module_name_hint">मॉड्यूल का नाम दर्ज करें (जैसे feature, utils)</string>
+
+	<!-- Submodule maker: messages -->
+	<string name="sub_module_name_valid">मॉड्यूल का नाम मान्य है</string>
+	<string name="sub_module_name_invalid">मॉड्यूल का नाम अमान्य है</string>
+	<string name="sub_module_created_success">मॉड्यूल \'%1$s\' सफलतापूर्वक बन गया!</string>
+	<string name="sub_module_created_error">मॉड्यूल नहीं बन सका: %1$s</string>
+	<string name="sub_module_info_description">सब-मॉड्यूल आपके प्रोजेक्ट को छोटे और आसानी से सँभाले जा सकने वाले घटकों में बाँटने में मदद करते हैं। हर मॉड्यूल की अपनी डिपेंडेंसी और बिल्ड कॉन्फ़िगरेशन हो सकती है।</string>
+
+	<!-- Dependency updater: titles -->
+	<string name="updates_available">%s डिपेंडेंसी अपडेट</string>
+
+	<!-- Dependency updater: actions -->
+	<string name="skip_for_1_min">1 मिनट के लिए छोड़ें</string>
+	<string name="update_all">सभी अपडेट करें</string>
+
+	<!-- Dependency updater: messages -->
+	<string name="you_have_new_dependency_update">नए डिपेंडेंसी अपडेट उपलब्ध हैं।</string>
+	<string name="updater_no_updates_available">कोई अपडेट उपलब्ध नहीं है</string>
+	<string name="updater_check_failed">अपडेट की जाँच नहीं हो सकी</string>
+
+	<!-- Git: titles -->
+	<string name="diff_viewer">डिफ़ व्यूअर</string>
+	<string name="git_create_branch_title">नई ब्रांच बनाएँ</string>
+	<string name="git_checkout_conflict_title">चेकआउट टकराव</string>
+	<string name="git_credentials_title">Git क्रेडेंशियल</string>
+	<string name="git_merge_failed_title">मर्ज विफल</string>
+	<string name="git_merge_conflict_title">मर्ज टकराव</string>
+	<string name="merge_dialog_title">ब्रांच मर्ज करें?</string>
+	<string name="checkout_dialog_title">ब्रांच स्विच करें?</string>
+
 	<!-- Git: actions -->
 	<string name="git_clone">क्लोन</string>
 	<string name="git_clone_repo">Git रिपॉजिटरी क्लोन करें</string>
+	<string name="git_refresh">रीफ़्रेश करें</string>
+	<string name="use_authentication">प्रमाणीकरण इस्तेमाल करें</string>
+	<string name="clone_project">प्रोजेक्ट क्लोन करें</string>
+	<string name="clone_git_project">प्रोजेक्ट क्लोन करें</string>
+	<string name="commit">कमिट</string>
+	<string name="view_commit_history">कमिट इतिहास देखें</string>
+	<string name="cancel_clone">क्लोन रद्द करें</string>
+	<string name="initialize_repository">रिपॉज़िटरी शुरू करें</string>
+	<string name="add_commit_watermark">कमिट संदेश में पहचान-चिह्न जोड़ें</string>
+	<string name="git_create_branch">ब्रांच बनाएँ</string>
+	<string name="push">पुश</string>
+	<string name="pull">पुल</string>
+	<string name="git_credentials_clear">क्रेडेंशियल मिटाएँ</string>
+	<string name="abort_merge">मर्ज रद्द करें</string>
+	<string name="git_merge_branch">%1$s को मौजूदा ब्रांच में मर्ज करें</string>
+	<string name="no_save_before_git_action">सहेजे बिना आगे बढ़ें</string>
+	<string name="save_before_git_action">आगे बढ़ने से पहले सहेजें</string>
+	<string name="mark_as_resolved">सुलझा हुआ चिह्नित करें</string>
+	<string name="check_all">सभी चुनें</string>
+	<string name="uncheck_all">सभी का चयन हटाएँ</string>
+	<string name="proceed_with_git_action">जारी रखें</string>
+	<string name="initialize_git_repository">Git रिपॉज़िटरी शुरू करें</string>
 
 	<!-- Git: labels -->
 	<string name="git_clone_repo_url">रिपॉजिटरी URL</string>
+	<string name="repository_url">रिपॉजिटरी URL</string>
+	<string name="local_path">लोकल पथ</string>
+	<string name="username">उपयोगकर्ता नाम</string>
+	<string name="personal_access_token">निजी एक्सेस टोकन</string>
+	<string name="commit_summary">सारांश (ज़रूरी)</string>
+	<string name="commit_description_optional">विवरण</string>
+	<string name="git_commit_history">Git कमिट इतिहास</string>
+	<string name="git_committing_email">ईमेल - %1$s</string>
+	<string name="author_not_set">सेट नहीं है</string>
+	<string name="current_branch_name">मौजूदा ब्रांच: %1$s</string>
+	<string name="current_branch">मौजूदा ब्रांच</string>
+	<string name="changed_files_count">बदली गई फ़ाइलें: %1$d</string>
+	<string name="git_branches">ब्रांच</string>
+	<string name="git_local_branches">लोकल</string>
+	<string name="git_remote_branches">रिमोट</string>
+	<string name="git_branch_name_hint">ब्रांच का नाम</string>
+	<string name="git_search_branches">ब्रांच खोजें…</string>
+	<string name="merge_conflicts">मर्ज टकराव</string>
 
 	<!-- Git: messages -->
 	<string name="git_clone_in_progress">रिपॉजिटरी क्लोन हो रही है</string>
 	<string name="git_clone_success">Git क्लोन सफल हुआ</string>
 	<string name="git_clone_failed">Git रिपॉजिटरी क्लोन करने में विफल</string>
+	<string name="destination_directory_not_empty">गंतव्य डायरेक्टरी खाली नहीं है</string>
+	<string name="clone_successful">क्लोन सफल रहा!</string>
+	<string name="clone_failed">क्लोन विफल: %1$s</string>
+	<string name="cloning_repo">रिपॉज़िटरी क्लोन हो रही है…</string>
+	<string name="no_uncommitted_changes">कोई बिना कमिट किया बदलाव नहीं है</string>
+	<string name="unable_to_load_diff">डिफ़ लोड नहीं हो सका</string>
+	<string name="diff_loading">Git डिफ़ लोड हो रहा है…</string>
+	<string name="no_commit_history">कोई कमिट इतिहास नहीं है</string>
+	<string name="commit_not_pushed">यह कमिट रिमोट रिपॉज़िटरी में पुश नहीं हुआ है</string>
+	<string name="commit_pushed">यह कमिट रिमोट रिपॉज़िटरी में पुश हो चुका है</string>
+	<string name="no_internet_connection">इंटरनेट कनेक्शन नहीं है। कृपया अपना नेटवर्क जाँचें और फिर से कोशिश करें।</string>
+	<string name="connection_lost">डाउनलोड के दौरान कनेक्शन टूट गया। कृपया अपना इंटरनेट कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+	<string name="initialising_clone">क्लोन शुरू हो रहा है…</string>
+	<string name="cancelling_clone">क्लोन रद्द हो रहा है…</string>
+	<string name="checkout_conflict_message">चेकआउट टकराव: पुल करने से पहले कृपया अपने लोकल बदलाव कमिट या स्टैश करें। टकराव वाली फ़ाइलें:\n%1$s</string>
+	<string name="git_init_failed">Git रिपॉज़िटरी शुरू नहीं हो सकी</string>
+	<string name="git_watermark_disabled_globally">प्राथमिकताओं में सभी के लिए बंद है</string>
+	<string name="git_watermark_save_failed">पहचान-चिह्न सेटिंग अपडेट नहीं हो सकी</string>
+	<string name="git_committing_as">%1$s के रूप में कमिट हो रहा है</string>
+	<string name="git_update_config_in_preferences">आप प्राथमिकताओं में अपना Git कॉन्फ़िगरेशन अपडेट कर सकते हैं।</string>
+	<string name="not_a_git_repo">यह प्रोजेक्ट Git रिपॉज़िटरी नहीं है</string>
+	<string name="git_checkout_success">\'%1$s\' ब्रांच पर स्विच किया गया</string>
+	<string name="git_checkout_failed">ब्रांच स्विच नहीं हो सकी</string>
+	<string name="git_checkout_conflict_msg">ब्रांच स्विच नहीं की जा सकती, क्योंकि बिना कमिट किए बदलाव मिट जाएँगे। स्विच करने से पहले कृपया अपने बदलाव कमिट या स्टैश करें।\n\nटकराव वाली फ़ाइलें:\n%1$s</string>
+	<string name="git_create_branch_invalid_name">कृपया ब्रांच का मान्य नाम दर्ज करें</string>
+	<string name="git_branch_already_exists">%1$s नाम की ब्रांच पहले से मौजूद है</string>
+	<string name="git_branches_load_failed">ब्रांच लोड नहीं हो सकीं</string>
+	<string name="pushing">पुश हो रहा है…</string>
+	<string name="push_successful">पुश सफल रहा!</string>
+	<string name="push_failed">पुश विफल</string>
+	<string name="push_rejected_nonfastforward">पुश अस्वीकृत: आपकी ब्रांच रिमोट से पीछे है। पुश करने से पहले टकराव सुलझाने के लिए कृपया पुल करें।</string>
+	<string name="pulling">पुल हो रहा है…</string>
+	<string name="pull_successful">पुल सफल रहा!</string>
+	<string name="pull_failed">पुल विफल</string>
+	<string name="git_credentials_message">रिमोट रिपॉज़िटरी के साथ बदलाव सिंक करने के लिए अपने क्रेडेंशियल दर्ज करें।</string>
+	<string name="repo_authorization_error">प्रमाणीकरण विफल रहा। पक्का करें कि आपके निजी एक्सेस टोकन के पास \'repo\' अनुमति है, या क्रेडेंशियल मिटाकर फिर से दर्ज करें।</string>
+	<string name="info_merge_conflicts">पुल टकरावों के साथ पूरा हुआ!\nकृपया सूची से टकराव वाली फ़ाइलें चुनें, एडिटर में हाइलाइट की गई समस्याएँ सुलझाएँ, फ़ाइलें सहेजें और फिर अपने बदलाव कमिट करें।</string>
+	<string name="confirm_abort_merge">क्या आप वाकई मौजूदा मर्ज रद्द करना चाहते हैं? सुलझाए गए सभी टकराव मिट जाएँगे।</string>
+	<string name="git_no_branches_found">कोई ब्रांच नहीं मिली</string>
+	<string name="git_merge_success">%1$s को %2$s में सफलतापूर्वक मर्ज किया गया</string>
+	<string name="git_merge_failed">%1$s को मर्ज नहीं किया जा सका</string>
+	<string name="git_merge_conflict_msg">%1$s को %2$s में मर्ज करते समय टकराव हुए। कृपया टकराव सुलझाएँ या मर्ज रद्द करें।</string>
+	<string name="git_merge_local_changes">मर्ज नहीं किया जा सकता, क्योंकि आपके बिना कमिट किए बदलाव मिट जाएँगे। पहले उन्हें कमिट करें या हटाएँ।\n\nप्रभावित फ़ाइलें:\n%1$s</string>
+	<string name="git_already_up_to_date">पहले से अप-टू-डेट है</string>
+	<string name="msg_save_before_git_action">आपके कुछ बदलाव सहेजे नहीं गए हैं। क्या आगे बढ़ने से पहले उन्हें सहेजना चाहते हैं?</string>
+	<string name="merge_dialog_message">आप \'%1$s\' को \'%2$s\' में मर्ज करने वाले हैं। क्या आप वाकई जारी रखना चाहते हैं?</string>
+	<string name="checkout_dialog_message">आप \'%1$s\' ब्रांच पर स्विच करने वाले हैं। क्या आप वाकई जारी रखना चाहते हैं?</string>
+
+	<!-- Git: content descriptions -->
+	<string name="desc_file_added">फ़ाइल जोड़ी गई</string>
+	<string name="desc_file_modified">फ़ाइल बदली गई</string>
+	<string name="desc_file_deleted">फ़ाइल हटाई गई</string>
+	<string name="desc_file_untracked">फ़ाइल ट्रैक नहीं हो रही</string>
+	<string name="desc_file_renamed">फ़ाइल का नाम बदला गया</string>
+	<string name="desc_file_conflicted">फ़ाइल में टकराव है</string>
+
+	<!-- Floating windows: actions -->
+	<string name="undock">अनडॉक करें</string>
+
+	<!-- Floating windows: messages -->
+	<string name="msg_floating_window_open_failed">“%1$s” को फ़्लोटिंग विंडो में नहीं खोला जा सका।</string>
+	<string name="msg_undock_save_failed">“%1$s” सहेजी नहीं जा सकी। अनडॉक रद्द किया गया।</string>
+	<string name="msg_floating_close_save_failed">“%1$s” सहेजी नहीं जा सकी। इसके बिना सहेजे बदलाव प्रोजेक्ट के साथ हट गए।</string>
+
+	<!-- Floating windows: content descriptions -->
+	<string name="floating_window_action_minimize">छोटा करें</string>
+	<string name="floating_window_action_restore">पहले जैसा करें</string>
+	<string name="floating_window_action_maximize">बड़ा करें</string>
+	<string name="floating_window_action_dock">एडिटर में डॉक करें</string>
+	<string name="floating_window_action_close">बंद करे</string>
+
+	<!-- Metrics: titles -->
+	<string name="metrics_title_memory">मेमोरी उपयोग</string>
+	<string name="metrics_title_network">नेटवर्क ट्रैफ़िक</string>
+	<string name="metrics_carousel_window_title">मेट्रिक्स</string>
+	<string name="metrics_sampling_rate_title">सैंपलिंग दर</string>
+	<string name="metrics_title_power">तापमान और पावर</string>
+
+	<!-- Metrics: actions -->
+	<string name="metrics_carousel_previous">पिछला मेट्रिक</string>
+	<string name="metrics_carousel_next">अगला मेट्रिक</string>
+	<string name="metrics_carousel_snapshot">चार्ट की इमेज सहेजें</string>
+	<string name="metrics_carousel_export">मेट्रिक्स डेटा सहेजें</string>
+
+	<!-- Metrics: labels -->
+	<string name="metrics_sampling_rate_entry">हर %1$s</string>
+	<string name="metrics_annotation_build_started">बिल्ड शुरू हुआ</string>
+	<string name="metrics_annotation_build_finished">बिल्ड पूरा हुआ</string>
+	<string name="metrics_annotation_build_failed">बिल्ड विफल</string>
+	<string name="metrics_annotation_build_cancelled">बिल्ड रद्द किया गया</string>
+	<string name="metrics_power_temperature">बैटरी का तापमान</string>
+	<string name="metrics_power_draw">पावर</string>
+	<string name="metrics_network_received">प्राप्त</string>
+	<string name="metrics_network_transmitted">भेजा गया</string>
+	<string name="metrics_axis_now">अभी</string>
+	<string name="metrics_value_unavailable">लागू नहीं</string>
+
+	<!-- Metrics: messages -->
+	<string name="metrics_carousel_undocked">मेट्रिक्स एक फ़्लोटिंग विंडो में हैं।\nउन्हें वापस लाने के लिए एक बार टैप करें।</string>
+	<string name="metrics_sampling_rate_unavailable">%1$s (64-बिट डिवाइस ज़रूरी है)</string>
+	<string name="msg_metrics_snapshot_failed">चार्ट की इमेज सहेजी नहीं जा सकी।</string>
+	<string name="msg_metrics_export_failed">मेट्रिक्स डेटा सहेजा नहीं जा सका।</string>
+
+	<!-- Metrics: content descriptions -->
+	<string name="metrics_carousel_memory_chart">मेमोरी उपयोग चार्ट</string>
+	<string name="metrics_network_chart">नेटवर्क ट्रैफ़िक चार्ट</string>
+	<string name="metrics_power_chart">तापमान और पावर चार्ट</string>
+
+	<!-- Status line: messages -->
+	<string name="msg_unreadable_classpath_jars">कुछ डिपेंडेंसी पढ़ी नहीं जा सकीं और छोड़ दी गईं, इसलिए कोड कंप्लीशन अधूरा हो सकता है: %1$s। डिपेंडेंसी फिर से डाउनलोड करने के लिए प्रोजेक्ट सिंक करें।</string>
+	<string name="msg_unreadable_classpath_jars_overflow">%1$s और %2$d अन्य</string>
+	<string name="status_indexing_classes">क्लास इंडेक्स हो रही हैं (%1$d/%2$d)</string>
+	<string name="status_indexing_percent">क्लास इंडेक्स हो रही हैं: %1$d%%</string>
+	<string name="status_indexing_percent_eta">क्लास इंडेक्स हो रही हैं: %1$d%%, %2$s</string>
+	<string name="status_indexing_less_than_minute">एक मिनट से कम बाकी है</string>
+	<string name="status_generating_kotlin_stubs">Kotlin स्टब बन रहे हैं (%1$d/%2$d)</string>
+	<string name="transform_progress_done">लाइब्रेरी तैयार हो रही हैं: चरण %1$s पूरा</string>
+	<string name="transform_progress_of_total">लाइब्रेरी तैयार हो रही हैं: लगभग %2$s में से चरण %1$s</string>
+	<string name="transform_elapsed">%1$s बीत चुके</string>
+	<string name="transform_first_run">%1$s बीत चुके (पहली बार)</string>
+	<string name="transform_almost_done">लगभग पूरा</string>
+	<string name="transform_status_line">%1$s, %2$s</string>
+	<string name="msg_transform_notice">इस अपडेट के बाद पहला बिल्ड प्रोजेक्ट की लाइब्रेरी फिर से तैयार करता है। धीमे फ़ोन पर इसमें कई मिनट लगते हैं।</string>
+
+	<!-- Status line: quantities -->
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="one">लगभग %d मिनट बाकी है</item>
+		<item quantity="other">लगभग %d मिनट बाकी हैं</item>
+	</plurals>
+	<plurals name="transform_minutes_left">
+		<item quantity="one">लगभग %1$d मिनट बाकी है</item>
+		<item quantity="other">लगभग %1$d मिनट बाकी हैं</item>
+	</plurals>
 
 	<!-- Logs and output: titles -->
 	<string name="app_logs">एप लॉग्स</string>
@@ -161,8 +433,29 @@
 
 	<!-- Logs and output: actions -->
 	<string name="view_diags">विश्लेषण</string>
+	<string name="log_action_filter">फ़िल्टर करें</string>
+	<string name="log_action_search">खोजें</string>
+	<string name="log_action_share">शेयर करें</string>
+	<string name="log_action_clear">साफ़ करें</string>
+	<string name="log_filter_hide">फ़िल्टर बार छिपाएँ</string>
+
+	<!-- Logs and output: labels -->
+	<string name="log_filter_hint">पंक्तियाँ फ़िल्टर करें</string>
+	<string name="log_filter_level_verbose">विस्तृत</string>
+	<string name="log_filter_level_debug">डीबग</string>
+	<string name="log_filter_level_info">जानकारी</string>
+	<string name="log_filter_level_warning">चेतावनी</string>
+	<string name="log_filter_level_error">त्रुटि</string>
+	<string name="log_filter_line_numbers">पंक्ति संख्याएँ</string>
+	<string name="log_filter_timestamps">टाइमस्टैंप</string>
+	<string name="log_filter_deltas">समय का अंतर</string>
+	<string name="tooltip_search_output">आउटपुट में खोजें</string>
+	<string name="tooltip_filter_output">आउटपुट फ़िल्टर करें</string>
 
 	<!-- Logs and output: messages -->
+	<string name="msg_diagnostics_copied">डायग्नोस्टिक्स क्लिपबोर्ड पर कॉपी किए गए</string>
+	<string name="msg_no_diagnostics_to_copy">कॉपी करने के लिए कोई डायग्नोस्टिक्स नहीं है</string>
+	<string name="msg_no_filter_matches">मेल खाने वाली कोई लॉग प्रविष्टि नहीं मिली।</string>
 	<string name="msg_output_text_extraction_failed">एडिटर से टेक्स्ट प्राप्त करने में विफल रहे</string>
 	<string name="msg_swipe_for_output">\@@बिल्ड आउटपुट@@ के लिए ऊपर स्वाइप करें।</string>
 	<string name="msg_emptyview_applogs">अपने एप्लिकेशन के लॉग यहां देखने के लिए उसका डिबग संस्करण चलाएँ।</string>
@@ -170,8 +463,37 @@
 	<string name="msg_emptyview_idelogs">आईडीई के लॉग यहां दिखाए जाते हैं।</string>
 	<string name="msg_emptyview_diagnostics">इसके निदान परिणाम दिखाने के लिए एक फ़ाइल खोलें</string>
 	<string name="msg_emptyview_buildoutput">"यहां बिल्ड आउटपुट देखने के लिए एप्लिकेशन बनाएं या कोई कार्य चलाएं।"</string>
+	<string name="msg_stack_frame_source_not_found">%1$s के लिए प्रोजेक्ट में कोई सोर्स नहीं मिला</string>
+	<string name="msg_stack_frame_open_failed">%1$s का सोर्स नहीं खोला जा सका</string>
+
+	<!-- Logs and output: content descriptions -->
+	<string name="cd_enable_word_wrap">वर्ड रैप चालू करें</string>
+	<string name="cd_disable_word_wrap">वर्ड रैप बंद करें</string>
+	<string name="cd_output_view_options">व्यू विकल्प</string>
+
+	<!-- Compose preview: titles -->
+	<string name="title_preview_compose">Compose पूर्वावलोकन</string>
+	<string name="title_compose_preview">Compose पूर्वावलोकन</string>
+	<string name="preview_empty_title">कोई @Preview कंपोज़ेबल नहीं मिला</string>
+	<string name="preview_build_required_title">बिल्ड ज़रूरी है</string>
+	<string name="preview_error_title">पूर्वावलोकन त्रुटि</string>
+
+	<!-- Compose preview: actions -->
+	<string name="toggle_preview_mode">पूर्वावलोकन मोड बदलें</string>
+	<string name="preview_build_project">प्रोजेक्ट बिल्ड करें</string>
+
+	<!-- Compose preview: labels -->
+	<string name="compose_preview_label">Compose पूर्वावलोकन</string>
+
+	<!-- Compose preview: messages -->
+	<string name="preview_initializing">Compose पूर्वावलोकन शुरू हो रहा है…</string>
+	<string name="preview_empty_message">यहाँ देखने के लिए किसी @Composable फ़ंक्शन में @Preview एनोटेशन जोड़ें</string>
+	<string name="preview_building_project">प्रोजेक्ट बिल्ड हो रहा है…</string>
+	<string name="preview_build_required_message">कई फ़ाइलों का पूर्वावलोकन चालू करने के लिए प्रोजेक्ट बिल्ड करें</string>
 
 	<!-- Layout designer: titles -->
+	<string name="preview_render_error_title">पूर्वावलोकन उपलब्ध नहीं है</string>
+	<string name="xml_validation_error_title">लेआउट XML त्रुटि</string>
 	<string name="title_preview_layout">प्रिव्यू लेआउट</string>
 	<string name="title_viewaction_delete">डिलीट</string>
 	<string name="msg_yesno_def_title">कृपया कन्फर्म करें</string>
@@ -184,6 +506,16 @@
 	<string name="hint_attr_value">एट्रिब्यूट वैल्यू</string>
 
 	<!-- Layout designer: messages -->
+	<string name="preview_render_error_message">रूट व्यू नहीं बनाया जा सका। XML खाली है या उसमें मान्य शीर्ष-स्तरीय एलिमेंट नहीं है।</string>
+	<string name="xml_validation_error_invalid_file">चुनी गई फ़ाइल मान्य Android XML लेआउट नहीं है।</string>
+	<string name="xml_error_parse">यह लेआउट XML पढ़ा नहीं जा सका। %1$s</string>
+	<string name="xml_error_io">यह लेआउट XML खोला नहीं जा सका। %1$s</string>
+	<string name="xml_error_generic">यह लेआउट खोला नहीं जा सका। %1$s</string>
+	<string name="xml_error_single_child_container">%1$s में सिर्फ़ एक सीधा चाइल्ड हो सकता है। अपने व्यू को LinearLayout या ConstraintLayout जैसे कंटेनर में रखें।</string>
+	<string name="xml_error_add_child_failed">%1$s को %2$s के अंदर नहीं रखा जा सका। व्यू की हायरार्की जाँचें।</string>
+	<string name="xml_validation_error_generic">यह लेआउट खोला नहीं जा सका। XML ठीक करके फिर से कोशिश करें।</string>
+	<string name="msg_unsupported_color_format">असमर्थित रंग फ़ॉर्मैट: %s</string>
+	<string name="msg_font_copy_failed">फ़ॉन्ट फ़ाइल सहेजी नहीं जा सकी। कृपया फिर से कोशिश करें।</string>
 	<string name="msg_yesno_def_message">कया आप श्योर हो?</string>
 	<string name="msg_empty_ui_layout">कोई व्यू नहीं जोड़ा गया है। जोड़ने के लिए क्लिक करें।</string>
 	<string name="msg_generate_xml_failed">XML कोड जनरेट करने में विफल</string>
@@ -192,6 +524,129 @@
 	<string name="msg_hex_color_code">हेक्स कलर कोड</string>
 	<string name="msg_color_picker_pick">चुने</string>
 	<string name="msg_select_attr">नीचे दी गई सूची से एक एट्रिब्यूट का चयन करें</string>
+
+	<!-- Layout designer: content descriptions -->
+	<string name="cd_more_options">ज़्यादा विकल्प</string>
+	<string name="cd_add">जोड़ें</string>
+
+	<!-- Extract variable: titles -->
+	<string name="title_extract_variable">वेरिएबल निकालें</string>
+
+	<!-- Extract variable: actions -->
+	<string name="action_extract_variable">वेरिएबल निकालें</string>
+	<string name="action_extract">निकालें</string>
+
+	<!-- Extract variable: labels -->
+	<string name="label_extract_scope_method">मेथड %1$s</string>
+	<string name="label_extract_scope_constructor">कंस्ट्रक्टर</string>
+	<string name="label_extract_scope_static_initializer">स्टैटिक इनिशियलाइज़र</string>
+	<string name="label_extract_scope_initializer">इनिशियलाइज़र</string>
+	<string name="label_extract_scope_lambda">लैम्ब्डा</string>
+	<string name="label_extract_scope_if_block">if ब्लॉक</string>
+	<string name="label_extract_scope_else_block">else ब्लॉक</string>
+	<string name="label_extract_scope_for_loop">for लूप</string>
+	<string name="label_extract_scope_while_loop">while लूप</string>
+	<string name="label_extract_scope_do_while_loop">do-while लूप</string>
+	<string name="label_extract_scope_try_block">try ब्लॉक</string>
+	<string name="label_extract_scope_finally_block">finally ब्लॉक</string>
+	<string name="label_extract_scope_catch_block">catch ब्लॉक</string>
+	<string name="label_extract_scope_synchronized_block">synchronized ब्लॉक</string>
+	<string name="label_extract_scope_switch_rule">switch नियम</string>
+	<string name="label_extract_scope_switch_case">switch केस</string>
+	<string name="label_extract_scope_block">ब्लॉक</string>
+	<string name="label_extract_scope_if_branch">if शाखा</string>
+	<string name="label_extract_scope_else_branch">else शाखा</string>
+	<string name="label_extract_scope_for_body">for बॉडी</string>
+	<string name="label_extract_scope_while_body">while बॉडी</string>
+	<string name="label_extract_scope_do_while_body">do-while बॉडी</string>
+	<string name="label_extract_variable_expression">एक्सप्रेशन</string>
+	<string name="label_extract_variable_name">नाम</string>
+	<string name="label_extract_variable_scope">यहाँ घोषित करें</string>
+
+	<!-- Extract variable: messages -->
+	<string name="msg_extract_variable_name_invalid_java">मान्य Java नाम नहीं है</string>
+	<string name="msg_extract_variable_name_keyword_java">यह Java का कीवर्ड है</string>
+	<string name="msg_extract_variable_name_blank">नाम दर्ज करें</string>
+	<string name="msg_extract_variable_name_invalid">मान्य Kotlin नाम नहीं है</string>
+	<string name="msg_extract_variable_name_keyword">यह Kotlin का कीवर्ड है</string>
+	<string name="msg_extract_variable_name_taken">यह नाम पहले से इस्तेमाल में है</string>
+	<string name="msg_extract_variable_nothing_to_extract">यहाँ निकालने के लिए कोई एक्सप्रेशन नहीं है</string>
+	<string name="msg_extract_variable_file_changed">फ़ाइल बदल गई है। फिर से निकालकर देखें।</string>
+
+	<!-- Extract variable: quantities -->
+	<plurals name="label_extract_variable_replace_all">
+		<item quantity="one">%1$d जगह बदलें</item>
+		<item quantity="other">सभी %1$d जगहों पर बदलें</item>
+	</plurals>
+
+	<!-- Extract method: titles -->
+	<string name="title_extract_method">मेथड निकालें</string>
+
+	<!-- Extract method: actions -->
+	<string name="action_extract_method">मेथड निकालें</string>
+
+	<!-- Extract method: labels -->
+	<string name="label_extract_method_signature">सिग्नेचर</string>
+
+	<!-- Extract method: messages -->
+	<string name="msg_extract_method_file_changed">फ़ाइल बदल गई है। फिर से निकालकर देखें।</string>
+	<string name="msg_extract_method_not_single_region">कोई एक्सप्रेशन या एक ही ब्लॉक के अंदर के पूरे स्टेटमेंट चुनें</string>
+	<string name="msg_extract_method_could_not_analyse">चयन का विश्लेषण नहीं हो सका। फिर से कोशिश करें।</string>
+	<string name="msg_extract_method_multiple_outputs">चयन एक से ज़्यादा मान बनाता है: %1$s</string>
+	<string name="msg_extract_method_output_not_returnable">चयन %1$s बनाता है, जिसे रिटर्न वैल्यू के रूप में नहीं लौटाया जा सकता</string>
+	<string name="msg_extract_method_reassigns_outer_var">चयन %1$s को मान देता है, जो उसके बाहर घोषित है</string>
+	<string name="msg_extract_method_exits_region">चयन return, break या continue से अपने बाहर निकल जाता है</string>
+	<string name="msg_extract_method_anonymous_extension_function">चयन एक अनाम एक्सटेंशन फ़ंक्शन के अंदर है</string>
+	<string name="msg_extract_method_inner_implicit_receiver">चयन बाहरी रिसीवर %1$s के मेंबर इस्तेमाल करता है</string>
+	<string name="msg_extract_method_uses_type_parameter">चयन टाइप पैरामीटर %1$s इस्तेमाल करता है</string>
+	<string name="msg_extract_method_unrenderable_type">चयन का एक टाइप लिखा नहीं जा सकता</string>
+	<string name="msg_extract_method_uses_backing_field">चयन प्रॉपर्टी का बैकिंग फ़ील्ड इस्तेमाल करता है, जो सिर्फ़ इस एक्सेसर के अंदर मौजूद है</string>
+	<string name="msg_extract_method_smart_cast_parameter">चयन %1$s को ऐसे स्मार्ट कास्ट के साथ इस्तेमाल करता है जो चयन के बाहर लागू नहीं रहता</string>
+	<string name="msg_extract_method_captured_local_declaration">चयन %1$s इस्तेमाल करता है, जो चयन को हटाने पर स्कोप से बाहर हो जाता है</string>
+	<string name="msg_extract_method_reassigns_outer_var_value_used">चयन %1$s को मान देता है और एक मान भी बनाता है, जबकि नया फ़ंक्शन सिर्फ़ एक लौटा सकता है</string>
+	<string name="msg_extract_method_reassigns_outer_var_closure">चयन %1$s को मान देता है, जिसे ऐसा लैम्ब्डा या लोकल फ़ंक्शन भी इस्तेमाल करता है जो किसी और समय चल सकता है</string>
+	<string name="msg_extract_method_reassigns_outer_var_try">चयन try ब्लॉक के अंदर %1$s को मान देता है, इसलिए चयन में एक्सेप्शन आने पर catch को पुराना मान दिखेगा</string>
+	<string name="msg_extract_method_reassigns_outer_var_catching_call">चयन ऐसे लैम्ब्डा के अंदर %1$s को मान देता है जिसका इनलाइन फ़ंक्शन एक्सेप्शन पकड़ सकता है, इसलिए चयन में एक्सेप्शन आने पर बाद के कोड को पुराना मान दिखेगा</string>
+	<string name="msg_extract_method_reassigns_outer_var_smart_cast">चयन %1$s को मान देता है, जो ऐसे स्मार्ट कास्ट के साथ इस्तेमाल होता है जो हटाने पर नहीं टिकेगा</string>
+	<string name="msg_extract_method_public_inline_function">चयन एक पब्लिक इनलाइन फ़ंक्शन के अंदर है, जो नए प्राइवेट फ़ंक्शन को कॉल नहीं कर सकता</string>
+	<string name="msg_extract_method_smart_cast_lost">चयन के बाद का कोड %1$s को चयन से बने स्मार्ट कास्ट के साथ इस्तेमाल करता है, जिसे नए फ़ंक्शन की कॉल आगे नहीं ले जाएगी</string>
+	<string name="msg_extract_method_inlined_lambda_parameter">चयन %1$s इस्तेमाल करता है, जो इस इनलाइन फ़ंक्शन का लैम्ब्डा पैरामीटर है और जिसे सिर्फ़ यहाँ कॉल किया जा सकता है, नए फ़ंक्शन को नहीं दिया जा सकता</string>
+
+	<!-- Inline variable: titles -->
+	<string name="title_inline_variable">वेरिएबल इनलाइन करें</string>
+
+	<!-- Inline variable: actions -->
+	<string name="action_inline_variable">वेरिएबल इनलाइन करें</string>
+
+	<!-- Inline variable: labels -->
+	<string name="label_inline_variable_value">मान</string>
+	<string name="label_inline_variable_this_reference">सिर्फ़ यह संदर्भ इनलाइन करें</string>
+	<string name="label_inline_variable_all_and_delete">सभी %1$d संदर्भ इनलाइन करें और %2$s हटाएँ</string>
+	<string name="label_inline_variable_all_keeping">सभी %1$d संदर्भ इनलाइन करें, %2$s रखें</string>
+	<string name="label_inline_variable_partial">%2$d में से %1$d संदर्भ इनलाइन करें, %3$s रखें</string>
+
+	<!-- Inline variable: messages -->
+	<string name="msg_inline_variable_not_a_variable">कर्सर को किसी लोकल वेरिएबल या उसके किसी उपयोग पर रखें</string>
+	<string name="msg_inline_variable_not_local">सिर्फ़ लोकल वेरिएबल इनलाइन किया जा सकता है</string>
+	<string name="msg_inline_variable_no_initializer">%1$s की घोषणा में कोई मान नहीं है</string>
+	<string name="msg_inline_variable_destructuring">डीस्ट्रक्चरिंग घोषणा इनलाइन नहीं की जा सकती</string>
+	<string name="msg_inline_variable_declared_type">%1$s को %2$s के रूप में घोषित किया गया है और इसके उपयोगों को इसी टाइप की ज़रूरत है</string>
+	<string name="msg_inline_variable_never_used">%1$s का कभी उपयोग नहीं हुआ</string>
+	<string name="msg_inline_variable_nothing_inlinable">%1$s का कोई भी उपयोग सुरक्षित रूप से इनलाइन नहीं किया जा सकता</string>
+	<string name="msg_inline_variable_reference_not_inlinable">%1$s का यह उपयोग सुरक्षित रूप से इनलाइन नहीं किया जा सकता</string>
+	<string name="msg_inline_variable_could_not_analyse">फ़ाइल का विश्लेषण नहीं हो सका। फिर से कोशिश करें।</string>
+	<string name="msg_inline_variable_file_changed">फ़ाइल बदल गई है। इनलाइन फिर से करके देखें।</string>
+	<string name="msg_inline_variable_inlined_partially">%3$s के %2$d में से %1$d संदर्भ इनलाइन किए गए, घोषणा रखी गई</string>
+
+	<!-- Inline variable: quantities -->
+	<plurals name="msg_inline_variable_inlined_all">
+		<item quantity="one">%2$s का %1$d संदर्भ इनलाइन किया गया और घोषणा हटा दी गई</item>
+		<item quantity="other">%2$s के %1$d संदर्भ इनलाइन किए गए और घोषणा हटा दी गई</item>
+	</plurals>
+	<plurals name="msg_inline_variable_inlined_keeping">
+		<item quantity="one">%2$s का %1$d संदर्भ इनलाइन किया गया, घोषणा रखी गई</item>
+		<item quantity="other">%2$s के %1$d संदर्भ इनलाइन किए गए, घोषणा रखी गई</item>
+	</plurals>
 
 	<!-- Code actions: titles -->
 	<string name="title_fix_imports">इम्पोर्ट ठीक करें</string>
@@ -212,6 +667,12 @@
 	<string name="action_suppress_unchecked_warning">\'अनचेक्ड\' चेतावनी को दबाएं</string>
 	<string name="action_uncomment_line">अनकमेंट लाइन</string>
 	<string name="action_convert_to_statement">स्टेटमेंट में बदलें</string>
+	<string name="action_surround_with_try_catch">try/catch से घेरें</string>
+	<string name="action_null_safety_fixes">नल-सुरक्षा सुधार</string>
+	<string name="action_null_safety_assert">नॉन-नल असर्शन जोड़ें (!!)</string>
+	<string name="action_null_safety_safe_call">सुरक्षित कॉल में बदलें (?.)</string>
+	<string name="action_null_safety_elvis">Elvis ऑपरेटर जोड़ें (?:)</string>
+	<string name="action_implement_members">मेंबर लागू करें</string>
 	<string name="action_override_superclass_methods">सुपरक्लास मैथड्स को ओवरराइड करें</string>
 	<string name="action_generate_toString">जेनरेट toString()</string>
 	<string name="action_remove_unused_imports">अनयूज्ड इंपोर्ट्स हटाएं</string>
@@ -221,6 +682,7 @@
 	<!-- Code actions: messages -->
 	<string name="msg_cannot_perform_fix">कोड क्रिया करने में असमर्थ</string>
 	<string name="msg_performing_actions">सुधार कर रहे है…</string>
+	<string name="msg_no_imports_found">कोई इंपोर्ट नहीं मिला</string>
 	<string name="msg_select_fields">फ़ील्डस चुनें</string>
 	<string name="msg_no_fields_selected">कोई फ़ील्डस नहीं चुना गया</string>
 	<string name="msg_no_fields_found">कोई फ़ील्डस नहीं मिला</string>
@@ -233,8 +695,14 @@
 	<string name="msg_toString_overridden">toString() पहले से ही ओवरराइड है</string>
 	<string name="msg_cannot_generate_constructor">कंस्ट्रक्टर जेनरेट करने में असमर्थ</string>
 	<string name="msg_constructor_available">एक समान पैरामीटर टाइप्स वाला कंस्ट्रक्टर पहले से ही उपलब्ध है</string>
+	<string name="msg_import_file_changed">फ़ाइल बदल गई है। इंपोर्ट फिर से करके देखें</string>
 	<string name="msg_no_unresolved_classes">कोई अनसुलझा क्लास का नाम नहीं मिला</string>
 	<string name="msg_codeaction_failed">कोड कार्रवाई करने में विफल</string>
+	<string name="msg_no_importable_class">\'%1$s\' नाम की इंपोर्ट करने योग्य कोई क्लास नहीं है।</string>
+	<string name="msg_no_importable_class_indexing">\'%1$s\' नाम की इंपोर्ट करने योग्य कोई क्लास नहीं है। लाइब्रेरी की इंडेक्सिंग अभी जारी है।</string>
+
+	<!-- Code navigation: titles -->
+	<string name="title_document_outline">आउटलाइन</string>
 
 	<!-- Code navigation: actions -->
 	<string name="action_goto_definition">परिभाषा पर जाएं</string>
@@ -248,6 +716,31 @@
 	<string name="msg_finding_definition">परिभासा ढूंढी जा रही है…</string>
 	<string name="msg_no_definition">परिभाषा नहीं मिली</string>
 	<string name="msg_no_references">कोई सन्दर्भ नहीं मिला</string>
+	<string name="outline_no_file_open">कोई फ़ाइल खुली नहीं है</string>
+	<string name="outline_unsupported">%1$s के लिए आउटलाइन उपलब्ध नहीं है</string>
+	<string name="outline_empty">इस फ़ाइल में कोई सिंबल नहीं मिला</string>
+	<string name="outline_loading">आउटलाइन बन रही है...</string>
+
+	<!-- Code navigation: content descriptions -->
+	<string name="cd_outline_expand">फैलाएँ</string>
+	<string name="cd_outline_collapse">समेटें</string>
+	<string name="cd_outline_kind_class">क्लास</string>
+	<string name="cd_outline_kind_interface">इंटरफेस</string>
+	<string name="cd_outline_kind_enum">इनम</string>
+	<string name="cd_outline_kind_enum_member">Enum मेंबर</string>
+	<string name="cd_outline_kind_record">रिकॉर्ड</string>
+	<string name="cd_outline_kind_annotation">एनोटेशन</string>
+	<string name="cd_outline_kind_object">ऑब्जेक्ट</string>
+	<string name="cd_outline_kind_companion">कंपेनियन ऑब्जेक्ट</string>
+	<string name="cd_outline_kind_type_alias">टाइप एलियास</string>
+	<string name="cd_outline_kind_constructor">कंस्ट्रक्टर</string>
+	<string name="cd_outline_kind_method">मेथड</string>
+	<string name="cd_outline_kind_field">फ़ील्ड</string>
+	<string name="cd_outline_kind_property">प्रॉपर्टी</string>
+	<string name="cd_outline_kind_element">एलिमेंट</string>
+
+	<!-- Search and replace: titles -->
+	<string name="title_replace_report">कुछ फ़ाइलें नहीं बदली गईं</string>
 
 	<!-- Search and replace: actions -->
 	<string name="menu_find">खोजें</string>
@@ -256,10 +749,17 @@
 	<string name="view_search_results">रिजल्ट्स खोजें</string>
 	<string name="replace">बदलें</string>
 	<string name="replaceAll">सभी बदलें</string>
+	<string name="menu_replace_project">प्रोजेक्ट में बदलें</string>
+	<string name="btn_find_matches">मिलान ढूँढें</string>
 
 	<!-- Search and replace: labels -->
 	<string name="text_to_search">खोजने के लिए पाठ</string>
 	<string name="hint_find_project_filter">फ़ाइल एक्सटेंशन्स फ़िल्टर करें (वैकल्पिक)</string>
+	<string name="hint_replace_with">इससे बदलें</string>
+	<string name="label_match_case">अक्षरों का केस मिलाएँ</string>
+	<string name="label_whole_word">पूरा शब्द</string>
+	<string name="label_project_files">मॉड्यूल के बाहर की प्रोजेक्ट फ़ाइलें</string>
+	<string name="hint_file_search">फ़ाइलें ढूँढें</string>
 
 	<!-- Search and replace: messages -->
 	<string name="msg_search_modules">मॉड्यूल्स में खोजें</string>
@@ -271,6 +771,33 @@
 	<string name="msg_replacement">रिप्लेसमेंट</string>
 	<string name="msg_ignore_case">अक्षरों के केस को नजरअंदाज करें</string>
 	<string name="msg_use_regex">रेगेक्स का प्रयोग करें</string>
+	<string name="msg_replace_done">%2$d फ़ाइल में %1$d बदले गए</string>
+	<string name="msg_replace_done_with_issues">%2$d फ़ाइल में %1$d बदले गए, %3$d छोड़े गए, %4$d विफल</string>
+	<string name="msg_replace_undone">%1$d फ़ाइल बहाल की गईं</string>
+	<string name="msg_replace_busy">बदलने का काम अभी चल रहा है</string>
+	<string name="reason_changed_since_search">खोज के बाद बदल गई, फिर से खोजें</string>
+	<string name="reason_changed_since_replace">बदलने के बाद बदल गई</string>
+	<string name="reason_tab_closed">टैब बंद कर दिया गया</string>
+	<string name="msg_file_search_enter_opens">Enter दबाने पर %1$s खुलेगी</string>
+	<string name="msg_file_search_too_many">%1$d फ़ाइलें। Enter ज़्यादा से ज़्यादा %2$d खोलता है, इसलिए पैटर्न को सीमित करें।</string>
+	<string name="msg_file_search_no_matches">मेल खाने वाली कोई फ़ाइल नहीं है</string>
+	<string name="msg_file_search_invalid_pattern">अमान्य पैटर्न: %1$s</string>
+	<string name="msg_no_search_matches">खोज से कोई मिलान नहीं मिला।</string>
+
+	<!-- Search and replace: quantities -->
+	<plurals name="msg_replace_n_matches">
+		<item quantity="one">%2$d फ़ाइल में %1$d मिलान बदलें</item>
+		<item quantity="other">%2$d फ़ाइल में %1$d मिलान बदलें</item>
+	</plurals>
+	<plurals name="msg_file_search_enter_opens_all">
+		<item quantity="one">%1$d फ़ाइल, Enter दबाने पर खुलेगी</item>
+		<item quantity="other">%1$d फ़ाइलें, Enter दबाने पर सभी खुलेंगी</item>
+	</plurals>
+
+	<!-- Search and replace: content descriptions -->
+	<string name="cd_toolbar_replace_in_project">प्रोजेक्ट में बदलें</string>
+	<string name="cd_replace_match_checkbox">%1$s की पंक्ति %2$d का मिलान शामिल करें</string>
+	<string name="cd_replace_file_checkbox">%1$s के सभी मिलान शामिल करें</string>
 
 	<!-- Editor: titles -->
 	<string name="title_files_unsaved">फ़ाइल्स सेव नहीं की गयी है</string>
@@ -279,6 +806,7 @@
 
 	<!-- Editor: actions -->
 	<string name="copy" tools:override="true">कॉपी</string>
+	<string name="close_without_saving">फ़ाइलें सहेजे बिना बंद करें</string>
 	<string name="action_closeAll">सब बंद करें</string>
 	<string name="action_closeOthers">अन्यो को बंद करें</string>
 	<string name="action_closeThis">इसे बंद करें</string>
@@ -288,21 +816,42 @@
 	<string name="action_expand_selection">चयन का विस्तार करें</string>
 	<string name="previous">पहले का</string>
 	<string name="next">अगला</string>
+	<string name="save_and_close">सहेजें और बंद करें</string>
 
 	<!-- Editor: messages -->
+	<string name="msg_clipboard_copy_failed">क्लिपबोर्ड पर कॉपी नहीं हो सका</string>
 	<string name="copied">सफलतापूर्वक कॉपी किया गया!</string>
 	<string name="all_saved">सभी फ़ाइलें सेव की गईं!</string>
 	<string name="save_failed">फाइल सेव करने में विफल!</string>
 	<string name="msg_files_unsaved">कुछ फ़ाइलें सेव नहीं की गई हैं। क्या आप बंद करने से पहले उन्हें सेव करना चाहेंगे? सेव न की गयी फ़ाइल्स : %s</string>
+	<string name="msg_drawer_for_files">\@@फ़ाइलों@@ के लिए बायाँ ड्रॉअर खोलें।</string>
 	<string name="msg_files_being_saved">फ़ाइल सहेजने का कार्य पहले से ही प्रगति पर है!</string>
+	<string name="msg_format_failed">फ़ाइल फ़ॉर्मैट नहीं हो सकी: %1$s</string>
+	<string name="msg_format_failed_unexpected">फ़ाइल फ़ॉर्मैट नहीं हो सकी। ज़्यादा जानकारी के लिए IDE लॉग देखें।</string>
+
+	<!-- Editor: content descriptions -->
+	<string name="info_icon_content_description">जानकारी आइकन</string>
+
+	<!-- Templates and project wizard: titles -->
+	<string name="native_error_title">NDK ज़रूरी है</string>
 
 	<!-- Templates and project wizard: actions -->
 	<string name="create_project">प्रोजेक्ट बनाएं</string>
+	<string name="include_test_str">Android टेस्ट शामिल करें</string>
+	<string name="use_cmake">CMake बिल्ड सिस्टम इस्तेमाल करें</string>
+	<string name="browse">ब्राउज़ करें</string>
+	<string name="use_gradle_kotlin_dsl">Gradle Kotlin DSL (.kts) इस्तेमाल करें</string>
 
 	<!-- Templates and project wizard: labels -->
 	<string name="minimum_sdk">न्यूनतम SDK</string>
 	<string name="package_name">पैकेज का नाम</string>
 	<string name="project_app_name">ऐप का नाम</string>
+	<string name="native_language">नेटिव भाषा</string>
+	<string name="ndk_version_auto">NDK: अपने आप</string>
+	<string name="choose_template">टेम्पलेट चुनें</string>
+	<string name="project_configuration">प्रोजेक्ट कॉन्फ़िगरेशन</string>
+	<string name="project_location">प्रोजेक्ट की जगह</string>
+	<string name="language">भाषा</string>
 	<string name="template_basic">बुनियादी प्रोजेक्ट</string>
 	<string name="template_empty">खाली प्रोजेक्ट</string>
 	<string name="template_navigation_drawer">Navigation drawer प्रोजेक्ट</string>
@@ -316,8 +865,10 @@
 	<string name="wizard_module_type">मॉड्यूल प्रकार</string>
 
 	<!-- Templates and project wizard: messages -->
+	<string name="error_ndk_not_found_or_incompatible">कोई NDK इंस्टॉलेशन नहीं मिला या वह असंगत है। कृपया IDE सेटिंग से NDK इंस्टॉल करें।</string>
 	<string name="project_created_successfully">प्रोजेक्ट सफलतापूर्वक बनाया गया!</string>
 	<string name="project_creation_failed">प्रोजेक्ट बनाने में विफल रहे!</string>
+	<string name="msg_cannnot_empty">फ़ील्ड खाली नहीं हो सकती!</string>
 	<string name="msg_empty_package">पैकेज का नाम खाली है</string>
 	<string name="msg_package_is_not_valid">पैकेज का नाम मान्य नहीं है</string>
 	<string name="msg_package_is_to_long">पैकेज का नाम लंबा है</string>
@@ -339,6 +890,8 @@
 	<string name="title_confirm_delete">डिलीट कन्फर्म करे</string>
 
 	<!-- Files: actions -->
+	<string name="delete">डिलीट</string>
+	<string name="rename">रिनेम</string>
 	<string name="new_file">नई फ़ाइल</string>
 	<string name="create_auto_layout">लेआउट फ़ाइल बनाएँ</string>
 	<string name="new_java_class">नया जावा क्लास</string>
@@ -347,6 +900,8 @@
 	<string name="copy_path">कॉपी पथ</string>
 	<string name="rename_file">रिनेम</string>
 	<string name="delete_file">डिलीट</string>
+	<string name="new_kotlin_class">नई Kotlin क्लास</string>
+	<string name="pick_folder">फ़ोल्डर चुनें</string>
 
 	<!-- Files: labels -->
 	<string name="text_create">बनाए</string>
@@ -361,8 +916,11 @@
 	<string name="classtype_activity">एक्टिविटी</string>
 	<string name="title_interface">इंटरफेस</string>
 	<string name="classtype_enum">इनम</string>
+	<string name="filetype_source">सोर्स</string>
+	<string name="filetype_header">हेडर</string>
 
 	<!-- Files: messages -->
+	<string name="file_name_too_long">फ़ाइल का नाम 40 वर्णों से ज़्यादा नहीं हो सकता</string>
 	<string name="msg_folder_creation_failed">फ़ोल्डर बनाने में विफल रहे!</string>
 	<string name="msg_file_creation_failed">फ़ाइल बनाने में विफल रहे!</string>
 	<string name="msg_layout_file_creation_failed">लेआउट फाइल बनाने में विफल!</string>
@@ -382,9 +940,14 @@
 	<string name="msg_newfile_dest">डेस्टिनेशन: %s/</string>
 	<string name="msg_failed_list_files">प्रोजेक्ट फ़ाइलें लिस्ट करने में विफल! </string>
 	<string name="msg_file_tree">फ़ाइल ट्री</string>
+	<string name="msg_no_subfolders">फ़ोल्डर %1$s में कोई सब-फ़ोल्डर नहीं है।</string>
 	<string name="err_invalid_data_by_intent">इन्टेंट ने इंवालिड डेटा रिटर्न किया</string>
 	<string name="msg_select_from_primary_storage">प्राइमरी स्टोरेज से एक डायरेक्टरी का चयन करें</string>
 	<string name="err_authority_not_allowed">अथॉरिटी \'%s\' अलाउ नही है</string>
+	<string name="storage_not_accessible">स्टोरेज एक्सेस नहीं हो पा रहा है। कृपया पक्का करें कि डिवाइस अनलॉक है और फिर से कोशिश करें।</string>
+
+	<!-- Files: content descriptions -->
+	<string name="cd_delete">डिलीट</string>
 
 	<!-- Build and run: titles -->
 	<string name="title_first_build">पहला निर्माण</string>
@@ -409,10 +972,20 @@
 	<string name="hint_search_tasks">टास्कस खोजें</string>
 
 	<!-- Build and run: messages -->
+	<string name="build_in_progress_warning">बिल्ड पहले से चल रहा है। नया अनुरोध अनदेखा किया जा रहा है।</string>
+	<string name="error_build_service_not_found">बिल्ड सेवा नहीं मिली।</string>
+	<string name="error_task_execution_failed">टास्क नहीं चल सका।</string>
+	<string name="error_no_output_listing_file">प्रोजेक्ट मॉडल में आउटपुट सूची फ़ाइल नहीं मिली।</string>
+	<string name="error_no_apk_in_output_listing">आउटपुट सूची फ़ाइल में कोई APK नहीं मिला।</string>
+	<string name="error_apk_not_exist">बताई गई APK फ़ाइल मौजूद नहीं है: %1$s</string>
+	<string name="info_build_cancelled">उपयोगकर्ता ने बिल्ड रद्द कर दिया।</string>
+	<string name="error_quick_run_failed">त्वरित रन विफल रहा।</string>
+	<string name="status_building">बिल्ड हो रहा है…</string>
 	<string name="msg_sync_needed">ग्रेडल फ़ाइलें बदल गई हैं। डिपेंडेंसी और कॉन्फ़िगरेशन्स को सिंक करने के लिए कृपया अपनी प्रोजेक्ट का पुनर्निर्माण करें।</string>
 	<string name="preparing">तैयार कर रहे हैं</string>
 	<string name="msg_installing_gradlew">ग्रेडल रैपर उपलब्ध नहीं है!\nडिफ़ॉल्ट इंस्टॉल किया जा रहा है। यदि आवश्यक हो तो ग्रेडल v7.4 डाउनलोड किया जाएगा।</string>
 	<string name="msg_first_build">AndroidIDE इंस्टॉल करने के बाद यह पहली बार बिल्ड है। पहले निर्माण में आमतौर पर समय लगता है क्योंकि ग्रेडल सभी डिपेंडेंसीज और प्लगइन्स को डाउनलोड करता है। इस प्रक्रिया में लगभग 10–15 मिनट का समय लग सकता है। लेकिन यह पूरी तरह से आपके नेटवर्क कनेक्शन पर निर्भर करता है।\n\nकृपया धैर्य रखें…</string>
+	<string name="msg_project_initialization_failed_with_name">प्रोजेक्ट %1$s शुरू नहीं हो सका</string>
 	<string name="msg_initializing_project">इनिटियलाइजिंग प्रोजेक्ट</string>
 	<string name="msg_project_initialized">प्रोजेक्ट इनिटियलाइज्ड</string>
 	<string name="msg_project_initialization_failed">प्रोजेक्ट इनिटियलाइजेशन विफल रहा</string>
@@ -434,11 +1007,16 @@
 	<string name="err_selected_variant_not_found">चयनित बिल्ड वैरिएंट नहीं मिला</string>
 	<string name="err_cannot_determine_package">ऐप नहीं चला सकते. पैकेज का नाम निर्धारित करने में असमर्थ.</string>
 	<string name="msg_launch_failure_no_app_module">एप्लिकेशन नहीं चला सकते. प्रोजेक्ट में कोई एप्लिकेशन मॉड्यूल नहीं मिला.</string>
+	<string name="msg_build_cancel_failed">बिल्ड रोका नहीं जा सका।</string>
 
 	<!-- Projects: titles -->
 	<string name="title_confirm_open_project">अंतिम प्रोजेक्ट खोलें?</string>
 	<string name="title_close_project">इस प्रोजेक्ट को बंद करें</string>
 	<string name="title_confirm_project_close">प्रोजेक्ट बंद करें</string>
+	<string name="project_info_title">प्रोजेक्ट की बुनियादी जानकारी</string>
+	<string name="project_info_general_title">जनरल</string>
+	<string name="project_info_structure_title">संरचना</string>
+	<string name="project_info_build_title">बिल्ड</string>
 	<string name="title_open_projects">अंतिम प्रोजेक्ट खोलें</string>
 	<string name="title_confirm_project_open">प्रोजेक्ट के खोलने की पुष्टि करें</string>
 
@@ -446,15 +1024,64 @@
 	<string name="new_project">नया प्रोजेक्ट</string>
 	<string name="msg_create_new_project">नया प्रोजेक्ट बनाएं</string>
 	<string name="msg_open_existing_project">मौजूदा प्रोजेक्ट खोलें</string>
+	<string name="open_from_folder">फ़ोल्डर से खोलें</string>
+	<string name="find_saved_project">सहेजा गया प्रोजेक्ट ढूँढें</string>
+	<string name="reset_sorting">रिसेट</string>
+	<string name="apply_sorting">क्रम से लगाएँ</string>
+	<string name="filter_chip_remove_sort">क्रम हटाएँ</string>
+	<string name="filter_chip_remove_search">खोज फ़िल्टर हटाएँ</string>
+	<string name="cancel_project_text">रद्द करें</string>
+	<string name="toggle_sorting">क्रम बदलें</string>
+	<string name="delete_project">प्रोजेक्ट हटाएँ</string>
+	<string name="rename_project">प्रोजेक्ट का नाम बदलें</string>
+
+	<!-- Projects: labels -->
+	<string name="date_created_label">बनाया गया</string>
+	<string name="date_modified_label">बदला गया</string>
+	<string name="search_projects_hint">नाम से प्रोजेक्ट खोजें…</string>
+	<string name="sort_projects_label">प्रोजेक्ट क्रम में लगाएँ</string>
+	<string name="sort_by_hint">इसके अनुसार क्रम</string>
+	<string name="sort_by_name">नाम</string>
+	<string name="sort_by_created">बनाया गया</string>
+	<string name="sort_by_modified">संपादित</string>
+	<string name="filters_active">फ़िल्टर चालू हैं</string>
+	<string name="project_info">जानकारी</string>
+	<string name="project_info_name">प्रोजेक्ट का नाम</string>
+	<string name="project_info_path">प्रोजेक्ट का पथ</string>
+	<string name="project_info_template">मूल टेम्पलेट</string>
+	<string name="project_info_size">प्रोजेक्ट का आकार</string>
+	<string name="project_info_files_count">फ़ाइलों की संख्या</string>
+	<string name="project_info_gradle_v">Gradle संस्करण</string>
+	<string name="project_info_kotlin_v">Kotlin संस्करण</string>
+	<string name="project_info_java_v">Java संस्करण</string>
+	<string name="project_name">प्रोजेक्ट का नाम</string>
 
 	<!-- Projects: messages -->
 	<string name="msg_picked_isnt_dir">चुनी गई फ़ाइल एक डायरेक्टरी नहीं है!</string>
 	<string name="msg_create_new_project_greeting">अपनी नई विस्मयकारी प्रोजेक्ट शुरू करें!</string>
 	<string name="msg_confirm_open_project">क्या आप अंतिम बार खोले गए प्रोजेक्ट को खोलना चाहते हैं? खोला गया प्रोजेक्ट था:\n%s</string>
 	<string name="msg_opened_project_does_not_exist">अंतिम बार खोला गया प्रोजेक्ट मौजूद नहीं है!</string>
+	<string name="msg_project_cache_read_failure">प्रोजेक्ट कैश नहीं पढ़ा जा सका</string>
+	<string name="msg_recent_projects">हाल के प्रोजेक्ट</string>
+	<string name="msg_create_new_from_recent">नया प्रोजेक्ट बनाने के लिए नया प्रोजेक्ट बटन पर टैप करें या\n@@फ़ोल्डर से कोई प्रोजेक्ट खोलें@@</string>
+	<string name="msg_no_recent_projects">आपका कोई हालिया प्रोजेक्ट नहीं है</string>
+	<string name="loading_project">प्रोजेक्ट लोड हो रहा है…</string>
+	<string name="msg_delete_selected_project">क्या आप वाकई चुना गया प्रोजेक्ट हटाना चाहते हैं? इस कार्रवाई को पहले जैसा नहीं किया जा सकता।</string>
+	<string name="msg_error_opening_project">प्रोजेक्ट खोलने में त्रुटि हुई।</string>
+	<string name="msg_delete_existing_project">सहेजा गया प्रोजेक्ट हटाएँ</string>
+	<string name="msg_delete_existing_project_failed">मौजूदा प्रोजेक्ट नहीं हटाया जा सका।</string>
+	<string name="msg_no_projects_to_delete">हटाने के लिए कोई प्रोजेक्ट नहीं है।</string>
+	<string name="msg_create_new_project_instruction">नया प्रोजेक्ट बनाने के लिए नया प्रोजेक्ट बटन पर टैप करें।</string>
 	<string name="msg_confirm_project_close">क्या आप वाकई इस प्रोजेक्ट को बंद करना चाहते हैं? इस प्रोजेक्ट के बंद होने के बाद सभी शुरू किए गए ग्रेडल डेमॉन को रोक दिया जाएगा।</string>
 	<string name="msg_open_projects">यदि चेक किया गया है, तो आईडीई पिछले खुले हुए प्रोजेक्ट को याद रखेगा और इसे अगले स्टार्टअप पर फिर से खोल दिया जाएगा।</string>
 	<string name="msg_confirm_project_open">अंतिम खुली प्रोजेक्ट को खोलने से पहले पूछें।</string>
+	<string name="msg_new_project_name">प्रोजेक्ट का नया नाम दर्ज करें</string>
+	<string name="msg_delete_project">क्या आप वाकई यह प्रोजेक्ट हटाना चाहते हैं?</string>
+	<string name="msg_current_name_unavailable">मौजूदा नाम उपलब्ध नहीं है!</string>
+	<string name="project_directory_invalid">%s मान्य Android प्रोजेक्ट फ़ोल्डर नहीं है। कृपया कोई दूसरा फ़ोल्डर खोलें।</string>
+	<string name="msg_cannot_access_folder">फ़ोल्डर %1$s एक्सेस नहीं किया जा सकता। स्टोरेज की अनुमतियाँ जाँचें।</string>
+	<string name="msg_no_valid_projects">%1$s में कोई मान्य Android प्रोजेक्ट नहीं मिला</string>
+	<string name="msg_skipped_invalid_projects">कुछ फ़ोल्डर छोड़ दिए गए, क्योंकि वे मान्य Android प्रोजेक्ट फ़ोल्डर नहीं हैं।</string>
 	<string name="msg_dir_picker_failed">डायरेक्टरी पिकर प्रारंभ करने में विफल : %1$s</string>
 	<string name="msg_project_dir_inaccessible">प्रोजेक्ट डायरेक्टरी पहुंच योग्य नहीं है</string>
 	<string name="msg_file_is_not_dir">चुनी गई फ़ाइल एक डायरेक्टरी नहीं है!</string>
@@ -528,6 +1155,12 @@
 	<string name="idepref_java_useGoogleStyle_summary">जावा सोर्स कोड को फ़ॉर्मेट करने के लिए गुगल जावा स्टाइल कोड फ़ॉर्मेट कॉन्फ़िगरेशन का उपयोग करें।</string>
 	<string name="idepref_java_diagnosticEnabled_title">Java सोर्स कोड विश्लेषण सक्षम करें</string>
 	<string name="idepref_java_diagnosticsEnabled_summary">(प्रायोगिक) जावा स्रोत फ़ाइलों का गलतियों के लिए विश्लेषण किया जाना चाहिए या नहीं।</string>
+	<string name="idepref_java_previewfeaturesenabled_title">Java पूर्वावलोकन सुविधाएँ चालू</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">(प्रायोगिक) Java कंपाइलर की प्रायोगिक सुविधाएँ चालू करता है</string>
+
+	<!-- Preferences: Kotlin -->
+	<string name="idepref_kotlin_lspEnabled_title">Kotlin LSP चालू</string>
+	<string name="idepref_kotlin_lspEnabled_summary">Kotlin LSP सुविधाएँ चालू करें (कंप्लीशन, डायग्नोस्टिक्स, कोड फ़ॉर्मैटिंग)</string>
 
 	<!-- Preferences: XML formatting -->
 	<string name="idepref_xml_trimFinalNewLine_title">अंतिम नई लाइन ट्रिम करें</string>
@@ -564,6 +1197,8 @@
 	<string name="xml_formatting_options_summary">XML फॉर्मेटर को कॉन्फ़िगर करें |</string>
 
 	<!-- Preferences: build and run -->
+	<string name="pref_ide_configurations">IDE कॉन्फ़िगरेशन</string>
+	<string name="idepref_ide_configurations_summary">IDE कॉन्फ़िगरेशन सेट और अपडेट करें</string>
 	<string name="idepref_build_clearCache_title">क्लियर ग्रेडल कैश</string>
 	<string name="idepref_build_clearCache_summary">ग्रेडल कैश डायरेक्ट्री साफ़ करें। यह ग्रेडल द्वारा डाउनलोड की गई सभी डिपेंडेंसीज को हटा देगा। आवश्यक फ़ाइलें अगले निर्माण में फिर से डाउनलोड की जाएंगी।</string>
 	<string name="idepref_build_customgradlecommands_title">अतिरिक्त ग्रेडल कमांड्स</string>
@@ -572,13 +1207,30 @@
 	<string name="title_default_shell">टर्मिनल में सिस्टम शेल का उपयोग करें</string>
 	<string name="msg_default_shell">यदि चेक किया गया है, तो टर्मिनल में \'/system/bin/sh\' का उपयोग किया जाएगा।</string>
 	<string name="msg_clear_cache">यह ग्रेडल द्वारा बनाई गई कैश डायरेक्टरी को हटा देगा। यदि आप इसे हटाते हैं, तो अगली बिल्ड में सामान्य से थोड़ा अधिक समय लग सकता है क्योंकि ग्रेडल आवश्यक फ़ाइलों को फिर से डाउनलोड करेगा।\n\nक्या आप सुनिश्चित हैं कि आप कैश हटाना चाहते हैं?</string>
+	<string name="idepref_gradle_auto_tune_title">Gradle ऑटो-ट्यूनिंग</string>
+	<string name="idepref_gradle_auto_tune_summary">आपके डिवाइस के हार्डवेयर और मौजूदा तापमान के हिसाब से Gradle बिल्ड सेटिंग अपने आप बदलता है।</string>
+	<string name="idepref_dependencies_updater_title">डिपेंडेंसी अपडेटर</string>
+	<string name="idepref_dependencies_updater_summary">build.gradle(.kts) खोलने पर ऐसा अपडेटर डायलॉग दिखाएँ जो घोषित डिपेंडेंसी अपने आप अपडेट करता है।</string>
 	<string name="idepref_title_customGradleInstallation">कस्टम ग्रेडल इंस्टॉलेशन</string>
 	<string name="idepref_msg_customGradleInstallation">बिल्ड में उपयोग करने के लिए एक कस्टम ग्रेडल इंस्टॉलेशन निर्दिष्ट करें। यह gradle-wrapper.properties में निर्दिष्ट संस्करण को ओवरराइड करता है।</string>
 	<string name="idepref_buildnrun_summary">ग्रेडल बिल्ड को कॉन्फ़िगर करें।</string>
 	<string name="idepref_launchAppAfterInstall_title">इंस्टालेशन के बाद ऐप लॉन्च करें</string>
 	<string name="idepref_launchAppAfterInstall_summary">यदि सक्षम किया गया है, तो आईडीई (बिना पुष्टि के) इंस्टॉल होने के ठीक बाद एप्लिकेशन लॉन्च करेगा।</string>
-	<string name="idepref_jdkVersion_title">JDK version</string>
-	<string name="idepref_jdkVersion_summary">Currently selected: %1$s (requires restart if changed)</string>
+	<string name="idepref_jdkVersion_title">JDK संस्करण</string>
+	<string name="idepref_jdkVersion_summary">अभी चुना गया: %1$s (बदलने पर रीस्टार्ट ज़रूरी है)</string>
+
+	<!-- Preferences: Git -->
+	<string name="idepref_git_summary">Git कॉन्फ़िगरेशन सेट और अपडेट करें</string>
+	<string name="idepref_git_author_title">लेखक की पहचान</string>
+	<string name="idepref_git_author_summary">कमिट के लिए नाम और ईमेल सेट करें</string>
+	<string name="idepref_git_user_name_title">उपयोगकर्ता का नाम</string>
+	<string name="idepref_git_user_name_summary">कमिट में लेखक के नाम के रूप में इस्तेमाल होता है</string>
+	<string name="idepref_git_user_email_title">उपयोगकर्ता का ईमेल</string>
+	<string name="idepref_git_user_email_summary">कमिट में लेखक के ईमेल के रूप में इस्तेमाल होता है</string>
+	<string name="idepref_git_author_missing_warning">कमिट चालू करने के लिए प्राथमिकताओं में Git लेखक सेट करें।\nज़्यादा जानकारी के लिए अवतार पर टैप करें।</string>
+	<string name="idepref_git_add_commit_watermark">कमिट में पहचान-चिह्न जोड़ें</string>
+	<string name="idepref_git_add_commit_watermark_summary">Git कमिट में AndroidIDE-dev का उल्लेख अपने आप जोड़ता है। Git टैब से इसे किसी भी प्रोजेक्ट के लिए बंद किया जा सकता है।</string>
+	<string name="idepref_git_commit_watermark_title">कमिट पहचान-चिह्न</string>
 
 	<!-- Preferences: developer options -->
 	<string name="title_developer_options">डेवलपर विकल्प</string>
@@ -588,4 +1240,6 @@
 	<string name="idepref_devOptions_dumpLogs_summary">AndroidIDE लॉग को $HOME/.androidide/logs डायरेक्टरी में डंप करें</string>
 	<string name="idepref_devOptions_enableLogsender_title">LogSender सक्षम करें</string>
 	<string name="idepref_devOptions_enableLogsender_summary">अक्षम होने पर, एप्लिकेशन के लॉग AndroidIDE में नहीं दिखाए जाएंगे</string>
+	<string name="idepref_devOptions_ideLogsDebugging_title">IDE लॉग डीबगिंग</string>
+	<string name="idepref_devOptions_ideLogsDebugging_summary">IDE लॉग में डीबग लॉग शामिल करें</string>
 </resources>

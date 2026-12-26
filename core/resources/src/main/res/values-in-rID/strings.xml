@@ -44,16 +44,32 @@
 
 	<!-- Common: actions -->
 	<string name="reset">Setel ulang</string>
+	<string name="msg_ok">Oke</string>
+	<string name="create">Buat</string>
+	<string name="back">Kembali</string>
 	<string name="save">Simpan</string>
 	<string name="yes">Ya</string>
 	<string name="no">Tidak</string>
 	<string name="exit">Keluar</string>
+	<string name="navigate_up">Navigasi ke atas</string>
+	<string name="options">Opsi</string>
+	<string name="history">Riwayat</string>
+	<string name="cancel">Batal</string>
 	<string name="btn_close">Tutup</string>
+	<string name="close">Tutup</string>
+	<string name="retry">Coba lagi</string>
 	<string name="title_apply">Terapkan</string>
 	<string name="title_discard">Buang</string>
+	<string name="dismiss">Tutup</string>
+
+	<!-- Common: labels -->
+	<string name="unknown">Tidak diketahui</string>
 
 	<!-- Common: messages -->
 	<string name="msg_empty_view">Tidak ada data</string>
+	<string name="warning">Peringatan</string>
+	<string name="error">Kesalahan</string>
+	<string name="unknown_error">"Terjadi kesalahan yang tidak diketahui. "</string>
 	<string name="please_wait">Mohon tunggu sebentar &#8230;</string>
 	<string name="msg_app_unavailable_for_intent">Tidak ada aplikasi yang tersedia untuk menangani maksud.</string>
 
@@ -78,6 +94,8 @@
 	<string name="msg_androidide_statistics">Bantu kami menyempurnakan AndroidIDE dengan menyediakan statistik anonim. Kami mengumpulkan informasi dasar tentang perangkat Anda hanya untuk statistik basis pengguna. Data pasti yang dibagikan dapat dilihat di preferensi. Data Anda aman dan tidak dibagikan dengan layanan pihak ketiga. Anda dapat menyisih kapan saja di preferensi.</string>
 
 	<!-- Device compatibility and crash reports: titles -->
+	<string name="no_ide_title">Komponen AndroidIDE Tidak Ada</string>
+	<string name="no_ide_summary">Aplikasi ini tampaknya tidak lengkap atau tidak resmi karena tidak memiliki sistem build AndroidIDE yang diperlukan. Untuk fungsi lengkap, silakan pasang AndroidIDE resmi dari sumber tepercaya.</string>
 	<string name="title_unsupported_device">Perangkat Tidak Didukung</string>
 	<string name="title_experiment_flavor">Eksperimental</string>
 	<string name="title_install_location_error">Kesalahan lokasi pemasangan</string>
@@ -92,6 +110,7 @@
 	<string name="msg_experimental_flavor">Anda menggunakan %1$s varian AndroidIDE di perangkat %2$s. Konfigurasi ini mungkin berfungsi, namun akan mengakibatkan penurunan kinerja dan kemungkinan kerentanan keamanan. Harap hindari penggunaan konfigurasi ini bila memungkinkan.</string>
 
 	<!-- Setup and permissions: titles -->
+	<string name="ide_install_title">Sistem build AndroidIDE</string>
 	<string name="title_installation_failed">Instalasi gagal</string>
 	<string name="title_install_tools">Instalasi SDK</string>
 	<string name="subtitle_install_tools">Instal alat pengembangan</string>
@@ -103,22 +122,34 @@
 	<string name="permission_title_install_packages">Instal paket</string>
 	<string name="onboarding_title_permissions">Izin</string>
 	<string name="onboarding_subtitle_permissions">AndroidIDE memerlukan izin berikut</string>
+	<string name="permission_title_overlay_window">Jendela hamparan</string>
+	<string name="permission_desc_overlay_window">Izinkan AndroidIDE-Dev menampilkan jendela di atas aplikasi lain.</string>
+	<string name="permission_overlay_restricted_dialog_title">Aktifkan setelan terbatas</string>
+	<string name="permission_title_notifications">Notifikasi</string>
+	<string name="permission_desc_notifications">Izinkan AndroidIDE-Dev menampilkan notifikasi.</string>
 
 	<!-- Setup and permissions: actions -->
+	<string name="btn_proceed_str">Lanjutkan</string>
 	<string name="get_started">Memulai</string>
+	<string name="open_ide_cfg_msg">Buka Pengaturan</string>
 	<string name="title_grant">Izinkan</string>
 	<string name="action_auto_install">Instalasi otomatis</string>
 	<string name="action_manual_install">Instalasi manual</string>
 	<string name="action_install_git">Instal Git</string>
 	<string name="action_install_openssh">Instal OpenSSH</string>
+	<string name="permission_overlay_open_app_info">Buka info aplikasi</string>
 
 	<!-- Setup and permissions: labels -->
+	<string name="cfg_installed_ndk_version">Versi NDK Terpasang: %s</string>
+	<string name="cfg_installed_cmake_version">Versi CMake Terpasang: %s</string>
 	<string name="permlab_bind_logger_service">ikat ke layanan log</string>
 	<string name="permdesc_bind_logger_service">Mengizinkan aplikasi ini mengikat ke layanan logging AndroidIDE. Izin ini diperlukan untuk AndroidIDE untuk membaca log aplikasi ini.</string>
 	<string name="hint_android_sdk_version">Versi SDK Android</string>
 	<string name="hin_jdk_version">Versi JDK</string>
 
 	<!-- Setup and permissions: messages -->
+	<string name="no_internet">Tidak ada koneksi internet</string>
+	<string name="ide_ask_install_message">Anda yakin ingin memasang %1$s?</string>
 	<string name="preparing_first">Menyiapkan. Build pertama mungkin memakan waktu sekitar 10&#8211;15 menit!</string>
 	<string name="msg_chmod_exec">Mengatur perijinan eksekusi…</string>
 	<string name="msg_linking">Menghubungkan %1$s ke %2$s</string>
@@ -129,6 +160,17 @@
 	<string name="msg_connected_to_cellular">Perhatian! Anda menggunakan data seluler.</string>
 	<string name="msg_connected_to_metered_connection">Perhatian! Anda berada di jaringan terukur.</string>
 	<string name="msg_disable_background_data_restriction">Nonaktifkan pembatasan data latar belakang untuk menghindari kegagalan instalasi.</string>
+	<string name="err_no_activity_to_handle_action">Tidak ada aktivitas untuk menangani tindakan %1$s</string>
+	<string name="permission_overlay_restricted_dialog_message">Android menonaktifkan opsi “Tampilkan di atas aplikasi lain” karena AndroidIDE-Dev dipasang dari luar toko aplikasi. Untuk mengaktifkannya:</string>
+	<string name="permission_overlay_unsupported_hint">Debugger mengambang tidak tersedia di perangkat ini.</string>
+	<string name="permission_overlay_restricted_settings_hint">Jika Anda tidak dapat mengaktifkan izin ini, buka info aplikasi AndroidIDE-Dev, ketuk menu tiga titik, lalu aktifkan setelan terbatas.</string>
+
+	<!-- Setup and permissions: lists -->
+	<string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[Di layar <b>Info aplikasi</b>, ketuk menu tiga titik (⋮) di pojok atas.]]></item>
+		<item><![CDATA[Ketuk <b>Izinkan setelan terbatas</b>.]]></item>
+		<item><![CDATA[Buka <b>Tampilkan di atas aplikasi lain</b> dan aktifkan untuk AndroidIDE-Dev.]]></item>
+	</string-array>
 
 	<!-- Terminal: titles -->
 	<string name="title_terminal">Terminal</string>
@@ -140,17 +182,245 @@
 	<string name="msg_cannot_create_terminal_session">Tidak dapat membuat sesi terminal</string>
 	<string name="msg_terminal_new_sessions_disabled">Tidak dapat membuat sesi. Sesi baru dinonaktifkan!</string>
 
+	<!-- Asset Studio: titles -->
+	<string name="asset_studio_title">Asset Studio</string>
+	<string name="asset_studio_subtitle">Pembuat Drawable &amp; Ikon</string>
+
+	<!-- Asset Studio: actions -->
+	<string name="asset_studio_launch">Buka Studio</string>
+	<string name="asset_studio_create_drawable">Buat Drawable</string>
+	<string name="asset_studio_create_icon">Buat Ikon</string>
+	<string name="asset_studio_import_image">Impor Gambar</string>
+
+	<!-- Asset Studio: labels -->
+	<string name="asset_studio_recent_assets">Aset Terbaru</string>
+	<string name="asset_studio_quick_actions">Tindakan Cepat</string>
+	<string name="asset_studio_launch_description">Buka antarmuka lengkap Asset Studio</string>
+
+	<!-- Submodule maker: titles -->
+	<string name="sub_module_maker_title">Pembuat Submodul</string>
+	<string name="sub_module_maker_subtitle">Buat submodul baru untuk proyek Anda</string>
+	<string name="sub_module_info_title">Tentang Submodul</string>
+
+	<!-- Submodule maker: actions -->
+	<string name="sub_module_create">Buat Modul</string>
+
+	<!-- Submodule maker: labels -->
+	<string name="sub_module_configuration">Konfigurasi Modul</string>
+	<string name="sub_module_language">Bahasa Pemrograman</string>
+	<string name="sub_module_name_hint">Masukkan nama modul (mis. feature, utils)</string>
+
+	<!-- Submodule maker: messages -->
+	<string name="sub_module_name_valid">Nama modul valid</string>
+	<string name="sub_module_name_invalid">Nama modul tidak valid</string>
+	<string name="sub_module_created_success">Modul \'%1$s\' berhasil dibuat!</string>
+	<string name="sub_module_created_error">Gagal membuat modul: %1$s</string>
+	<string name="sub_module_info_description">Submodul membantu menata proyek Anda menjadi komponen yang lebih kecil dan mudah dikelola. Setiap modul dapat memiliki dependensi dan konfigurasi build sendiri.</string>
+
+	<!-- Dependency updater: titles -->
+	<string name="updates_available">%s Pembaruan Dependensi</string>
+
+	<!-- Dependency updater: actions -->
+	<string name="skip_for_1_min">Lewati selama 1 menit</string>
+	<string name="update_all">Perbarui Semua</string>
+
+	<!-- Dependency updater: messages -->
+	<string name="you_have_new_dependency_update">Tersedia pembaruan dependensi baru.</string>
+	<string name="updater_no_updates_available">Tidak ada pembaruan</string>
+	<string name="updater_check_failed">Gagal memeriksa pembaruan</string>
+
+	<!-- Git: titles -->
+	<string name="diff_viewer">Penampil Diff</string>
+	<string name="git_create_branch_title">Buat branch baru</string>
+	<string name="git_checkout_conflict_title">Konflik checkout</string>
+	<string name="git_credentials_title">Kredensial Git</string>
+	<string name="git_merge_failed_title">Merge gagal</string>
+	<string name="git_merge_conflict_title">Konflik merge</string>
+	<string name="merge_dialog_title">Merge branch?</string>
+	<string name="checkout_dialog_title">Beralih branch?</string>
+
 	<!-- Git: actions -->
-	<string name="git_clone">Clone</string>
+	<string name="git_clone">Kloning</string>
 	<string name="git_clone_repo">Clone repositori git</string>
+	<string name="git_refresh">Segarkan</string>
+	<string name="use_authentication">Gunakan Autentikasi</string>
+	<string name="clone_project">Kloning proyek</string>
+	<string name="clone_git_project">Kloning proyek</string>
+	<string name="commit">Commit</string>
+	<string name="view_commit_history">Lihat Riwayat Commit</string>
+	<string name="cancel_clone">Batalkan kloning</string>
+	<string name="initialize_repository">Inisialisasi Repositori</string>
+	<string name="add_commit_watermark">Tambahkan tanda pada pesan commit</string>
+	<string name="git_create_branch">Buat branch</string>
+	<string name="push">Push</string>
+	<string name="pull">Pull</string>
+	<string name="git_credentials_clear">Hapus Kredensial</string>
+	<string name="abort_merge">Batalkan Merge</string>
+	<string name="git_merge_branch">Merge %1$s ke branch saat ini</string>
+	<string name="no_save_before_git_action">Lanjutkan tanpa menyimpan</string>
+	<string name="save_before_git_action">Simpan sebelum melanjutkan</string>
+	<string name="mark_as_resolved">Tandai Selesai</string>
+	<string name="check_all">Centang Semua</string>
+	<string name="uncheck_all">Hapus Semua Centang</string>
+	<string name="proceed_with_git_action">Lanjutkan</string>
+	<string name="initialize_git_repository">Inisialisasi Repositori Git</string>
 
 	<!-- Git: labels -->
 	<string name="git_clone_repo_url">URL repositori</string>
+	<string name="repository_url">URL repositori</string>
+	<string name="local_path">Lokasi Lokal</string>
+	<string name="username">Nama Pengguna</string>
+	<string name="personal_access_token">Token akses pribadi</string>
+	<string name="commit_summary">Ringkasan (wajib)</string>
+	<string name="commit_description_optional">Deskripsi</string>
+	<string name="git_commit_history">Riwayat Commit Git</string>
+	<string name="git_committing_email">Email - %1$s</string>
+	<string name="author_not_set">Belum diatur</string>
+	<string name="current_branch_name">Branch Saat Ini: %1$s</string>
+	<string name="current_branch">Branch saat ini</string>
+	<string name="changed_files_count">File berubah: %1$d</string>
+	<string name="git_branches">Branch</string>
+	<string name="git_local_branches">Lokal</string>
+	<string name="git_remote_branches">Jarak jauh</string>
+	<string name="git_branch_name_hint">Nama branch</string>
+	<string name="git_search_branches">Cari branch…</string>
+	<string name="merge_conflicts">Konflik Merge</string>
 
 	<!-- Git: messages -->
 	<string name="git_clone_in_progress">Cloning repositori</string>
 	<string name="git_clone_success">Git clone berhasil</string>
 	<string name="git_clone_failed">Gagal mengkloning repositori git</string>
+	<string name="destination_directory_not_empty">Direktori tujuan tidak kosong</string>
+	<string name="clone_successful">Kloning berhasil!</string>
+	<string name="clone_failed">Kloning gagal: %1$s</string>
+	<string name="cloning_repo">Mengkloning repositori…</string>
+	<string name="no_uncommitted_changes">Tidak ada perubahan yang belum di-commit</string>
+	<string name="unable_to_load_diff">Tidak dapat memuat diff</string>
+	<string name="diff_loading">Memuat Diff Git…</string>
+	<string name="no_commit_history">Tidak ada riwayat commit</string>
+	<string name="commit_not_pushed">Commit ini belum di-push ke repositori jarak jauh</string>
+	<string name="commit_pushed">Commit ini sudah di-push ke repositori jarak jauh</string>
+	<string name="no_internet_connection">Tidak ada koneksi internet. Periksa jaringan Anda lalu coba lagi.</string>
+	<string name="connection_lost">Koneksi terputus saat mengunduh. Periksa koneksi internet Anda lalu coba lagi.</string>
+	<string name="initialising_clone">Memulai kloning…</string>
+	<string name="cancelling_clone">Membatalkan kloning…</string>
+	<string name="checkout_conflict_message">Konflik checkout: Silakan commit atau stash perubahan lokal sebelum pull. File yang berkonflik:\n%1$s</string>
+	<string name="git_init_failed">Gagal menginisialisasi repositori Git</string>
+	<string name="git_watermark_disabled_globally">Dinonaktifkan secara global di Preferensi</string>
+	<string name="git_watermark_save_failed">Gagal memperbarui pengaturan tanda</string>
+	<string name="git_committing_as">Commit sebagai %1$s</string>
+	<string name="git_update_config_in_preferences">Anda dapat memperbarui konfigurasi Git di Preferensi.</string>
+	<string name="not_a_git_repo">Proyek ini bukan repositori Git</string>
+	<string name="git_checkout_success">Beralih ke branch \'%1$s\'</string>
+	<string name="git_checkout_failed">Gagal beralih branch</string>
+	<string name="git_checkout_conflict_msg">Tidak dapat beralih branch karena perubahan yang belum di-commit akan tertimpa. Silakan commit atau stash perubahan Anda sebelum beralih branch.\n\nFile yang berkonflik:\n%1$s</string>
+	<string name="git_create_branch_invalid_name">Masukkan nama branch yang valid</string>
+	<string name="git_branch_already_exists">Branch bernama %1$s sudah ada</string>
+	<string name="git_branches_load_failed">Tidak dapat memuat branch</string>
+	<string name="pushing">Melakukan push…</string>
+	<string name="push_successful">Push berhasil!</string>
+	<string name="push_failed">Push gagal</string>
+	<string name="push_rejected_nonfastforward">Push ditolak: Branch Anda tertinggal dari jarak jauh. Lakukan pull untuk menyelesaikan konflik sebelum push.</string>
+	<string name="pulling">Melakukan pull…</string>
+	<string name="pull_successful">Pull berhasil!</string>
+	<string name="pull_failed">Pull gagal</string>
+	<string name="git_credentials_message">Masukkan kredensial Anda untuk menyinkronkan perubahan dengan repositori jarak jauh.</string>
+	<string name="repo_authorization_error">Autentikasi gagal. Pastikan Token Akses Pribadi Anda memiliki izin \'repo\', atau hapus kredensial lalu masukkan kembali.</string>
+	<string name="info_merge_conflicts">Pull selesai dengan konflik!\nPilih file yang berkonflik dari daftar, selesaikan masalah yang disorot di editor, simpan file, lalu commit perubahan Anda.</string>
+	<string name="confirm_abort_merge">Anda yakin ingin membatalkan merge saat ini? Semua penyelesaian konflik akan hilang.</string>
+	<string name="git_no_branches_found">Branch tidak ditemukan</string>
+	<string name="git_merge_success">%1$s berhasil di-merge ke %2$s</string>
+	<string name="git_merge_failed">Gagal melakukan merge %1$s</string>
+	<string name="git_merge_conflict_msg">Terjadi konflik saat merge %1$s ke %2$s. Selesaikan konflik atau batalkan merge.</string>
+	<string name="git_merge_local_changes">Tidak dapat melakukan merge karena perubahan yang belum di-commit akan tertimpa. Commit atau buang perubahan itu dahulu.\n\nFile yang terpengaruh:\n%1$s</string>
+	<string name="git_already_up_to_date">Sudah terbaru</string>
+	<string name="msg_save_before_git_action">Anda memiliki perubahan yang belum disimpan. Simpan sebelum melanjutkan?</string>
+	<string name="merge_dialog_message">Anda akan melakukan merge \'%1$s\' ke \'%2$s\'. Anda yakin ingin melanjutkan?</string>
+	<string name="checkout_dialog_message">Anda akan beralih ke branch \'%1$s\'. Anda yakin ingin melanjutkan?</string>
+
+	<!-- Git: content descriptions -->
+	<string name="desc_file_added">File ditambahkan</string>
+	<string name="desc_file_modified">File diubah</string>
+	<string name="desc_file_deleted">File dihapus</string>
+	<string name="desc_file_untracked">File tidak dilacak</string>
+	<string name="desc_file_renamed">File diganti namanya</string>
+	<string name="desc_file_conflicted">File berkonflik</string>
+
+	<!-- Floating windows: actions -->
+	<string name="undock">Lepas</string>
+
+	<!-- Floating windows: messages -->
+	<string name="msg_floating_window_open_failed">“%1$s” tidak dapat dibuka di jendela mengambang.</string>
+	<string name="msg_undock_save_failed">“%1$s” tidak dapat disimpan. Pelepasan dibatalkan.</string>
+	<string name="msg_floating_close_save_failed">“%1$s” tidak dapat disimpan. Perubahan yang belum disimpan dibuang bersama proyek.</string>
+
+	<!-- Floating windows: content descriptions -->
+	<string name="floating_window_action_minimize">Perkecil</string>
+	<string name="floating_window_action_restore">Pulihkan</string>
+	<string name="floating_window_action_maximize">Perbesar</string>
+	<string name="floating_window_action_dock">Tempelkan ke editor</string>
+	<string name="floating_window_action_close">Tutup</string>
+
+	<!-- Metrics: titles -->
+	<string name="metrics_title_memory">Penggunaan memori</string>
+	<string name="metrics_title_network">Lalu lintas jaringan</string>
+	<string name="metrics_carousel_window_title">Metrik</string>
+	<string name="metrics_sampling_rate_title">Laju pengambilan sampel</string>
+	<string name="metrics_title_power">Suhu dan daya</string>
+
+	<!-- Metrics: actions -->
+	<string name="metrics_carousel_previous">Metrik sebelumnya</string>
+	<string name="metrics_carousel_next">Metrik berikutnya</string>
+	<string name="metrics_carousel_snapshot">Simpan gambar grafik</string>
+	<string name="metrics_carousel_export">Simpan data metrik</string>
+
+	<!-- Metrics: labels -->
+	<string name="metrics_sampling_rate_entry">Setiap %1$s</string>
+	<string name="metrics_annotation_build_started">Build dimulai</string>
+	<string name="metrics_annotation_build_finished">Build selesai</string>
+	<string name="metrics_annotation_build_failed">Build gagal</string>
+	<string name="metrics_annotation_build_cancelled">Build dibatalkan</string>
+	<string name="metrics_power_temperature">Suhu baterai</string>
+	<string name="metrics_power_draw">Daya</string>
+	<string name="metrics_network_received">Diterima</string>
+	<string name="metrics_network_transmitted">Dikirim</string>
+	<string name="metrics_axis_now">sekarang</string>
+	<string name="metrics_value_unavailable">t/a</string>
+
+	<!-- Metrics: messages -->
+	<string name="metrics_carousel_undocked">Metrik berada di jendela mengambang.\nKetuk sekali untuk mengembalikannya.</string>
+	<string name="metrics_sampling_rate_unavailable">%1$s (memerlukan perangkat 64-bit)</string>
+	<string name="msg_metrics_snapshot_failed">Gambar grafik tidak dapat disimpan.</string>
+	<string name="msg_metrics_export_failed">Data metrik tidak dapat disimpan.</string>
+
+	<!-- Metrics: content descriptions -->
+	<string name="metrics_carousel_memory_chart">Grafik penggunaan memori</string>
+	<string name="metrics_network_chart">Grafik lalu lintas jaringan</string>
+	<string name="metrics_power_chart">Grafik suhu dan daya</string>
+
+	<!-- Status line: messages -->
+	<string name="msg_unreadable_classpath_jars">Beberapa dependensi tidak dapat dibaca dan dilewati, sehingga pelengkapan kode mungkin tidak lengkap: %1$s. Sinkronkan proyek untuk mengunduh ulang dependensi.</string>
+	<string name="msg_unreadable_classpath_jars_overflow">%1$s dan %2$d lainnya</string>
+	<string name="status_indexing_classes">Mengindeks kelas (%1$d/%2$d)</string>
+	<string name="status_indexing_percent">Mengindeks kelas: %1$d%%</string>
+	<string name="status_indexing_percent_eta">Mengindeks kelas: %1$d%%, %2$s</string>
+	<string name="status_indexing_less_than_minute">kurang dari satu menit lagi</string>
+	<string name="status_generating_kotlin_stubs">Membuat stub Kotlin (%1$d/%2$d)</string>
+	<string name="transform_progress_done">Menyiapkan pustaka: langkah %1$s selesai</string>
+	<string name="transform_progress_of_total">Menyiapkan pustaka: langkah %1$s dari sekitar %2$s</string>
+	<string name="transform_elapsed">%1$s berlalu</string>
+	<string name="transform_first_run">%1$s berlalu (pertama kali dijalankan)</string>
+	<string name="transform_almost_done">hampir selesai</string>
+	<string name="transform_status_line">%1$s, %2$s</string>
+	<string name="msg_transform_notice">Build pertama setelah pembaruan ini menyiapkan ulang pustaka proyek. Proses ini memakan beberapa menit pada ponsel yang lebih lambat.</string>
+
+	<!-- Status line: quantities -->
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="other">sekitar %d menit lagi</item>
+	</plurals>
+	<plurals name="transform_minutes_left">
+		<item quantity="other">sekitar %1$d menit lagi</item>
+	</plurals>
 
 	<!-- Logs and output: titles -->
 	<string name="app_logs">Log App</string>
@@ -161,8 +431,29 @@
 
 	<!-- Logs and output: actions -->
 	<string name="view_diags">Diagnosis</string>
+	<string name="log_action_filter">Filter</string>
+	<string name="log_action_search">Cari</string>
+	<string name="log_action_share">Bagikan</string>
+	<string name="log_action_clear">Bersihkan</string>
+	<string name="log_filter_hide">Sembunyikan bilah filter</string>
+
+	<!-- Logs and output: labels -->
+	<string name="log_filter_hint">Filter baris</string>
+	<string name="log_filter_level_verbose">Rinci</string>
+	<string name="log_filter_level_debug">Debug</string>
+	<string name="log_filter_level_info">Info</string>
+	<string name="log_filter_level_warning">Peringatan</string>
+	<string name="log_filter_level_error">Kesalahan</string>
+	<string name="log_filter_line_numbers">Nomor baris</string>
+	<string name="log_filter_timestamps">Stempel waktu</string>
+	<string name="log_filter_deltas">Selisih waktu</string>
+	<string name="tooltip_search_output">Cari di keluaran</string>
+	<string name="tooltip_filter_output">Filter keluaran</string>
 
 	<!-- Logs and output: messages -->
+	<string name="msg_diagnostics_copied">Diagnostik disalin ke papan klip</string>
+	<string name="msg_no_diagnostics_to_copy">Tidak ada diagnostik untuk disalin</string>
+	<string name="msg_no_filter_matches">Entri log yang cocok tidak ditemukan.</string>
 	<string name="msg_output_text_extraction_failed">Gagal mendapatkan teks dari editor</string>
 	<string name="msg_swipe_for_output">Geser ke atas untuk @@build output@@.</string>
 	<string name="msg_emptyview_applogs">Jalankan varian debug aplikasi Anda untuk melihat lognya di sini.</string>
@@ -170,8 +461,37 @@
 	<string name="msg_emptyview_idelogs">Log dari IDE ditampilkan di sini.</string>
 	<string name="msg_emptyview_diagnostics">Buka file untuk menampilkan hasil diagnosisnya</string>
 	<string name="msg_emptyview_buildoutput">"Buat aplikasi atau jalankan tugas untuk melihat hasil pembuatannya di sini. "</string>
+	<string name="msg_stack_frame_source_not_found">Sumber proyek untuk %1$s tidak ditemukan</string>
+	<string name="msg_stack_frame_open_failed">Sumber untuk %1$s tidak dapat dibuka</string>
+
+	<!-- Logs and output: content descriptions -->
+	<string name="cd_enable_word_wrap">Aktifkan bungkus kata</string>
+	<string name="cd_disable_word_wrap">Nonaktifkan bungkus kata</string>
+	<string name="cd_output_view_options">Opsi tampilan</string>
+
+	<!-- Compose preview: titles -->
+	<string name="title_preview_compose">Pratinjau Compose</string>
+	<string name="title_compose_preview">Pratinjau Compose</string>
+	<string name="preview_empty_title">Composable @Preview tidak ditemukan</string>
+	<string name="preview_build_required_title">Perlu Build</string>
+	<string name="preview_error_title">Kesalahan Pratinjau</string>
+
+	<!-- Compose preview: actions -->
+	<string name="toggle_preview_mode">Ubah mode pratinjau</string>
+	<string name="preview_build_project">Bangun Proyek</string>
+
+	<!-- Compose preview: labels -->
+	<string name="compose_preview_label">Pratinjau Compose</string>
+
+	<!-- Compose preview: messages -->
+	<string name="preview_initializing">Menginisialisasi pratinjau Compose…</string>
+	<string name="preview_empty_message">Tambahkan anotasi @Preview pada fungsi @Composable untuk melihatnya di sini</string>
+	<string name="preview_building_project">Membangun proyek…</string>
+	<string name="preview_build_required_message">Bangun proyek untuk mengaktifkan pratinjau multifile</string>
 
 	<!-- Layout designer: titles -->
+	<string name="preview_render_error_title">Pratinjau Tidak Tersedia</string>
+	<string name="xml_validation_error_title">Kesalahan XML tata letak</string>
 	<string name="title_preview_layout">Pratinjau Layout</string>
 	<string name="title_viewaction_delete">Hapus</string>
 	<string name="msg_yesno_def_title">Mohon konfirmasi</string>
@@ -184,6 +504,16 @@
 	<string name="hint_attr_value">Nilai Atribut</string>
 
 	<!-- Layout designer: messages -->
+	<string name="preview_render_error_message">Tidak dapat membuat tampilan akar. XML kosong atau tidak memiliki elemen tingkat atas yang valid.</string>
+	<string name="xml_validation_error_invalid_file">File yang dipilih bukan tata letak XML Android yang valid.</string>
+	<string name="xml_error_parse">XML tata letak ini tidak dapat dibaca. %1$s</string>
+	<string name="xml_error_io">XML tata letak ini tidak dapat dibuka. %1$s</string>
+	<string name="xml_error_generic">Tata letak ini tidak dapat dibuka. %1$s</string>
+	<string name="xml_error_single_child_container">%1$s hanya dapat memiliki satu anak langsung. Bungkus view Anda dalam wadah seperti LinearLayout atau ConstraintLayout.</string>
+	<string name="xml_error_add_child_failed">%1$s tidak dapat ditempatkan di dalam %2$s. Periksa hierarki view.</string>
+	<string name="xml_validation_error_generic">Tata letak ini tidak dapat dibuka. Perbaiki XML lalu coba lagi.</string>
+	<string name="msg_unsupported_color_format">Format warna tidak didukung: %s</string>
+	<string name="msg_font_copy_failed">File font tidak dapat disimpan. Silakan coba lagi.</string>
 	<string name="msg_yesno_def_message">Anda yakin?</string>
 	<string name="msg_empty_ui_layout">Tidak ada View yang ditambahkan. Klik untuk menambahkan.</string>
 	<string name="msg_generate_xml_failed">Gagal untuk menghasilkan kode XML</string>
@@ -192,6 +522,126 @@
 	<string name="msg_hex_color_code">Kode warna Hex</string>
 	<string name="msg_color_picker_pick">Pilih</string>
 	<string name="msg_select_attr">Pilih atribut dari daftar di bawah ini</string>
+
+	<!-- Layout designer: content descriptions -->
+	<string name="cd_more_options">Opsi lainnya</string>
+	<string name="cd_add">Tambah</string>
+
+	<!-- Extract variable: titles -->
+	<string name="title_extract_variable">Ekstrak variabel</string>
+
+	<!-- Extract variable: actions -->
+	<string name="action_extract_variable">Ekstrak variabel</string>
+	<string name="action_extract">Ekstrak</string>
+
+	<!-- Extract variable: labels -->
+	<string name="label_extract_scope_method">metode %1$s</string>
+	<string name="label_extract_scope_constructor">konstruktor</string>
+	<string name="label_extract_scope_static_initializer">penginisialisasi statis</string>
+	<string name="label_extract_scope_initializer">penginisialisasi</string>
+	<string name="label_extract_scope_lambda">lambda</string>
+	<string name="label_extract_scope_if_block">blok if</string>
+	<string name="label_extract_scope_else_block">blok else</string>
+	<string name="label_extract_scope_for_loop">perulangan for</string>
+	<string name="label_extract_scope_while_loop">perulangan while</string>
+	<string name="label_extract_scope_do_while_loop">perulangan do-while</string>
+	<string name="label_extract_scope_try_block">blok try</string>
+	<string name="label_extract_scope_finally_block">blok finally</string>
+	<string name="label_extract_scope_catch_block">blok catch</string>
+	<string name="label_extract_scope_synchronized_block">blok synchronized</string>
+	<string name="label_extract_scope_switch_rule">aturan switch</string>
+	<string name="label_extract_scope_switch_case">kasus switch</string>
+	<string name="label_extract_scope_block">blok</string>
+	<string name="label_extract_scope_if_branch">cabang if</string>
+	<string name="label_extract_scope_else_branch">cabang else</string>
+	<string name="label_extract_scope_for_body">badan for</string>
+	<string name="label_extract_scope_while_body">badan while</string>
+	<string name="label_extract_scope_do_while_body">badan do-while</string>
+	<string name="label_extract_variable_expression">Ekspresi</string>
+	<string name="label_extract_variable_name">Nama</string>
+	<string name="label_extract_variable_scope">Deklarasikan di</string>
+
+	<!-- Extract variable: messages -->
+	<string name="msg_extract_variable_name_invalid_java">Bukan nama Java yang valid</string>
+	<string name="msg_extract_variable_name_keyword_java">Itu adalah kata kunci Java</string>
+	<string name="msg_extract_variable_name_blank">Masukkan nama</string>
+	<string name="msg_extract_variable_name_invalid">Bukan nama Kotlin yang valid</string>
+	<string name="msg_extract_variable_name_keyword">Itu adalah kata kunci Kotlin</string>
+	<string name="msg_extract_variable_name_taken">Nama itu sudah digunakan</string>
+	<string name="msg_extract_variable_nothing_to_extract">Tidak ada ekspresi untuk diekstrak di sini</string>
+	<string name="msg_extract_variable_file_changed">File telah berubah. Coba ekstrak lagi.</string>
+
+	<!-- Extract variable: quantities -->
+	<plurals name="label_extract_variable_replace_all">
+		<item quantity="other">Ganti semua %1$d kemunculan</item>
+	</plurals>
+
+	<!-- Extract method: titles -->
+	<string name="title_extract_method">Ekstrak metode</string>
+
+	<!-- Extract method: actions -->
+	<string name="action_extract_method">Ekstrak metode</string>
+
+	<!-- Extract method: labels -->
+	<string name="label_extract_method_signature">Tanda tangan</string>
+
+	<!-- Extract method: messages -->
+	<string name="msg_extract_method_file_changed">File telah berubah. Coba ekstrak lagi.</string>
+	<string name="msg_extract_method_not_single_region">Pilih ekspresi, atau pernyataan utuh dalam satu blok</string>
+	<string name="msg_extract_method_could_not_analyse">Pilihan tidak dapat dianalisis. Coba lagi.</string>
+	<string name="msg_extract_method_multiple_outputs">Pilihan menghasilkan lebih dari satu nilai: %1$s</string>
+	<string name="msg_extract_method_output_not_returnable">Pilihan menghasilkan %1$s, yang tidak dapat dikembalikan sebagai nilai balik</string>
+	<string name="msg_extract_method_reassigns_outer_var">Pilihan mengisi %1$s, yang dideklarasikan di luarnya</string>
+	<string name="msg_extract_method_exits_region">Pilihan keluar dari dirinya dengan return, break, atau continue</string>
+	<string name="msg_extract_method_anonymous_extension_function">Pilihan berada di dalam fungsi ekstensi anonim</string>
+	<string name="msg_extract_method_inner_implicit_receiver">Pilihan menggunakan anggota dari penerima %1$s yang melingkupinya</string>
+	<string name="msg_extract_method_uses_type_parameter">Pilihan menggunakan parameter tipe %1$s</string>
+	<string name="msg_extract_method_unrenderable_type">Ada tipe dalam pilihan yang tidak dapat dituliskan</string>
+	<string name="msg_extract_method_uses_backing_field">Pilihan menggunakan backing field properti, yang hanya ada di dalam accessor ini</string>
+	<string name="msg_extract_method_smart_cast_parameter">Pilihan menggunakan %1$s dengan smart cast yang tidak berlaku di luar pilihan</string>
+	<string name="msg_extract_method_captured_local_declaration">Pilihan menggunakan %1$s, yang keluar dari cakupan setelah pilihan dipindahkan</string>
+	<string name="msg_extract_method_reassigns_outer_var_value_used">Pilihan mengisi %1$s dan juga menghasilkan nilai, sedangkan fungsi baru hanya dapat mengembalikan satu</string>
+	<string name="msg_extract_method_reassigns_outer_var_closure">Pilihan mengisi %1$s, yang juga digunakan oleh lambda atau fungsi lokal yang mungkin berjalan di waktu lain</string>
+	<string name="msg_extract_method_reassigns_outer_var_try">Pilihan mengisi %1$s di dalam blok try, sehingga catch akan melihat nilai lama jika pilihan melempar pengecualian</string>
+	<string name="msg_extract_method_reassigns_outer_var_catching_call">Pilihan mengisi %1$s di dalam lambda yang fungsi inline-nya mungkin menangkap pengecualian, sehingga kode setelahnya akan melihat nilai lama jika pilihan melempar pengecualian</string>
+	<string name="msg_extract_method_reassigns_outer_var_smart_cast">Pilihan mengisi %1$s, yang digunakan dengan smart cast yang tidak akan bertahan setelah dipindahkan</string>
+	<string name="msg_extract_method_public_inline_function">Pilihan berada di dalam fungsi inline publik, yang tidak dapat memanggil fungsi privat baru</string>
+	<string name="msg_extract_method_smart_cast_lost">Kode setelah pilihan menggunakan %1$s dengan smart cast yang dibuat oleh pilihan, yang tidak akan terbawa oleh panggilan ke fungsi baru</string>
+	<string name="msg_extract_method_inlined_lambda_parameter">Pilihan menggunakan %1$s, parameter lambda dari fungsi inline ini, yang hanya dapat dipanggil di sini dan tidak dapat diteruskan ke fungsi baru</string>
+
+	<!-- Inline variable: titles -->
+	<string name="title_inline_variable">Sebariskan variabel</string>
+
+	<!-- Inline variable: actions -->
+	<string name="action_inline_variable">Sebariskan variabel</string>
+
+	<!-- Inline variable: labels -->
+	<string name="label_inline_variable_value">Nilai</string>
+	<string name="label_inline_variable_this_reference">Sebariskan referensi ini saja</string>
+	<string name="label_inline_variable_all_and_delete">Sebariskan semua %1$d referensi dan hapus %2$s</string>
+	<string name="label_inline_variable_all_keeping">Sebariskan semua %1$d referensi, pertahankan %2$s</string>
+	<string name="label_inline_variable_partial">Sebariskan %1$d dari %2$d referensi, pertahankan %3$s</string>
+
+	<!-- Inline variable: messages -->
+	<string name="msg_inline_variable_not_a_variable">Letakkan kursor pada variabel lokal atau salah satu penggunaannya</string>
+	<string name="msg_inline_variable_not_local">Hanya variabel lokal yang dapat disebariskan</string>
+	<string name="msg_inline_variable_no_initializer">%1$s tidak memiliki nilai pada deklarasinya</string>
+	<string name="msg_inline_variable_destructuring">Deklarasi destrukturisasi tidak dapat disebariskan</string>
+	<string name="msg_inline_variable_declared_type">%1$s dideklarasikan sebagai %2$s, dan penggunaannya memerlukan tipe itu</string>
+	<string name="msg_inline_variable_never_used">%1$s tidak pernah digunakan</string>
+	<string name="msg_inline_variable_nothing_inlinable">Tidak ada penggunaan %1$s yang dapat disebariskan dengan aman</string>
+	<string name="msg_inline_variable_reference_not_inlinable">Penggunaan %1$s ini tidak dapat disebariskan dengan aman</string>
+	<string name="msg_inline_variable_could_not_analyse">File tidak dapat dianalisis. Coba lagi.</string>
+	<string name="msg_inline_variable_file_changed">File telah berubah. Coba sebariskan lagi.</string>
+	<string name="msg_inline_variable_inlined_partially">Menyebariskan %1$d dari %2$d referensi ke %3$s, deklarasi dipertahankan</string>
+
+	<!-- Inline variable: quantities -->
+	<plurals name="msg_inline_variable_inlined_all">
+		<item quantity="other">Menyebariskan %1$d referensi ke %2$s dan menghapus deklarasinya</item>
+	</plurals>
+	<plurals name="msg_inline_variable_inlined_keeping">
+		<item quantity="other">Menyebariskan %1$d referensi ke %2$s, deklarasi dipertahankan</item>
+	</plurals>
 
 	<!-- Code actions: titles -->
 	<string name="title_fix_imports">Perbaiki impor</string>
@@ -212,6 +662,12 @@
 	<string name="action_suppress_unchecked_warning">Suppress peringatan \'tidak dicentang\'</string>
 	<string name="action_uncomment_line">Batal komentari baris</string>
 	<string name="action_convert_to_statement">Ubah menjadi statement</string>
+	<string name="action_surround_with_try_catch">Bungkus dengan try/catch</string>
+	<string name="action_null_safety_fixes">Perbaikan keamanan null</string>
+	<string name="action_null_safety_assert">Tambahkan penegasan non-null (!!)</string>
+	<string name="action_null_safety_safe_call">Ubah ke panggilan aman (?.)</string>
+	<string name="action_null_safety_elvis">Tambahkan operator Elvis (?:)</string>
+	<string name="action_implement_members">Implementasikan anggota</string>
 	<string name="action_override_superclass_methods">Ganti metode superclass</string>
 	<string name="action_generate_toString">Hasilkan toString()</string>
 	<string name="action_remove_unused_imports">Hapus impor yang tidak digunakan</string>
@@ -221,6 +677,7 @@
 	<!-- Code actions: messages -->
 	<string name="msg_cannot_perform_fix">Tidak dapat menampilkan perbaikan cepat (QuickFix)</string>
 	<string name="msg_performing_actions">Menampilkan perbaikan&#8230;</string>
+	<string name="msg_no_imports_found">Impor tidak ditemukan</string>
 	<string name="msg_select_fields">Pilih bidang</string>
 	<string name="msg_no_fields_selected">Tidak ada bidang yang dipilih</string>
 	<string name="msg_no_fields_found">Tidak ada bidang yang ditemukan</string>
@@ -233,8 +690,14 @@
 	<string name="msg_toString_overridden">toString() sudah diganti</string>
 	<string name="msg_cannot_generate_constructor">Tidak dapat membuat konstruktor</string>
 	<string name="msg_constructor_available">Konstruktor dengan tipe parameter yang sama sudah tersedia</string>
+	<string name="msg_import_file_changed">File telah berubah. Coba impor lagi</string>
 	<string name="msg_no_unresolved_classes">Tidak ditemukan nama kelas yang belum terselesaikan</string>
 	<string name="msg_codeaction_failed">Gagal melakukan tindakan kode</string>
+	<string name="msg_no_importable_class">Tidak ada kelas bernama \'%1$s\' yang dapat diimpor.</string>
+	<string name="msg_no_importable_class_indexing">Tidak ada kelas bernama \'%1$s\' yang dapat diimpor. Pustaka masih diindeks.</string>
+
+	<!-- Code navigation: titles -->
+	<string name="title_document_outline">Kerangka</string>
 
 	<!-- Code navigation: actions -->
 	<string name="action_goto_definition">Pergi ke definisi</string>
@@ -248,6 +711,31 @@
 	<string name="msg_finding_definition">Menemukan definisi&#8230;</string>
 	<string name="msg_no_definition">Definisi tidak ditemukan</string>
 	<string name="msg_no_references">Referensi tidak ditemukan</string>
+	<string name="outline_no_file_open">Tidak ada file yang dibuka</string>
+	<string name="outline_unsupported">Kerangka tidak tersedia untuk %1$s</string>
+	<string name="outline_empty">Simbol tidak ditemukan dalam file ini</string>
+	<string name="outline_loading">Membuat kerangka...</string>
+
+	<!-- Code navigation: content descriptions -->
+	<string name="cd_outline_expand">Luaskan</string>
+	<string name="cd_outline_collapse">Ciutkan</string>
+	<string name="cd_outline_kind_class">Kelas</string>
+	<string name="cd_outline_kind_interface">Antarmuka</string>
+	<string name="cd_outline_kind_enum">Enum</string>
+	<string name="cd_outline_kind_enum_member">Anggota enum</string>
+	<string name="cd_outline_kind_record">Record</string>
+	<string name="cd_outline_kind_annotation">Anotasi</string>
+	<string name="cd_outline_kind_object">Objek</string>
+	<string name="cd_outline_kind_companion">Objek pendamping</string>
+	<string name="cd_outline_kind_type_alias">Alias tipe</string>
+	<string name="cd_outline_kind_constructor">Konstruktor</string>
+	<string name="cd_outline_kind_method">Metode</string>
+	<string name="cd_outline_kind_field">Bidang</string>
+	<string name="cd_outline_kind_property">Properti</string>
+	<string name="cd_outline_kind_element">Elemen</string>
+
+	<!-- Search and replace: titles -->
+	<string name="title_replace_report">Beberapa file tidak diubah</string>
 
 	<!-- Search and replace: actions -->
 	<string name="menu_find">Pencarian</string>
@@ -256,10 +744,17 @@
 	<string name="view_search_results">Hasil pencarian</string>
 	<string name="replace">Ganti</string>
 	<string name="replaceAll">Ganti semua</string>
+	<string name="menu_replace_project">Ganti di proyek</string>
+	<string name="btn_find_matches">Cari kecocokan</string>
 
 	<!-- Search and replace: labels -->
 	<string name="text_to_search">Teks untuk mencari</string>
 	<string name="hint_find_project_filter">Filter ekstensi file (opsional)</string>
+	<string name="hint_replace_with">Ganti dengan</string>
+	<string name="label_match_case">Cocokkan huruf besar/kecil</string>
+	<string name="label_whole_word">Kata utuh</string>
+	<string name="label_project_files">File proyek di luar modul</string>
+	<string name="hint_file_search">Cari file</string>
 
 	<!-- Search and replace: messages -->
 	<string name="msg_search_modules">Cari di modul-modul</string>
@@ -271,6 +766,31 @@
 	<string name="msg_replacement">Penggantian</string>
 	<string name="msg_ignore_case">Abaikan kasus</string>
 	<string name="msg_use_regex">Gunakan regex</string>
+	<string name="msg_replace_done">Mengganti %1$d di %2$d file</string>
+	<string name="msg_replace_done_with_issues">Mengganti %1$d di %2$d file, %3$d dilewati, %4$d gagal</string>
+	<string name="msg_replace_undone">Memulihkan %1$d file</string>
+	<string name="msg_replace_busy">Penggantian masih berjalan</string>
+	<string name="reason_changed_since_search">berubah sejak pencarian, cari lagi</string>
+	<string name="reason_changed_since_replace">berubah sejak penggantian</string>
+	<string name="reason_tab_closed">tab telah ditutup</string>
+	<string name="msg_file_search_enter_opens">Enter membuka %1$s</string>
+	<string name="msg_file_search_too_many">%1$d file. Enter membuka paling banyak %2$d, jadi persempit polanya.</string>
+	<string name="msg_file_search_no_matches">Tidak ada file yang cocok</string>
+	<string name="msg_file_search_invalid_pattern">Pola tidak valid: %1$s</string>
+	<string name="msg_no_search_matches">Tidak ada hasil pencarian.</string>
+
+	<!-- Search and replace: quantities -->
+	<plurals name="msg_replace_n_matches">
+		<item quantity="other">Ganti %1$d kecocokan di %2$d file</item>
+	</plurals>
+	<plurals name="msg_file_search_enter_opens_all">
+		<item quantity="other">%1$d file, Enter membuka semuanya</item>
+	</plurals>
+
+	<!-- Search and replace: content descriptions -->
+	<string name="cd_toolbar_replace_in_project">Ganti di proyek</string>
+	<string name="cd_replace_match_checkbox">Sertakan kecocokan di %1$s, baris %2$d</string>
+	<string name="cd_replace_file_checkbox">Sertakan semua kecocokan di %1$s</string>
 
 	<!-- Editor: titles -->
 	<string name="title_files_unsaved">File tidak tersimpan</string>
@@ -279,35 +799,57 @@
 
 	<!-- Editor: actions -->
 	<string name="copy" tools:override="true">Salin</string>
+	<string name="close_without_saving">Tutup tanpa menyimpan file</string>
 	<string name="action_closeAll">Tutup semua</string>
 	<string name="action_closeOthers">Tutup lainnya</string>
 	<string name="action_closeThis">Tutup ini</string>
 	<string name="open_with">Buka dengan...</string>
-	<string name="undo">Undo</string>
-	<string name="redo">Redo</string>
+	<string name="undo">Urungkan</string>
+	<string name="redo">Ulangi</string>
 	<string name="action_expand_selection">Perluas seleksi</string>
 	<string name="previous">Sebelumnya</string>
 	<string name="next">Lanjut</string>
+	<string name="save_and_close">Simpan dan tutup</string>
 
 	<!-- Editor: messages -->
+	<string name="msg_clipboard_copy_failed">Gagal menyalin ke papan klip</string>
 	<string name="copied">Sukses disalin!</string>
 	<string name="all_saved">Semua file tersimpan!</string>
 	<string name="save_failed">Gagal menyimpan file</string>
 	<string name="msg_files_unsaved">Beberapa file belum disimpan. Apakah anda ingin menyimpan sebelum menutup file tersebut? File yang belum tersimpan: \n%s</string>
+	<string name="msg_drawer_for_files">Buka laci kiri untuk melihat @@file@@.</string>
 	<string name="msg_files_being_saved">Operasi penyimpanan file sedang berlangsung!</string>
+	<string name="msg_format_failed">File tidak dapat diformat: %1$s</string>
+	<string name="msg_format_failed_unexpected">File tidak dapat diformat. Lihat log IDE untuk detailnya.</string>
+
+	<!-- Editor: content descriptions -->
+	<string name="info_icon_content_description">Ikon info</string>
+
+	<!-- Templates and project wizard: titles -->
+	<string name="native_error_title">NDK Diperlukan</string>
 
 	<!-- Templates and project wizard: actions -->
 	<string name="create_project">Buat proyek</string>
+	<string name="include_test_str">Sertakan pengujian Android</string>
+	<string name="use_cmake">Gunakan sistem build CMake</string>
+	<string name="browse">Telusuri</string>
+	<string name="use_gradle_kotlin_dsl">Gunakan Gradle Kotlin DSL (.kts)</string>
 
 	<!-- Templates and project wizard: labels -->
-	<string name="minimum_sdk">Minimum SDK</string>
+	<string name="minimum_sdk">SDK minimum</string>
 	<string name="package_name">Nama paket</string>
 	<string name="project_app_name">Nama aplikasi</string>
+	<string name="native_language">Bahasa native</string>
+	<string name="ndk_version_auto">NDK: Otomatis</string>
+	<string name="choose_template">Pilih Templat</string>
+	<string name="project_configuration">Konfigurasi Proyek</string>
+	<string name="project_location">Lokasi proyek</string>
+	<string name="language">Bahasa</string>
 	<string name="template_basic">Proyek Dasar</string>
 	<string name="template_empty">Proyek Kosong</string>
 	<string name="template_navigation_drawer">Proyek NavigationDrawer</string>
-	<string name="template_navigation_tabs">Bottom Navigation Activity</string>
-	<string name="template_tabs">Tabbed Activity</string>
+	<string name="template_navigation_tabs">Activity Navigasi Bawah</string>
+	<string name="template_tabs">Activity Bertab</string>
 	<string name="template_no_activity">Tidak ada Activity</string>
 	<string name="template_no_AndroidX">Tanpa AndroidX</string>
 	<string name="wizard_save_location">Simpan Lokasi</string>
@@ -316,8 +858,10 @@
 	<string name="wizard_module_type">Jenis modul</string>
 
 	<!-- Templates and project wizard: messages -->
+	<string name="error_ndk_not_found_or_incompatible">Pemasangan NDK tidak ditemukan atau tidak kompatibel. Silakan pasang NDK dari Pengaturan IDE.</string>
 	<string name="project_created_successfully">Proyek sukses dibuat!</string>
 	<string name="project_creation_failed">Gagal membuat proyek</string>
+	<string name="msg_cannnot_empty">Kolom tidak boleh kosong!</string>
 	<string name="msg_empty_package">Nama paket kosong</string>
 	<string name="msg_package_is_not_valid">Nama paket tidak valid</string>
 	<string name="msg_package_is_to_long">Nama paket terlalu panjang</string>
@@ -339,6 +883,8 @@
 	<string name="title_confirm_delete">Konfirmasi hapus</string>
 
 	<!-- Files: actions -->
+	<string name="delete">Hapus</string>
+	<string name="rename">Ubah nama</string>
 	<string name="new_file">File baru</string>
 	<string name="create_auto_layout">Buat file tata letak</string>
 	<string name="new_java_class">Class Java baru</string>
@@ -347,6 +893,8 @@
 	<string name="copy_path">Salin jalur</string>
 	<string name="rename_file">Ubah nama</string>
 	<string name="delete_file">Hapus</string>
+	<string name="new_kotlin_class">Kelas Kotlin Baru</string>
+	<string name="pick_folder">Pilih folder</string>
 
 	<!-- Files: labels -->
 	<string name="text_create">Buat</string>
@@ -354,15 +902,18 @@
 	<string name="file_name">Nama File</string>
 	<string name="new_name">Nama baru</string>
 	<string name="restype_drawable">Drawable</string>
-	<string name="restype_layout">Layout</string>
+	<string name="restype_layout">Tata letak</string>
 	<string name="restype_menu">Menu</string>
 	<string name="restype_other">Lainnya</string>
-	<string name="classtype_class">Class</string>
+	<string name="classtype_class">Kelas</string>
 	<string name="classtype_activity">Activity</string>
-	<string name="title_interface">Interface</string>
+	<string name="title_interface">Antarmuka</string>
 	<string name="classtype_enum">Enum</string>
+	<string name="filetype_source">Sumber</string>
+	<string name="filetype_header">Header</string>
 
 	<!-- Files: messages -->
+	<string name="file_name_too_long">Nama file tidak boleh lebih dari 40 karakter</string>
 	<string name="msg_folder_creation_failed">Gagal membuat folder!</string>
 	<string name="msg_file_creation_failed">Gagal membuat file!</string>
 	<string name="msg_layout_file_creation_failed">Gagal membuat file tata letak!</string>
@@ -382,9 +933,14 @@
 	<string name="msg_newfile_dest">Tujuan: %s/</string>
 	<string name="msg_failed_list_files">Gagal memuat file-file dalam proyek!</string>
 	<string name="msg_file_tree">Cabang file</string>
+	<string name="msg_no_subfolders">Folder %1$s tidak berisi subfolder.</string>
 	<string name="err_invalid_data_by_intent">Intent mengembalikan data yang tidak valid</string>
 	<string name="msg_select_from_primary_storage">Pilih direktori dari penyimpanan utama</string>
 	<string name="err_authority_not_allowed">Otoritas \'%s\' tidak diizinkan</string>
+	<string name="storage_not_accessible">Penyimpanan tidak dapat diakses. Pastikan perangkat tidak terkunci lalu coba lagi.</string>
+
+	<!-- Files: content descriptions -->
+	<string name="cd_delete">Hapus</string>
 
 	<!-- Build and run: titles -->
 	<string name="title_first_build">Build Pertama</string>
@@ -400,7 +956,7 @@
 	<string name="title_launch_app">Luncurkan aplikasi</string>
 
 	<!-- Build and run: actions -->
-	<string name="quick_run_debug">Quick run</string>
+	<string name="quick_run_debug">Jalankan cepat</string>
 	<string name="run">Jalankan</string>
 	<string name="btn_sync">Sinkronkan</string>
 	<string name="btn_ignore_changes">Abaikan perubahan ini</string>
@@ -409,10 +965,20 @@
 	<string name="hint_search_tasks">Cari task…</string>
 
 	<!-- Build and run: messages -->
+	<string name="build_in_progress_warning">Build sedang berjalan. Permintaan baru diabaikan.</string>
+	<string name="error_build_service_not_found">Layanan build tidak ditemukan.</string>
+	<string name="error_task_execution_failed">Eksekusi tugas gagal.</string>
+	<string name="error_no_output_listing_file">File daftar keluaran tidak ditemukan dalam model proyek.</string>
+	<string name="error_no_apk_in_output_listing">APK tidak ditemukan dalam daftar keluaran.</string>
+	<string name="error_apk_not_exist">File APK yang ditentukan tidak ada: %1$s</string>
+	<string name="info_build_cancelled">Build dibatalkan oleh pengguna.</string>
+	<string name="error_quick_run_failed">Jalankan Cepat gagal.</string>
+	<string name="status_building">Sedang membangun…</string>
 	<string name="msg_sync_needed">File Gradle telah berubah. Mohon build ulang proyek anda untuk menyinkronkan dependensi dan konfigurasi.</string>
 	<string name="preparing">Menyiapkan</string>
 	<string name="msg_installing_gradlew">Gradle Wrapper tidak tersedia!\nMenginstal Gradle bawaan. Gradle v7.4 akan diunduh jika diperlukan.</string>
 	<string name="msg_first_build">Ini adalah build pertama setelah anda memasang AndroidIDE. Build pertama biasanya memakan waktu selama Gradle mengunduh semua dependensi dan plugin. Proses ini diperkirakan sekitar 10&#8211;15 menit. Tetapi ini bergantung pada kecepatan koneksi internet anda.\n\nMohon bersabar &#8230;</string>
+	<string name="msg_project_initialization_failed_with_name">Inisialisasi proyek %1$s gagal</string>
 	<string name="msg_initializing_project">Inisialisasi proyek</string>
 	<string name="msg_project_initialized">Proyek diinisialisasi</string>
 	<string name="msg_project_initialization_failed">Inisialisasi proyek gagal</string>
@@ -434,11 +1000,16 @@
 	<string name="err_selected_variant_not_found">Varian build yang dipilih tidak ditemukan</string>
 	<string name="err_cannot_determine_package">Tidak dapat menjalankan aplikasi. Tidak dapat menentukan nama paket.</string>
 	<string name="msg_launch_failure_no_app_module">Tidak dapat menjalankan aplikasi. Tidak ada modul aplikasi yang ditemukan di proyek.</string>
+	<string name="msg_build_cancel_failed">Build tidak dapat dihentikan.</string>
 
 	<!-- Projects: titles -->
 	<string name="title_confirm_open_project">Buka proyek yang terakhir dibuka?</string>
 	<string name="title_close_project">Tutup proyek ini</string>
 	<string name="title_confirm_project_close">Tutup proyek</string>
+	<string name="project_info_title">Info dasar proyek</string>
+	<string name="project_info_general_title">Pengaturan Umum</string>
+	<string name="project_info_structure_title">Struktur</string>
+	<string name="project_info_build_title">Build</string>
 	<string name="title_open_projects">Buka proyek terakhir</string>
 	<string name="title_confirm_project_open">Konfirmasi membuka proyek</string>
 
@@ -446,15 +1017,64 @@
 	<string name="new_project">Proyek baru</string>
 	<string name="msg_create_new_project">Buat proyek baru</string>
 	<string name="msg_open_existing_project">Buka proyek</string>
+	<string name="open_from_folder">Buka dari folder</string>
+	<string name="find_saved_project">Cari proyek tersimpan</string>
+	<string name="reset_sorting">Setel ulang</string>
+	<string name="apply_sorting">Urutkan</string>
+	<string name="filter_chip_remove_sort">Hapus pengurutan</string>
+	<string name="filter_chip_remove_search">Hapus filter pencarian</string>
+	<string name="cancel_project_text">Batal</string>
+	<string name="toggle_sorting">Ubah pengurutan</string>
+	<string name="delete_project">Hapus proyek</string>
+	<string name="rename_project">Ganti nama proyek</string>
+
+	<!-- Projects: labels -->
+	<string name="date_created_label">Dibuat</string>
+	<string name="date_modified_label">Diubah</string>
+	<string name="search_projects_hint">Cari proyek berdasarkan nama…</string>
+	<string name="sort_projects_label">Urutkan proyek</string>
+	<string name="sort_by_hint">Urutkan menurut</string>
+	<string name="sort_by_name">Nama</string>
+	<string name="sort_by_created">Dibuat</string>
+	<string name="sort_by_modified">Diedit</string>
+	<string name="filters_active">Filter aktif</string>
+	<string name="project_info">Info</string>
+	<string name="project_info_name">Nama proyek</string>
+	<string name="project_info_path">Lokasi proyek</string>
+	<string name="project_info_template">Templat dasar</string>
+	<string name="project_info_size">Ukuran proyek</string>
+	<string name="project_info_files_count">Jumlah file</string>
+	<string name="project_info_gradle_v">Versi Gradle</string>
+	<string name="project_info_kotlin_v">Versi Kotlin</string>
+	<string name="project_info_java_v">Versi Java</string>
+	<string name="project_name">Nama proyek</string>
 
 	<!-- Projects: messages -->
 	<string name="msg_picked_isnt_dir">Jalur yang dipilih bukanlah direktori!</string>
 	<string name="msg_create_new_project_greeting">Mulailah membuat proyek hebat anda!</string>
 	<string name="msg_confirm_open_project">Apakah Anda ingin membuka proyek yang terakhir dibuka? Proyek yang dibuka adalah:\n%s</string>
 	<string name="msg_opened_project_does_not_exist">Proyek yang terakhir dibuka tidak ada!</string>
+	<string name="msg_project_cache_read_failure">Gagal membaca cache proyek</string>
+	<string name="msg_recent_projects">Proyek Terbaru</string>
+	<string name="msg_create_new_from_recent">Ketuk tombol Proyek baru untuk membuat proyek baru atau\n@@buka dari folder@@</string>
+	<string name="msg_no_recent_projects">Anda belum memiliki proyek terbaru</string>
+	<string name="loading_project">Memuat proyek…</string>
+	<string name="msg_delete_selected_project">Anda yakin ingin menghapus proyek yang dipilih? Tindakan ini tidak dapat dibatalkan.</string>
+	<string name="msg_error_opening_project">Kesalahan saat membuka proyek.</string>
+	<string name="msg_delete_existing_project">Hapus proyek tersimpan</string>
+	<string name="msg_delete_existing_project_failed">Gagal menghapus proyek yang ada.</string>
+	<string name="msg_no_projects_to_delete">Tidak ada proyek untuk dihapus.</string>
+	<string name="msg_create_new_project_instruction">Ketuk tombol Proyek baru untuk membuat proyek baru.</string>
 	<string name="msg_confirm_project_close">Anda yakin ingin menutup proyek ini? Semua Gradle daemon yang berjalan akan diberhentikan setelah proyek ini ditutup.</string>
 	<string name="msg_open_projects">Jika diaktifkan, IDE akan mengingat proyek yang terakhir dibuka dan akan membuka ulang pada saat aplikasi memulai di selanjutnya.</string>
 	<string name="msg_confirm_project_open">Bertanya sebelum membuka proyek yang terakhir dibuka.</string>
+	<string name="msg_new_project_name">Masukkan nama proyek baru</string>
+	<string name="msg_delete_project">Anda yakin ingin menghapus proyek ini?</string>
+	<string name="msg_current_name_unavailable">Nama saat ini tidak tersedia!</string>
+	<string name="project_directory_invalid">%s bukan folder proyek Android yang valid. Silakan buka folder lain.</string>
+	<string name="msg_cannot_access_folder">Folder %1$s tidak dapat diakses. Periksa izin penyimpanan.</string>
+	<string name="msg_no_valid_projects">Proyek Android yang valid tidak ditemukan di %1$s</string>
+	<string name="msg_skipped_invalid_projects">Beberapa folder dilewati karena bukan folder proyek Android yang valid.</string>
 	<string name="msg_dir_picker_failed">Gagal memulai pemilih direktori : %1$s</string>
 	<string name="msg_project_dir_inaccessible">Direktori proyek tidak dapat diakses</string>
 	<string name="msg_file_is_not_dir">File yang dipilih bukan direktori</string>
@@ -469,14 +1089,14 @@
 	<string name="idepref_general_summary">Konfigurasi IDE umum.</string>
 	<string name="idepref_general_uiMode">Mode UI</string>
 	<string name="idepref_general_uiMode_summary">Pilih mode UI untuk IDE</string>
-	<string name="uiMode_light">Light</string>
-	<string name="uiMode_dark">Dark</string>
+	<string name="uiMode_light">Terang</string>
+	<string name="uiMode_dark">Gelap</string>
 	<string name="uiMode_system">Ikuti sistem</string>
 	<string name="idepref_general_themeSelector_title">Tema</string>
 	<string name="idepref_general_themeSelector_summary">Pilih tema untuk AndroidIDE (memerlukan restart).</string>
 	<string name="idepref_general_projectConfig">Konfigurasi proyek</string>
-	<string name="theme_blue_wave">Blue Wave</string>
-	<string name="theme_sunny_glow">Sunny Glow</string>
+	<string name="theme_blue_wave">Gelombang Biru</string>
+	<string name="theme_sunny_glow">Cahaya Mentari</string>
 	<string name="theme_material_you">Material You</string>
 	<string name="idepref_general_localeSelector_title">Bahasa</string>
 	<string name="idepref_general_localeSelector_summary">Pilih bahasa untuk AndroidIDE.</string>
@@ -488,7 +1108,7 @@
 	<string name="idepref_editor_fontsize_summary">Ukuran huruf pada editor</string>
 	<string name="idepref_editor_paintingflags_title">Gambaran editor yang tidak tercetak</string>
 	<string name="idepref_editor_paintingflags_summary">Pilih apa saja karakter tidak tercetak yang seharusnya ditampilkan di editor</string>
-	<string name="idepref_editor_word_wrap_title">Word Wrap</string>
+	<string name="idepref_editor_word_wrap_title">Bungkus Kata</string>
 	<string name="idepref_editor_word_wrap_summary">Gunakan wordwrap dari editor</string>
 	<string name="idepref_editor_use_magnifier_title">Aktifkan Magnifier</string>
 	<string name="idepref_editor_use_magnifier_summary">Memperbesar teks pada posisi kursor sambil memilih teks di editor</string>
@@ -528,6 +1148,12 @@
 	<string name="idepref_java_useGoogleStyle_summary">Gunakan konfigurasi pemformatan kode Google Java Style untuk memformat kode sumber Java.</string>
 	<string name="idepref_java_diagnosticEnabled_title">Diagnostik diaktifkan</string>
 	<string name="idepref_java_diagnosticsEnabled_summary">(EKSPERIMENTAL) Apakah file sumber Java harus dianalisis untuk kesalahan atau tidak.</string>
+	<string name="idepref_java_previewfeaturesenabled_title">Fitur Pratinjau Java Aktif</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">(EKSPERIMENTAL) Mengaktifkan fitur eksperimental kompiler Java</string>
+
+	<!-- Preferences: Kotlin -->
+	<string name="idepref_kotlin_lspEnabled_title">LSP Kotlin aktif</string>
+	<string name="idepref_kotlin_lspEnabled_summary">Aktifkan fitur LSP Kotlin (Pelengkapan, Diagnostik, Pemformatan Kode)</string>
 
 	<!-- Preferences: XML formatting -->
 	<string name="idepref_xml_trimFinalNewLine_title">Potong baris baru terakhir</string>
@@ -564,6 +1190,8 @@
 	<string name="xml_formatting_options_summary">Konfigurasikan pemformatan XML</string>
 
 	<!-- Preferences: build and run -->
+	<string name="pref_ide_configurations">Konfigurasi IDE</string>
+	<string name="idepref_ide_configurations_summary">Atur dan perbarui konfigurasi IDE</string>
 	<string name="idepref_build_clearCache_title">Bersihkan cache Gradle</string>
 	<string name="idepref_build_clearCache_summary">Membersihkan direktori cache Gradle. ini akan menghapus semua dependensi yang telah diunduh oleh Gradle. File yang diperlukan akan diunduh kembali pada build berikutnya.</string>
 	<string name="idepref_build_customgradlecommands_title">Penambahan perintah Gradle</string>
@@ -572,6 +1200,10 @@
 	<string name="title_default_shell">Gunakan shell sistem pada terminal</string>
 	<string name="msg_default_shell">Jika diaktifkan, \'/system/bin/sh\' akan digunakan di dalam terminal.</string>
 	<string name="msg_clear_cache">Ini akan menghapus direktori cache yang dibuat oleh Gradle. Jika Anda menghapusnya, build berikutnya mungkin akan memakan waktu lebih lama dari biasanya karena Gradle akan mengunduh file yang diperlukan lagi.\n\nApakah Anda yakin ingin menghapus cache?</string>
+	<string name="idepref_gradle_auto_tune_title">Penyetelan Otomatis Gradle</string>
+	<string name="idepref_gradle_auto_tune_summary">Menyesuaikan pengaturan build Gradle secara otomatis berdasarkan kemampuan perangkat keras dan kondisi suhu perangkat saat ini.</string>
+	<string name="idepref_dependencies_updater_title">Pembaru Dependensi</string>
+	<string name="idepref_dependencies_updater_summary">Tampilkan dialog pembaruan saat membuka build.gradle(.kts) yang memperbarui dependensi terdeklarasi secara otomatis.</string>
 	<string name="idepref_title_customGradleInstallation">Instalasi Custom Gradle</string>
 	<string name="idepref_msg_customGradleInstallation">Tentukan penginstalan Custom Gradle yang akan digunakan untuk build. Ini MENGGANTI versi yang ditentukan dalam gradle-wrapper.properties.</string>
 	<string name="idepref_buildnrun_summary">Konfigurasikan build Gradle.</string>
@@ -579,6 +1211,19 @@
 	<string name="idepref_launchAppAfterInstall_summary">Jika diaktifkan, IDE akan (tanpa konfirmasi) meluncurkan aplikasi segera setelah diinstal.</string>
 	<string name="idepref_jdkVersion_title">Versi JDK</string>
 	<string name="idepref_jdkVersion_summary">Saat ini dipilih: %1$s (perlu dimulai ulang jika diubah)</string>
+
+	<!-- Preferences: Git -->
+	<string name="idepref_git_summary">Atur dan perbarui konfigurasi Git</string>
+	<string name="idepref_git_author_title">Identitas Penulis</string>
+	<string name="idepref_git_author_summary">Atur nama dan email untuk commit</string>
+	<string name="idepref_git_user_name_title">Nama Pengguna</string>
+	<string name="idepref_git_user_name_summary">Digunakan sebagai nama penulis dalam commit</string>
+	<string name="idepref_git_user_email_title">Email Pengguna</string>
+	<string name="idepref_git_user_email_summary">Digunakan sebagai email penulis dalam commit</string>
+	<string name="idepref_git_author_missing_warning">Atur penulis Git di Preferensi untuk mengaktifkan commit.\nKetuk avatar untuk info lebih lanjut.</string>
+	<string name="idepref_git_add_commit_watermark">Tambahkan tanda pada commit</string>
+	<string name="idepref_git_add_commit_watermark_summary">Menambahkan kredit AndroidIDE-dev ke commit Git secara otomatis. Anda dapat menonaktifkannya untuk tiap proyek di tab Git.</string>
+	<string name="idepref_git_commit_watermark_title">Tanda pada commit</string>
 
 	<!-- Preferences: developer options -->
 	<string name="title_developer_options">Opsi pengembang</string>
@@ -588,4 +1233,6 @@
 	<string name="idepref_devOptions_dumpLogs_summary">Dump log AndroidIDE ke $HOME/.androidide/logs</string>
 	<string name="idepref_devOptions_enableLogsender_title">Aktifkan LogSender</string>
 	<string name="idepref_devOptions_enableLogsender_summary">Saat dinonaktifkan, log dari aplikasi tidak akan ditampilkan di AndroidIDE</string>
+	<string name="idepref_devOptions_ideLogsDebugging_title">Debugging log IDE</string>
+	<string name="idepref_devOptions_ideLogsDebugging_summary">Sertakan log debug dalam log IDE</string>
 </resources>

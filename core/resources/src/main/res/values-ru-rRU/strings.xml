@@ -44,16 +44,32 @@
 
 	<!-- Common: actions -->
 	<string name="reset">Сброс</string>
+	<string name="msg_ok">ОК</string>
+	<string name="create">Создать</string>
+	<string name="back">Назад</string>
 	<string name="save">Сохранить</string>
 	<string name="yes">Да</string>
 	<string name="no">Нет</string>
 	<string name="exit">Выход</string>
+	<string name="navigate_up">Перейти вверх</string>
+	<string name="options">Параметры</string>
+	<string name="history">История</string>
+	<string name="cancel">Отмена</string>
 	<string name="btn_close">Закрыть</string>
+	<string name="close">Закрыть</string>
+	<string name="retry">Повторить</string>
 	<string name="title_apply">Применить</string>
 	<string name="title_discard">Отменить</string>
+	<string name="dismiss">Закрыть</string>
+
+	<!-- Common: labels -->
+	<string name="unknown">Неизвестно</string>
 
 	<!-- Common: messages -->
 	<string name="msg_empty_view">Нет данных</string>
+	<string name="warning">Предупреждение</string>
+	<string name="error">Ошибка</string>
+	<string name="unknown_error">"Произошла неизвестная ошибка. "</string>
 	<string name="please_wait">Пожалуйста, подождите немного&#8230;</string>
 	<string name="msg_app_unavailable_for_intent">Приложений для этого действия не найдено.</string>
 
@@ -78,6 +94,8 @@
 	<string name="msg_androidide_statistics">Помогите нам улучшить AndroidIDE, предоставив анонимную статистику. Мы собираем основную информацию о вашем устройстве только для статистики базы пользователей. Точные данные, которые передаются, можно посмотреть в настройках. Ваши данные надёжно защищены и не передаются сторонним сервисам. Вы можете отказаться от этой услуги в любое время в настройках.</string>
 
 	<!-- Device compatibility and crash reports: titles -->
+	<string name="no_ide_title">Отсутствуют компоненты AndroidIDE</string>
+	<string name="no_ide_summary">Похоже, это приложение неполное или неофициальное: в нём нет необходимой системы сборки AndroidIDE. Чтобы пользоваться всеми возможностями, установите официальную версию AndroidIDE из надёжного источника.</string>
 	<string name="title_unsupported_device">Устройство не поддерживается</string>
 	<string name="title_experiment_flavor">Экспериментальная функция</string>
 	<string name="title_install_location_error">Недопустимая локация для установки</string>
@@ -92,6 +110,7 @@
 	<string name="msg_experimental_flavor">Вы используете сборку AndroidIDE для архитектуры %1$s на устройстве с %2$s. AndroidIDE скорее всего сможет функционировать в такой конфигурации, но это приведет к ухудшению производительности и сделает ваше устройство потенциально уязвимым. Пожалуйста, не используйте AndroidIDE в такой конфигурации, если это возможно.</string>
 
 	<!-- Setup and permissions: titles -->
+	<string name="ide_install_title">Система сборки AndroidIDE</string>
 	<string name="title_installation_failed">Установка не удалась</string>
 	<string name="title_install_tools">Установка SDK</string>
 	<string name="subtitle_install_tools">Установка инструментов разработки</string>
@@ -103,22 +122,34 @@
 	<string name="permission_title_install_packages">Установка пакетов</string>
 	<string name="onboarding_title_permissions">Разрешения</string>
 	<string name="onboarding_subtitle_permissions">AndroidIDE требуются следующие разрешения</string>
+	<string name="permission_title_overlay_window">Окно поверх приложений</string>
+	<string name="permission_desc_overlay_window">Разрешить AndroidIDE-Dev показывать окна поверх других приложений.</string>
+	<string name="permission_overlay_restricted_dialog_title">Разрешить ограниченные настройки</string>
+	<string name="permission_title_notifications">Уведомления</string>
+	<string name="permission_desc_notifications">Разрешить AndroidIDE-Dev показывать уведомления.</string>
 
 	<!-- Setup and permissions: actions -->
+	<string name="btn_proceed_str">Продолжить</string>
 	<string name="get_started">Давайте начнём!</string>
+	<string name="open_ide_cfg_msg">Открыть настройки</string>
 	<string name="title_grant">Предоставить</string>
 	<string name="action_auto_install">Автоматическая установка</string>
 	<string name="action_manual_install">Установка вручную</string>
 	<string name="action_install_git">Установить Git</string>
 	<string name="action_install_openssh">Установить OpenSSH</string>
+	<string name="permission_overlay_open_app_info">Открыть сведения о приложении</string>
 
 	<!-- Setup and permissions: labels -->
+	<string name="cfg_installed_ndk_version">Установленная версия NDK: %s</string>
+	<string name="cfg_installed_cmake_version">Установленная версия CMake: %s</string>
 	<string name="permlab_bind_logger_service">привязать к службе логирования</string>
 	<string name="permdesc_bind_logger_service">Позволяет этому приложению подключиться к службе логирования AndroidIDE. Это разрешение требуется AndroidIDE, чтобы читать логи этого приложения.</string>
 	<string name="hint_android_sdk_version">Версия Android SDK</string>
 	<string name="hin_jdk_version">Версия JDK</string>
 
 	<!-- Setup and permissions: messages -->
+	<string name="no_internet">Нет подключения к интернету</string>
+	<string name="ide_ask_install_message">Вы действительно хотите установить %1$s?</string>
 	<string name="preparing_first">Выполняется подготовка. Первая сборка может занять 10–15 минут!</string>
 	<string name="msg_chmod_exec">Настройка разрешений для исполняемого файла&#8230;</string>
 	<string name="msg_linking">Связывание %1$s с %2$s</string>
@@ -129,6 +160,17 @@
 	<string name="msg_connected_to_cellular">Внимание! Вы используете мобильные данные.</string>
 	<string name="msg_connected_to_metered_connection">Внимание! К сети, которую вы используете, скорее всего, применяется тарификация.</string>
 	<string name="msg_disable_background_data_restriction">Отключите ограничения на доступ к сети в фоновом режиме, чтобы избежать ошибок при установке.</string>
+	<string name="err_no_activity_to_handle_action">Нет активности для обработки действия %1$s</string>
+	<string name="permission_overlay_restricted_dialog_message">Android отключил параметр “Поверх других приложений”, так как AndroidIDE-Dev установлено не из магазина приложений. Чтобы включить его:</string>
+	<string name="permission_overlay_unsupported_hint">Плавающий отладчик недоступен на этом устройстве.</string>
+	<string name="permission_overlay_restricted_settings_hint">Если не удаётся включить это разрешение, откройте сведения о приложении AndroidIDE-Dev, нажмите меню с тремя точками и разрешите ограниченные настройки.</string>
+
+	<!-- Setup and permissions: lists -->
+	<string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[На экране <b>О приложении</b> нажмите меню с тремя точками (⋮) в верхнем углу.]]></item>
+		<item><![CDATA[Нажмите <b>Разрешить ограниченные настройки</b>.]]></item>
+		<item><![CDATA[Откройте <b>Поверх других приложений</b> и включите параметр для AndroidIDE-Dev.]]></item>
+	</string-array>
 
 	<!-- Terminal: titles -->
 	<string name="title_terminal">Терминал</string>
@@ -140,17 +182,251 @@
 	<string name="msg_cannot_create_terminal_session">Не удалось создать сессию терминала</string>
 	<string name="msg_terminal_new_sessions_disabled">Невозможно создать сессию. Новые сессии отключены!</string>
 
+	<!-- Asset Studio: titles -->
+	<string name="asset_studio_title">Asset Studio</string>
+	<string name="asset_studio_subtitle">Создание drawable и значков</string>
+
+	<!-- Asset Studio: actions -->
+	<string name="asset_studio_launch">Открыть студию</string>
+	<string name="asset_studio_create_drawable">Создать drawable</string>
+	<string name="asset_studio_create_icon">Создать значок</string>
+	<string name="asset_studio_import_image">Импортировать изображение</string>
+
+	<!-- Asset Studio: labels -->
+	<string name="asset_studio_recent_assets">Недавние ресурсы</string>
+	<string name="asset_studio_quick_actions">Быстрые действия</string>
+	<string name="asset_studio_launch_description">Открыть полный интерфейс Asset Studio</string>
+
+	<!-- Submodule maker: titles -->
+	<string name="sub_module_maker_title">Мастер подмодулей</string>
+	<string name="sub_module_maker_subtitle">Создание новых подмодулей для проекта</string>
+	<string name="sub_module_info_title">О подмодулях</string>
+
+	<!-- Submodule maker: actions -->
+	<string name="sub_module_create">Создать модуль</string>
+
+	<!-- Submodule maker: labels -->
+	<string name="sub_module_configuration">Конфигурация модуля</string>
+	<string name="sub_module_language">Язык программирования</string>
+	<string name="sub_module_name_hint">Введите имя модуля (например, feature, utils)</string>
+
+	<!-- Submodule maker: messages -->
+	<string name="sub_module_name_valid">Допустимое имя модуля</string>
+	<string name="sub_module_name_invalid">Недопустимое имя модуля</string>
+	<string name="sub_module_created_success">Модуль \'%1$s\' успешно создан!</string>
+	<string name="sub_module_created_error">Не удалось создать модуль: %1$s</string>
+	<string name="sub_module_info_description">Подмодули помогают разделить проект на небольшие и удобные в управлении компоненты. У каждого модуля могут быть свои зависимости и своя конфигурация сборки.</string>
+
+	<!-- Dependency updater: titles -->
+	<string name="updates_available">Обновления зависимостей: %s</string>
+
+	<!-- Dependency updater: actions -->
+	<string name="skip_for_1_min">Отложить на 1 мин</string>
+	<string name="update_all">Обновить все</string>
+
+	<!-- Dependency updater: messages -->
+	<string name="you_have_new_dependency_update">Доступны новые обновления зависимостей.</string>
+	<string name="updater_no_updates_available">Обновлений нет</string>
+	<string name="updater_check_failed">Не удалось проверить обновления</string>
+
+	<!-- Git: titles -->
+	<string name="diff_viewer">Просмотр различий</string>
+	<string name="git_create_branch_title">Создать новую ветку</string>
+	<string name="git_checkout_conflict_title">Конфликт при переключении</string>
+	<string name="git_credentials_title">Учётные данные Git</string>
+	<string name="git_merge_failed_title">Не удалось выполнить слияние</string>
+	<string name="git_merge_conflict_title">Конфликт слияния</string>
+	<string name="merge_dialog_title">Слить ветку?</string>
+	<string name="checkout_dialog_title">Переключить ветку?</string>
+
 	<!-- Git: actions -->
 	<string name="git_clone">Клонировать</string>
 	<string name="git_clone_repo">Клонировать репозиторий Git</string>
+	<string name="git_refresh">Обновить</string>
+	<string name="use_authentication">Использовать аутентификацию</string>
+	<string name="clone_project">Клонировать проект</string>
+	<string name="clone_git_project">Клонировать проект</string>
+	<string name="commit">Коммит</string>
+	<string name="view_commit_history">Посмотреть историю коммитов</string>
+	<string name="cancel_clone">Отменить клонирование</string>
+	<string name="initialize_repository">Инициализировать репозиторий</string>
+	<string name="add_commit_watermark">Добавить пометку в сообщение коммита</string>
+	<string name="git_create_branch">Создать ветку</string>
+	<string name="push">Отправить</string>
+	<string name="pull">Получить</string>
+	<string name="git_credentials_clear">Удалить учётные данные</string>
+	<string name="abort_merge">Прервать слияние</string>
+	<string name="git_merge_branch">Слить %1$s в текущую ветку</string>
+	<string name="no_save_before_git_action">Продолжить без сохранения</string>
+	<string name="save_before_git_action">Сохранить и продолжить</string>
+	<string name="mark_as_resolved">Отметить как решённое</string>
+	<string name="check_all">Отметить все</string>
+	<string name="uncheck_all">Снять все отметки</string>
+	<string name="proceed_with_git_action">Продолжить</string>
+	<string name="initialize_git_repository">Инициализировать репозиторий Git</string>
 
 	<!-- Git: labels -->
 	<string name="git_clone_repo_url">URL репозитория</string>
+	<string name="repository_url">URL репозитория</string>
+	<string name="local_path">Локальный путь</string>
+	<string name="username">Имя пользователя</string>
+	<string name="personal_access_token">Персональный токен доступа</string>
+	<string name="commit_summary">Краткое описание (обязательно)</string>
+	<string name="commit_description_optional">Описание</string>
+	<string name="git_commit_history">История коммитов Git</string>
+	<string name="git_committing_email">Электронная почта - %1$s</string>
+	<string name="author_not_set">Не задано</string>
+	<string name="current_branch_name">Текущая ветка: %1$s</string>
+	<string name="current_branch">Текущая ветка</string>
+	<string name="changed_files_count">Изменено файлов: %1$d</string>
+	<string name="git_branches">Ветки</string>
+	<string name="git_local_branches">Локальные</string>
+	<string name="git_remote_branches">Удалённые</string>
+	<string name="git_branch_name_hint">Имя ветки</string>
+	<string name="git_search_branches">Поиск веток…</string>
+	<string name="merge_conflicts">Конфликты слияния</string>
 
 	<!-- Git: messages -->
 	<string name="git_clone_in_progress">Клонирования репозитория</string>
 	<string name="git_clone_success">Клонирование Git успешно завершено</string>
 	<string name="git_clone_failed">Ошибка клонирования репозитория Git</string>
+	<string name="destination_directory_not_empty">Целевая папка не пуста</string>
+	<string name="clone_successful">Клонирование завершено!</string>
+	<string name="clone_failed">Не удалось клонировать: %1$s</string>
+	<string name="cloning_repo">Клонирование репозитория…</string>
+	<string name="no_uncommitted_changes">Нет незафиксированных изменений</string>
+	<string name="unable_to_load_diff">Не удалось загрузить различия</string>
+	<string name="diff_loading">Загрузка различий Git…</string>
+	<string name="no_commit_history">Нет истории коммитов</string>
+	<string name="commit_not_pushed">Этот коммит не отправлен в удалённый репозиторий</string>
+	<string name="commit_pushed">Этот коммит отправлен в удалённый репозиторий</string>
+	<string name="no_internet_connection">Нет подключения к интернету. Проверьте сеть и повторите попытку.</string>
+	<string name="connection_lost">Соединение прервалось во время загрузки. Проверьте подключение к интернету и повторите попытку.</string>
+	<string name="initialising_clone">Подготовка к клонированию…</string>
+	<string name="cancelling_clone">Отмена клонирования…</string>
+	<string name="checkout_conflict_message">Конфликт при переключении: перед получением изменений сделайте коммит или stash локальных изменений. Файлы с конфликтами:\n%1$s</string>
+	<string name="git_init_failed">Не удалось инициализировать репозиторий Git</string>
+	<string name="git_watermark_disabled_globally">Отключено глобально в настройках</string>
+	<string name="git_watermark_save_failed">Не удалось изменить параметр пометки</string>
+	<string name="git_committing_as">Коммит от имени %1$s</string>
+	<string name="git_update_config_in_preferences">Конфигурацию Git можно изменить в настройках.</string>
+	<string name="not_a_git_repo">Этот проект не является репозиторием Git</string>
+	<string name="git_checkout_success">Выполнен переход на ветку \'%1$s\'</string>
+	<string name="git_checkout_failed">Не удалось переключить ветку</string>
+	<string name="git_checkout_conflict_msg">Нельзя переключить ветку: незафиксированные изменения будут перезаписаны. Перед переключением сделайте коммит или stash изменений.\n\nФайлы с конфликтами:\n%1$s</string>
+	<string name="git_create_branch_invalid_name">Введите допустимое имя ветки</string>
+	<string name="git_branch_already_exists">Ветка с именем %1$s уже существует</string>
+	<string name="git_branches_load_failed">Не удалось загрузить ветки</string>
+	<string name="pushing">Отправка…</string>
+	<string name="push_successful">Изменения отправлены!</string>
+	<string name="push_failed">Не удалось отправить</string>
+	<string name="push_rejected_nonfastforward">Отправка отклонена: ваша ветка отстаёт от удалённой. Сначала получите изменения и разрешите конфликты.</string>
+	<string name="pulling">Получение…</string>
+	<string name="pull_successful">Изменения получены!</string>
+	<string name="pull_failed">Не удалось получить изменения</string>
+	<string name="git_credentials_message">Введите учётные данные, чтобы синхронизировать изменения с удалённым репозиторием.</string>
+	<string name="repo_authorization_error">Не удалось выполнить аутентификацию. Убедитесь, что у персонального токена доступа есть разрешение \'repo\', или удалите учётные данные и введите их снова.</string>
+	<string name="info_merge_conflicts">Изменения получены с конфликтами!\nВыберите в списке файлы с конфликтами, исправьте выделенные места в редакторе, сохраните файлы и сделайте коммит.</string>
+	<string name="confirm_abort_merge">Вы действительно хотите прервать текущее слияние? Все разрешённые конфликты будут сброшены.</string>
+	<string name="git_no_branches_found">Ветки не найдены</string>
+	<string name="git_merge_success">%1$s успешно слита в %2$s</string>
+	<string name="git_merge_failed">Не удалось слить %1$s</string>
+	<string name="git_merge_conflict_msg">При слиянии %1$s в %2$s возникли конфликты. Разрешите их или прервите слияние.</string>
+	<string name="git_merge_local_changes">Слияние невозможно: незафиксированные изменения будут перезаписаны. Сначала сделайте коммит или отмените их.\n\nЗатронутые файлы:\n%1$s</string>
+	<string name="git_already_up_to_date">Уже актуально</string>
+	<string name="msg_save_before_git_action">Есть несохранённые изменения. Сохранить их перед продолжением?</string>
+	<string name="merge_dialog_message">Вы собираетесь слить \'%1$s\' в \'%2$s\'. Продолжить?</string>
+	<string name="checkout_dialog_message">Вы собираетесь перейти на ветку \'%1$s\'. Продолжить?</string>
+
+	<!-- Git: content descriptions -->
+	<string name="desc_file_added">Файл добавлен</string>
+	<string name="desc_file_modified">Файл изменён</string>
+	<string name="desc_file_deleted">Файл удалён</string>
+	<string name="desc_file_untracked">Файл не отслеживается</string>
+	<string name="desc_file_renamed">Файл переименован</string>
+	<string name="desc_file_conflicted">Файл с конфликтом</string>
+
+	<!-- Floating windows: actions -->
+	<string name="undock">Открепить</string>
+
+	<!-- Floating windows: messages -->
+	<string name="msg_floating_window_open_failed">Не удалось открыть “%1$s” в плавающем окне.</string>
+	<string name="msg_undock_save_failed">Не удалось сохранить “%1$s”. Открепление отменено.</string>
+	<string name="msg_floating_close_save_failed">Не удалось сохранить “%1$s”. Несохранённые изменения были потеряны вместе с проектом.</string>
+
+	<!-- Floating windows: content descriptions -->
+	<string name="floating_window_action_minimize">Свернуть</string>
+	<string name="floating_window_action_restore">Восстановить</string>
+	<string name="floating_window_action_maximize">Развернуть</string>
+	<string name="floating_window_action_dock">Закрепить в редакторе</string>
+	<string name="floating_window_action_close">Закрыть</string>
+
+	<!-- Metrics: titles -->
+	<string name="metrics_title_memory">Использование памяти</string>
+	<string name="metrics_title_network">Сетевой трафик</string>
+	<string name="metrics_carousel_window_title">Показатели</string>
+	<string name="metrics_sampling_rate_title">Частота измерений</string>
+	<string name="metrics_title_power">Температура и мощность</string>
+
+	<!-- Metrics: actions -->
+	<string name="metrics_carousel_previous">Предыдущий показатель</string>
+	<string name="metrics_carousel_next">Следующий показатель</string>
+	<string name="metrics_carousel_snapshot">Сохранить изображение графика</string>
+	<string name="metrics_carousel_export">Сохранить данные показателей</string>
+
+	<!-- Metrics: labels -->
+	<string name="metrics_sampling_rate_entry">Каждые %1$s</string>
+	<string name="metrics_annotation_build_started">Сборка начата</string>
+	<string name="metrics_annotation_build_finished">Сборка завершена</string>
+	<string name="metrics_annotation_build_failed">Сборка не удалась</string>
+	<string name="metrics_annotation_build_cancelled">Сборка отменена</string>
+	<string name="metrics_power_temperature">Темп. батареи</string>
+	<string name="metrics_power_draw">Мощность</string>
+	<string name="metrics_network_received">Получено</string>
+	<string name="metrics_network_transmitted">Отправлено</string>
+	<string name="metrics_axis_now">сейчас</string>
+	<string name="metrics_value_unavailable">н/д</string>
+
+	<!-- Metrics: messages -->
+	<string name="metrics_carousel_undocked">Показатели находятся в плавающем окне.\nНажмите один раз, чтобы вернуть их.</string>
+	<string name="metrics_sampling_rate_unavailable">%1$s (нужно 64-разрядное устройство)</string>
+	<string name="msg_metrics_snapshot_failed">Не удалось сохранить изображение графика.</string>
+	<string name="msg_metrics_export_failed">Не удалось сохранить данные показателей.</string>
+
+	<!-- Metrics: content descriptions -->
+	<string name="metrics_carousel_memory_chart">График использования памяти</string>
+	<string name="metrics_network_chart">График сетевого трафика</string>
+	<string name="metrics_power_chart">График температуры и мощности</string>
+
+	<!-- Status line: messages -->
+	<string name="msg_unreadable_classpath_jars">Некоторые зависимости не удалось прочитать, они пропущены, поэтому автодополнение может быть неполным: %1$s. Синхронизируйте проект, чтобы загрузить зависимости заново.</string>
+	<string name="msg_unreadable_classpath_jars_overflow">%1$s и ещё %2$d</string>
+	<string name="status_indexing_classes">Индексирование классов (%1$d/%2$d)</string>
+	<string name="status_indexing_percent">Индексирование классов: %1$d%%</string>
+	<string name="status_indexing_percent_eta">Индексирование классов: %1$d%%, %2$s</string>
+	<string name="status_indexing_less_than_minute">осталось меньше минуты</string>
+	<string name="status_generating_kotlin_stubs">Создание заглушек Kotlin (%1$d/%2$d)</string>
+	<string name="transform_progress_done">Подготовка библиотек: шаг %1$s выполнен</string>
+	<string name="transform_progress_of_total">Подготовка библиотек: шаг %1$s примерно из %2$s</string>
+	<string name="transform_elapsed">прошло %1$s</string>
+	<string name="transform_first_run">прошло %1$s (первый запуск)</string>
+	<string name="transform_almost_done">почти готово</string>
+	<string name="transform_status_line">%1$s, %2$s</string>
+	<string name="msg_transform_notice">Первая сборка после этого обновления заново подготавливает библиотеки проекта. На медленных телефонах это занимает несколько минут.</string>
+
+	<!-- Status line: quantities -->
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="one">осталась примерно %d мин</item>
+		<item quantity="few">осталось примерно %d мин</item>
+		<item quantity="many">осталось примерно %d мин</item>
+		<item quantity="other">осталось примерно %d мин</item>
+	</plurals>
+	<plurals name="transform_minutes_left">
+		<item quantity="one">осталась примерно %1$d мин</item>
+		<item quantity="few">осталось примерно %1$d мин</item>
+		<item quantity="many">осталось примерно %1$d мин</item>
+		<item quantity="other">осталось примерно %1$d мин</item>
+	</plurals>
 
 	<!-- Logs and output: titles -->
 	<string name="app_logs">Логи приложения</string>
@@ -161,8 +437,29 @@
 
 	<!-- Logs and output: actions -->
 	<string name="view_diags">Диагностика</string>
+	<string name="log_action_filter">Фильтр</string>
+	<string name="log_action_search">Поиск</string>
+	<string name="log_action_share">Поделиться</string>
+	<string name="log_action_clear">Очистить</string>
+	<string name="log_filter_hide">Скрыть панель фильтра</string>
+
+	<!-- Logs and output: labels -->
+	<string name="log_filter_hint">Фильтр строк</string>
+	<string name="log_filter_level_verbose">Подробно</string>
+	<string name="log_filter_level_debug">Отладка</string>
+	<string name="log_filter_level_info">Сведения</string>
+	<string name="log_filter_level_warning">Предупреждение</string>
+	<string name="log_filter_level_error">Ошибка</string>
+	<string name="log_filter_line_numbers">Номера строк</string>
+	<string name="log_filter_timestamps">Метки времени</string>
+	<string name="log_filter_deltas">Интервалы времени</string>
+	<string name="tooltip_search_output">Поиск в выводе</string>
+	<string name="tooltip_filter_output">Фильтровать вывод</string>
 
 	<!-- Logs and output: messages -->
+	<string name="msg_diagnostics_copied">Диагностика скопирована в буфер обмена</string>
+	<string name="msg_no_diagnostics_to_copy">Нет диагностики для копирования</string>
+	<string name="msg_no_filter_matches">Подходящих записей журнала не найдено.</string>
 	<string name="msg_output_text_extraction_failed">Не удалось получить текст из редактора</string>
 	<string name="msg_swipe_for_output">Проведите вверх для просмотра @@вывода сборки@@.</string>
 	<string name="msg_emptyview_applogs">Запустите отладочный вариант вашего приложения, чтобы увидеть его логи здесь.</string>
@@ -170,8 +467,37 @@
 	<string name="msg_emptyview_idelogs">Логи IDE отображаются здесь.</string>
 	<string name="msg_emptyview_diagnostics">Откройте файл, чтобы показать результаты его диагностики</string>
 	<string name="msg_emptyview_buildoutput">"Соберите приложение или запустите задачу, чтобы увидеть результаты сборки здесь. "</string>
+	<string name="msg_stack_frame_source_not_found">В проекте не найден исходный код для %1$s</string>
+	<string name="msg_stack_frame_open_failed">Не удалось открыть исходный код для %1$s</string>
+
+	<!-- Logs and output: content descriptions -->
+	<string name="cd_enable_word_wrap">Включить перенос строк</string>
+	<string name="cd_disable_word_wrap">Выключить перенос строк</string>
+	<string name="cd_output_view_options">Параметры просмотра</string>
+
+	<!-- Compose preview: titles -->
+	<string name="title_preview_compose">Предпросмотр Compose</string>
+	<string name="title_compose_preview">Предпросмотр Compose</string>
+	<string name="preview_empty_title">Функции с @Preview не найдены</string>
+	<string name="preview_build_required_title">Требуется сборка</string>
+	<string name="preview_error_title">Ошибка предпросмотра</string>
+
+	<!-- Compose preview: actions -->
+	<string name="toggle_preview_mode">Переключить режим предпросмотра</string>
+	<string name="preview_build_project">Собрать проект</string>
+
+	<!-- Compose preview: labels -->
+	<string name="compose_preview_label">Предпросмотр Compose</string>
+
+	<!-- Compose preview: messages -->
+	<string name="preview_initializing">Запуск предпросмотра Compose…</string>
+	<string name="preview_empty_message">Добавьте аннотацию @Preview к функции @Composable, чтобы увидеть её здесь</string>
+	<string name="preview_building_project">Сборка проекта…</string>
+	<string name="preview_build_required_message">Соберите проект, чтобы включить предпросмотр из нескольких файлов</string>
 
 	<!-- Layout designer: titles -->
+	<string name="preview_render_error_title">Предпросмотр недоступен</string>
+	<string name="xml_validation_error_title">Ошибка в XML макета</string>
 	<string name="title_preview_layout">Предпросмотр разметки</string>
 	<string name="title_viewaction_delete">Удалить</string>
 	<string name="msg_yesno_def_title">Пожалуйста, подтвердите</string>
@@ -184,6 +510,16 @@
 	<string name="hint_attr_value">Значение атрибута</string>
 
 	<!-- Layout designer: messages -->
+	<string name="preview_render_error_message">Не удалось создать корневое представление. XML пуст или не содержит допустимого элемента верхнего уровня.</string>
+	<string name="xml_validation_error_invalid_file">Выбранный файл не является допустимым XML-макетом Android.</string>
+	<string name="xml_error_parse">Не удалось прочитать XML макета. %1$s</string>
+	<string name="xml_error_io">Не удалось открыть XML макета. %1$s</string>
+	<string name="xml_error_generic">Не удалось открыть макет. %1$s</string>
+	<string name="xml_error_single_child_container">У %1$s может быть только один прямой дочерний элемент. Поместите представления в контейнер, например LinearLayout или ConstraintLayout.</string>
+	<string name="xml_error_add_child_failed">Не удалось поместить %1$s в %2$s. Проверьте иерархию представлений.</string>
+	<string name="xml_validation_error_generic">Не удалось открыть макет. Исправьте XML и повторите попытку.</string>
+	<string name="msg_unsupported_color_format">Неподдерживаемый формат цвета: %s</string>
+	<string name="msg_font_copy_failed">Не удалось сохранить файл шрифта. Повторите попытку.</string>
 	<string name="msg_yesno_def_message">Вы уверены?</string>
 	<string name="msg_empty_ui_layout">Вы ещё не добавили элементов. Нажмите, чтобы добавить.</string>
 	<string name="msg_generate_xml_failed">Не удалось сгенерировать код XML</string>
@@ -192,6 +528,135 @@
 	<string name="msg_hex_color_code">HEX-код</string>
 	<string name="msg_color_picker_pick">Выбрать</string>
 	<string name="msg_select_attr">Выберите атрибут из списка ниже</string>
+
+	<!-- Layout designer: content descriptions -->
+	<string name="cd_more_options">Другие параметры</string>
+	<string name="cd_add">Добавить</string>
+
+	<!-- Extract variable: titles -->
+	<string name="title_extract_variable">Извлечь переменную</string>
+
+	<!-- Extract variable: actions -->
+	<string name="action_extract_variable">Извлечь переменную</string>
+	<string name="action_extract">Извлечь</string>
+
+	<!-- Extract variable: labels -->
+	<string name="label_extract_scope_method">метод %1$s</string>
+	<string name="label_extract_scope_constructor">конструктор</string>
+	<string name="label_extract_scope_static_initializer">статический инициализатор</string>
+	<string name="label_extract_scope_initializer">инициализатор</string>
+	<string name="label_extract_scope_lambda">лямбда</string>
+	<string name="label_extract_scope_if_block">блок if</string>
+	<string name="label_extract_scope_else_block">блок else</string>
+	<string name="label_extract_scope_for_loop">цикл for</string>
+	<string name="label_extract_scope_while_loop">цикл while</string>
+	<string name="label_extract_scope_do_while_loop">цикл do-while</string>
+	<string name="label_extract_scope_try_block">блок try</string>
+	<string name="label_extract_scope_finally_block">блок finally</string>
+	<string name="label_extract_scope_catch_block">блок catch</string>
+	<string name="label_extract_scope_synchronized_block">блок synchronized</string>
+	<string name="label_extract_scope_switch_rule">правило switch</string>
+	<string name="label_extract_scope_switch_case">ветвь case</string>
+	<string name="label_extract_scope_block">блок</string>
+	<string name="label_extract_scope_if_branch">ветвь if</string>
+	<string name="label_extract_scope_else_branch">ветвь else</string>
+	<string name="label_extract_scope_for_body">тело for</string>
+	<string name="label_extract_scope_while_body">тело while</string>
+	<string name="label_extract_scope_do_while_body">тело do-while</string>
+	<string name="label_extract_variable_expression">Выражение</string>
+	<string name="label_extract_variable_name">Имя</string>
+	<string name="label_extract_variable_scope">Объявить в</string>
+
+	<!-- Extract variable: messages -->
+	<string name="msg_extract_variable_name_invalid_java">Недопустимое имя Java</string>
+	<string name="msg_extract_variable_name_keyword_java">Это ключевое слово Java</string>
+	<string name="msg_extract_variable_name_blank">Введите имя</string>
+	<string name="msg_extract_variable_name_invalid">Недопустимое имя Kotlin</string>
+	<string name="msg_extract_variable_name_keyword">Это ключевое слово Kotlin</string>
+	<string name="msg_extract_variable_name_taken">Это имя уже используется</string>
+	<string name="msg_extract_variable_nothing_to_extract">Здесь нет выражения для извлечения</string>
+	<string name="msg_extract_variable_file_changed">Файл изменился. Повторите извлечение.</string>
+
+	<!-- Extract variable: quantities -->
+	<plurals name="label_extract_variable_replace_all">
+		<item quantity="one">Заменить %1$d вхождение</item>
+		<item quantity="few">Заменить все %1$d вхождения</item>
+		<item quantity="many">Заменить все %1$d вхождений</item>
+		<item quantity="other">Заменить все %1$d вхождения</item>
+	</plurals>
+
+	<!-- Extract method: titles -->
+	<string name="title_extract_method">Извлечь метод</string>
+
+	<!-- Extract method: actions -->
+	<string name="action_extract_method">Извлечь метод</string>
+
+	<!-- Extract method: labels -->
+	<string name="label_extract_method_signature">Сигнатура</string>
+
+	<!-- Extract method: messages -->
+	<string name="msg_extract_method_file_changed">Файл изменился. Повторите извлечение.</string>
+	<string name="msg_extract_method_not_single_region">Выделите выражение или целые инструкции внутри одного блока</string>
+	<string name="msg_extract_method_could_not_analyse">Не удалось проанализировать выделение. Повторите попытку.</string>
+	<string name="msg_extract_method_multiple_outputs">Выделение создаёт несколько значений: %1$s</string>
+	<string name="msg_extract_method_output_not_returnable">Выделение создаёт %1$s, что нельзя вернуть как результат</string>
+	<string name="msg_extract_method_reassigns_outer_var">Выделение присваивает значение %1$s, объявленной вне его</string>
+	<string name="msg_extract_method_exits_region">Выделение выходит за свои пределы через return, break или continue</string>
+	<string name="msg_extract_method_anonymous_extension_function">Выделение находится внутри анонимной функции-расширения</string>
+	<string name="msg_extract_method_inner_implicit_receiver">Выделение использует члены внешнего получателя %1$s</string>
+	<string name="msg_extract_method_uses_type_parameter">Выделение использует параметр типа %1$s</string>
+	<string name="msg_extract_method_unrenderable_type">Один из типов в выделении нельзя записать явно</string>
+	<string name="msg_extract_method_uses_backing_field">Выделение использует теневое поле свойства, которое существует только внутри этого метода доступа</string>
+	<string name="msg_extract_method_smart_cast_parameter">Выделение использует %1$s с умным приведением типа, которое не действует вне выделения</string>
+	<string name="msg_extract_method_captured_local_declaration">Выделение использует %1$s, которая после переноса окажется вне области видимости</string>
+	<string name="msg_extract_method_reassigns_outer_var_value_used">Выделение присваивает значение %1$s и само создаёт значение, а новая функция может вернуть только одно</string>
+	<string name="msg_extract_method_reassigns_outer_var_closure">Выделение присваивает значение %1$s, которую также использует лямбда или локальная функция, способная выполниться в другое время</string>
+	<string name="msg_extract_method_reassigns_outer_var_try">Выделение присваивает значение %1$s внутри блока try, поэтому при исключении в выделении catch увидит старое значение</string>
+	<string name="msg_extract_method_reassigns_outer_var_catching_call">Выделение присваивает значение %1$s внутри лямбды, inline-функция которой может перехватить исключение, поэтому при исключении последующий код увидит старое значение</string>
+	<string name="msg_extract_method_reassigns_outer_var_smart_cast">Выделение присваивает значение %1$s, которая используется с умным приведением типа, не переживающим перенос</string>
+	<string name="msg_extract_method_public_inline_function">Выделение находится внутри публичной inline-функции, которая не может вызвать новую приватную функцию</string>
+	<string name="msg_extract_method_smart_cast_lost">Код после выделения использует %1$s с умным приведением типа, выполненным в выделении, а вызов новой функции его не сохранит</string>
+	<string name="msg_extract_method_inlined_lambda_parameter">Выделение использует %1$s, лямбда-параметр этой inline-функции, который можно только вызвать здесь, но нельзя передать в новую функцию</string>
+
+	<!-- Inline variable: titles -->
+	<string name="title_inline_variable">Встроить переменную</string>
+
+	<!-- Inline variable: actions -->
+	<string name="action_inline_variable">Встроить переменную</string>
+
+	<!-- Inline variable: labels -->
+	<string name="label_inline_variable_value">Значение</string>
+	<string name="label_inline_variable_this_reference">Встроить только эту ссылку</string>
+	<string name="label_inline_variable_all_and_delete">Встроить все ссылки (%1$d) и удалить %2$s</string>
+	<string name="label_inline_variable_all_keeping">Встроить все ссылки (%1$d), сохранив %2$s</string>
+	<string name="label_inline_variable_partial">Встроить ссылки: %1$d из %2$d, сохранив %3$s</string>
+
+	<!-- Inline variable: messages -->
+	<string name="msg_inline_variable_not_a_variable">Поместите курсор на локальную переменную или одно из её использований</string>
+	<string name="msg_inline_variable_not_local">Встроить можно только локальную переменную</string>
+	<string name="msg_inline_variable_no_initializer">У %1$s нет значения при объявлении</string>
+	<string name="msg_inline_variable_destructuring">Деструктурирующее объявление нельзя встроить</string>
+	<string name="msg_inline_variable_declared_type">%1$s объявлена с типом %2$s, и он нужен её использованиям</string>
+	<string name="msg_inline_variable_never_used">%1$s нигде не используется</string>
+	<string name="msg_inline_variable_nothing_inlinable">Ни одно использование %1$s нельзя безопасно встроить</string>
+	<string name="msg_inline_variable_reference_not_inlinable">Это использование %1$s нельзя безопасно встроить</string>
+	<string name="msg_inline_variable_could_not_analyse">Не удалось проанализировать файл. Повторите попытку.</string>
+	<string name="msg_inline_variable_file_changed">Файл изменился. Повторите встраивание.</string>
+	<string name="msg_inline_variable_inlined_partially">Встроено ссылок на %3$s: %1$d из %2$d, объявление сохранено</string>
+
+	<!-- Inline variable: quantities -->
+	<plurals name="msg_inline_variable_inlined_all">
+		<item quantity="one">Встроена %1$d ссылка на %2$s, объявление удалено</item>
+		<item quantity="few">Встроены %1$d ссылки на %2$s, объявление удалено</item>
+		<item quantity="many">Встроено %1$d ссылок на %2$s, объявление удалено</item>
+		<item quantity="other">Встроено %1$d ссылки на %2$s, объявление удалено</item>
+	</plurals>
+	<plurals name="msg_inline_variable_inlined_keeping">
+		<item quantity="one">Встроена %1$d ссылка на %2$s, объявление сохранено</item>
+		<item quantity="few">Встроены %1$d ссылки на %2$s, объявление сохранено</item>
+		<item quantity="many">Встроено %1$d ссылок на %2$s, объявление сохранено</item>
+		<item quantity="other">Встроено %1$d ссылки на %2$s, объявление сохранено</item>
+	</plurals>
 
 	<!-- Code actions: titles -->
 	<string name="title_fix_imports">Исправить импорты</string>
@@ -212,6 +677,12 @@
 	<string name="action_suppress_unchecked_warning">Подавить \'непроверенное\' предупреждение</string>
 	<string name="action_uncomment_line">Раскомментировать строку</string>
 	<string name="action_convert_to_statement">Преобразовать в оператор</string>
+	<string name="action_surround_with_try_catch">Обернуть в try/catch</string>
+	<string name="action_null_safety_fixes">Исправления null-безопасности</string>
+	<string name="action_null_safety_assert">Добавить утверждение о не-null (!!)</string>
+	<string name="action_null_safety_safe_call">Заменить безопасным вызовом (?.)</string>
+	<string name="action_null_safety_elvis">Добавить оператор Элвис (?:)</string>
+	<string name="action_implement_members">Реализовать члены</string>
 	<string name="action_override_superclass_methods">Переопределение методов суперкласса</string>
 	<string name="action_generate_toString">Сгенерировать toString()</string>
 	<string name="action_remove_unused_imports">Удалить неиспользуемые импорты</string>
@@ -221,6 +692,7 @@
 	<!-- Code actions: messages -->
 	<string name="msg_cannot_perform_fix">Невозможно применить быстрое решение</string>
 	<string name="msg_performing_actions">Применение изменений&#8230;</string>
+	<string name="msg_no_imports_found">Импорты не найдены</string>
 	<string name="msg_select_fields">Выберите поля</string>
 	<string name="msg_no_fields_selected">Поля не выбраны</string>
 	<string name="msg_no_fields_found">Поля не найдены</string>
@@ -233,8 +705,14 @@
 	<string name="msg_toString_overridden">toString() уже переопределен</string>
 	<string name="msg_cannot_generate_constructor">Не удалось сгенерировать конструктор</string>
 	<string name="msg_constructor_available">Конструктор с теми же типами параметров уже доступен</string>
+	<string name="msg_import_file_changed">Файл изменился. Повторите импорт</string>
 	<string name="msg_no_unresolved_classes">Неразрешенные имена классов не найдены</string>
 	<string name="msg_codeaction_failed">Не удалось выполнить действие с кодом</string>
+	<string name="msg_no_importable_class">Нет класса \'%1$s\', который можно импортировать.</string>
+	<string name="msg_no_importable_class_indexing">Нет класса \'%1$s\', который можно импортировать. Библиотеки ещё индексируются.</string>
+
+	<!-- Code navigation: titles -->
+	<string name="title_document_outline">Структура</string>
 
 	<!-- Code navigation: actions -->
 	<string name="action_goto_definition">Перейти к определению</string>
@@ -248,6 +726,31 @@
 	<string name="msg_finding_definition">Поиск дефиниций&#8230;</string>
 	<string name="msg_no_definition">Дефиниций не найдено</string>
 	<string name="msg_no_references">Ссылок не найдено</string>
+	<string name="outline_no_file_open">Нет открытого файла</string>
+	<string name="outline_unsupported">Структура для %1$s недоступна</string>
+	<string name="outline_empty">В этом файле не найдено символов</string>
+	<string name="outline_loading">Построение структуры...</string>
+
+	<!-- Code navigation: content descriptions -->
+	<string name="cd_outline_expand">Развернуть</string>
+	<string name="cd_outline_collapse">Свернуть</string>
+	<string name="cd_outline_kind_class">Класс</string>
+	<string name="cd_outline_kind_interface">Интерфейс</string>
+	<string name="cd_outline_kind_enum">Перечисление (Enum)</string>
+	<string name="cd_outline_kind_enum_member">Элемент перечисления</string>
+	<string name="cd_outline_kind_record">Запись</string>
+	<string name="cd_outline_kind_annotation">Аннотация</string>
+	<string name="cd_outline_kind_object">Объект</string>
+	<string name="cd_outline_kind_companion">Объект-компаньон</string>
+	<string name="cd_outline_kind_type_alias">Псевдоним типа</string>
+	<string name="cd_outline_kind_constructor">Конструктор</string>
+	<string name="cd_outline_kind_method">Метод</string>
+	<string name="cd_outline_kind_field">Поле</string>
+	<string name="cd_outline_kind_property">Свойство</string>
+	<string name="cd_outline_kind_element">Элемент</string>
+
+	<!-- Search and replace: titles -->
+	<string name="title_replace_report">Некоторые файлы не изменены</string>
 
 	<!-- Search and replace: actions -->
 	<string name="menu_find">Найти</string>
@@ -256,10 +759,17 @@
 	<string name="view_search_results">Результаты поиска</string>
 	<string name="replace">Заменить</string>
 	<string name="replaceAll">Заменить все</string>
+	<string name="menu_replace_project">Заменить в проекте</string>
+	<string name="btn_find_matches">Найти совпадения</string>
 
 	<!-- Search and replace: labels -->
 	<string name="text_to_search">Текст для поиска</string>
 	<string name="hint_find_project_filter">Фильтровать файлы по расширению (необязательно)</string>
+	<string name="hint_replace_with">Заменить на</string>
+	<string name="label_match_case">Учитывать регистр</string>
+	<string name="label_whole_word">Слово целиком</string>
+	<string name="label_project_files">Файлы проекта вне модулей</string>
+	<string name="hint_file_search">Найти файлы</string>
 
 	<!-- Search and replace: messages -->
 	<string name="msg_search_modules">Искать в модулях</string>
@@ -271,6 +781,37 @@
 	<string name="msg_replacement">Замена</string>
 	<string name="msg_ignore_case">Игнорировать регистр</string>
 	<string name="msg_use_regex">Использовать REGEX</string>
+	<string name="msg_replace_done">Заменено: %1$d, файлов: %2$d</string>
+	<string name="msg_replace_done_with_issues">Заменено: %1$d, файлов: %2$d, пропущено: %3$d, с ошибкой: %4$d</string>
+	<string name="msg_replace_undone">Восстановлено файлов: %1$d</string>
+	<string name="msg_replace_busy">Замена ещё выполняется</string>
+	<string name="reason_changed_since_search">изменён после поиска, повторите поиск</string>
+	<string name="reason_changed_since_replace">изменён после замены</string>
+	<string name="reason_tab_closed">вкладка была закрыта</string>
+	<string name="msg_file_search_enter_opens">Enter открывает %1$s</string>
+	<string name="msg_file_search_too_many">Файлов: %1$d. Enter открывает не более %2$d, поэтому уточните шаблон.</string>
+	<string name="msg_file_search_no_matches">Подходящих файлов нет</string>
+	<string name="msg_file_search_invalid_pattern">Недопустимый шаблон: %1$s</string>
+	<string name="msg_no_search_matches">Совпадений не найдено.</string>
+
+	<!-- Search and replace: quantities -->
+	<plurals name="msg_replace_n_matches">
+		<item quantity="one">Заменить %1$d совпадение (файлов: %2$d)</item>
+		<item quantity="few">Заменить %1$d совпадения (файлов: %2$d)</item>
+		<item quantity="many">Заменить %1$d совпадений (файлов: %2$d)</item>
+		<item quantity="other">Заменить %1$d совпадения (файлов: %2$d)</item>
+	</plurals>
+	<plurals name="msg_file_search_enter_opens_all">
+		<item quantity="one">%1$d файл, Enter откроет его</item>
+		<item quantity="few">%1$d файла, Enter откроет все</item>
+		<item quantity="many">%1$d файлов, Enter откроет все</item>
+		<item quantity="other">%1$d файла, Enter откроет все</item>
+	</plurals>
+
+	<!-- Search and replace: content descriptions -->
+	<string name="cd_toolbar_replace_in_project">Заменить в проекте</string>
+	<string name="cd_replace_match_checkbox">Включить совпадение в %1$s, строка %2$d</string>
+	<string name="cd_replace_file_checkbox">Включить все совпадения в %1$s</string>
 
 	<!-- Editor: titles -->
 	<string name="title_files_unsaved">Несохраненные файлы</string>
@@ -279,6 +820,7 @@
 
 	<!-- Editor: actions -->
 	<string name="copy" tools:override="true">Копировать</string>
+	<string name="close_without_saving">Закрыть без сохранения файлов</string>
 	<string name="action_closeAll">Закрыть все</string>
 	<string name="action_closeOthers">Закрыть остальные</string>
 	<string name="action_closeThis">Закрыть этот</string>
@@ -288,22 +830,42 @@
 	<string name="action_expand_selection">Расширить выделение</string>
 	<string name="previous">Назад</string>
 	<string name="next">Далее</string>
+	<string name="save_and_close">Сохранить и закрыть</string>
 
 	<!-- Editor: messages -->
+	<string name="msg_clipboard_copy_failed">Не удалось скопировать в буфер обмена</string>
 	<string name="copied">Успешно скопировано!</string>
 	<string name="all_saved">Все файлы сохранены!</string>
 	<string name="save_failed">Не удалось сохранить файл</string>
 	<string name="msg_files_unsaved">Некоторые файлы не сохранены. Хотите сохранить их перед закрытием? Список несохраненных файлов: \n%s</string>
 	<string name="msg_drawer_for_files">Боковое меню содержит @@дерево файлов@@.</string>
 	<string name="msg_files_being_saved">Сохранение файла уже в процессе!</string>
+	<string name="msg_format_failed">Не удалось отформатировать файл: %1$s</string>
+	<string name="msg_format_failed_unexpected">Не удалось отформатировать файл. Подробности смотрите в журналах IDE.</string>
+
+	<!-- Editor: content descriptions -->
+	<string name="info_icon_content_description">Значок информации</string>
+
+	<!-- Templates and project wizard: titles -->
+	<string name="native_error_title">Требуется NDK</string>
 
 	<!-- Templates and project wizard: actions -->
 	<string name="create_project">Создать проект</string>
+	<string name="include_test_str">Добавить тесты Android</string>
+	<string name="use_cmake">Использовать систему сборки CMake</string>
+	<string name="browse">Обзор</string>
+	<string name="use_gradle_kotlin_dsl">Использовать Gradle Kotlin DSL (.kts)</string>
 
 	<!-- Templates and project wizard: labels -->
 	<string name="minimum_sdk">Минимальный SDK</string>
 	<string name="package_name">Имя пакета</string>
 	<string name="project_app_name">Имя приложения</string>
+	<string name="native_language">Нативный язык</string>
+	<string name="ndk_version_auto">NDK: автоматически</string>
+	<string name="choose_template">Выбор шаблона</string>
+	<string name="project_configuration">Конфигурация проекта</string>
+	<string name="project_location">Расположение проекта</string>
+	<string name="language">Язык</string>
 	<string name="template_basic">Базовый проект</string>
 	<string name="template_empty">Пустой проект</string>
 	<string name="template_navigation_drawer">Проект с Navigation Drawer</string>
@@ -317,8 +879,10 @@
 	<string name="wizard_module_type">Тип модуля</string>
 
 	<!-- Templates and project wizard: messages -->
+	<string name="error_ndk_not_found_or_incompatible">NDK не найден или несовместим. Установите NDK в настройках IDE.</string>
 	<string name="project_created_successfully">Проект создан успешно!</string>
 	<string name="project_creation_failed">Не удалось создать проект</string>
+	<string name="msg_cannnot_empty">Поле не может быть пустым!</string>
 	<string name="msg_empty_package">Пустое имя пакета</string>
 	<string name="msg_package_is_not_valid">Недопустимое имя пакета</string>
 	<string name="msg_package_is_to_long">Длинное имя пакета</string>
@@ -340,6 +904,8 @@
 	<string name="title_confirm_delete">Подтвердите удаление</string>
 
 	<!-- Files: actions -->
+	<string name="delete">Удалить</string>
+	<string name="rename">Переименовать</string>
 	<string name="new_file">Новый файл</string>
 	<string name="create_auto_layout">Создать файл макета</string>
 	<string name="new_java_class">Новый Java класс</string>
@@ -348,6 +914,8 @@
 	<string name="copy_path">Копировать путь</string>
 	<string name="rename_file">Переименовать</string>
 	<string name="delete_file">Удалить</string>
+	<string name="new_kotlin_class">Новый класс Kotlin</string>
+	<string name="pick_folder">Выбрать папку</string>
 
 	<!-- Files: labels -->
 	<string name="text_create">Создать</string>
@@ -362,8 +930,11 @@
 	<string name="classtype_activity">Активность</string>
 	<string name="title_interface">Интерфейс</string>
 	<string name="classtype_enum">Перечисление (Enum)</string>
+	<string name="filetype_source">Исходный файл</string>
+	<string name="filetype_header">Заголовочный файл</string>
 
 	<!-- Files: messages -->
+	<string name="file_name_too_long">Имя файла не может быть длиннее 40 символов</string>
 	<string name="msg_folder_creation_failed">Не удалось создать папку!</string>
 	<string name="msg_file_creation_failed">Не удалось создать файл!</string>
 	<string name="msg_layout_file_creation_failed">Не удалось создать файл макета!</string>
@@ -383,9 +954,14 @@
 	<string name="msg_newfile_dest">Место расположения: %s/</string>
 	<string name="msg_failed_list_files">Не удалось получить список проектов!</string>
 	<string name="msg_file_tree">Дерево файлов</string>
+	<string name="msg_no_subfolders">В папке %1$s нет вложенных папок.</string>
 	<string name="err_invalid_data_by_intent">Намерение вернуло недопустимые данные</string>
 	<string name="msg_select_from_primary_storage">Выберите каталог из основного хранилища</string>
 	<string name="err_authority_not_allowed">Полномочия \'%s\' не разрешены</string>
+	<string name="storage_not_accessible">Хранилище недоступно. Убедитесь, что устройство разблокировано, и повторите попытку.</string>
+
+	<!-- Files: content descriptions -->
+	<string name="cd_delete">Удалить</string>
 
 	<!-- Build and run: titles -->
 	<string name="title_first_build">Первая сборка</string>
@@ -410,10 +986,20 @@
 	<string name="hint_search_tasks">Поиск задач</string>
 
 	<!-- Build and run: messages -->
+	<string name="build_in_progress_warning">Сборка уже выполняется. Новый запрос проигнорирован.</string>
+	<string name="error_build_service_not_found">Служба сборки не найдена.</string>
+	<string name="error_task_execution_failed">Не удалось выполнить задачу.</string>
+	<string name="error_no_output_listing_file">В модели проекта не найден файл со списком выходных данных.</string>
+	<string name="error_no_apk_in_output_listing">В списке выходных данных не найден APK.</string>
+	<string name="error_apk_not_exist">Указанный файл APK не существует: %1$s</string>
+	<string name="info_build_cancelled">Сборка отменена пользователем.</string>
+	<string name="error_quick_run_failed">Быстрый запуск не удался.</string>
+	<string name="status_building">Сборка…</string>
 	<string name="msg_sync_needed">Файлы Gradle были изменены. Пожалуйста пересоберите свой проект, чтобы синхронизировать зависимости и конфигурации.</string>
 	<string name="preparing">Подготовка</string>
 	<string name="msg_installing_gradlew">Gradle Wrapper недоступен!\nУстановка версии Gradle по умолчанию. Gradle v7.4 будет скачан, если это необходимо.</string>
 	<string name="msg_first_build">Это первая сборка после установки AndroidIDE. Первая сборка обычно занимает больше времени, так как Gradle скачивает все зависимости и плагины. Этот процесс может занять 10–15 минут, в зависимости от производительности вашего устройства.\n\nПожалуйста, подождите&#8230;</string>
+	<string name="msg_project_initialization_failed_with_name">Не удалось инициализировать проект %1$s</string>
 	<string name="msg_initializing_project">Инициализация проекта</string>
 	<string name="msg_project_initialized">Проект инициализирован</string>
 	<string name="msg_project_initialization_failed">Сбой инициализации проекта</string>
@@ -435,11 +1021,16 @@
 	<string name="err_selected_variant_not_found">Выбранный вариант сборки не найден</string>
 	<string name="err_cannot_determine_package">Невозможно запустить приложение. Не удалось определить имя пакета.</string>
 	<string name="msg_launch_failure_no_app_module">Невозможно запустить приложение. В проекте не найдены модули приложения.</string>
+	<string name="msg_build_cancel_failed">Не удалось остановить сборку.</string>
 
 	<!-- Projects: titles -->
 	<string name="title_confirm_open_project">Открыть последний проект?</string>
 	<string name="title_close_project">Закрыть этот проект</string>
 	<string name="title_confirm_project_close">Закрыть проект</string>
+	<string name="project_info_title">Основные сведения о проекте</string>
+	<string name="project_info_general_title">Основное</string>
+	<string name="project_info_structure_title">Структура</string>
+	<string name="project_info_build_title">Сборка</string>
 	<string name="title_open_projects">Открывать последний проект</string>
 	<string name="title_confirm_project_open">Подтверждение открытия проекта</string>
 
@@ -447,15 +1038,64 @@
 	<string name="new_project">Новый проект</string>
 	<string name="msg_create_new_project">Создать проект</string>
 	<string name="msg_open_existing_project">Открыть проект</string>
+	<string name="open_from_folder">Открыть из папки</string>
+	<string name="find_saved_project">Найти сохранённый проект</string>
+	<string name="reset_sorting">Сброс</string>
+	<string name="apply_sorting">Сортировать</string>
+	<string name="filter_chip_remove_sort">Убрать сортировку</string>
+	<string name="filter_chip_remove_search">Убрать фильтр поиска</string>
+	<string name="cancel_project_text">Отмена</string>
+	<string name="toggle_sorting">Переключить сортировку</string>
+	<string name="delete_project">Удалить проект</string>
+	<string name="rename_project">Переименовать проект</string>
+
+	<!-- Projects: labels -->
+	<string name="date_created_label">Создан</string>
+	<string name="date_modified_label">Изменён</string>
+	<string name="search_projects_hint">Поиск проектов по имени…</string>
+	<string name="sort_projects_label">Сортировка проектов</string>
+	<string name="sort_by_hint">Сортировать по</string>
+	<string name="sort_by_name">Имя</string>
+	<string name="sort_by_created">Создан</string>
+	<string name="sort_by_modified">Последнее изменение</string>
+	<string name="filters_active">Фильтры включены</string>
+	<string name="project_info">Сведения</string>
+	<string name="project_info_name">Имя проекта</string>
+	<string name="project_info_path">Путь к проекту</string>
+	<string name="project_info_template">Базовый шаблон</string>
+	<string name="project_info_size">Размер проекта</string>
+	<string name="project_info_files_count">Количество файлов</string>
+	<string name="project_info_gradle_v">Версия Gradle</string>
+	<string name="project_info_kotlin_v">Версия Kotlin</string>
+	<string name="project_info_java_v">Версия Java</string>
+	<string name="project_name">Имя проекта</string>
 
 	<!-- Projects: messages -->
 	<string name="msg_picked_isnt_dir">Выбранный файл не является директорией!</string>
 	<string name="msg_create_new_project_greeting">Начните свой новый замечательный проект!</string>
 	<string name="msg_confirm_open_project">Хотите открыть последний проект? Последний раз вы работали над:\n%s</string>
 	<string name="msg_opened_project_does_not_exist">Последний открытый проект не существует!</string>
+	<string name="msg_project_cache_read_failure">Не удалось прочитать кэш проекта</string>
+	<string name="msg_recent_projects">Недавние проекты</string>
+	<string name="msg_create_new_from_recent">Нажмите кнопку «Новый проект», чтобы создать проект, или\n@@откройте его из папки@@</string>
+	<string name="msg_no_recent_projects">У вас нет недавних проектов</string>
+	<string name="loading_project">Загрузка проекта…</string>
+	<string name="msg_delete_selected_project">Вы действительно хотите удалить выбранный проект? Это действие нельзя отменить.</string>
+	<string name="msg_error_opening_project">Ошибка при открытии проекта.</string>
+	<string name="msg_delete_existing_project">Удалить сохранённый проект</string>
+	<string name="msg_delete_existing_project_failed">Не удалось удалить существующий проект.</string>
+	<string name="msg_no_projects_to_delete">Нет проектов для удаления.</string>
+	<string name="msg_create_new_project_instruction">Нажмите кнопку «Новый проект», чтобы создать проект.</string>
 	<string name="msg_confirm_project_close">Уверены, что хотите закрыть этот проект? Все запущенные Daemon\'ы Gradle будут остановлены после закрытия этого проекта.</string>
 	<string name="msg_open_projects">Если включено, IDE будет запоминать последний открытый проект и открывать его при последующих запусках</string>
 	<string name="msg_confirm_project_open">Спрашивать перед открытием последнего проекта.</string>
+	<string name="msg_new_project_name">Введите новое имя проекта</string>
+	<string name="msg_delete_project">Вы действительно хотите удалить проект?</string>
+	<string name="msg_current_name_unavailable">Текущее имя недоступно!</string>
+	<string name="project_directory_invalid">%s не является допустимой папкой проекта Android. Откройте другую папку.</string>
+	<string name="msg_cannot_access_folder">Нет доступа к папке %1$s. Проверьте разрешения на доступ к хранилищу.</string>
+	<string name="msg_no_valid_projects">В %1$s не найдено допустимых проектов Android</string>
+	<string name="msg_skipped_invalid_projects">Некоторые папки пропущены, так как не являются допустимыми папками проектов Android.</string>
 	<string name="msg_dir_picker_failed">Не удалось открыть файловый менеджер: %1$s</string>
 	<string name="msg_project_dir_inaccessible">Директория проекта недоступна</string>
 	<string name="msg_file_is_not_dir">Выбранный файл не является директорией</string>
@@ -529,6 +1169,12 @@
 	<string name="idepref_java_useGoogleStyle_summary">Используйте конфигурацию форматирования кода в стиле Google Java для форматирования исходного кода Java.</string>
 	<string name="idepref_java_diagnosticEnabled_title">Активировать анализ</string>
 	<string name="idepref_java_diagnosticsEnabled_summary">(ЭКСПЕРЕМЕНТАЛЬНО) Анализировать исходные файлы Java на предмет ошибок.</string>
+	<string name="idepref_java_previewfeaturesenabled_title">Предварительные возможности Java включены</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">(ЭКСПЕРИМЕНТАЛЬНО) Включает экспериментальные возможности компилятора Java</string>
+
+	<!-- Preferences: Kotlin -->
+	<string name="idepref_kotlin_lspEnabled_title">Kotlin LSP включён</string>
+	<string name="idepref_kotlin_lspEnabled_summary">Включить возможности Kotlin LSP (автодополнение, диагностика, форматирование кода)</string>
 
 	<!-- Preferences: XML formatting -->
 	<string name="idepref_xml_trimFinalNewLine_title">Стирать последний перенос строки</string>
@@ -565,6 +1211,8 @@
 	<string name="xml_formatting_options_summary">Настройте форматтер XML</string>
 
 	<!-- Preferences: build and run -->
+	<string name="pref_ide_configurations">Настройки IDE</string>
+	<string name="idepref_ide_configurations_summary">Настроить и обновить конфигурацию IDE</string>
 	<string name="idepref_build_clearCache_title">Очистить кэш Gradle</string>
 	<string name="idepref_build_clearCache_summary">Очистить директорию кэша Gradle. Это удалит все зависимости, скачанные Gradle. Необходимые файлы будут вновь скачаны при следующей сборке.</string>
 	<string name="idepref_build_customgradlecommands_title">Дополнительные команды Gradle</string>
@@ -573,6 +1221,10 @@
 	<string name="title_default_shell">Использовать системный shell в терминале</string>
 	<string name="msg_default_shell">Если включено, \'/system/bin/sh\' будет использовано в терминале.</string>
 	<string name="msg_clear_cache">Это удалит директорию кэша, созданную Gradle. Если вы удалите её, то следующая сборка может занять больше времени, чем обычно, так как Gradle будет скачивать необходимые файлы заново.\n\nВы уверены, что хотите удалить кэш?</string>
+	<string name="idepref_gradle_auto_tune_title">Автонастройка Gradle</string>
+	<string name="idepref_gradle_auto_tune_summary">Автоматически подстраивает параметры сборки Gradle под возможности устройства и его текущую температуру.</string>
+	<string name="idepref_dependencies_updater_title">Обновление зависимостей</string>
+	<string name="idepref_dependencies_updater_summary">При открытии build.gradle(.kts) показывать окно, которое автоматически обновляет объявленные зависимости.</string>
 	<string name="idepref_title_customGradleInstallation">Пользовательская установка Gradle</string>
 	<string name="idepref_msg_customGradleInstallation">Укажите пользовательскую установку Gradle для использования при сборке. Это ПЕРЕОПРЕДЕЛЯЕТ версию, указанную в gradle-wrapper.properties.</string>
 	<string name="idepref_buildnrun_summary">Настройте сборку Gradle.</string>
@@ -580,6 +1232,19 @@
 	<string name="idepref_launchAppAfterInstall_summary">Если включено, IDE запустит приложение (без подтверждения) сразу после его установки.</string>
 	<string name="idepref_jdkVersion_title">Версия JDK</string>
 	<string name="idepref_jdkVersion_summary">Выбрано: %1$s (перезапустите приложение после изменения)</string>
+
+	<!-- Preferences: Git -->
+	<string name="idepref_git_summary">Настроить и обновить конфигурацию Git</string>
+	<string name="idepref_git_author_title">Данные автора</string>
+	<string name="idepref_git_author_summary">Имя и электронная почта для коммитов</string>
+	<string name="idepref_git_user_name_title">Имя пользователя</string>
+	<string name="idepref_git_user_name_summary">Используется как имя автора в коммитах</string>
+	<string name="idepref_git_user_email_title">Электронная почта</string>
+	<string name="idepref_git_user_email_summary">Используется как почта автора в коммитах</string>
+	<string name="idepref_git_author_missing_warning">Чтобы делать коммиты, укажите автора Git в настройках.\nНажмите на аватар, чтобы узнать больше.</string>
+	<string name="idepref_git_add_commit_watermark">Добавлять пометку в коммиты</string>
+	<string name="idepref_git_add_commit_watermark_summary">Автоматически добавляет в коммиты Git упоминание AndroidIDE-dev. Его можно отключить для отдельных проектов на вкладке Git.</string>
+	<string name="idepref_git_commit_watermark_title">Пометка в коммитах</string>
 
 	<!-- Preferences: developer options -->
 	<string name="title_developer_options">Настройки разработчика</string>
@@ -589,4 +1254,6 @@
 	<string name="idepref_devOptions_dumpLogs_summary">Дамп логов AndroidIDE в $HOME/.androidide/logs</string>
 	<string name="idepref_devOptions_enableLogsender_title">Включить LogSender</string>
 	<string name="idepref_devOptions_enableLogsender_summary">Если отключено, журналы из приложений не будут отображаться в AndroidIDE</string>
+	<string name="idepref_devOptions_ideLogsDebugging_title">Отладка журналов IDE</string>
+	<string name="idepref_devOptions_ideLogsDebugging_summary">Включать отладочные записи в журналы IDE</string>
 </resources>
