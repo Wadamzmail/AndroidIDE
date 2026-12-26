@@ -313,13 +313,18 @@ internal class ToolingApiServerImpl(
 			// builder.forTasks(*message.tasks.filter { it.isNotBlank() }.toTypedArray())
 			// builder.configureFrom(message)
 			// Tasks go in the arguments, not forTasks, so a task option in buildParams binds to them.
-			builder.configureFrom(clientConfig, message.buildParams, message.tasks)
+			val progressListener = builder.configureFrom(clientConfig, message.buildParams, message.tasks)
 
 			this.buildCancellationToken = GradleConnector.newCancellationTokenSource()
 			builder.withCancellationToken(this.buildCancellationToken!!.token())
 
 			try {
-				builder.run()
+				try {
+					builder.run()
+				} finally {
+					// The final transform count goes before the result (ADFA-7442).
+					progressListener.flush()
+				}
 			} catch (error: Throwable) {
 				log.error("Failed to run tasks: {}", message.tasks, error)
 				return@runBuild TaskExecutionResult(

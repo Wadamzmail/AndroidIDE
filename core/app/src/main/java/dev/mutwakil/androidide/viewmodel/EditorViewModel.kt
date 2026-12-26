@@ -27,6 +27,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.GsonBuilder
 import dev.mutwakil.androidide.completion.kotlin.KotlinStubProgress
+import dev.mutwakil.androidide.handlers.transform.TransformCountRepository
+import dev.mutwakil.androidide.handlers.transform.TransformCountStore
+import dev.mutwakil.androidide.handlers.transform.TransformProgress
+import dev.mutwakil.androidide.handlers.transform.TransformRunKind
 import dev.mutwakil.androidide.indexing.service.IndexingState
 import dev.mutwakil.androidide.models.OpenedFilesCache
 import dev.mutwakil.androidide.models.SearchResult
@@ -54,6 +58,11 @@ import java.util.concurrent.atomic.AtomicInteger
 /** ViewModel for data used in [dev.mutwakil.androidide.activities.editor.EditorActivityKt] */
 @Suppress("PropertyName")
 class EditorViewModel : ViewModel() {
+	/** The running sync's or build's transform progress, here so that it survives a configuration change. */
+	val transformProgress = TransformProgress()
+
+	private val transformCounts = TransformCountRepository()
+
 	data class SearchResultSection(
 		val title: String?,
 		val results: Map<File, List<SearchResult>>,
@@ -576,6 +585,28 @@ class EditorViewModel : ViewModel() {
 			return ""
 		}
 		return manager.projectDir.name
+	}
+
+	/** Starts a run and loads the project's stored total and duration under [key] off the main thread. */
+	fun startTransformRun(
+		projectDir: File?,
+		kind: TransformRunKind,
+		key: String,
+	) {
+		val generation = transformProgress.start(kind, key)
+		if (projectDir == null) return
+		viewModelScope.launch {
+			transformProgress.setExpected(generation, transformCounts.expected(projectDir, key))
+		}
+	}
+
+	/** After a successful run only. */
+	fun saveTransformCount(projectDir: File?) {
+		val key = transformProgress.key ?: return
+		val count = transformProgress.lastCount
+		if (projectDir == null || count < TransformCountStore.MIN_STORED_COUNT) return
+		val durationMs = transformProgress.durationMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+		viewModelScope.launch { transformCounts.record(projectDir, key, count, durationMs) }
 	}
 }
 
