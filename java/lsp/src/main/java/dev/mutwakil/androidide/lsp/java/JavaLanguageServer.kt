@@ -27,9 +27,7 @@ import dev.mutwakil.androidide.indexing.jvm.JvmGeneratedIndexingService
 import dev.mutwakil.androidide.indexing.jvm.JvmLibraryIndexingService
 import dev.mutwakil.androidide.indexing.jvm.JvmModuleOutputIndexingService
 import dev.mutwakil.androidide.javac.services.fs.CacheFSInfoSingleton
-import dev.mutwakil.androidide.javac.services.fs.CachingJarFileSystemProvider.clearCache
-import dev.mutwakil.androidide.javac.services.fs.CachingJarFileSystemProvider.clearCachesForPaths
-import dev.mutwakil.androidide.javac.services.fs.CachingJarFileSystemProvider.closeRetired
+import dev.mutwakil.androidide.javac.services.fs.CachingJarFileSystemProvider
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.api.ILanguageServer
 import dev.mutwakil.androidide.lsp.api.IServerSettings
@@ -165,9 +163,9 @@ class JavaLanguageServer : ILanguageServer {
 	override fun shutdown() {
 		// (this.debugAdapter as? AutoCloseable?)?.close()
 		JavaCompilerProvider.getInstance().destroy()
-		SourceFileManager.clearCache()
+		val closeJarFileSystems = CachingJarFileSystemProvider.detach()
+		SourceFileManager.clearCache(closeJarFileSystems)
 		CacheFSInfoSingleton.clearCache()
-		clearCache()
 		EventBus.getDefault().unregister(this)
 		timer.cancel()
 		serverScope.cancel()
@@ -209,17 +207,14 @@ class JavaLanguageServer : ILanguageServer {
 		// Destory the NO_MODULE_COMPILER instance
 		JavaCompilerService.NO_MODULE_COMPILER.destroy()
 
-		// Clear cached file managers
-		SourceFileManager.clearCache()
-
-		// Clear cached JAR file system for R.jar
+		// Clear the cached JAR file systems for R.jar, and the superseded ones
 		// Using the cached instance will result in completions not being updated for updated resources
 		// TODO Clearing caches for JAR files ending with '/R.jar' is probably not a good idea
 		//    Maybe this could be improved by using data from the AndroidModule project model
-		clearCachesForPaths { path: String -> path.endsWith("/R.jar") }
+		val closeJarFileSystems = CachingJarFileSystemProvider.detach { path -> path.endsWith("/R.jar") }
 
-		// The file managers that held the superseded JAR file systems were closed above
-		closeRetired()
+		// Clear cached file managers. A compile may still use one, and with it those JAR file systems.
+		SourceFileManager.clearCache(closeJarFileSystems)
 
 		// Clear cached module-specific compilers
 		JavaCompilerProvider.getInstance().destroy()

@@ -117,6 +117,7 @@ import dev.mutwakil.androidide.viewmodel.BottomSheetViewModel
 import dev.mutwakil.androidide.viewmodel.EditorViewModel
 import dev.mutwakil.androidide.viewmodel.FileManagerViewModel
 import dev.mutwakil.androidide.viewmodel.FileOpResult
+import dev.mutwakil.androidide.viewmodel.IndexingStatusFormatter
 import dev.mutwakil.androidide.viewmodel.MetricsViewModel
 import dev.mutwakil.androidide.viewmodel.RecentProjectsViewModel
 import dev.mutwakil.androidide.xml.resources.ResourceTableRegistry
@@ -1073,11 +1074,21 @@ abstract class BaseEditorActivity :
 		val indexing = editorViewModel.indexingState
 		val stubs = editorViewModel.stubProgress
 		return when {
-			indexing is IndexingState.Indexing -> getString(string.status_indexing_classes, indexing.done, indexing.total)
+			indexing is IndexingState.Indexing -> indexingStatus(indexing)
 			stubs.isActive -> getString(string.status_generating_kotlin_stubs, stubs.completed, stubs.total)
 			else -> null
 		}
 	}
+
+	private fun indexingStatus(state: IndexingState.Indexing): CharSequence =
+		IndexingStatusFormatter.format(
+			state,
+			jarCounts = { done, total -> getString(string.status_indexing_classes, done, total) },
+			percent = { percent -> getString(string.status_indexing_percent, percent) },
+			percentWithEta = { percent, left -> getString(string.status_indexing_percent_eta, percent, left) },
+			lessThanMinute = { getString(string.status_indexing_less_than_minute) },
+			minutesLeft = { minutes -> resources.getQuantityString(R.plurals.status_indexing_minutes_left, minutes, minutes) },
+		)
 
 	/*
 	 * Deferred to the next main-loop message: the callbacks that clear a slot-owning flag often

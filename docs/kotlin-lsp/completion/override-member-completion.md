@@ -20,18 +20,19 @@ The provider implementation is kept in `OverrideCompletionProvider.kt`; generate
 
 The test helper creates a uniquely named source file for every completion request. Reusing a fixed virtual path such as `Main.kt` across multiple calls can return the previously registered PSI file in the test fixture, so later requests may analyze stale source text and resolve the caret against the wrong class. Keep each helper invocation isolated by using a monotonically increasing per-test file name and resolving the matching path.
 
-## Temporary debug logging
+## Cost
 
-The override provider emits structured SLF4J DEBUG messages under the logger name `OverrideCompletionProvider`. Enable this logger at DEBUG when diagnosing a completion request. The trace records:
+Completion runs on every key press, and an Android class inherits hundreds of members.
 
-- request file, caret offset, typed prefix, declaration context/kind, PSI element/range, and incoming item count;
-- each context guard and its reason for returning;
-- the selected class symbol, body range, and member-scope callable count;
-- every member accepted or rejected by member-scope filtering, including modality, origin, owner, and rejection reason;
-- per-candidate prefix, declaration-kind, modifier, and rendering decisions;
-- generated snippet text, requested imports, and final item/replacement counts.
+- `overridableMembers` asks the member scope by name. Every callable a scope returns is materialized, so
+  filtering its result afterwards costs the whole framework hierarchy.
+- `FileTypeNames` (imports, names that shadow a short type name) walks the file once per request, not once
+  per member.
+- Do not log per member. Log arguments are computed whatever the level, and reading an owner or a type for
+  one is as slow as using it.
 
-These logs are diagnostic only and do not change candidate selection or rendering. Advanced edit handlers also compare live PSI text with the current editor document and fail closed when the texts differ, preventing header edits from being calculated against a stale PSI snapshot. The `OverrideCompletionEditHandler` logger also records requested/existing/missing imports and the selected insertion location. Keep potentially verbose per-member messages at DEBUG; remove or reduce them after the failing scenarios have been diagnosed.
+A member that cannot be written is logged and skipped, and a failure of the whole collector leaves the
+other completions in place (`keepingOthers` in `KotlinCompletions.kt`).
 
 ## Context resolution
 
@@ -57,7 +58,7 @@ The Analysis API version used by this project does not expose `isCompanion` on t
 
 The renderer preserves relevant declaration modifiers (visibility, `suspend`, `operator`, and `infix`), generic parameters and constraints, parameter names, `vararg`, and non-Unit return types.
 Generated snippets escape backticks for snippet transport; tests should parse `insertText` before asserting the resulting Kotlin source text.
-Built-in signature types are kept qualified in generated declarations (for example, `kotlin.Int` and `kotlin.String`) to avoid introducing shadowing or import ambiguity; tests should assert the rendered qualified form. Java platform flexible types use their lower bound, and candidates whose nested generic arguments still render with `!` are omitted rather than emitted as invalid Kotlin. The platform-marker check ignores `!` characters inside backtick-quoted identifiers, so legal names such as `` `value!` `` remain eligible.
+Built-in signature types are kept qualified in generated declarations (for example, `kotlin.Int` and `kotlin.String`) to avoid introducing shadowing or import ambiguity; tests should assert the rendered qualified form. Java platform types are printed as their non-null bound at every level (`SOURCE_TYPE_RENDERER`), so `List<String!>!` becomes `kotlin.collections.MutableList<kotlin.String>`, which overrides it. A test checks the written declaration with the compiler's own diagnostics. Package-private members of another package are left out.
 
 For a concrete inherited member with one unambiguous class implementation, the body delegates to `super`. The provider first checks `directlyOverriddenSymbols`; when a class member-scope fake override has no direct override entries, it falls back to `fakeOverrideOriginal` to identify the declaration that supplies the inherited implementation. Interface-only, abstract, and ambiguous/multiple implementations are not treated as concrete class implementations. A non-Unit function returns the super-call result. When no safe concrete class implementation is available, the body uses:
 
@@ -95,10 +96,6 @@ The inserted text uses snippet format. Kotlin backtick quoting is escaped separa
 Generated declarations and superclass calls escape hard Kotlin keywords and non-plain identifiers with backticks, including inherited member and parameter names. Existing incomplete function/property declarations only receive candidates of the matching declaration kind. Declaration-context guards are scoped to the nearest class or object, so an enclosing local function or property does not suppress completion inside a nested local class or anonymous object. Generic function type parameters are forwarded explicitly in generated `super` calls. Qualified signature types remain qualified when a same-file classifier or type parameter could shadow their short name. Root-package imports retain a trailing newline. If the live PSI entry is unavailable after accepting a completion, the shared advanced edit handler fails closed instead of calculating edits from a potentially stale analysis snapshot. This protects ordinary Kotlin auto-import and other advanced completion edits from being applied at stale buffer coordinates.
 
 Do not replace this with hard-coded spaces or a fixed indentation width. Keep indentation tests for both nested body indentation and the closing declaration indentation whenever the renderer changes.
-
-## Temporary test-result logging
-
-The failing override completion tests print the full completion result immediately before assertions through `logCompletionItems`. Each record includes the test scenario, candidate count, label, detail, generated snippet (with escaped newlines/tabs for readable CI output), and requested imports. For tests that call `single()`, logging happens before extracting the item so an empty candidate list is visible even when extraction throws. This instrumentation is intended for the next diagnostic test run and can be removed once the remaining mismatches are fixed.
 
 ## Tests
 

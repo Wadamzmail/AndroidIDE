@@ -138,7 +138,8 @@ class KotlinStubCoordinatorTest {
 			withTimeout(10_000) {
 				while ("B.java" !in app.stubs() || !stub.exists() || stub.readText() != "changed") delay(5)
 			}
-			assertThat(generated).containsExactly("A.kt", "B.kt")
+			// A set: the save and the reconcile both ask for B.kt, which is generated twice if they overlap.
+			assertThat(generated.toSet()).containsExactly("A.kt", "B.kt")
 		}
 
 	@Test

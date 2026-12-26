@@ -1,10 +1,6 @@
 package dev.mutwakil.androidide.indexing.jvm
 
 import android.content.Context
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.joinAll
 import dev.mutwakil.androidide.indexing.FilteredIndex
 import dev.mutwakil.androidide.indexing.IndexSessionLifetime
 import dev.mutwakil.androidide.indexing.IndexWriteSettings
@@ -19,14 +15,18 @@ import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_CONTAINING_C
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_PATH
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_PACKAGE_ROOT
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_IMPORT_STATIC_MEMBER
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_LANGUAGE
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_KIND
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_LANGUAGE
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_NAME
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_PACKAGE
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor.KEY_RECEIVER_TYPE
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex.Companion.DB_NAME_DEFAULT
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex.Companion.INDEX_NAME_LIBRARY
 import dev.mutwakil.androidide.indexing.util.BackgroundIndexer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.joinAll
 import java.io.Closeable
 import java.io.File
 
@@ -163,9 +163,10 @@ open class JvmSymbolIndex(
 		sourceId: String,
 		fingerprint: String,
 		file: File,
+		onRows: ((Int) -> Unit)? = null,
 	): Int {
 		val sqlite = backing as? SQLiteIndex<*> ?: throw UnsupportedOperationException("Only a SQLite index imports")
-		return sqlite.importSource(sourceId, fingerprint, file)
+		return sqlite.importSource(sourceId, fingerprint, file, onRows)
 	}
 
 	/** See [SQLiteIndex.createTableIndexes]; throws [UnsupportedOperationException] unless the backing index is SQLite. */
@@ -236,6 +237,19 @@ open class JvmSymbolIndex(
 				eq(KEY_RECEIVER_TYPE, receiverTypeFqName)
 				if (namePrefix.isNotEmpty()) prefix(KEY_NAME, namePrefix)
 				this.limit = limit
+			},
+		)
+
+	/** Every extension of [receiverTypeName] with one of [names]; bounded by the overloads of those. */
+	fun findExtensionsNamed(
+		receiverTypeName: String,
+		names: Collection<String>,
+	): Sequence<JvmSymbol> =
+		query(
+			indexQuery {
+				eq(KEY_RECEIVER_TYPE, receiverTypeName)
+				anyOf(KEY_NAME, names)
+				limit = 0
 			},
 		)
 

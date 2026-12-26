@@ -43,9 +43,12 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import dev.mutwakil.androidide.app.BaseApplication;
+import dev.mutwakil.androidide.javac.services.NBParserFactory;
 import dev.mutwakil.androidide.javac.services.compiler.ReusableBorrow;
 import dev.mutwakil.androidide.javac.services.partial.DiagnosticListenerImpl;
+import dev.mutwakil.androidide.javac.services.util.JavaDiagnosticUtils;
 import dev.mutwakil.androidide.lsp.java.models.CompilationRequest;
+import dev.mutwakil.androidide.lsp.java.models.DiagnosticCode;
 import dev.mutwakil.androidide.lsp.java.visitors.MethodRangeScanner;
 import dev.mutwakil.androidide.models.Range;
 import dev.mutwakil.androidide.preferences.internal.JavaPreferences;
@@ -62,11 +65,35 @@ import openjdk.source.util.TreePath;
 import openjdk.tools.javac.api.ClientCodeWrapper;
 import openjdk.tools.javac.api.JavacTaskImpl;
 import openjdk.tools.javac.code.Kinds;
+import openjdk.tools.javac.tree.JCTree;
 import openjdk.tools.javac.util.JCDiagnostic;
 
 public class CompileBatch implements AutoCloseable {
 
     public static final String DEFAULT_COMPILER_SOURCE_AND_TARGET_VERSION = "11";
+    static final String[] ANALYSIS_FLAGS = {
+            "-proc:none",
+            "-g",
+            "-parameters",
+            "-XDcompilePolicy=byfile",
+            "-XD-Xprefer=source",
+            "-XDide",
+            "-XDkeepCommentsOverride=ignore",
+            "-XDsuppressAbortOnBadClassFile",
+            "-XDshould-stop.at=GENERATE",
+            "-XDdiags.formatterOptions=-source",
+            "-XDdiags.layout=%L%m|%L%m|%L%m",
+            "-XDbreakDocCommentParsingOnError=false",
+            "-Xlint:cast",
+            "-Xlint:deprecation",
+            "-Xlint:empty",
+            "-Xlint:fallthrough",
+            "-Xlint:finally",
+            "-Xlint:path",
+            "-Xlint:unchecked",
+            "-Xlint:varargs",
+            "-Xlint:static"
+    };
     protected final JavaCompilerService parent;
     protected final ReusableBorrow borrow;
     protected final JavacTaskImpl task;
@@ -163,31 +190,11 @@ public class CompileBatch implements AutoCloseable {
         }
 
         setupCompileOptions(parent.module, options);
-        Collections.addAll(options, "-proc:none", "-g");
         //expermintal
         if (BaseApplication.getBaseInstance().getPrefManager().getBoolean(JavaPreferences.JAVA_PREVIEW_FEATURES_ENABLED, false))
             Collections.addAll(options, "--enable-preview");
 
-        Collections.addAll(
-                options,
-                "-XDcompilePolicy=byfile",
-                "-XD-Xprefer=source",
-                "-XDide",
-                "-XDkeepCommentsOverride=ignore",
-                "-XDsuppressAbortOnBadClassFile",
-                "-XDshould-stop.at=GENERATE",
-                "-XDdiags.formatterOptions=-source",
-                "-XDdiags.layout=%L%m|%L%m|%L%m",
-                "-XDbreakDocCommentParsingOnError=false",
-                "-Xlint:cast",
-                "-Xlint:deprecation",
-                "-Xlint:empty",
-                "-Xlint:fallthrough",
-                "-Xlint:finally",
-                "-Xlint:path",
-                "-Xlint:unchecked",
-                "-Xlint:varargs",
-                "-Xlint:static");
+        Collections.addAll(options, ANALYSIS_FLAGS);
 
         return options;
     }
@@ -228,7 +235,7 @@ public class CompileBatch implements AutoCloseable {
         // Check for "class not found errors" that refer to package private classes
         Set<Path> addFiles = new HashSet<>();
         for (Diagnostic<? extends JavaFileObject> err : parent.diagnostics) {
-            if (!err.getCode().equals("compiler.err.cant.resolve.location")) {
+            if (!DiagnosticCode.NOT_IMPORTED.getId().equals(err.getCode())) {
                 continue;
             }
             if (!isValidFileRange(err)) {
@@ -277,8 +284,38 @@ public class CompileBatch implements AutoCloseable {
 
         @Override
         public void report(final Diagnostic<? extends JavaFileObject> diagnostic) {
+            if (isUnresolvedNameWithoutRange(diagnostic) && !restoreNameEnd(diagnostic)) {
+                return;
+            }
             consumer.accept(diagnostic);
             super.report(diagnostic);
+        }
+
+        /**
+         * Whether this is an unresolved name whose range is not valid. In a lambda that is still being typed, as in
+         * {@code call(x -> { new Foo}, javac reports the name from a copy of the tree. The copy has no entry in the
+         * end position table, so its end position is -1.
+         */
+        private static boolean isUnresolvedNameWithoutRange(
+                final Diagnostic<? extends JavaFileObject> diagnostic) {
+            return DiagnosticCode.NOT_IMPORTED.getId().equals(diagnostic.getCode())
+                    && (diagnostic.getStartPosition() < 0
+                    || diagnostic.getEndPosition() < diagnostic.getStartPosition());
+        }
+
+        /** Gives a diagnostic's identifier its end position back. Returns false if its range is still not valid. */
+        private static boolean restoreNameEnd(final Diagnostic<? extends JavaFileObject> diagnostic) {
+            final JCDiagnostic javacDiagnostic = JavaDiagnosticUtils.asJCDiagnostic(diagnostic);
+            if (javacDiagnostic == null
+                    || !(javacDiagnostic.getTree() instanceof JCTree.JCIdent)
+                    || !(javacDiagnostic.getDiagnosticSource().getEndPosTable()
+                    instanceof NBParserFactory.NBJavacParser.EndPosTableImpl)) {
+                return false;
+            }
+            final JCTree.JCIdent name = (JCTree.JCIdent) javacDiagnostic.getTree();
+            ((NBParserFactory.NBJavacParser.EndPosTableImpl) javacDiagnostic.getDiagnosticSource().getEndPosTable())
+                    .storeExactEnd(name, name.pos + name.name.length());
+            return !isUnresolvedNameWithoutRange(diagnostic);
         }
     }
 }

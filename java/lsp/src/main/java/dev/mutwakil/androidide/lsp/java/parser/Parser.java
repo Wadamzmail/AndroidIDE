@@ -17,24 +17,22 @@
 
 package dev.mutwakil.androidide.lsp.java.parser;
 
-import dev.mutwakil.androidide.lsp.java.compiler.SourceFileManager;
 import dev.mutwakil.androidide.lsp.java.compiler.SourceFileObject;
 import dev.mutwakil.androidide.models.Position;
 import dev.mutwakil.androidide.models.Range;
-import dev.mutwakil.androidide.projects.IProjectManager;
-import dev.mutwakil.androidide.projects.api.ModuleProject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import jdkx.tools.JavaCompiler;
+import jdkx.tools.JavaFileManager;
 import jdkx.tools.JavaFileObject;
 import openjdk.source.tree.ClassTree;
 import openjdk.source.tree.CompilationUnitTree;
@@ -51,7 +49,6 @@ import openjdk.tools.javac.api.JavacTool;
 public class Parser {
 
   private static final JavaCompiler COMPILER = JavacTool.create();
-  private static SourceFileManager FILE_MANAGER = SourceFileManager.NO_MODULE;
   private static final Logger LOG = LoggerFactory.getLogger(Parser.class);
   private static Parser cachedParse;
   private static long cachedModified = -1;
@@ -78,22 +75,17 @@ public class Parser {
   }
 
   /**
-   * Create a task that compiles a single file
+   * Create a task that parses a single file.
+   *
+   * <p>
+   * A parse needs no source path or classpath, so the task gets a file manager of its own and never touches the module's cached {@code SourceFileManager}. That one wraps a {@code JavacFileManager}, which is not thread-safe, and is guarded only by the compile lock; parsing on it from another thread would race a compile, and taking that lock here could block a caller that must never wait for it (ADFA-7536).
    */
   private static JavacTask singleFileTask(JavaFileObject file) {
-    final var workspace = IProjectManager.getInstance().getWorkspace();
-    final var module = workspace != null
-      ? workspace.findModuleForFile(Paths.get(file.toUri()).toFile(), false)
-      : null;
-
-    if (module != null) {
-      FILE_MANAGER = SourceFileManager.forModule(module);
-    }
-
+    final JavaFileManager fileManager = COMPILER.getStandardFileManager(null, null, StandardCharsets.UTF_8);
     return (JavacTask)
       COMPILER.getTask(
         null,
-        FILE_MANAGER,
+        fileManager,
         Parser::ignoreError,
         Collections.emptyList(),
         Collections.emptyList(),

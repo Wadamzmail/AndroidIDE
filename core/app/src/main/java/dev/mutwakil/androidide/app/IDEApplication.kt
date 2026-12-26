@@ -156,6 +156,9 @@ class IDEApplication :
 		Thread.setDefaultUncaughtExceptionHandler(::handleUncaughtException)
 
 		super.onCreate()
+		// Before any activity exists, so Samsung's shared clipboard manager
+		// holds the Application (ADFA-7464).
+		SamsungClipboardLeakFix.apply(this)
 
 		// @devs: looking to initialize a component at application startup?
 		// first, decide whether the component you want to initialize can be

@@ -1,123 +1,93 @@
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
 import dev.mutwakil.androidide.indexing.api.indexQuery
+import dev.mutwakil.androidide.indexing.jvm.JvmFieldInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
 import dev.mutwakil.androidide.indexing.jvm.dedupeKey
-import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.types.KaClassType
-import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
-import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.name.Name
 
+/** Names asked for in one query, well below SQLite's limit on bound values. */
+private const val NAMES_PER_QUERY = 50
+
 /**
- * Collects unimported extensions applicable to [receiverType].
+ * The names of the extensions that [indexes] hold for the receivers in [receiverTypeNames].
  *
- * Unlike [collectUnimportedSymbolMatches], extension lookup is constrained by the receiver type
- * before matching names. This is important for member completion: the receiver expression is
- * explicit, and a top-level extension is not discoverable through the ordinary unimported-symbol
- * name query alone.
- *
- * Names are read as distinct values for each indexed receiver type. This keeps fuzzy and camel-case
- * matching available without fetching every extension row for a receiver on each keystroke. Rows
- * are then fetched by receiver and name, with a bounded overload budget.
+ * Read once per request and used twice: to look the names up in the file's scopes, and to fetch the
+ * ones no scope has. Unfiltered by the typed prefix, since completion also accepts camel-case and
+ * fuzzy matches, and unlimited, since a capped name list silently loses candidates.
  */
-internal fun KaSession.collectUnimportedExtensionMatches(
-	receiverType: KaType,
+internal class IndexedExtensions(
 	indexes: List<JvmSymbolIndex>,
-	partial: String,
-	limit: Int,
-	fetchBudget: Int,
-	nameFilter: (Name) -> Boolean,
-	accept: (JvmSymbol) -> Boolean,
-): Int {
-	if (limit <= 0 || fetchBudget <= 0) return 0
+	receiverTypeNames: Set<String>,
+) {
+	private class Receiver(
+		val index: JvmSymbolIndex,
+		val typeName: String,
+		val names: List<String>,
+	)
 
-	val receiverNames = receiverTypeIndexNames(receiverType)
-	if (receiverNames.isEmpty()) return 0
-
-	val seen = mutableSetOf<String>()
-	val rejectedRows = mutableSetOf<Pair<String, String>>()
-
-	fun acceptFirstOccurrence(symbol: JvmSymbol): Boolean {
-		val key = symbol.dedupeKey
-		if (key in seen) return false
-
-		val row = symbol.sourceId to symbol.key
-		if (row in rejectedRows) return false
-
-		if (!accept(symbol)) {
-			rejectedRows.add(row)
-			return false
-		}
-
-		seen.add(key)
-		return true
-	}
-
-	val exactSources = mutableListOf<() -> Sequence<JvmSymbol>>()
-	val prefixSources = mutableListOf<() -> Sequence<JvmSymbol>>()
-	for (index in indexes) {
-		for (receiverName in receiverNames) {
-			abortIfCancelled()
-			val names =
-				index.distinctValues(
-					JvmSymbolDescriptor.KEY_NAME,
+	// In the order of the indexes, then of the receivers: a type's own extensions before its supertypes'.
+	private val receivers =
+		indexes.flatMap { index ->
+			receiverTypeNames.mapNotNull { typeName ->
+				abortIfCancelled()
+				val query =
 					indexQuery {
-						eq(JvmSymbolDescriptor.KEY_RECEIVER_TYPE, receiverName)
-						anyOf(
-							JvmSymbolDescriptor.KEY_KIND,
-							listOf(
-								JvmSymbolKind.EXTENSION_FUNCTION.name,
-								JvmSymbolKind.EXTENSION_PROPERTY.name,
-							),
-						)
-						this.limit = 0
-					},
-				).filter(Name::isValidIdentifier)
-					.filter {
-						abortIfCancelled()
-						nameFilter(Name.identifier(it))
+						eq(JvmSymbolDescriptor.KEY_RECEIVER_TYPE, typeName)
+						limit = 0
 					}
-					.distinct()
-					.sortedWith(
-						compareBy<String> { !it.equals(partial, ignoreCase = true) }
-							.thenBy { it.lowercase() },
-					)
-
-			for (name in names) {
-				val source = {
-					abortIfCancelled()
-					index.findExtensionsFor(
-						receiverTypeFqName = receiverName,
-						namePrefix = name,
-						limit = fetchBudget,
-					).filter { symbol ->
-						symbol.shortName == name && symbol.isExtension
-					}
-				}
-				if (name.equals(partial, ignoreCase = true)) {
-					exactSources.add(source)
-				} else {
-					prefixSources.add(source)
-				}
+				val names = index.distinctValues(JvmSymbolDescriptor.KEY_NAME, query).filter(Name::isValidIdentifier).toList()
+				if (names.isEmpty()) null else Receiver(index, typeName, names)
 			}
 		}
-	}
 
-	return collectUpToLimit(
-		limit = limit,
-		sources = exactSources + prefixSources,
-		accept = ::acceptFirstOccurrence,
-	)
+	val names: Set<Name> = receivers.flatMapTo(LinkedHashSet()) { receiver -> receiver.names.map(Name::identifier) }
+
+	/**
+	 * Hands the extensions whose names pass [nameFilter] to [accept], those named [partial] first, until
+	 * it has taken [limit] of them. Returns how many it took.
+	 *
+	 * Rows are fetched for many names at a time. One query per name made completing right after a dot,
+	 * where every name passes, run hundreds of them.
+	 */
+	fun collect(
+		partial: String,
+		limit: Int,
+		nameFilter: (Name) -> Boolean,
+		accept: (JvmSymbol) -> Boolean,
+	): Int {
+		val taken = HashSet<String>()
+
+		fun sources(isExact: Boolean): List<() -> Sequence<JvmSymbol>> =
+			receivers.flatMap { receiver ->
+				receiver.names
+					.filter { it.equals(partial, ignoreCase = true) == isExact && nameFilter(Name.identifier(it)) }
+					.sortedBy { it.lowercase() }
+					.chunked(NAMES_PER_QUERY)
+					.map { names ->
+						{
+							abortIfCancelled()
+							receiver.index
+								.findExtensionsNamed(receiver.typeName, names)
+								.filter { it.isExtension }
+						}
+					}
+			}
+
+		return collectUpToLimit(limit, sources(isExact = true) + sources(isExact = false)) { symbol ->
+			symbol.dedupeKey !in taken && accept(symbol).also { if (it) taken += symbol.dedupeKey }
+		}
+	}
 }
 
-private fun KaSession.receiverTypeIndexNames(receiverType: KaType): Set<String> =
-	(sequenceOf(receiverType) + receiverType.allSupertypes)
-		.mapNotNull { type ->
-			val lowerBound = if (type is KaFlexibleType) type.lowerBound else type
-			(lowerBound as? KaClassType)?.classId
-		}
-		.flatMapTo(LinkedHashSet(), ::extensionIndexReceiverNames)
+/** Whether this extension is declared on a nullable type, such as `String?`. */
+internal val JvmSymbol.hasNullableReceiver: Boolean
+	get() =
+		when (val info = data) {
+			is JvmFunctionInfo -> info.kotlin?.receiverTypeDisplayName
+			is JvmFieldInfo -> info.kotlin?.receiverTypeDisplayName
+			else -> null
+		}.orEmpty().endsWith("?")

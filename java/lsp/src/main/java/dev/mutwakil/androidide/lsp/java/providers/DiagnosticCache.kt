@@ -25,16 +25,21 @@ internal class DiagnosticCache {
 		modifiedAt: Instant,
 	): DiagnosticResult? = if (analyzedAt[file]?.isAfter(modifiedAt) == true) latest else null
 
-	/** Keeps [result], unless [invalidate] ran since [generation]: the analysis read what is now outdated. */
+	/**
+	 * Keeps [result], unless [invalidate] ran since [generation]: the analysis read what is now outdated.
+	 *
+	 * @param startedAt When the analysis started, so that an edit made during it counts as a change.
+	 */
 	@Synchronized
 	fun put(
 		file: Path,
 		result: DiagnosticResult,
 		generation: Int,
+		startedAt: Instant,
 	) {
 		if (generation != this.generation) return
 		latest = result
-		analyzedAt[file] = Instant.now()
+		analyzedAt[file] = startedAt
 	}
 
 	@Synchronized

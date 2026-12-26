@@ -13,36 +13,42 @@ import org.slf4j.LoggerFactory
 private val logger = LoggerFactory.getLogger("EditExts")
 
 fun TextRange.toRange(containingFile: PsiFile): Range {
-	val doc = PsiDocumentManager.getInstance(containingFile.project).getDocument(containingFile)
-		?: return Range.NONE
+	val doc =
+		PsiDocumentManager.getInstance(containingFile.project).getDocument(containingFile)
+			?: return Range.NONE
 	val startLine = doc.getLineNumber(startOffset)
 	val startCol = startOffset - doc.getLineStartOffset(startLine)
 	val endLine = doc.getLineNumber(endOffset)
 	val endCol = endOffset - doc.getLineStartOffset(endLine)
 	return Range(
-		start = Position(
-			line = startLine,
-			column = startCol,
-			index = startOffset,
-		), end = Position(
-			line = endLine,
-			column = endCol,
-			index = endOffset,
-		)
+		start =
+			Position(
+				line = startLine,
+				column = startCol,
+				index = startOffset,
+			),
+		end =
+			Position(
+				line = endLine,
+				column = endCol,
+				index = endOffset,
+			),
 	)
 }
 
 context(ctx: AnalysisContext)
-internal fun insertImport(fqn: String): List<TextEdit> =
-	insertImport(ctx.ktFile, fqn)
+internal fun insertImport(fqn: String): List<TextEdit> = insertImport(ctx.ktFile, fqn)
 
-internal fun insertImport(ktFile: KtFile, fqn: String): List<TextEdit> {
+internal fun insertImport(
+	ktFile: KtFile,
+	fqn: String,
+): List<TextEdit> {
 	val imports = ktFile.importDirectives
 	val importText = "import $fqn"
 	for (import in imports) {
 		val thisFqn = import.importedFqName?.asString() ?: ""
 		if (thisFqn == fqn) return emptyList()
-		if (thisFqn.substringBeforeLast('.') + ".*" == fqn) return emptyList()
+		if (import.isAllUnder && thisFqn == fqn.substringBeforeLast('.')) return emptyList()
 
 		if (fqn < thisFqn) {
 			logger.info("insert '{}' before '{}'", importText, thisFqn)
@@ -56,41 +62,56 @@ internal fun insertImport(ktFile: KtFile, fqn: String): List<TextEdit> {
 		return insertAfter(last, System.lineSeparator() + importText)
 	}
 
-	ktFile.packageDirective?.also { pkg ->
+	if (ktFile.packageFqName.isRoot) {
+		// The package directive is there but empty, so nothing separates it from the first declaration.
+		ktFile.declarations.firstOrNull()?.let { return insertBefore(it, importText + System.lineSeparator()) }
+	}
+
+	ktFile.packageDirective?.takeUnless { ktFile.packageFqName.isRoot }?.also { pkg ->
 		logger.info("insert {} after package stmt: {}", importText, pkg.text)
 		return insertAfter(pkg, System.lineSeparator() + importText)
 	}
+
+	// File annotations must come before the imports.
+	ktFile.fileAnnotationList?.let { return insertAfter(it, System.lineSeparator() + importText) }
 
 	logger.info("insert {} at top", importText)
 	val start = Position(0, 0)
 	return listOf(
 		TextEdit(
 			range = Range(start, start),
-			newText = importText + System.lineSeparator()
-		)
+			newText = importText + System.lineSeparator(),
+		),
 	)
 }
 
-internal fun insertBefore(element: PsiElement, text: String): List<TextEdit> {
+internal fun insertBefore(
+	element: PsiElement,
+	text: String,
+): List<TextEdit> {
 	val range = rangeOf(element)
 	return listOf(
 		TextEdit(
 			range = Range(range.start, range.start),
-			newText = text
-		)
+			newText = text,
+		),
 	)
 }
 
-internal fun insertAfter(element: PsiElement, text: String): List<TextEdit> {
+internal fun insertAfter(
+	element: PsiElement,
+	text: String,
+): List<TextEdit> {
 	val range = rangeOf(element)
 	return listOf(
 		TextEdit(
 			range = Range(range.end, range.end),
-			newText = text
-		)
+			newText = text,
+		),
 	)
 }
 
-internal fun rangeOf(element: PsiElement, containingFile: PsiFile = element.containingFile): Range {
-	return element.textRange.toRange(containingFile)
-}
+internal fun rangeOf(
+	element: PsiElement,
+	containingFile: PsiFile = element.containingFile,
+): Range = element.textRange.toRange(containingFile)

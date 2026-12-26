@@ -1,5 +1,4 @@
 /*
-/*
  *  This file is part of AndroidIDE.
  *
  *  AndroidIDE is free software: you can redistribute it and/or modify
@@ -65,8 +64,8 @@ class AddImportTest {
 			assertThat(result.titles).contains("java.util.stream.Stream")
 		}
 	}
-	
-    @Test
+
+	@Test
 	fun `autofix add import`() {
 		JavaLSPTest.apply {
 			openFile("actions/AddImportAction")
@@ -92,6 +91,20 @@ class AddImportTest {
 			assertThat(classes["Stream"]).contains("java.util.stream.Stream")
 
 			assertThat(imports).doesNotContain("java.util.stream.Stream")
+		}
+	}
+
+	@Test
+	fun `autofix imports the simple names of an unfinished file`() {
+		JavaLSPTest.apply {
+			openFile("actions/AutoFixImportsUnfinished")
+			val diagnostic = unresolvedLocationDiagnostic()
+			val data = createActionData(diagnostic, file!!.toFile(), file!!, server)
+
+			val result = runBlocking { AutoFixImportsAction().execAction(data) } as Result
+
+			// `java.lang.Collectors` is written in full, so an import of another Collectors would not fix it.
+			assertThat(result.classes.keys).containsExactly("Stream", "Random")
 		}
 	}
 
@@ -163,7 +176,4 @@ class AddImportTest {
 				},
 			) { "no unresolved-location diagnostic found in ${JavaLSPTest.file}" }
 		}
-
 }
-
-*/

@@ -38,6 +38,23 @@ class EditExtsTest : KtLspTest() {
 	}
 
 	@Test
+	fun `a file without a package gets the import on a line of its own`() {
+		for (source in listOf("class Main", "@file:JvmName(\"X\")\n\nclass Main", "// note\nclass Main")) {
+			val edit = insert(source, "a.A").single()
+			val lines = source.lines().toMutableList()
+			val line = lines[edit.range.start.line]
+			lines[edit.range.start.line] = line.substring(0, edit.range.start.column) + edit.newText + line.substring(edit.range.start.column)
+			assertTrue(lines.joinToString("\n"), "import a.A" in lines.joinToString("\n").lines())
+			assertTrue(lines.joinToString("\n").trimEnd().endsWith("\nclass Main") || source.startsWith("class"))
+		}
+	}
+
+	@Test
+	fun `a star import of the package is enough`() {
+		assertTrue(insert("package p\nimport a.*", "a.A").isEmpty())
+	}
+
+	@Test
 	fun `inserts before the very first import`() {
 		val edit =
 			insert(
@@ -96,6 +113,14 @@ class EditExtsTest : KtLspTest() {
 			).single()
 		assertEquals(0, edit.range.start.line)
 		assertEquals(9, edit.range.start.column)
+		assertEquals("${nl}import a.A", edit.newText)
+	}
+
+	@Test
+	fun `inserts after the annotations of a file that holds nothing else`() {
+		val edit = insert("@file:Suppress(\"unused\")", "a.A").single()
+		assertEquals(0, edit.range.start.line)
+		assertEquals(24, edit.range.start.column)
 		assertEquals("${nl}import a.A", edit.newText)
 	}
 }

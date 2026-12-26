@@ -27,6 +27,7 @@ import dev.mutwakil.androidide.projects.FileManager
 import dev.mutwakil.androidide.projects.IProjectManager
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
+import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -139,6 +140,7 @@ class JavaDiagnosticProvider {
 
 		override fun run() {
 			val generation = cache.generation
+			val startedAt = Instant.now()
 			result =
 				try {
 					compiler.compile(file).get { task -> doAnalyze(file, task) }
@@ -153,7 +155,7 @@ class JavaDiagnosticProvider {
 					compiler.destroy()
 					analyzing.set(false)
 				}.also {
-					cache.put(file, it, generation)
+					cache.put(file, it, generation, startedAt)
 				}
 		}
 	}

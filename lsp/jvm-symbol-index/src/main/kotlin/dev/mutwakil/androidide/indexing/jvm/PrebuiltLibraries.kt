@@ -3,9 +3,9 @@ package dev.mutwakil.androidide.indexing.jvm
 import android.content.Context
 import com.aayushatharva.brotli4j.Brotli4jLoader
 import com.aayushatharva.brotli4j.decoder.BrotliInputStream
+import dev.mutwakil.androidide.indexing.SQLiteIndex
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import dev.mutwakil.androidide.indexing.SQLiteIndex
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.FileNotFoundException
@@ -45,10 +45,12 @@ class PrebuiltLibraries internal constructor(
 	/**
 	 * Imports the library with [identity] into [index] as that source, recording [identity] as its
 	 * fingerprint, and returns its row count. Throws if it isn't shipped or its file can't be read.
+	 * [onRows] gets the rows imported so far after each batch; see [SQLiteIndex.importSource].
 	 */
 	suspend fun importInto(
 		index: JvmSymbolIndex,
 		identity: String,
+		onRows: ((Int) -> Unit)? = null,
 	): Int {
 		val library = libraries[identity] ?: throw FileNotFoundException("No prebuilt library $identity")
 		return importMutex.withLock {
@@ -56,7 +58,7 @@ class PrebuiltLibraries internal constructor(
 			val temp = File.createTempFile("prebuilt-", ".db", tempDir)
 			try {
 				open(library.file).use { input -> temp.outputStream().use { input.copyTo(it) } }
-				index.importSource(identity, identity, temp)
+				index.importSource(identity, identity, temp, onRows)
 			} finally {
 				SQLiteIndex.deleteDatabaseFiles(temp)
 			}

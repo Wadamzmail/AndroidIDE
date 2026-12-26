@@ -129,7 +129,7 @@ internal fun abortIfCancelled() {
  * sora-publisher-specific [CompletionCancelledException] is layered on here. All mean
  * "superseded/cancelled"; treat them uniformly so none is logged as a spurious error.
  */
-private fun Throwable.isCancellation(): Boolean = isAnalysisCancellation() || this is CompletionCancelledException
+internal fun Throwable.isCancellation(): Boolean = isAnalysisCancellation() || this is CompletionCancelledException
 
 /**
  * Provide code completion for the given completion parameters.
@@ -337,115 +337,96 @@ private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) 
 		}
 
 	symbols.extensionReceiverType?.let { receiverType ->
+		val indexed = IndexedExtensions(env.unimportedSymbolIndexes, receiverTypeIndexNames(receiverType))
 		val extensionSymbols =
-			extensionCallableCandidates(
-				receiverType,
-				ctx.scopeContext,
-				{ names -> indexedExtensionNames(names) },
-			) { name -> matchesFilter(name) }
+			extensionCallableCandidates(receiverType, ctx.scopeContext, indexed.names) { name -> matchesFilter(name) }
 				.toList()
-		val alreadyAvailableFqNames =
-			extensionSymbols
-				.mapNotNull { symbol ->
-					symbol.callableId?.asSingleFqName()?.asString()
-				}.toSet()
 		to += toCompletionItems(extensionSymbols.asSequence())
-		collectUnimportedExtensions(receiverType, to, alreadyAvailableFqNames)
+		keepingOthers("unimported extensions") {
+			collectUnimportedExtensions(receiverType, indexed, to, importableNamesOf(extensionSymbols))
+		}
 	}
 }
 
+/** The names [symbols] would be imported by; a local or member symbol has none. */
+private fun importableNamesOf(symbols: List<KaSymbol>): Set<String> =
+	symbols.mapNotNullTo(HashSet()) { symbol ->
+		when (symbol) {
+			is KaCallableSymbol -> symbol.callableId?.asSingleFqName()?.asString()
+			is KaClassLikeSymbol -> symbol.classId?.asFqNameString()
+			else -> null
+		}
+	}
+
+/**
+ * Runs [collect], one of several collectors of a request. If it fails, its items are missing instead
+ * of everyone's.
+ */
+private inline fun keepingOthers(
+	what: String,
+	collect: () -> Unit,
+) {
+	try {
+		collect()
+	} catch (error: Throwable) {
+		if (error.isCancellation()) throw error
+		logger.error("Failed to complete {}", what, error)
+	}
+}
+
+/** Adds the extensions of [receiverType] that need an import. [available] are the ones that do not. */
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 private fun KaSession.collectUnimportedExtensions(
 	receiverType: KaType,
+	indexed: IndexedExtensions,
 	to: MutableList<CompletionItem>,
-	alreadyAvailableFqNames: Set<String>,
+	available: Set<String>,
 ) {
 	val currentPackage =
 		ctx.ktElement.containingKtFile.packageDirective
 			?.fqName
 			?.asString()
 	val visibility = env.symbolVisibilityChecker.forUseSite(useSiteModule)
+	val isNullable = receiverType.isMarkedNullable
+	val usableOwners = HashMap<String, Boolean>()
 
-	collectUnimportedExtensionMatches(
-		receiverType = receiverType,
-		indexes = env.unimportedSymbolIndexes,
+	/** Whether an extension declared in the class [internalName] can be called here once imported. */
+	fun isOwnerUsable(internalName: String): Boolean {
+		val relativeName = internalName.substringAfterLast('/')
+		val isVisible =
+			env.unimportedSymbolIndexes.any { index ->
+				index
+					.findImportOwner(
+						packageName = internalName.substringBeforeLast('/', "").replace('/', '.'),
+						simpleName = relativeName.substringAfterLast('$'),
+						containingClassName = internalName.substringBeforeLast('$', ""),
+					).any { owner -> visibility.isVisible(owner, useSitePackage = currentPackage) }
+			}
+		if (!isVisible) return false
+
+		val owner = findClass(internalNameToClassId(internalName)) ?: return false
+		// An object supplies the dispatch receiver itself.
+		return owner.classKind == KaClassKind.OBJECT ||
+			owner.classKind == KaClassKind.COMPANION_OBJECT ||
+			ctx.scopeContext.implicitReceivers.any { it.type.isSubtypeOf(owner) }
+	}
+
+	indexed.collect(
 		partial = ctx.partial,
 		limit = UNIMPORTED_SYMBOL_DISPLAY_LIMIT,
-		fetchBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET,
 		nameFilter = { name -> matchesFilter(name) },
 	) { symbol ->
 		abortIfCancelled()
-		if (symbol.isTopLevel && symbol.packageName == currentPackage) {
-			return@collectUnimportedExtensionMatches false
-		}
-		if (symbol.fqName in alreadyAvailableFqNames) return@collectUnimportedExtensionMatches false
-		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) {
-			return@collectUnimportedExtensionMatches false
-		}
-
-		if (!symbol.isTopLevel) {
-			val ownerInternalName = symbol.containingClassName
-			val ownerPackage = ownerInternalName.substringBeforeLast('/', "").replace('/', '.')
-			val ownerRelativeName = ownerInternalName.substringAfterLast('/')
-			val ownerSimpleName = ownerRelativeName.substringAfterLast(36.toChar())
-			val ownerContainingClassName = ownerInternalName.substringBeforeLast(36.toChar(), "")
-			val ownerIsVisible =
-				env.unimportedSymbolIndexes.any { index ->
-					index
-						.findImportOwner(
-							packageName = ownerPackage,
-							simpleName = ownerSimpleName,
-							containingClassName = ownerContainingClassName,
-						).any { owner -> visibility.isVisible(owner, useSitePackage = currentPackage) }
-				}
-			if (!ownerIsVisible) return@collectUnimportedExtensionMatches false
-
-			val dispatchReceiverClass =
-				findClass(internalNameToClassId(ownerInternalName))
-					?: return@collectUnimportedExtensionMatches false
-			val canUseWithoutImplicitReceiver =
-				dispatchReceiverClass.classKind == KaClassKind.OBJECT ||
-					dispatchReceiverClass.classKind == KaClassKind.COMPANION_OBJECT
-			if (!canUseWithoutImplicitReceiver) {
-				val hasDispatchReceiver =
-					ctx.scopeContext.implicitReceivers.any { receiver ->
-						receiver.type.isSubtypeOf(dispatchReceiverClass)
-					}
-				if (!hasDispatchReceiver) return@collectUnimportedExtensionMatches false
-			}
-		}
-
-		val item = buildUnimportedSymbolItem(symbol, explicitReceiverType = receiverType) ?: return@collectUnimportedExtensionMatches false
-		to += item
-		true
+		val isOffered =
+			!(symbol.isTopLevel && symbol.packageName == currentPackage) &&
+				symbol.fqName !in available &&
+				(!isNullable || symbol.hasNullableReceiver) &&
+				visibility.isVisible(symbol, useSitePackage = currentPackage) &&
+				(symbol.isTopLevel || usableOwners.getOrPut(symbol.containingClassName) { isOwnerUsable(symbol.containingClassName) })
+		// The index was asked for this receiver's own type names, so the receiver is known to match.
+		val item = if (isOffered) buildUnimportedSymbolItem(symbol, isReceiverChecked = true) else null
+		item?.let(to::add) != null
 	}
-}
-
-/**
- * Names of the extensions the JVM symbol indexes hold for any of [receiverTypeNames].
- *
- * Unfiltered by the typed prefix: [matchesFilter] also accepts camel-case and fuzzy matches, which a
- * prefix condition here would drop. Unlimited, since a capped name list silently loses candidates.
- */
-context(ctx: AnalysisContext)
-private fun indexedExtensionNames(receiverTypeNames: Set<String>): Set<Name> {
-	val indexes = ctx.env.unimportedSymbolIndexes
-	val names = mutableSetOf<Name>()
-	for (index in indexes) {
-		for (receiverTypeName in receiverTypeNames) {
-			abortIfCancelled()
-			val query =
-				indexQuery {
-					eq(JvmSymbolDescriptor.KEY_RECEIVER_TYPE, receiverTypeName)
-					limit = 0
-				}
-			index
-				.distinctValues(JvmSymbolDescriptor.KEY_NAME, query)
-				.filter(Name::isValidIdentifier)
-				.mapTo(names, Name::identifier)
-		}
-	}
-	return names
 }
 
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
@@ -482,21 +463,25 @@ private fun KaSession.collectScopeCompletions(to: MutableList<CompletionItem>) {
 				scopeContext.implicitReceivers.any { receiver ->
 					receiver.type.isSubtypeOf(extReceiverType)
 				}
-			}
+			}.toList()
 
-	val classifiers = scope.classifiers { name -> matchesFilter(name) }
+	val classifiers = scope.classifiers { name -> matchesFilter(name) }.toList()
 
-	to += toCompletionItems(callables)
-	to += toCompletionItems(classifiers)
+	to += toCompletionItems(callables.asSequence())
+	to += toCompletionItems(classifiers.asSequence())
 
-	collectUnimportedSymbols(to)
+	keepingOthers("unimported symbols") { collectUnimportedSymbols(to, importableNamesOf(callables + classifiers)) }
 	collectSnippetCompletions(to)
 	collectKeywordCompletions(to)
-	collectOverrideCompletions(to)
+	keepingOthers("overrides") { collectOverrideCompletions(to) }
 }
 
+/** Adds the declarations that need an import. [available] are the ones that do not. */
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
-private fun KaSession.collectUnimportedSymbols(to: MutableList<CompletionItem>) {
+private fun KaSession.collectUnimportedSymbols(
+	to: MutableList<CompletionItem>,
+	available: Set<String>,
+) {
 	val currentPackage =
 		ctx.ktElement.containingKtFile.packageDirective
 			?.fqName
@@ -506,7 +491,7 @@ private fun KaSession.collectUnimportedSymbols(to: MutableList<CompletionItem>) 
 	fun addCompletionItem(symbol: JvmSymbol): Boolean {
 		abortIfCancelled()
 
-		if (symbol.packageName == currentPackage) return false
+		if (symbol.packageName == currentPackage || symbol.fqName in available) return false
 		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) return false
 
 		val item = buildUnimportedSymbolItem(symbol) ?: return false
@@ -514,10 +499,9 @@ private fun KaSession.collectUnimportedSymbols(to: MutableList<CompletionItem>) 
 		return true
 	}
 
-	val indexes = env.unimportedSymbolIndexes
-
 	collectUnimportedSymbolMatches(
-		indexes = indexes,
+		indexes = env.unimportedSymbolIndexes,
+		javaSources = JavaSourceClasses.visibleFrom(env, ctx.file),
 		partial = ctx.partial,
 		limit = UNIMPORTED_SYMBOL_DISPLAY_LIMIT,
 		fetchBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET,
@@ -545,12 +529,15 @@ private fun KaSession.collectUnimportedSymbols(to: MutableList<CompletionItem>) 
  * a second call to [accept].
  *
  * Each stage asks for [CompletionCandidate.ANYWHERE] and then [CompletionCandidate.TOP_LEVEL] rows.
+ *
+ * [javaSources], which no index holds, come first in each stage, like the project's own Kotlin sources.
  */
 internal fun collectUnimportedSymbolMatches(
 	indexes: List<JvmSymbolIndex>,
 	partial: String,
 	limit: Int,
 	fetchBudget: Int,
+	javaSources: JavaSourceClasses? = null,
 	accept: (JvmSymbol) -> Boolean,
 ): Int {
 	val seen = mutableSetOf<String>()
@@ -589,7 +576,14 @@ internal fun collectUnimportedSymbolMatches(
 	val exactSources = indexes.map { index -> { exactMatches(index) } }
 	val prefixSources = indexes.map { index -> { prefixMatches(index) } }
 
-	return collectUpToLimit(limit = limit, sources = exactSources + prefixSources, accept = ::acceptFirstOccurrence)
+	val exactJavaSources = listOfNotNull(javaSources?.let { { it.named(partial) } })
+	val prefixJavaSources = listOfNotNull(javaSources?.let { { it.startingWith(partial) } })
+
+	return collectUpToLimit(
+		limit = limit,
+		sources = exactJavaSources + exactSources + prefixJavaSources + prefixSources,
+		accept = ::acceptFirstOccurrence,
+	)
 }
 
 /**
@@ -640,29 +634,16 @@ internal fun isUnimportedSymbolCandidate(symbol: JvmSymbol): Boolean = Completio
 context(ctx: AnalysisContext)
 private fun KaSession.buildUnimportedSymbolItem(
 	symbol: JvmSymbol,
-	explicitReceiverType: KaType? = null,
+	isReceiverChecked: Boolean = false,
 ): CompletionItem? {
 	if (!isUnimportedSymbolCandidate(symbol)) return null
 
 	abortIfCancelled()
 
-	if (symbol.isExtension) {
-		val receiverTypeName = symbol.receiverTypeName
-		if (receiverTypeName != null) {
-			val receiverClassId = internalNameToClassId(receiverTypeName)
-			val receiverType = findClass(receiverClassId)
-			if (receiverType != null) {
-				val satisfiesReceiver =
-					explicitReceiverType?.isSubtypeOf(receiverType)
-						?: ctx.scopeContext.implicitReceivers.any { receiver ->
-							receiver.type.isSubtypeOf(receiverType)
-						}
-				if (!satisfiesReceiver) return null
-			} else {
-				return null
-			}
-		}
-
+	val receiverTypeName = symbol.receiverTypeName
+	if (!isReceiverChecked && receiverTypeName != null) {
+		val receiverClass = findClass(internalNameToClassId(receiverTypeName)) ?: return null
+		if (ctx.scopeContext.implicitReceivers.none { it.type.isSubtypeOf(receiverClass) }) return null
 		abortIfCancelled()
 	}
 
