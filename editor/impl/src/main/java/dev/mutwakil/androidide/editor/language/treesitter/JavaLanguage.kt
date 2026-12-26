@@ -17,6 +17,8 @@
 
 package dev.mutwakil.androidide.editor.language.treesitter
 
+import dev.mutwakil.androidide.editor.language.newline.BraceIndent
+import io.github.rosemoe.sora.text.ContentReference
 import android.content.Context
 import dev.mutwakil.androidide.editor.language.newline.TSBracketsHandler
 import dev.mutwakil.androidide.editor.language.newline.TSCStyleBracketsHandler
@@ -60,6 +62,14 @@ class JavaLanguage(context: Context) :
   override fun getSymbolPairs(): SymbolPairMatch {
     return JavaSymbolPairs()
   }
+
+  override fun getIndentAdvance(
+    content: ContentReference,
+    line: Int,
+    column: Int,
+    spaceCountOnLine: Int,
+    tabCountOnLine: Int
+  ): Int = BraceIndent.advance({ content.reference.getLine(it) }, line, column, getTabSize())
 
   override fun createNewlineHandlers(): Array<TSBracketsHandler> {
     return arrayOf(TSCStyleBracketsHandler(this))

@@ -42,7 +42,8 @@ abstract class TSBracketsHandler(private val language: TreeSitterLanguage) : Bas
     val lineText = text.getLine(position.line)
     val count = TextUtils.countLeadingSpaceCount(lineText, tabSize)
     val safeCount = count.coerceIn(0, maxIndentColumns)
-    val indentPlusTab = (safeCount + tabSize).coerceIn(0, maxIndentColumns)
+    val unit = BraceIndent.indentUnit({ text.getLine(it) }, position.line + 1, tabSize)
+    val indentPlusTab = (safeCount + unit).coerceIn(0, maxIndentColumns)
     var txt: String
     val sb = StringBuilder(indentPlusTab + safeCount + 4)
       .append("\n")
