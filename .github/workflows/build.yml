@@ -82,6 +82,16 @@ jobs:
       - name: Copy ${{ matrix.build_type }} APK
         run: |
           cp core/app/build/outputs/apk/${{ matrix.build_type }}/app-*.apk ./
+      - name: Check that the APKs have their resources
+        run: |
+          for apk in app-*.apk; do
+            count=$(unzip -Z1 "$apk" 'res/*' | wc -l)
+            echo "$apk: $count resource files"
+            if [ "$count" -lt 1000 ]; then
+              echo "::error::$apk has only $count resource files"
+              exit 1
+            fi
+          done
       - name: Upload arm64-v8a ${{ matrix.build_type }} APK
         uses: actions/upload-artifact@v5
         with:
