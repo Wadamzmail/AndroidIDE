@@ -20,7 +20,7 @@ import java.nio.file.Path
 import kotlin.io.path.pathString
 
 /**
- * Java files read for one request. Each is parsed to learn its class's kind and visibility, so this
+ * Java files read for one request by prefix. Each is parsed to learn its class's kind and visibility, so this
  * bounds what a one-letter prefix costs in a large project.
  */
 internal const val JAVA_SOURCE_CLASS_LIMIT = 50
@@ -38,8 +38,8 @@ internal class JavaSourceClasses(
 	private val env: AbstractCompilationEnvironment,
 	private val classes: SourceClassTrie,
 ) {
-	/** The class whose simple name is [name], one per package that has it. */
-	fun named(name: String): Sequence<JvmSymbol> = symbols(sources(classes.root) { it.name == name })
+	/** The class whose simple name is [name], one per package that has it. Not limited: the user must see every choice. */
+	fun named(name: String): Sequence<JvmSymbol> = symbols(sources(classes.root) { it.name == name }, limit = Int.MAX_VALUE)
 
 	/** The classes whose simple name starts with [prefix], ignoring case, by name. */
 	fun startingWith(prefix: String): Sequence<JvmSymbol> =
@@ -100,11 +100,14 @@ internal class JavaSourceClasses(
 			}
 		}
 
-	private fun symbols(sources: Sequence<SourceNode>): Sequence<JvmSymbol> =
+	private fun symbols(
+		sources: Sequence<SourceNode>,
+		limit: Int = JAVA_SOURCE_CLASS_LIMIT,
+	): Sequence<JvmSymbol> =
 		sources
 			// A class in the default package cannot be imported.
 			.filter { it.packageName.isNotEmpty() && Name.isValidIdentifier(it.name) }
-			.take(JAVA_SOURCE_CLASS_LIMIT)
+			.take(limit)
 			.mapNotNull {
 				abortIfCancelled()
 				symbolOf(it)

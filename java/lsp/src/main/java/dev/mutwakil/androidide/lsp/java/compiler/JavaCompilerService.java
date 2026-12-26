@@ -96,6 +96,8 @@ public class JavaCompilerService implements CompilerProvider {
 	private CompileBatch cachedCompile;
 	private int changeDelta = 0;
 	private volatile boolean stale = false;
+	// Written under the compile lock; tells a late teardown that a newer request has compiled.
+	private volatile int compileCount = 0;
 
 	private Position lastReparsePosition = Position.NONE;
 	private Position newCursorPosition = Position.NONE;
@@ -182,7 +184,7 @@ public class JavaCompilerService implements CompilerProvider {
 	}
 
 	/**
-	 * Releases this compiler's cached compile. Never waits for another compiler's compile: shutdown calls this and must not block (ILanguageServer.shutdown), so while another compiler on the shared file manager holds the lock, the teardown runs on a thread of its own once the lock is free.
+	 * Releases this compiler's cached compile. Never waits for another compiler's compile: shutdown calls this and must not block (ILanguageServer.shutdown), so while the lock is taken, the teardown runs on a thread of its own once the lock is free. It is then skipped if a newer request has compiled meanwhile, which may not have read its result yet; that request recompiles instead of using what this call was to release.
 	 */
 	public void destroy() {
 		final ReentrantLock lock = fileManager.compileLock();
@@ -195,7 +197,9 @@ public class JavaCompilerService implements CompilerProvider {
 			return;
 		}
 
-		final Thread deferred = new Thread(this::tearDownWhenFree, "JavaCompilerTeardown");
+		final int compiled = compileCount;
+		stale = true;
+		final Thread deferred = new Thread(() -> tearDownWhenFree(compiled), "JavaCompilerTeardown");
 		deferred.setDaemon(true);
 		deferred.start();
 	}
@@ -367,6 +371,7 @@ public class JavaCompilerService implements CompilerProvider {
 	private SynchronizedTask compileBatch(CompilationRequest request) {
 		synchronizedTask.post(
 				() -> {
+					compileCount++;
 					if (stale) {
 						// Cleared first, so an invalidation during this compile marks it stale again.
 						stale = false;
@@ -606,11 +611,17 @@ public class JavaCompilerService implements CompilerProvider {
 		compiler = new ReusableCompiler();
 	}
 
-	private void tearDownWhenFree() {
+	private void tearDownWhenFree(int compiled) {
+		final ReentrantLock lock = fileManager.compileLock();
+		lock.lock();
 		try {
-			synchronizedTask.post(this::tearDown);
+			if (compileCount == compiled) {
+				synchronizedTask.post(this::tearDown);
+			}
 		} catch (Throwable ignored) {
 			// SynchronizedTask.post has logged it. Uncaught, it would end the process.
+		} finally {
+			lock.unlock();
 		}
 	}
 
