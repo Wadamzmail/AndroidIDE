@@ -18,6 +18,7 @@
 package dev.mutwakil.androidide.javac.services.compiler
 
 import dev.mutwakil.androidide.javac.services.CancelService
+import dev.mutwakil.androidide.progress.ProgressManager
 import dev.mutwakil.androidide.utils.ILogger
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -39,5 +40,7 @@ class CancelServiceImpl : CancelService() {
 		return !cancelled.getAndSet(true)
 	}
 
-	override fun isCanceled(): Boolean = cancelled.get()
+	// Also polls the compiling thread's ProgressManager checker: that is what cancelling an analysis or
+	// a completion sets, and this instance is shared by every compiler, so its own flag can't serve one.
+	override fun isCanceled(): Boolean = cancelled.get() || ProgressManager.instance.isCancelled(Thread.currentThread())
 }
