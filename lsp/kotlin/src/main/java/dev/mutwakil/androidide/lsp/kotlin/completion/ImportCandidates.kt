@@ -375,6 +375,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 			.forEach(packageNames::add)
 	}
 
+	val javaSources = JavaSourceClasses.visibleFrom(env, ctx.file)
 	val visiblePackages = mutableSetOf<String>()
 	for (index in indexes) {
 		val pending = ArrayDeque<Pair<String, String>>()
@@ -445,10 +446,13 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 		pending.forEach { (_, candidateRoot) -> visiblePackages += candidateRoot }
 	}
 
-	packageNames
-		.asSequence()
-		.filter { it in visiblePackages }
-		.map { it.substringAfterLast('.') }
+	(
+		packageNames.filter { it in visiblePackages }.map {
+			it.substringAfterLast(
+				'.',
+			)
+		} + javaSources?.subpackages(parentPath, partial).orEmpty()
+	).distinct()
 		.sorted()
 		.take(UNIMPORTED_SYMBOL_DISPLAY_LIMIT)
 		.forEach { name ->
@@ -480,6 +484,7 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 	if (remaining > 0) {
 		val sources =
 			buildList<() -> Sequence<JvmSymbol>> {
+				if (javaSources != null) add { javaSources.inPackage(parentPath, partial) }
 				for (index in indexes) {
 					add {
 						abortIfCancelled()

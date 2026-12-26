@@ -48,7 +48,7 @@ internal fun insertImport(
 	for (import in imports) {
 		val thisFqn = import.importedFqName?.asString() ?: ""
 		if (thisFqn == fqn) return emptyList()
-		if (thisFqn.substringBeforeLast('.') + ".*" == fqn) return emptyList()
+		if (import.isAllUnder && thisFqn == fqn.substringBeforeLast('.')) return emptyList()
 
 		if (fqn < thisFqn) {
 			logger.info("insert '{}' before '{}'", importText, thisFqn)
@@ -62,7 +62,12 @@ internal fun insertImport(
 		return insertAfter(last, System.lineSeparator() + importText)
 	}
 
-	ktFile.packageDirective?.also { pkg ->
+	if (ktFile.packageFqName.isRoot) {
+		// The package directive is there but empty, so nothing separates it from the first declaration.
+		ktFile.declarations.firstOrNull()?.let { return insertBefore(it, importText + System.lineSeparator()) }
+	}
+
+	ktFile.packageDirective?.takeUnless { ktFile.packageFqName.isRoot }?.also { pkg ->
 		logger.info("insert {} after package stmt: {}", importText, pkg.text)
 		return insertAfter(pkg, System.lineSeparator() + importText)
 	}

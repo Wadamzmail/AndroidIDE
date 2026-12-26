@@ -239,6 +239,19 @@ open class JvmSymbolIndex(
 			},
 		)
 
+	/** Every extension of [receiverTypeName] with one of [names]; bounded by the overloads of those. */
+	fun findExtensionsNamed(
+		receiverTypeName: String,
+		names: Collection<String>,
+	): Sequence<JvmSymbol> =
+		query(
+			indexQuery {
+				eq(KEY_RECEIVER_TYPE, receiverTypeName)
+				anyOf(KEY_NAME, names)
+				limit = 0
+			},
+		)
+
 	/**
 	 * Top-level callables declared in [packageName].
 	 *

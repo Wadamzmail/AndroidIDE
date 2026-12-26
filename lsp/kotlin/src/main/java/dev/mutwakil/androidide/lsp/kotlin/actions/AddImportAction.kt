@@ -15,6 +15,7 @@ import dev.mutwakil.androidide.indexing.jvm.dedupeKey
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.compiler.index.findSymbolBySimpleName
+import dev.mutwakil.androidide.lsp.kotlin.completion.JavaSourceClasses
 import dev.mutwakil.androidide.lsp.kotlin.diagnostic.DiagnosticAction
 import dev.mutwakil.androidide.lsp.kotlin.utils.insertImport
 import dev.mutwakil.androidide.lsp.models.CodeActionItem
@@ -106,7 +107,7 @@ class AddImportAction : BaseKotlinCodeAction() {
 		val classifiers =
 			env.ktSymbolIndex
 				.findSymbolBySimpleName(referenceName, limit = 0, kinds = JvmSymbolKind.CLASSIFIER_KINDS)
-				.toList()
+				.toList() + JavaSourceClasses.visibleFrom(env, nioPath)?.named(referenceName).orEmpty()
 
 		if (classifiers.isEmpty()) {
 			return ImportCandidates.Found(emptyMap())

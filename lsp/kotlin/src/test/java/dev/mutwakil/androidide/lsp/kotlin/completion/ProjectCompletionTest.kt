@@ -1,0 +1,161 @@
+package dev.mutwakil.androidide.lsp.kotlin.completion
+
+import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.eventbus.events.editor.DocumentCloseEvent
+import dev.mutwakil.androidide.eventbus.events.editor.DocumentOpenEvent
+import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.KotlinFunctionInfo
+import dev.mutwakil.androidide.lsp.kotlin.actions.AddImportAction
+import dev.mutwakil.androidide.lsp.kotlin.actions.ImportCandidates
+import dev.mutwakil.androidide.lsp.kotlin.compiler.KotlinModuleLayout
+import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
+import dev.mutwakil.androidide.lsp.kotlin.fixtures.variantLayout
+import dev.mutwakil.androidide.lsp.kotlin.utils.insertImport
+import dev.mutwakil.androidide.lsp.models.ClassCompletionData
+import dev.mutwakil.androidide.lsp.models.CompletionItem
+import dev.mutwakil.androidide.lsp.models.CompletionItemKind
+import dev.mutwakil.androidide.lsp.models.CompletionParams
+import dev.mutwakil.androidide.models.Position
+import dev.mutwakil.androidide.progress.ICancelChecker
+import dev.mutwakil.androidide.projects.FileManager
+import dev.mutwakil.androidide.projects.ProjectManagerImpl
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Test
+import java.nio.file.Path
+import kotlin.io.path.createParentDirectories
+import kotlin.io.path.pathString
+import kotlin.io.path.writeText
+
+/** Runs whole completion requests in a synced project that mixes Java and Kotlin sources. */
+class ProjectCompletionTest : KtLspTest() {
+	override val enableParserEventSystem = true
+
+	private lateinit var root: Path
+	private lateinit var use: Path
+
+	override fun layout(baseDir: Path): KotlinModuleLayout {
+		root = baseDir.resolve("src/main/kotlin")
+		use = write("app/Use.kt", "package app\n")
+		write("widgets/JavaWidget.java", "package widgets;\npublic class JavaWidget { public static int COUNT; }")
+		write("widgets/JavaWidgetListener.java", "package widgets;\npublic interface JavaWidgetListener { }")
+		write("widgets/JavaWidgetHidden.java", "package widgets;\nclass JavaWidgetHidden { }")
+		write("widgets/deep/JavaDeep.java", "package widgets.deep;\npublic enum JavaDeep { A }")
+		write("texts/Texts.kt", "package texts\nfun String.shoutLoudly() = this\nfun String?.shoutMaybe() = this\n")
+		return variantLayout(baseDir, listOf("debug"), selected = "debug")
+	}
+
+	@After
+	fun tearDown() {
+		FileManager.onDocumentClose(DocumentCloseEvent(use))
+		ProjectManagerImpl.getInstance().workspace = null
+	}
+
+	private fun write(
+		path: String,
+		text: String,
+	): Path = root.resolve(path).also { it.createParentDirectories().writeText(text) }
+
+	/** The items offered at the `|` of [text] in a file of package `app`. */
+	private fun complete(text: String): List<CompletionItem> {
+		val offset = text.indexOf('|')
+		val source = text.removeRange(offset, offset + 1)
+		use.writeText(source)
+		FileManager.onDocumentOpen(DocumentOpenEvent(use, source, 1))
+		val typed = source.substring(0, offset).takeLastWhile(Character::isJavaIdentifierPart)
+		val params = CompletionParams(Position(0, 0, offset), use, ICancelChecker.NOOP).apply { prefix = typed }
+		return context(env) { doComplete(params) }.items
+	}
+
+	private fun List<CompletionItem>.named(name: String) = filter { it.ideLabel == name }
+
+	private fun ImportCandidates.names() = (this as ImportCandidates.Found).edits.keys
+
+	private fun List<CompletionItem>.labels() = map { it.ideLabel }
+
+	private fun extension(
+		name: String,
+		receiver: String,
+	) = JvmSymbol(
+		key = "$name@kotlin.String()",
+		sourceId = root.resolve("texts/Texts.kt").pathString,
+		name = "texts/$name",
+		shortName = name,
+		packageName = "texts",
+		kind = JvmSymbolKind.EXTENSION_FUNCTION,
+		language = JvmSourceLanguage.KOTLIN,
+		data = JvmFunctionInfo(kotlin = KotlinFunctionInfo(receiverTypeName = "kotlin/String", receiverTypeDisplayName = receiver)),
+	)
+
+	private fun indexExtensions() =
+		runBlocking {
+			env.ktSymbolIndex.sourceIndex.insert(extension("shoutLoudly", "String"))
+			env.ktSymbolIndex.sourceIndex.insert(extension("shoutMaybe", "String?"))
+		}
+
+	@Test
+	fun `a Java source class of another package is offered with its import`() {
+		val items = complete("package app\n\nfun f() { JavaWid| }\n")
+
+		val widget = items.named("JavaWidget").single()
+		assertThat(widget.detail).isEqualTo("widgets.JavaWidget")
+		assertThat(widget.completionKind).isEqualTo(CompletionItemKind.CLASS)
+		assertThat(items.named("JavaWidgetListener").single().completionKind).isEqualTo(CompletionItemKind.INTERFACE)
+		assertThat(widget.additionalEditHandler).isInstanceOf(KotlinAutoImportEditHandler::class.java)
+		val edits = insertImport(env.ktFile(use), (widget.data as ClassCompletionData).className)
+		assertThat(edits.single().newText.trim()).isEqualTo("import widgets.JavaWidget")
+	}
+
+	@Test
+	fun `a package-private Java class is not offered`() {
+		assertThat(complete("package app\n\nfun f() { JavaWidgetH| }\n").labels()).doesNotContain("JavaWidgetHidden")
+	}
+
+	@Test
+	fun `a class that is already imported is offered once`() {
+		assertThat(complete("package app\n\nimport widgets.JavaWidget\n\nfun f() { JavaWid| }\n").named("JavaWidget")).hasSize(1)
+	}
+
+	@Test
+	fun `Java sources are offered while typing an import`() {
+		assertThat(complete("package app\n\nimport widg|\n").labels()).contains("widgets")
+		val inPackage = complete("package app\n\nimport widgets.|\n").labels()
+		assertThat(inPackage).containsAtLeast("deep", "JavaWidget", "JavaWidgetListener")
+		assertThat(inPackage).doesNotContain("JavaWidgetHidden")
+		assertThat(complete("package app\n\nimport widgets.deep.Ja|\n").labels()).contains("JavaDeep")
+	}
+
+	@Test
+	fun `the import action finds a Java source class`() {
+		complete("package app\n\nfun f() { JavaWidget| }\n")
+
+		val action = AddImportAction()
+
+		assertThat(action.computeImportCandidates(env, use, "JavaWidget").names()).containsExactly("widgets.JavaWidget")
+		assertThat(action.computeImportCandidates(env, use, "JavaWidgetHidden").names()).isEmpty()
+	}
+
+	@Test
+	fun `an unimported extension is offered once for its receiver`() {
+		indexExtensions()
+		assertThat(complete("package app\n\nfun f(s: String) = s.shout|\n").labels()).containsExactly("shoutLoudly", "shoutMaybe")
+		assertThat(complete("package app\n\nfun f(s: Int) = s.shout|\n").labels()).isEmpty()
+	}
+
+	@Test
+	fun `an extension on a non-null type needs a safe call on a nullable receiver`() {
+		indexExtensions()
+		assertThat(complete("package app\n\nfun f(s: String?) = s.shout|\n").labels()).containsExactly("shoutMaybe")
+		assertThat(complete("package app\n\nfun f(s: String?) = s?.shout|\n").labels()).containsExactly("shoutLoudly", "shoutMaybe")
+	}
+
+	@Test
+	fun `an imported extension is offered on a safe call`() {
+		indexExtensions()
+		val text = "package app\n\nimport texts.shoutLoudly\n\nfun f(s: String?) = s?.shoutL|\n"
+		assertThat(complete(text).named("shoutLoudly")).hasSize(1)
+	}
+}

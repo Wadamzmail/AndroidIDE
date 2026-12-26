@@ -20,8 +20,8 @@ import org.jetbrains.kotlin.name.Name
  * Package and importing scopes are looked up by name, never enumerated: right after `.` every name
  * passes, and enumerating them makes the Analysis API materialize every callable the file can see,
  * parsing Java sources on the way - most of a member completion's time on device. The names come from
- * [indexedExtensionNames], given the JVM symbol index spellings of the receiver type and all its
- * supertypes ([extensionIndexReceiverNames]).
+ * [indexedExtensionNames], which [IndexedExtensions] reads for the receiver type and all its
+ * supertypes.
  *
  * The implicit receivers' type scopes are looked up by name too, with [memberExtensionNames]: inside
  * an Android class they hold every member of its whole framework hierarchy, all materialized just to
@@ -31,12 +31,12 @@ import org.jetbrains.kotlin.name.Name
 internal fun KaSession.extensionCallableCandidates(
 	receiverType: KaType,
 	scopeContext: KaScopeContext,
-	indexedExtensionNames: (receiverTypeNames: Set<String>) -> Set<Name>,
+	indexedExtensionNames: Set<Name>,
 	nameFilter: (Name) -> Boolean,
 ): Sequence<KaCallableSymbol> {
 	val enumerated = scopeContext.compositeScope { it.isEnumerated() }.callables(nameFilter)
 	val members = callablesNamed(scopeContext, memberExtensionNames(scopeContext).filter(nameFilter)) { it is KaScopeKind.TypeScope }
-	val indexedNames = indexedExtensionNames(receiverTypeIndexNames(receiverType)).filter(nameFilter)
+	val indexedNames = indexedExtensionNames.filter(nameFilter)
 	val indexed = callablesNamed(scopeContext, indexedNames) { !it.isEnumerated() && it !is KaScopeKind.TypeScope }
 	return (enumerated + members + indexed).filter { symbol ->
 		if (!symbol.isExtension) return@filter false
@@ -97,7 +97,8 @@ private fun KaScopeKind.isEnumerated(): Boolean =
 
 private fun KaType.lowerBoundIfFlexible(): KaType = if (this is KaFlexibleType) lowerBound else this
 
-private fun KaSession.receiverTypeIndexNames(receiverType: KaType): Set<String> =
+/** The JVM symbol index spellings of [receiverType] and then of its supertypes. */
+internal fun KaSession.receiverTypeIndexNames(receiverType: KaType): Set<String> =
 	(sequenceOf(receiverType) + receiverType.allSupertypes)
 		.mapNotNull { type -> type.lowerBoundIfFlexible() as? KaClassType }
 		.flatMapTo(LinkedHashSet()) { extensionIndexReceiverNames(it.classId) }

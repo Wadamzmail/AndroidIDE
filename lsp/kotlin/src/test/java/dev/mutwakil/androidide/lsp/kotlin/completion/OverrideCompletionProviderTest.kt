@@ -6,6 +6,8 @@ import dev.mutwakil.androidide.lsp.models.CompletionItem
 import io.github.rosemoe.sora.lang.completion.snippet.PlaceholderItem
 import io.github.rosemoe.sora.lang.completion.snippet.PlainTextItem
 import io.github.rosemoe.sora.lang.completion.snippet.parser.CodeSnippetParser
+import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter
+import org.jetbrains.kotlin.analysis.api.diagnostics.KaSeverity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -699,29 +701,38 @@ class OverrideCompletionProviderTest : KtLspTest() {
 	}
 
 	@Test
-	fun `skips Java members with nested platform types that cannot be rendered as Kotlin source`() {
+	fun `writes the platform types of a Java member as Kotlin that overrides it`() {
 		env.createFile(
 			"src",
-			"app/Base.java",
+			"lib/Base.java",
 			"""
-			package app;
+			package lib;
+			import java.util.List;
+			import java.util.Map;
 			public class Base {
-				public java.util.List<String> load(java.util.Map<String, java.util.List<String>> value) {
-					return null;
-				}
+				public List<String> load(Map<String, List<String>> value, String[] names, List<? extends Number> more) { return null; }
+				public <T extends Comparable<T>> void loadSorted(List<T> items, int... order) {}
+				void loadHidden() {}
 			}
 			""".trimIndent(),
 		)
-		val content =
-			"""
-			package app
-			class Child : Base() {
-				loa
-			}
-			""".trimIndent()
+		val content = "package app\nclass Child : lib.Base() {\n\tloa\n}"
 
 		val items = complete(content, "loa")
-		assertTrue(items.none { it.ideLabel == "load" })
+
+		assertEquals(listOf("load", "loadSorted"), items.map { it.ideLabel })
+		for (item in items) {
+			val source = content.replace("loa\n", CodeSnippetParser.parse(item.insertText!!).items.filterIsInstance<PlainTextItem>().joinToString("") { it.text } + "\n")
+			val file = createSourceFile("Written${item.ideLabel}.kt", source)
+			val errors =
+				analyzeMaybeDanglingForTest(file) {
+					file
+						.collectDiagnostics(KaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+						.filter { it.severity == KaSeverity.ERROR && it.factoryName != "REDECLARATION" && it.factoryName != "CLASSIFIER_REDECLARATION" }
+						.map { "${it.factoryName}: ${it.defaultMessage}" }
+				}
+			assertEquals(source, emptyList<String>(), errors)
+		}
 	}
 
 	@Test

@@ -41,10 +41,11 @@ internal fun KaSession.memberCompletionSymbols(
 	val receiverType = receiver.expressionType ?: return null
 	val members = mutableListOf<KaSymbol>()
 	addTypeMembers(receiverType, nameFilter, members)
-	if (isSafeCall) {
-		addTypeMembers(receiverType.withNullability(isMarkedNullable = false), nameFilter, members)
-	}
-	return MemberCompletionSymbols(members, receiverType)
+	if (!isSafeCall) return MemberCompletionSymbols(members, receiverType)
+
+	val nonNullType = receiverType.withNullability(isMarkedNullable = false)
+	addTypeMembers(nonNullType, nameFilter, members)
+	return MemberCompletionSymbols(members, nonNullType)
 }
 
 /**

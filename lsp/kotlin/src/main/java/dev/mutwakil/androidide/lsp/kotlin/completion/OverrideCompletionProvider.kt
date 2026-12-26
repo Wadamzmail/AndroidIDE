@@ -13,7 +13,9 @@ import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.containingSymbol
 import org.jetbrains.kotlin.analysis.api.components.directlyOverriddenSymbols
 import org.jetbrains.kotlin.analysis.api.components.fakeOverrideOriginal
+import org.jetbrains.kotlin.analysis.api.renderer.types.KaTypeRenderer
 import org.jetbrains.kotlin.analysis.api.renderer.types.impl.KaTypeRendererForSource
+import org.jetbrains.kotlin.analysis.api.renderer.types.renderers.KaFlexibleTypeRenderer
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
@@ -26,11 +28,13 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.name
 import org.jetbrains.kotlin.analysis.api.symbols.typeParameters
 import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
+import org.jetbrains.kotlin.analysis.utils.printer.PrettyPrinter
 import org.jetbrains.kotlin.com.intellij.psi.PsiClass
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtTypeAlias
@@ -41,6 +45,25 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 import org.slf4j.LoggerFactory
 
+/**
+ * Prints types as source. A Java type has unknown nullability at every level, which is printed as
+ * `List<String!>!` and is not Kotlin; its non-null bound is, and may override it.
+ */
+@OptIn(KaExperimentalApi::class)
+private val SOURCE_TYPE_RENDERER: KaTypeRenderer =
+	KaTypeRendererForSource.WITH_QUALIFIED_NAMES.with {
+		flexibleTypeRenderer =
+			object : KaFlexibleTypeRenderer {
+				override fun renderType(
+					analysisSession: KaSession,
+					type: KaFlexibleType,
+					typeRenderer: KaTypeRenderer,
+					printer: PrettyPrinter,
+				) = typeRenderer.renderType(analysisSession, type.lowerBound, printer)
+			}
+	}
+
+private val WHITESPACE = Regex("\\s+")
 
 private const val STUB_BODY = "TODO(\"Not yet implemented\")"
 
@@ -50,8 +73,6 @@ private val QUALIFIED_TYPE =
 	Regex(
 		"""(?<![A-Za-z0-9_`])((?:[A-Za-z_][A-Za-z0-9_]*\.)+[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*)""",
 	)
-
-private val QUOTED_IDENTIFIER = Regex("`[^`]*`")
 
 internal data class RenderedOverrideStub(
 	val text: String,
@@ -67,208 +88,92 @@ internal data class RenderedOverrideStub(
 @OptIn(KaExperimentalApi::class)
 context(ctx: AnalysisContext)
 internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem>) {
-	val offset = ctx.psiElement.textRange.startOffset
-	logger.debug(
-		"Override completion: start file={} offset={} partial='{}' declarationContext={} declarationKind={} psi={} psiText='{}' psiRange={} initialItems={}",
-		ctx.ktFile.name,
-		offset,
-		ctx.partial,
-		ctx.declarationContext,
-		ctx.declarationKind,
-		ctx.psiElement.javaClass.simpleName,
-		ctx.psiElement.text.replace("\n", "\\n"),
-		ctx.psiElement.textRange,
-		to.size,
-	)
-	if (ctx.declarationContext != DeclarationContext.CLASS_BODY &&
-		ctx.declarationContext != DeclarationContext.OBJECT_BODY
-	) {
-		logger.debug("Override completion: rejected by declaration context {}", ctx.declarationContext)
-		return
-	}
-	if (ctx.partial.isBlank()) {
-		logger.debug("Override completion: rejected because partial is blank")
-		return
-	}
+	val isInBody = ctx.declarationContext == DeclarationContext.CLASS_BODY || ctx.declarationContext == DeclarationContext.OBJECT_BODY
+	if (!isInBody || ctx.partial.isBlank()) return
 
-	val classOrObject = ctx.psiElement.getParentOfType<KtClassOrObject>(strict = false)
-	if (classOrObject == null) {
-		logger.debug("Override completion: no enclosing KtClassOrObject found")
-		return
-	}
-	val classBody = classOrObject.body
-	if (classBody?.textRange?.contains(offset) != true) {
-		logger.debug("Override completion: rejected because caret offset {} is outside selected class body {}", offset, classBody?.textRange)
-		return
-	}
-	logger.debug(
-		"Override completion: selected class={} classRange={} bodyRange={} bodyContainsOffset={}",
-		classOrObject.name,
-		classOrObject.textRange,
-		classBody?.textRange,
-		classBody?.textRange?.contains(offset),
-	)
+	val offset = ctx.psiElement.textRange.startOffset
+	val classOrObject = ctx.psiElement.getParentOfType<KtClassOrObject>(strict = false) ?: return
+	if (classOrObject.body?.textRange?.contains(offset) != true) return
+
 	val function =
-		ctx.psiElement.getParentOfType<KtNamedFunction>(strict = false)
+		ctx.psiElement
+			.getParentOfType<KtNamedFunction>(strict = false)
 			?.takeIf { it.isWithin(classOrObject) }
 	val property =
-		ctx.psiElement.getParentOfType<KtProperty>(strict = false)
+		ctx.psiElement
+			.getParentOfType<KtProperty>(strict = false)
 			?.takeIf { it.isWithin(classOrObject) }
 	val isFunctionName = function?.nameIdentifier?.textRange?.contains(offset) == true
 	val isPropertyName = property?.nameIdentifier?.textRange?.contains(offset) == true
 	val currentModifiers =
 		(function?.modifierList?.text.orEmpty() + " " + property?.modifierList?.text.orEmpty())
-			.split(Regex("\\s+"))
+			.split(WHITESPACE)
 			.filter(String::isNotBlank)
 			.toSet()
-	val isExistingOverride = "override" in currentModifiers
-	logger.debug(
-		"Override completion: function={} functionRange={} functionNameRange={} property={} propertyRange={} propertyNameRange={} isFunctionName={} isPropertyName={} modifiers={}",
-		function?.name,
-		function?.textRange,
-		function?.nameIdentifier?.textRange,
-		property?.name,
-		property?.textRange,
-		property?.nameIdentifier?.textRange,
-		isFunctionName,
-		isPropertyName,
-		currentModifiers,
-	)
 
-	if ((function != null && !isFunctionName) || (property != null && !isPropertyName)) {
-		logger.debug("Override completion: rejected inside function/property body or initializer")
-		return
-	}
-	if (isFunctionName && function?.valueParameterList != null) {
-		logger.debug("Override completion: rejected because function parameter list already exists")
-		return
-	}
+	// Inside a body or an initializer, where a declaration cannot start.
+	if ((function != null && !isFunctionName) || (property != null && !isPropertyName)) return
+	// A signature that is already written would end up after the inserted one.
+	if (isFunctionName && function?.valueParameterList != null) return
 	if (isPropertyName && property != null &&
 		(property.typeReference != null || property.initializer != null || property.delegateExpression != null)
 	) {
-		logger.debug("Override completion: rejected because property already has type, initializer, or delegate")
 		return
 	}
-	if ((isFunctionName || isPropertyName) && !isExistingOverride) {
-		logger.debug("Override completion: rejected name-only declaration without override modifier")
-		return
-	}
+	if ((isFunctionName || isPropertyName) && "override" !in currentModifiers) return
 
-	val classSymbol = classOrObject.symbol as? KaClassSymbol
-	if (classSymbol == null) {
-		logger.debug("Override completion: selected class symbol is not KaClassSymbol")
-		return
-	}
-	logger.debug(
-		"Override completion: resolved class symbol classId={} kind={} modality={} origin={}",
-		classSymbol.classId,
-		classSymbol.classKind,
-		classSymbol.modality,
-		classSymbol.origin,
-	)
-	val members = overridableMembers(classSymbol)
-	logger.debug(
-		"Override completion: overridable member collection returned count={} names={}",
-		members.size,
-		members.map { it.name?.asString() },
-	)
-	if (members.isEmpty()) {
-		logger.debug("Override completion: no overridable members remain after member-scope filtering")
-		return
-	}
+	val classSymbol = classOrObject.symbol as? KaClassSymbol ?: return
+	val members =
+		overridableMembers(classSymbol) { name ->
+			memoizedMatchLevel(ctx.matchLevelCache, name.asString(), ctx.partial) != MatchLevel.NO_MATCH
+		}
+	if (members.isEmpty()) return
 
+	val indent = leadingIndentAt(ctx.ktFile.text, offset)
+	val unit = detectIndentUnit(ctx.ktFile.text, indentationUnit())
+	val typeNames = FileTypeNames(ctx.ktFile, classOrObject)
 	val items = mutableListOf<CompletionItem>()
 	val labels = mutableSetOf<String>()
 	for (member in members) {
 		abortIfCancelled()
-		val name = member.name?.asString()
-		if (name == null) {
-			logger.debug("Override completion: skipped unnamed member {}", member)
-			continue
-		}
-		logger.debug(
-			"Override completion: inspect member name={} type={} modality={} origin={} visibility={} extension={} fakeOverrideOwner={}",
-			name,
-			member::class.simpleName,
-			member.modality,
-			member.origin,
-			member.visibility,
-			member.isExtension,
-			member.fakeOverrideOriginal.containingSymbol,
-		)
-		if (!Name.isValidIdentifier(name)) {
-			logger.debug("Override completion: skipped {} because Name.isValidIdentifier returned false", name)
-			continue
-		}
-		val match = memoizedMatchLevel(ctx.matchLevelCache, name, ctx.partial)
-		if (match == MatchLevel.NO_MATCH) {
-			logger.debug("Override completion: skipped {} because prefix '{}' did not match", name, ctx.partial)
-			continue
-		}
-		if (isFunctionName && member !is KaNamedFunctionSymbol) {
-			logger.debug("Override completion: skipped {} because existing function declaration requires function", name)
-			continue
-		}
-		if (isPropertyName && member !is KaPropertySymbol) {
-			logger.debug("Override completion: skipped {} because existing property declaration requires property", name)
-			continue
-		}
+		val name = member.name?.asString() ?: continue
+		if (isFunctionName && member !is KaNamedFunctionSymbol) continue
+		if (isPropertyName && member !is KaPropertySymbol) continue
 
 		val omitDeclarationPrefix =
 			(isFunctionName && member is KaNamedFunctionSymbol) ||
 				(isPropertyName && member is KaPropertySymbol)
 		val hasExistingTypeParameters =
 			function?.takeIf { isFunctionName }?.typeParameterList != null
-		if (hasExistingTypeParameters && member is KaNamedFunctionSymbol && member.typeParameters.isNotEmpty()) {
-			logger.debug("Override completion: skipped {} because existing declaration already has type parameters", name)
-			continue
-		}
-		if (isPropertyName && property?.isVar == false &&
-			member is KaPropertySymbol && !member.isVal
+		if (hasExistingTypeParameters && member is KaNamedFunctionSymbol && member.typeParameters.isNotEmpty()) continue
+		if (isPropertyName && property?.isVar == false && member is KaPropertySymbol && !member.isVal) continue
+		if (isFunctionName && member is KaNamedFunctionSymbol &&
+			(member.isSuspend != ("suspend" in currentModifiers) || member.isInfix != ("infix" in currentModifiers))
 		) {
-			logger.debug("Override completion: skipped mutable property {} for existing val declaration", name)
 			continue
-		}
-		if (omitDeclarationPrefix && member is KaNamedFunctionSymbol) {
-			if (isFunctionName && member.isSuspend != ("suspend" in currentModifiers)) {
-				logger.debug("Override completion: skipped {} because suspend modifier does not match", name)
-				continue
-			}
-			if (isFunctionName && member.isInfix != ("infix" in currentModifiers)) {
-				logger.debug("Override completion: skipped {} because infix modifier does not match", name)
-				continue
-			}
 		}
 
 		val rendered =
-			renderOverrideCompletionStub(
-				member = member,
-				ktFile = ctx.ktFile,
-				indent = leadingIndentAt(ctx.ktFile.text, offset),
-				unit = detectIndentUnit(ctx.ktFile.text, indentationUnit()),
-				includeDeclarationPrefix = !omitDeclarationPrefix,
-				existingTypeParameters = hasExistingTypeParameters,
-				existingPropertyIsVar = property?.takeIf { isPropertyName }?.isVar == true,
-				insertionClass = classOrObject,
-			)
-		if (rendered == null) {
-			logger.debug("Override completion: renderer returned null for {}", name)
-			continue
-		}
-		if ('!' in QUOTED_IDENTIFIER.replace(rendered.text, "")) {
-			logger.debug("Override completion: skipped {} because its rendered signature contains a Java platform type marker", name)
-			continue
-		}
-		logger.debug(
-			"Override completion: rendered member={} imports={} snippet='{}'",
-			name,
-			rendered.imports,
-			rendered.text.replace("\n", "\\n"),
-		)
+			try {
+				renderOverrideCompletionStub(
+					member = member,
+					typeNames = typeNames,
+					indent = indent,
+					unit = unit,
+					includeDeclarationPrefix = !omitDeclarationPrefix,
+					existingTypeParameters = hasExistingTypeParameters,
+					existingPropertyIsVar = property?.takeIf { isPropertyName }?.isVar == true,
+				)
+			} catch (error: Throwable) {
+				if (error.isCancellation()) throw error
+				// One member that cannot be written must not cost the others.
+				logger.warn("Cannot write an override of {}", name, error)
+				null
+			} ?: continue
 
 		val item = KotlinCompletionItem()
 		item.ideLabel = name
-		item.matchLevel = match
+		item.matchLevel = memoizedMatchLevel(ctx.matchLevelCache, name, ctx.partial)
 		item.completionKind =
 			if (member is KaPropertySymbol) CompletionItemKind.PROPERTY else CompletionItemKind.METHOD
 		item.detail =
@@ -280,10 +185,14 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 						}
 					"override fun $name($parameters)"
 				}
+
 				is KaPropertySymbol -> {
 					"override ${if (member.isVal) "val" else "var"} $name: ${renderType(member.returnType)}"
 				}
-				else -> name
+
+				else -> {
+					name
+				}
 			}
 		item.insertTextFormat = InsertTextFormat.SNIPPET
 		item.insertText = escapeSnippetText(rendered.text)
@@ -291,128 +200,74 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 		item.additionalEditHandler = OverrideCompletionEditHandler(ctx, rendered.imports)
 		items += item
 		labels += name
-		logger.debug("Override completion: accepted item name={} kind={} matchLevel={}", name, item.completionKind, match)
 	}
 
-	logger.debug(
-		"Override completion: candidate loop finished accepted={} labels={} totalMembers={}",
-		items.size,
-		labels,
-		members.size,
-	)
-	if (items.isEmpty()) {
-		logger.debug("Override completion: returning no items after candidate filtering")
-		return
-	}
-	val before = to.size
 	to.removeAll { item ->
 		item.ideLabel in labels &&
-			(item.completionKind == CompletionItemKind.METHOD ||
-				item.completionKind == CompletionItemKind.FUNCTION ||
-				item.completionKind == CompletionItemKind.PROPERTY ||
-				item.completionKind == CompletionItemKind.FIELD)
+			(
+				item.completionKind == CompletionItemKind.METHOD ||
+					item.completionKind == CompletionItemKind.FUNCTION ||
+					item.completionKind == CompletionItemKind.PROPERTY ||
+					item.completionKind == CompletionItemKind.FIELD
+			)
 	}
-	val removed = before - to.size
 	to.addAll(0, items)
-	logger.debug(
-		"Override completion: finished accepted={} removedOrdinaryItems={} outputSize={} outputLabels={}",
-		items.size,
-		removed,
-		to.size,
-		to.map { it.ideLabel },
-	)
 }
-/** Returns inherited function/property symbols that are still overridable in [classSymbol]. */
+
+/**
+ * The inherited functions and properties [classSymbol] can still override, whose names pass
+ * [nameFilter].
+ *
+ * The scope is asked by name rather than filtered afterwards: in an Android class it holds the members
+ * of the whole framework hierarchy, and every one it returns is materialized.
+ */
 @OptIn(KaExperimentalApi::class)
-internal fun KaSession.overridableMembers(classSymbol: KaClassSymbol): List<KaCallableSymbol> {
-	val callables = classSymbol.memberScope.callables.toList()
-	logger.debug(
-		"Override completion: member scope classId={} callableCount={} names={}",
-		classSymbol.classId,
-		callables.size,
-		callables.map { it.name?.asString() },
-	)
-	return callables.mapNotNull { member ->
-		abortIfCancelled()
-		val name = member.name?.asString() ?: "<unnamed>"
-		val owner = member.fakeOverrideOriginal.containingSymbol
-		val rejection =
-			when {
-				member.modality == KaSymbolModality.FINAL -> "final modality"
-				member.origin == KaSymbolOrigin.DELEGATED -> "delegated origin"
-				owner == classSymbol -> "declared by current class"
-				member.isExtension -> "extension member"
-				member !is KaNamedFunctionSymbol && member !is KaPropertySymbol -> "unsupported callable kind"
-				else -> null
-			}
-		if (rejection != null) {
-			logger.debug(
-				"Override completion: member-scope rejected name={} type={} modality={} origin={} owner={} reason={}",
-				name,
-				member::class.simpleName,
-				member.modality,
-				member.origin,
-				owner,
-				rejection,
-			)
-			null
-		} else {
-			logger.debug(
-				"Override completion: member-scope accepted name={} type={} modality={} origin={} owner={}",
-				name,
-				member::class.simpleName,
-				member.modality,
-				member.origin,
-				owner,
-			)
-			member
-		}
-	}.sortedBy { it.name?.asString() ?: "" }
+internal fun KaSession.overridableMembers(
+	classSymbol: KaClassSymbol,
+	nameFilter: (Name) -> Boolean = { true },
+): List<KaCallableSymbol> =
+	classSymbol.memberScope
+		.callables(nameFilter)
+		.filter { member ->
+			abortIfCancelled()
+			(member is KaNamedFunctionSymbol || member is KaPropertySymbol) &&
+				!member.isExtension &&
+				member.modality != KaSymbolModality.FINAL &&
+				member.origin != KaSymbolOrigin.DELEGATED &&
+				isDeclaredOutside(member, classSymbol)
+		}.sortedBy { it.name?.asString().orEmpty() }
+		.toList()
+
+/** Whether [classSymbol] inherits [member] from a class that lets it be overridden there. */
+@OptIn(KaExperimentalApi::class)
+private fun KaSession.isDeclaredOutside(
+	member: KaCallableSymbol,
+	classSymbol: KaClassSymbol,
+): Boolean {
+	val owner = member.fakeOverrideOriginal.containingSymbol
+	if (owner == classSymbol) return false
+	return member.visibility != KaSymbolVisibility.PACKAGE_PRIVATE ||
+		(owner as? KaClassSymbol)?.classId?.packageFqName == classSymbol.classId?.packageFqName
 }
 
 @OptIn(KaExperimentalApi::class)
 internal fun KaSession.renderOverrideCompletionStub(
 	member: KaCallableSymbol,
-	ktFile: KtFile,
+	typeNames: FileTypeNames,
 	indent: String,
 	unit: String,
 	includeDeclarationPrefix: Boolean = true,
 	existingTypeParameters: Boolean = false,
 	existingPropertyIsVar: Boolean = false,
-	insertionClass: KtClassOrObject,
 ): RenderedOverrideStub? {
-	logger.debug(
-		"Override completion: render start member={} type={} includePrefix={} existingTypeParameters={} existingPropertyIsVar={} indent='{}' unit='{}'",
-		member.name?.asString(),
-		member::class.simpleName,
-		includeDeclarationPrefix,
-		existingTypeParameters,
-		existingPropertyIsVar,
-		indent.replace("\t", "\\t"),
-		unit.replace("\t", "\\t"),
-	)
-	val raw =
+	val text =
 		when (member) {
-			is KaNamedFunctionSymbol ->
-				renderFunction(member, indent, unit, includeDeclarationPrefix, existingTypeParameters)
-			is KaPropertySymbol ->
-				renderProperty(member, indent, unit, includeDeclarationPrefix, existingPropertyIsVar)
+			is KaNamedFunctionSymbol -> renderFunction(member, indent, unit, includeDeclarationPrefix, existingTypeParameters)
+			is KaPropertySymbol -> renderProperty(member, indent, unit, includeDeclarationPrefix, existingPropertyIsVar)
 			else -> return null
 		}
-	logger.debug(
-		"Override completion: raw rendered member={} text='{}'",
-		member.name?.asString(),
-		raw.replace("\n", "\\n"),
-	)
-	val functionTypeParameterNames = (member as? KaNamedFunctionSymbol)?.typeParameters?.map { it.name.asString() }.orEmpty()
-	val result = shortenQualifiedTypes(raw, ktFile, insertionClass, functionTypeParameterNames)
-	logger.debug(
-		"Override completion: final rendered member={} text='{}' imports={}",
-		member.name?.asString(),
-		result.text.replace("\n", "\\n"),
-		result.imports,
-	)
-	return result
+	val typeParameterNames = (member as? KaNamedFunctionSymbol)?.typeParameters?.map { it.name.asString() }.orEmpty()
+	return shortenQualifiedTypes(text, typeNames, typeParameterNames)
 }
 
 @OptIn(KaExperimentalApi::class)
@@ -447,18 +302,21 @@ private fun KaSession.renderFunction(
 	val callArguments =
 		fn.valueParameters.joinToString(", ") { parameter ->
 			val name = renderIdentifier(parameter.name.asString())
-			val argument = when {
-				parameter.isVararg -> "*$name"
-				hasSeenVararg -> "$name = $name"
-				else -> name
-			}
+			val argument =
+				when {
+					parameter.isVararg -> "*$name"
+					hasSeenVararg -> "$name = $name"
+					else -> name
+				}
 			if (parameter.isVararg) hasSeenVararg = true
 			argument
 		}
 	val typeArguments =
-		fn.typeParameters.takeIf { it.isNotEmpty() }?.joinToString(", ", "<", ">") {
-			renderIdentifier(it.name.asString())
-		}.orEmpty()
+		fn.typeParameters
+			.takeIf { it.isNotEmpty() }
+			?.joinToString(", ", "<", ">") {
+				renderIdentifier(it.name.asString())
+			}.orEmpty()
 	val superCall =
 		concreteClassSuperMember(fn)?.let {
 			"super.${renderIdentifier(fn.name.asString())}$typeArguments($callArguments)"
@@ -471,7 +329,11 @@ private fun KaSession.renderFunction(
 		if (typeParameters.isNotEmpty()) append(typeParameters).append(" ")
 		append(renderIdentifier(fn.name.asString())).append("(").append(parameters).append(")")
 		append(returnType).append(whereClause).append(" {\n")
-		append(indent).append(unit).append(expression).append(SNIPPET_TAB_STOP).append("\n")
+		append(indent)
+			.append(unit)
+			.append(expression)
+			.append(SNIPPET_TAB_STOP)
+			.append("\n")
 		append(indent).append("}")
 	}
 }
@@ -507,10 +369,24 @@ private fun KaSession.renderProperty(
 		}
 
 	return buildString {
-		append(prefix).append(keyword).append(renderedName).append(": ").append(renderType(property.returnType)).append("\n")
-		append(indent).append(unit).append("get() = ").append(getter).append(SNIPPET_TAB_STOP)
+		append(prefix)
+			.append(keyword)
+			.append(renderedName)
+			.append(": ")
+			.append(renderType(property.returnType))
+			.append("\n")
+		append(indent)
+			.append(unit)
+			.append("get() = ")
+			.append(getter)
+			.append(SNIPPET_TAB_STOP)
 		if (!property.isVal || existingPropertyIsVar) {
-			append("\n").append(indent).append(unit).append("set(value) { ").append(setter).append(" }")
+			append("\n")
+				.append(indent)
+				.append(unit)
+				.append("set(value) { ")
+				.append(setter)
+				.append(" }")
 		}
 	}
 }
@@ -527,36 +403,12 @@ private fun KaSession.concreteClassSuperMember(member: KaCallableSymbol): KaCall
 		} else {
 			listOf(member.fakeOverrideOriginal)
 		}
-	logger.debug(
-		"Override completion: resolve super member={} directlyOverriddenCount={} candidateCount={} candidates={}",
-		member.name?.asString(),
-		directlyOverridden.size,
-		candidates.size,
-		candidates.map { candidate ->
-			Triple(candidate.name?.asString(), candidate.modality, candidate.containingSymbol)
-		},
-	)
-	val overridden =
-		candidates.distinct().filter { candidate ->
+	return candidates
+		.distinct()
+		.filter { candidate ->
 			candidate.modality != KaSymbolModality.ABSTRACT &&
 				(candidate.containingSymbol as? KaClassSymbol)?.classKind == KaClassKind.CLASS
-		}
-	if (overridden.size != 1) {
-		logger.debug(
-			"Override completion: no unique concrete class super implementation for {} (count={})",
-			member.name?.asString(),
-			overridden.size,
-		)
-		return null
-	}
-	val selected = overridden.single()
-	val owner = selected.containingSymbol as? KaClassSymbol
-	logger.debug(
-		"Override completion: selected super implementation for {} from {}",
-		member.name?.asString(),
-		owner?.classId,
-	)
-	return selected
+		}.singleOrNull()
 }
 
 @OptIn(KaExperimentalApi::class)
@@ -564,7 +416,13 @@ private fun KaSession.renderTypeParameters(parameters: List<KaTypeParameterSymbo
 	if (parameters.isEmpty()) return ""
 	return parameters.joinToString(", ", "<", ">") { parameter ->
 		val bounds = parameter.upperBounds.map { renderType(it) }.filterNot { it == "kotlin.Any?" || it == "Any?" }
-		if (bounds.size == 1) "${renderIdentifier(parameter.name.asString())} : ${bounds.single()}" else renderIdentifier(parameter.name.asString())
+		if (bounds.size ==
+			1
+		) {
+			"${renderIdentifier(parameter.name.asString())} : ${bounds.single()}"
+		} else {
+			renderIdentifier(parameter.name.asString())
+		}
 	}
 }
 
@@ -579,12 +437,7 @@ private fun KaSession.renderWhereClause(parameters: List<KaTypeParameterSymbol>)
 }
 
 @OptIn(KaExperimentalApi::class)
-private fun KaSession.renderType(type: org.jetbrains.kotlin.analysis.api.types.KaType): String {
-	// Java platform types are flexible types; render their lower bound because Kotlin source
-	// cannot spell the platform `!` nullability marker.
-	val sourceType = (type as? KaFlexibleType)?.lowerBound ?: type
-	return renderName(sourceType, KaTypeRendererForSource.WITH_QUALIFIED_NAMES)
-}
+private fun KaSession.renderType(type: org.jetbrains.kotlin.analysis.api.types.KaType): String = renderName(type, SOURCE_TYPE_RENDERER)
 
 private fun visibilityPrefix(visibility: KaSymbolVisibility): String =
 	when (visibility) {
@@ -595,10 +448,34 @@ private fun visibilityPrefix(visibility: KaSymbolVisibility): String =
 
 private val KOTLIN_HARD_KEYWORDS =
 	setOf(
-		"as", "break", "class", "continue", "do", "else", "false", "for", "fun",
-		"if", "in", "interface", "is", "null", "object", "package", "return",
-		"super", "this", "throw", "true", "try", "typealias", "typeof", "val",
-		"var", "when", "while",
+		"as",
+		"break",
+		"class",
+		"continue",
+		"do",
+		"else",
+		"false",
+		"for",
+		"fun",
+		"if",
+		"in",
+		"interface",
+		"is",
+		"null",
+		"object",
+		"package",
+		"return",
+		"super",
+		"this",
+		"throw",
+		"true",
+		"try",
+		"typealias",
+		"typeof",
+		"val",
+		"var",
+		"when",
+		"while",
 	)
 
 internal fun renderIdentifier(name: String): String {
@@ -617,7 +494,8 @@ internal fun renderIdentifier(name: String): String {
 private const val SNIPPET_TAB_STOP = "\u0000OVERRIDE_TAB_STOP\u0000"
 
 private fun escapeSnippetText(text: String): String =
-	text.replace("\\", "\\\\")
+	text
+		.replace("\\", "\\\\")
 		.replace("$", "\\$")
 		.replace("`", "\\`")
 		.replace(SNIPPET_TAB_STOP, "\$0")
@@ -631,12 +509,18 @@ private fun PsiElement.isWithin(ancestor: PsiElement): Boolean {
 	return false
 }
 
-private fun leadingIndentAt(text: String, offset: Int): String {
+private fun leadingIndentAt(
+	text: String,
+	offset: Int,
+): String {
 	val lineStart = text.lastIndexOf('\n', (offset - 1).coerceAtLeast(0)) + 1
 	return text.substring(lineStart, offset.coerceAtMost(text.length)).takeWhile { it == ' ' || it == '\t' }
 }
 
-private fun detectIndentUnit(text: String, fallback: String): String {
+private fun detectIndentUnit(
+	text: String,
+	fallback: String,
+): String {
 	var minSpaces = Int.MAX_VALUE
 	for (line in text.splitToSequence('\n')) {
 		if (line.isEmpty()) continue
@@ -649,40 +533,48 @@ private fun detectIndentUnit(text: String, fallback: String): String {
 }
 
 /**
+ * The names that decide whether a type can be written short in [insertionClass]. Read once per request:
+ * they are the same for every member, and finding them walks the whole file.
+ */
+internal class FileTypeNames(
+	ktFile: KtFile,
+	insertionClass: KtClassOrObject,
+) {
+	val packageName: String = ktFile.packageFqName.asString()
+
+	/** The qualified name, alias and all-under flag of each import. */
+	val imports: List<Triple<String, String?, Boolean>> by lazy(LazyThreadSafetyMode.NONE) {
+		ktFile.importDirectives.mapNotNull { directive ->
+			directive.importedFqName?.asString()?.let { Triple(it, directive.aliasName, directive.isAllUnder) }
+		}
+	}
+
+	/** Names a classifier or type parameter of the file, or one [insertionClass] inherits, may take. */
+	val shadowing: Set<String> by lazy(LazyThreadSafetyMode.NONE) {
+		val declared =
+			ktFile.collectDescendantsOfType<KtNamedDeclaration> {
+				it is KtClassOrObject || it is KtTypeAlias || it is KtTypeParameter || it.parent == ktFile
+			}
+		declared.mapNotNullTo(HashSet()) { it.name } + inheritedClassifierNames(insertionClass)
+	}
+}
+
+/**
  * Replaces fully-qualified classifier names with short names only when the name is unambiguous.
  * Existing aliases and conflicting imports are preserved by keeping the affected type qualified.
  */
 private fun shortenQualifiedTypes(
 	text: String,
-	ktFile: KtFile,
-	insertionClass: KtClassOrObject,
-	functionTypeParameterNames: Collection<String> = emptyList(),
+	typeNames: FileTypeNames,
+	functionTypeParameterNames: Collection<String>,
 ): RenderedOverrideStub {
-	val matches = QUALIFIED_TYPE.findAll(text).map { it.groupValues[1] }.distinct()
-	logger.debug(
-		"Override completion: shortening qualified types candidates={} insertionClass={} package={}",
-		matches,
-		insertionClass.name,
-		ktFile.packageFqName,
-	)
-	val shortNameCounts = matches.groupBy { it.substringAfterLast('.') }
-	// Conservatively preserve qualified names that could be shadowed by a classifier or type
-	// parameter declared anywhere in this file or by the insertion class.
-	val inheritedTypeNames = inheritedClassifierNames(insertionClass)
-	val lexicalTypeNames =
-		(ktFile.declarations.filterIsInstance<org.jetbrains.kotlin.psi.KtNamedDeclaration>() +
-			ktFile.collectDescendantsOfType<KtClassOrObject>() +
-			ktFile.collectDescendantsOfType<KtTypeAlias>() +
-			ktFile.collectDescendantsOfType<KtTypeParameter>() +
-			insertionClass.typeParameterList?.parameters.orEmpty())
-			.mapNotNull { it.name }
-			.toSet() + functionTypeParameterNames + inheritedTypeNames
-	val existingImports =
-		ktFile.importDirectives.mapNotNull { directive ->
-			directive.importedFqName?.asString()?.let { fqName ->
-				Triple(fqName, directive.aliasName, directive.isAllUnder)
-			}
-		}
+	val shortNameCounts =
+		QUALIFIED_TYPE
+			.findAll(text)
+			.map { it.groupValues[1] }
+			.distinct()
+			.groupBy { it.substringAfterLast('.') }
+	val existingImports = typeNames.imports
 	val imports = linkedSetOf<String>()
 	val shortened =
 		QUALIFIED_TYPE.replace(text) { match ->
@@ -697,39 +589,28 @@ private fun shortenQualifiedTypes(
 					!isAllUnder && (existingAlias ?: existingName.substringAfterLast('.')) == shortName &&
 						existingName != fqName
 				}
-			val coveredByStar = existingImports.any { (existingName, _, isAllUnder) ->
-				isAllUnder && existingName == packageName
-			}
+			val coveredByStar =
+				existingImports.any { (existingName, _, isAllUnder) ->
+					isAllUnder && existingName == packageName
+				}
 			val conflictingStarImport =
 				existingImports.any { (existingName, _, isAllUnder) ->
 					isAllUnder && existingName != packageName
 				}
 			val canShorten =
 				shortNameCounts[shortName]?.size == 1 &&
-					shortName !in lexicalTypeNames &&
+					shortName !in typeNames.shadowing &&
+					shortName !in functionTypeParameterNames &&
 					!conflictingImport &&
 					!conflictingStarImport &&
 					(direct != null || (!coveredByStar && packageName !in DEFAULT_IMPORT_PACKAGES)) &&
 					(alias == null || alias == shortName)
-			logger.debug(
-				"Override completion: type shortening fqName={} shortName={} directImport={} alias={} coveredByStar={} conflictingImport={} conflictingStarImport={} lexicalCollision={} uniqueInSignature={} canShorten={}",
-				fqName,
-				shortName,
-				direct != null,
-				alias,
-				coveredByStar,
-				conflictingImport,
-				conflictingStarImport,
-				shortName in lexicalTypeNames,
-				shortNameCounts[shortName]?.size == 1,
-				canShorten,
-			)
 			if (!canShorten) {
 				fqName
 			} else {
 				if (direct == null && !coveredByStar &&
 					packageName !in DEFAULT_IMPORT_PACKAGES &&
-					packageName != ktFile.packageFqName.asString()
+					packageName != typeNames.packageName
 				) {
 					imports += fqName
 				}
@@ -762,6 +643,7 @@ private fun inheritedClassifierNames(insertionClass: KtClassOrObject): Set<Strin
 					// A supertype may resolve to a typealias instead of its expanded classifier.
 					resolveClassifier(current.getTypeReference())?.let { addAll(collect(it)) }
 				}
+
 				is KtClassOrObject -> {
 					current.declarations.forEach { declaration ->
 						when (declaration) {
@@ -773,6 +655,7 @@ private fun inheritedClassifierNames(insertionClass: KtClassOrObject): Set<Strin
 						resolveClassifier(entry.typeReference)?.let { addAll(collect(it)) }
 					}
 				}
+
 				is PsiClass -> {
 					current.innerClasses.forEach { nested -> nested.name?.let(::add) }
 					current.supers.forEach { superClass -> addAll(collect(superClass)) }
