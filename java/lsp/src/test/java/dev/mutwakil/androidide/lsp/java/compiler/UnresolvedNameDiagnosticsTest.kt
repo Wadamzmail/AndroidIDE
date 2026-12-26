@@ -27,9 +27,9 @@ class UnresolvedNameDiagnosticsTest {
 	}
 
 	@Test
-	fun `an unresolved name without an end position is not reported`() {
-		// javac reports `Lost` from a copy of the unfinished lambda, which has no end positions.
-		val source = "class A { Kept kept; void m() { t(k -> { new Lost"
+	fun `an unresolved name in an unfinished lambda is reported with its range`() {
+		// javac reports the names in the lambda from a copy of the tree, which has no end positions.
+		val source = "class A { First first; void m() { t(k -> { new Second; int i = "
 
 		val names = mutableListOf<String>()
 		JavaLSPTest.getCompiler().compile(listOf(SourceFileObject(file, source, Instant.now()))).run { task ->
@@ -38,7 +38,7 @@ class UnresolvedNameDiagnosticsTest {
 				.mapTo(names) { source.substring(it.startPosition.toInt(), maxOf(it.startPosition, it.endPosition).toInt()) }
 		}
 
-		assertThat(names).containsExactly("Kept")
+		assertThat(names).containsExactly("First", "Second")
 	}
 
 	@Test

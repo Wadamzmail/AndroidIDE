@@ -225,6 +225,17 @@ public class NBParserFactory extends ParserFactory {
         }
       }
 
+      /** Stores {@code endpos} as it is, where {@link #storeEnd} raises it to the last error position. */
+      public void storeExactEnd(JCTree tree, int endpos) {
+        final int lastErrorEndPos = delegate.errorEndPos;
+        delegate.errorEndPos = Position.NOPOS;
+        try {
+          delegate.storeEnd(tree, endpos);
+        } finally {
+          delegate.errorEndPos = lastErrorEndPos;
+        }
+      }
+
       @Override
       public int replaceTree(JCTree jctree, JCTree jctree1) {
         return delegate.replaceTree(jctree, jctree1);

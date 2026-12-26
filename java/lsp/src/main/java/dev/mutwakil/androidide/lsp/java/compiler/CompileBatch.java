@@ -43,8 +43,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import dev.mutwakil.androidide.app.BaseApplication;
+import dev.mutwakil.androidide.javac.services.NBParserFactory;
 import dev.mutwakil.androidide.javac.services.compiler.ReusableBorrow;
 import dev.mutwakil.androidide.javac.services.partial.DiagnosticListenerImpl;
+import dev.mutwakil.androidide.javac.services.util.JavaDiagnosticUtils;
 import dev.mutwakil.androidide.lsp.java.models.CompilationRequest;
 import dev.mutwakil.androidide.lsp.java.models.DiagnosticCode;
 import dev.mutwakil.androidide.lsp.java.visitors.MethodRangeScanner;
@@ -63,6 +65,7 @@ import openjdk.source.util.TreePath;
 import openjdk.tools.javac.api.ClientCodeWrapper;
 import openjdk.tools.javac.api.JavacTaskImpl;
 import openjdk.tools.javac.code.Kinds;
+import openjdk.tools.javac.tree.JCTree;
 import openjdk.tools.javac.util.JCDiagnostic;
 
 public class CompileBatch implements AutoCloseable {
@@ -281,7 +284,7 @@ public class CompileBatch implements AutoCloseable {
 
         @Override
         public void report(final Diagnostic<? extends JavaFileObject> diagnostic) {
-            if (isUnresolvedNameWithoutRange(diagnostic)) {
+            if (isUnresolvedNameWithoutRange(diagnostic) && !restoreNameEnd(diagnostic)) {
                 return;
             }
             consumer.accept(diagnostic);
@@ -298,6 +301,21 @@ public class CompileBatch implements AutoCloseable {
             return DiagnosticCode.NOT_IMPORTED.getId().equals(diagnostic.getCode())
                     && (diagnostic.getStartPosition() < 0
                     || diagnostic.getEndPosition() < diagnostic.getStartPosition());
+        }
+
+        /** Gives a diagnostic's identifier its end position back. Returns false if its range is still not valid. */
+        private static boolean restoreNameEnd(final Diagnostic<? extends JavaFileObject> diagnostic) {
+            final JCDiagnostic javacDiagnostic = JavaDiagnosticUtils.asJCDiagnostic(diagnostic);
+            if (javacDiagnostic == null
+                    || !(javacDiagnostic.getTree() instanceof JCTree.JCIdent)
+                    || !(javacDiagnostic.getDiagnosticSource().getEndPosTable()
+                    instanceof NBParserFactory.NBJavacParser.EndPosTableImpl)) {
+                return false;
+            }
+            final JCTree.JCIdent name = (JCTree.JCIdent) javacDiagnostic.getTree();
+            ((NBParserFactory.NBJavacParser.EndPosTableImpl) javacDiagnostic.getDiagnosticSource().getEndPosTable())
+                    .storeExactEnd(name, name.pos + name.name.length());
+            return !isUnresolvedNameWithoutRange(diagnostic);
         }
     }
 }
