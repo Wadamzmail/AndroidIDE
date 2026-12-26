@@ -85,8 +85,9 @@ abstract class LSPTest {
 		mockkStatic(::prefManager)
 		every { prefManager } returns PreferenceManager(RuntimeEnvironment.getApplication())
 
-		mockkStatic(EditorPreferences::tabSize)
-		every { EditorPreferences.tabSize } returns 4
+		// Set, not mocked: mocking a property that reads prefManager replaces it with an empty mock, and
+		// every other preference then throws.
+		EditorPreferences.tabSize = 4
 
 		ToolingApiTestLauncher.launchServer {
 			assertWithMessage("Tooling API initialize() returned: %s", result)

@@ -1,5 +1,4 @@
 /*
-/*
  *  This file is part of AndroidIDE.
  *
  *  AndroidIDE is free software: you can redistribute it and/or modify
@@ -163,7 +162,4 @@ class AddImportTest {
 				},
 			) { "no unresolved-location diagnostic found in ${JavaLSPTest.file}" }
 		}
-
 }
-
-*/
