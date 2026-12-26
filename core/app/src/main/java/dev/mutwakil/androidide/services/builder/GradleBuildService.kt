@@ -186,7 +186,10 @@ private val isGradleWrapperAvailable: Boolean
 			}
 		} ?: "unknown"
 
-	fun nextBuildId(runType: BuildRunType): BuildId =
+	override var currentBuildId: BuildId? = null
+		private set
+
+	override fun nextBuildId(runType: BuildRunType): BuildId =
 		BuildId(
 			buildSessionId = buildSessionId,
 			buildId = buildId.incrementAndGet(),
@@ -424,6 +427,7 @@ override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleB
 				buildParams = GradleBuildParams(gradleArgs = extraArgs)
 			}
 
+			currentBuildId = buildInfo.buildId
 			EventBus.getDefault().post(BuildStartedEvent(buildInfo))
 			eventListener?.prepareBuild(buildInfo)
 
@@ -477,6 +481,7 @@ override fun onBuildFailed(result: BuildResult) {
 }
 
 private fun dispatchBuildResult(result: BuildResult,isSuccess: Boolean){
+	currentBuildId = null
 	// Before the event, whose subscribers wait for the indexing this requests. It only launches the work.
 	ProjectManagerImpl.getInstance().indexingServiceManager.onBuildCompleted()
 	EventBus.getDefault().post(BuildCompletedEvent(result = result))

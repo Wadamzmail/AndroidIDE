@@ -35,3 +35,7 @@ data class FileClickEvent(val file: File) : Event()
  * @author Akash Yadav
  */
 class FileLongClickEvent(val file: File) : Event()
+
+class PluginFilesChangedEvent(
+  val file: File,
+) : Event()

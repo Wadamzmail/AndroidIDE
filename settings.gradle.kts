@@ -23,6 +23,9 @@ pluginManagement {
 	includeBuild("composite-builds/build-logic") {
 		name = "build-logic"
 	}
+	includeBuild("plugin-api/plugin-builder") {
+		name = "plugin-builder"
+	}
 
 	repositories {
 		gradlePluginPortal()
@@ -201,6 +204,8 @@ include(
 	":lsp:kotlin",
 	":lsp:refactor-core",
 	":lsp:ui",
+	":plugin-api",
+	":plugin-manager",
 	":subprojects:aapt2-proto",
 	":subprojects:kotlin-analysis-api",
 	":subprojects:compose-preview",
@@ -216,6 +221,7 @@ include(
 	":subprojects:atc",
 	":subprojects:markdown-previewer",
 	":subprojects:floating-window",
+	":subprojects:pebble",
 	//":subprojects:sqlite-android",
 )
 

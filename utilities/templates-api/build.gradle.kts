@@ -30,6 +30,7 @@ android {
 }
 
 dependencies {
+    api(projects.subprojects.pebble)
   api(libs.composite.javapoet)
 
   api(projects.core.common)
