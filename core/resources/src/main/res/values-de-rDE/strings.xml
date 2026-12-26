@@ -376,6 +376,7 @@
 
 	<!-- Metrics: labels -->
 	<string name="metrics_sampling_rate_entry">Alle %1$s</string>
+	<string name="metrics_build_cores">Build-Kerne: %1$d von %2$d</string>
 	<string name="metrics_annotation_build_started">Build gestartet</string>
 	<string name="metrics_annotation_build_finished">Build abgeschlossen</string>
 	<string name="metrics_annotation_build_failed">Build fehlgeschlagen</string>
@@ -1203,6 +1204,13 @@
 	<string name="idepref_build_clearCache_summary">L&#xF6;schen Sie das Gradle-Cache-Verzeichnis. Dadurch werden alle von Gradle heruntergeladenen Dateien gel&#xF6;scht. Erforderliche Dateien werden im n&#xE4;chsten Build erneut heruntergeladen.</string>
 	<string name="idepref_build_customgradlecommands_title">Zus&#xE4;tzliche Gradle-Befehle</string>
 	<string name="idepref_build_customgradlecommands_summary">W&#xE4;hlen Sie zus&#xE4;tzliche Befehle aus, die beim Ausf&#xFC;hren jeder Aufgabe hinzugef&#xFC;gt werden</string>
+	<string name="idepref_build_cpuCores_title">CPU-Kerne für Builds</string>
+	<string name="idepref_build_cpuCores_summary">Verwende weniger, wenn dein Smartphone bei Builds überhitzt oder neu startet. Gilt ab dem nächsten Build.</string>
+	<string name="build_cpu_cores_all">Alle %1$d Kerne</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="one">%1$d Kern</item>
+		<item quantity="other">%1$d Kerne</item>
+	</plurals>
 	<string name="idepref_build_title">Erstellen &amp; Ausführen</string>
 	<string name="title_default_shell">Verwenden Sie die System-Shell im Terminal</string>
 	<string name="msg_default_shell">Wenn aktiviert, wird \'/system/bin/sh\' im Terminal verwendet.</string>

@@ -376,6 +376,7 @@
 
 	<!-- Metrics: labels -->
 	<string name="metrics_sampling_rate_entry">每 %1$s</string>
+	<string name="metrics_build_cores">构建核心：%1$d/%2$d</string>
 	<string name="metrics_annotation_build_started">构建已开始</string>
 	<string name="metrics_annotation_build_finished">构建已完成</string>
 	<string name="metrics_annotation_build_failed">构建失败</string>
@@ -1196,6 +1197,12 @@
 	<string name="idepref_build_clearCache_summary">清除 Gradle 缓存目录。这将删除 Gradle 下载的所有依赖项，所需的文件将在下一次构建中重新下载。</string>
 	<string name="idepref_build_customgradlecommands_title">Gradle 命令附加</string>
 	<string name="idepref_build_customgradlecommands_summary">选择执行每个任务时将添加的其他命令</string>
+	<string name="idepref_build_cpuCores_title">用于构建的 CPU 核心</string>
+	<string name="idepref_build_cpuCores_summary">如果手机在构建时过热或重启，请减少核心数。从下次构建起生效。</string>
+	<string name="build_cpu_cores_all">全部 %1$d 个核心</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="other">%1$d 个核心</item>
+	</plurals>
 	<string name="idepref_build_title">构建 &amp; 运行</string>
 	<string name="title_default_shell">在终端中使用系统 Shell</string>
 	<string name="msg_default_shell">如果选中，将在终端中使用“/system/bin/sh”。</string>

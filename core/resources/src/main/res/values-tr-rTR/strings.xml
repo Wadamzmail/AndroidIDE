@@ -376,6 +376,7 @@
 
 	<!-- Metrics: labels -->
 	<string name="metrics_sampling_rate_entry">Her %1$s</string>
+	<string name="metrics_build_cores">Derleme çekirdekleri: %1$d / %2$d</string>
 	<string name="metrics_annotation_build_started">Derleme başladı</string>
 	<string name="metrics_annotation_build_finished">Derleme bitti</string>
 	<string name="metrics_annotation_build_failed">Derleme başarısız</string>
@@ -1203,6 +1204,13 @@
 	<string name="idepref_build_clearCache_summary">Gradle önbellek dizinini temizle. Bu, Gradle tarafından indirilen tüm bağımlılıkları siler. Gerekli dosyalar bir sonraki derlemede(build) tekrar indirilecektir.</string>
 	<string name="idepref_build_customgradlecommands_title">Ek Gradle komutları</string>
 	<string name="idepref_build_customgradlecommands_summary">Her görevi yürütürken(execute) eklenecek ek komutları seçin</string>
+	<string name="idepref_build_cpuCores_title">Derleme için CPU çekirdekleri</string>
+	<string name="idepref_build_cpuCores_summary">Telefonunuz derleme sırasında aşırı ısınıyor veya yeniden başlıyorsa daha az kullanın. Sonraki derlemeden itibaren geçerli olur.</string>
+	<string name="build_cpu_cores_all">%1$d çekirdeğin tümü</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="one">%1$d çekirdek</item>
+		<item quantity="other">%1$d çekirdek</item>
+	</plurals>
 	<string name="idepref_build_title">&amp; \'yi inşa et çalıştır</string>
 	<string name="title_default_shell">Terminalde sistem kabuğunu kullan</string>
 	<string name="msg_default_shell">Eğer etkinleştirilirse, \'/system/bin/sh\' terminalde kullanılacak.</string>

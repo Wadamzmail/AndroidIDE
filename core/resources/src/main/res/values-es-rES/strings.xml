@@ -376,6 +376,7 @@
 
 	<!-- Metrics: labels -->
 	<string name="metrics_sampling_rate_entry">Cada %1$s</string>
+	<string name="metrics_build_cores">Núcleos de compilación: %1$d de %2$d</string>
 	<string name="metrics_annotation_build_started">Compilación iniciada</string>
 	<string name="metrics_annotation_build_finished">Compilación finalizada</string>
 	<string name="metrics_annotation_build_failed">Error de compilación</string>
@@ -1210,6 +1211,14 @@
 	<string name="idepref_build_clearCache_summary">Borrar el directorio de cachés de Gradle. Esto eliminará todas las dependencias descargadas por Gradle. Los archivos requeridos se descargarán de nuevo en la próxima compilación.</string>
 	<string name="idepref_build_customgradlecommands_title">Comandos de Gradle adicionales</string>
 	<string name="idepref_build_customgradlecommands_summary">Elija comandos adicionales que se agregarán al ejecutar cada tarea</string>
+	<string name="idepref_build_cpuCores_title">Núcleos de CPU para compilar</string>
+	<string name="idepref_build_cpuCores_summary">Usa menos si el teléfono se calienta o se reinicia al compilar. Se aplica desde la próxima compilación.</string>
+	<string name="build_cpu_cores_all">Los %1$d núcleos</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="one">%1$d núcleo</item>
+		<item quantity="many">%1$d núcleos</item>
+		<item quantity="other">%1$d núcleos</item>
+	</plurals>
 	<string name="idepref_build_title">Compilar y ejecutar</string>
 	<string name="title_default_shell">Usar el shell del sistema en la terminal</string>
 	<string name="msg_default_shell">Si está marcado, se utilizará \'/system/bin/sh\' en el terminal.</string>

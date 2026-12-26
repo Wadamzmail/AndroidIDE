@@ -376,6 +376,7 @@
 
 	<!-- Metrics: labels -->
 	<string name="metrics_sampling_rate_entry">हर %1$s</string>
+	<string name="metrics_build_cores">बिल्ड कोर: %2$d में से %1$d</string>
 	<string name="metrics_annotation_build_started">बिल्ड शुरू हुआ</string>
 	<string name="metrics_annotation_build_finished">बिल्ड पूरा हुआ</string>
 	<string name="metrics_annotation_build_failed">बिल्ड विफल</string>
@@ -1203,6 +1204,13 @@
 	<string name="idepref_build_clearCache_summary">ग्रेडल कैश डायरेक्ट्री साफ़ करें। यह ग्रेडल द्वारा डाउनलोड की गई सभी डिपेंडेंसीज को हटा देगा। आवश्यक फ़ाइलें अगले निर्माण में फिर से डाउनलोड की जाएंगी।</string>
 	<string name="idepref_build_customgradlecommands_title">अतिरिक्त ग्रेडल कमांड्स</string>
 	<string name="idepref_build_customgradlecommands_summary">अतिरिक्त कमांड्स चुनें जो प्रत्येक कार्य को निष्पादित करते समय जोड़े जाएंगे</string>
+	<string name="idepref_build_cpuCores_title">बिल्ड के लिए CPU कोर</string>
+	<string name="idepref_build_cpuCores_summary">बिल्ड के दौरान फ़ोन ज़्यादा गर्म हो या रीस्टार्ट हो तो कम कोर इस्तेमाल करें। अगले बिल्ड से लागू होगा।</string>
+	<string name="build_cpu_cores_all">सभी %1$d कोर</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="one">%1$d कोर</item>
+		<item quantity="other">%1$d कोर</item>
+	</plurals>
 	<string name="idepref_build_title">निर्माण सम्बंधित</string>
 	<string name="title_default_shell">टर्मिनल में सिस्टम शेल का उपयोग करें</string>
 	<string name="msg_default_shell">यदि चेक किया गया है, तो टर्मिनल में \'/system/bin/sh\' का उपयोग किया जाएगा।</string>

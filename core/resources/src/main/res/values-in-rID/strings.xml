@@ -376,6 +376,7 @@
 
 	<!-- Metrics: labels -->
 	<string name="metrics_sampling_rate_entry">Setiap %1$s</string>
+	<string name="metrics_build_cores">Inti build: %1$d dari %2$d</string>
 	<string name="metrics_annotation_build_started">Build dimulai</string>
 	<string name="metrics_annotation_build_finished">Build selesai</string>
 	<string name="metrics_annotation_build_failed">Build gagal</string>
@@ -1196,6 +1197,12 @@
 	<string name="idepref_build_clearCache_summary">Membersihkan direktori cache Gradle. ini akan menghapus semua dependensi yang telah diunduh oleh Gradle. File yang diperlukan akan diunduh kembali pada build berikutnya.</string>
 	<string name="idepref_build_customgradlecommands_title">Penambahan perintah Gradle</string>
 	<string name="idepref_build_customgradlecommands_summary">Pilih tambahan perintah yang akan ditambahkan ketika melaksanakan setiap task</string>
+	<string name="idepref_build_cpuCores_title">Inti CPU untuk build</string>
+	<string name="idepref_build_cpuCores_summary">Kurangi jika ponsel terlalu panas atau memulai ulang saat build. Berlaku mulai build berikutnya.</string>
+	<string name="build_cpu_cores_all">Semua %1$d inti</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="other">%1$d inti</item>
+	</plurals>
 	<string name="idepref_build_title">Build &amp; Jalankan</string>
 	<string name="title_default_shell">Gunakan shell sistem pada terminal</string>
 	<string name="msg_default_shell">Jika diaktifkan, \'/system/bin/sh\' akan digunakan di dalam terminal.</string>

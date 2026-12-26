@@ -376,6 +376,7 @@
 
 	<!-- Metrics: labels -->
 	<string name="metrics_sampling_rate_entry">كل %1$s</string>
+	<string name="metrics_build_cores">أنوية البناء: %1$d من %2$d</string>
 	<string name="metrics_annotation_build_started">بدأ البناء</string>
 	<string name="metrics_annotation_build_finished">انتهى البناء</string>
 	<string name="metrics_annotation_build_failed">فشل البناء</string>
@@ -1231,6 +1232,17 @@
 	<string name="idepref_build_clearCache_summary">مسح دليل ذاكرة التخزين المؤقت. سيؤدي هذا إلى حذف جميع التبعيات التي تم تحميلها بواسطة Gradle. سيتم تحميل الملفات المطلوبة مرة أخرى في النسخة التالية.</string>
 	<string name="idepref_build_customgradlecommands_title">أوامر Gradle الإضافية</string>
 	<string name="idepref_build_customgradlecommands_summary">اختر أوامر إضافية سيتم إضافتها أثناء تنفيذ كل مهمة</string>
+	<string name="idepref_build_cpuCores_title">أنوية المعالج للبناء</string>
+	<string name="idepref_build_cpuCores_summary">استخدم عددًا أقل إذا كان هاتفك يسخن أو يعيد التشغيل أثناء البناء. يُطبَّق من البناء التالي.</string>
+	<string name="build_cpu_cores_all">كل الأنوية (%1$d)</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="zero">%1$d نواة</item>
+		<item quantity="one">نواة واحدة (%1$d)</item>
+		<item quantity="two">نواتان (%1$d)</item>
+		<item quantity="few">%1$d أنوية</item>
+		<item quantity="many">%1$d نواة</item>
+		<item quantity="other">%1$d نواة</item>
+	</plurals>
 	<string name="idepref_build_title">بناء وتشغيل</string>
 	<string name="title_default_shell">استخدام shell النظام في الـterminal</string>
 	<string name="msg_default_shell">إذا تم تحديده، سيتم استخدام \'/system/bin/sh\' في التيرمنال.</string>

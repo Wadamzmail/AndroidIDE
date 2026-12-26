@@ -41,7 +41,9 @@ import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.app.configuration.IDEBuildConfigProvider
 import dev.mutwakil.androidide.databinding.LayoutMemUsageBinding
 import dev.mutwakil.androidide.floating.window.OverlayDialogs
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences
 import dev.mutwakil.androidide.resources.R.string
+import dev.mutwakil.androidide.services.builder.BuildCpuCores
 import dev.mutwakil.androidide.utils.DialogUtils
 import dev.mutwakil.androidide.utils.IntentUtils
 import dev.mutwakil.androidide.utils.MemoryUsageWatcher
@@ -137,7 +139,7 @@ class MetricsCarouselController(
 	private val powerListener =
 		PowerUsageWatcher.PowerUsageListener { usage ->
 			powerRenderer.onUsageChanged(usage)
-			updateBatteryReadout()
+			updateReadouts()
 		}
 
 	private val memoryListener =
@@ -238,7 +240,7 @@ class MetricsCarouselController(
 					currentPage = position
 					showTitleFor(position)
 					updateArrows(position)
-					updateBatteryReadout()
+					updateReadouts()
 					// A page left zoomed would keep claiming horizontal drags when swiped back to.
 					memoryRenderer.resetZoom()
 					networkRenderer.resetZoom()
@@ -260,12 +262,13 @@ class MetricsCarouselController(
 		networkRenderer.onXAxisTap = { showSamplingRateDialog() }
 		powerRenderer.onXAxisTap = { showSamplingRateDialog() }
 
-		updateBatteryReadout()
+		updateReadouts()
 
 		// A camera button in the graph's bottom-right corner exports the chart. The gestures over
 		// the chart are all spoken for, so this is a control rather than another gesture.
 		binding.metricsSnapshot.setOnClickListener { exportSnapshot() }
 		binding.metricsExport.setOnClickListener { exportCsv() }
+		binding.metricsBuildCores.setOnClickListener { showBuildCoresDialog() }
 
 		// Arrows are the dependable way to move between pages: a swipe has to share the gesture
 		// with panning a zoomed chart and with the editor's drawer, and loses often enough to be
@@ -350,6 +353,7 @@ class MetricsCarouselController(
 		powerRenderer.onXAxisTap = null
 		binding?.metricsSnapshot?.setOnClickListener(null)
 		binding?.metricsExport?.setOnClickListener(null)
+		binding?.metricsBuildCores?.setOnClickListener(null)
 		binding?.metricsPrevious?.setOnClickListener(null)
 		binding?.metricsNext?.setOnClickListener(null)
 		binding?.metricsPrevious?.let { ViewCompat.setAccessibilityDelegate(it, null) }
@@ -432,13 +436,13 @@ class MetricsCarouselController(
 	}
 
 	/**
-	 * Shows the battery level beside the power chart, and nowhere else (ADFA-5499).
+	 * Shows the battery level and the build core limit beside the power chart, and nowhere else (ADFA-5499).
 	 *
 	 * It is a readout rather than a plotted series because the level moves about a percent every few
 	 * minutes: over the chart's window a line would be flat, spending an axis on a constant.
 	 */
 	@UiThread
-	private fun updateBatteryReadout() {
+	private fun updateReadouts() {
 		val binding = this.binding ?: return
 		val renderer = currentRenderer()
 		val readout = renderer?.readout()
@@ -449,10 +453,16 @@ class MetricsCarouselController(
 		// put the readout back over the "tap to bring them back" message.
 		binding.metricsBattery.isVisible = readout != null && !binding.root.isUndocked
 
+		val onPowerPage = renderer === powerRenderer
+		val cores = BuildCpuCores.available
+		binding.metricsBuildCores.text =
+			binding.root.context.getString(string.metrics_build_cores, BuildCpuCores.limit(available = cores) ?: cores, cores)
+		binding.metricsBuildCores.isVisible = onPowerPage && !binding.root.isUndocked
+
 		// lineHeight rather than the measured height: this runs on bind, before the readout has
 		// been laid out, and it is the text's own size that grows with the font scale.
 		val reserved =
-			if (readout == null) {
+			if (readout == null && !onPowerPage) {
 				0f
 			} else {
 				binding.metricsBattery.lineHeight + binding.metricsBattery.paddingTop.toFloat()
@@ -544,6 +554,28 @@ class MetricsCarouselController(
 		// No haptic: this is a plain tap, and the default buzz is the platform's long-press
 		// feedback, which would mis-signal what the user just did.
 		// }
+	}
+
+	@UiThread
+	private fun showBuildCoresDialog() {
+		val context = binding?.root?.context ?: return
+		val available = BuildCpuCores.available
+		val choices = BuildCpuCores.choices(available)
+		val labels = choices.map { BuildCpuCores.label(context, it, available) }.toTypedArray<CharSequence>()
+		val checked = choices.indexOf(BuildCpuCores.limit(available = available) ?: BuildCpuCores.ALL)
+
+		val dialog =
+			DialogUtils
+				.newMaterialDialogBuilder(context)
+				.setTitle(string.idepref_build_cpuCores_title)
+				.setSingleChoiceItems(labels, checked) { dismissable, which ->
+					BuildPreferences.buildCpuCores = choices[which]
+					updateReadouts()
+					dismissable.dismiss()
+				}.setNegativeButton(string.cancel) { dismissable, _ -> dismissable.dismiss() }
+				.create()
+
+		OverlayDialogs.show(dialog)
 	}
 
 	/**

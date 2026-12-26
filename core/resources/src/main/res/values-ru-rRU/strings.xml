@@ -376,6 +376,7 @@
 
 	<!-- Metrics: labels -->
 	<string name="metrics_sampling_rate_entry">Каждые %1$s</string>
+	<string name="metrics_build_cores">Ядра сборки: %1$d из %2$d</string>
 	<string name="metrics_annotation_build_started">Сборка начата</string>
 	<string name="metrics_annotation_build_finished">Сборка завершена</string>
 	<string name="metrics_annotation_build_failed">Сборка не удалась</string>
@@ -1217,6 +1218,15 @@
 	<string name="idepref_build_clearCache_summary">Очистить директорию кэша Gradle. Это удалит все зависимости, скачанные Gradle. Необходимые файлы будут вновь скачаны при следующей сборке.</string>
 	<string name="idepref_build_customgradlecommands_title">Дополнительные команды Gradle</string>
 	<string name="idepref_build_customgradlecommands_summary">Выберите дополнительные команды, которые будут добавлены при выполнении каждого сценария</string>
+	<string name="idepref_build_cpuCores_title">Ядра процессора для сборки</string>
+	<string name="idepref_build_cpuCores_summary">Уменьшите число, если телефон перегревается или перезагружается во время сборки. Применяется со следующей сборки.</string>
+	<string name="build_cpu_cores_all">Все ядра (%1$d)</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="one">%1$d ядро</item>
+		<item quantity="few">%1$d ядра</item>
+		<item quantity="many">%1$d ядер</item>
+		<item quantity="other">%1$d ядра</item>
+	</plurals>
 	<string name="idepref_build_title">Сборка и запуск</string>
 	<string name="title_default_shell">Использовать системный shell в терминале</string>
 	<string name="msg_default_shell">Если включено, \'/system/bin/sh\' будет использовано в терминале.</string>

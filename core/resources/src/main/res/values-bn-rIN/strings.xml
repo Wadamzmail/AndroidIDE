@@ -376,6 +376,7 @@
 
 	<!-- Metrics: labels -->
 	<string name="metrics_sampling_rate_entry">প্রতি %1$s</string>
+	<string name="metrics_build_cores">বিল্ড কোর: %2$dটির মধ্যে %1$dটি</string>
 	<string name="metrics_annotation_build_started">বিল্ড শুরু হয়েছে</string>
 	<string name="metrics_annotation_build_finished">বিল্ড শেষ হয়েছে</string>
 	<string name="metrics_annotation_build_failed">বিল্ড ব্যর্থ</string>
@@ -1204,6 +1205,13 @@
 	<string name="idepref_build_clearCache_summary">Gradle ক্যাশে ডিরেক্টরি সাফ করুন। এটি Gradle দ্বারা ডাউনলোড করা সমস্ত নির্ভরতা মুছে ফেলবে। পরবর্তী বিল্ডে প্রয়োজনীয় ফাইলগুলি আবার ডাউনলোড করা হবে৷</string>
 	<string name="idepref_build_customgradlecommands_title">অতিরিক্ত গ্রেডেল কমান্ড</string>
 	<string name="idepref_build_customgradlecommands_summary">অতিরিক্ত কমান্ড নির্বাচন করুন যা প্রতিটি কাজ সম্পাদন করার সময় যোগ করা হবে</string>
+	<string name="idepref_build_cpuCores_title">বিল্ডের জন্য CPU কোর</string>
+	<string name="idepref_build_cpuCores_summary">বিল্ডের সময় ফোন অতিরিক্ত গরম হলে বা রিস্টার্ট হলে কম কোর ব্যবহার করুন। পরের বিল্ড থেকে কার্যকর হবে।</string>
+	<string name="build_cpu_cores_all">সব %1$dটি কোর</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="one">%1$dটি কোর</item>
+		<item quantity="other">%1$dটি কোর</item>
+	</plurals>
 	<string name="idepref_build_title">বিল্ড &amp; চালান</string>
 	<string name="title_default_shell">টার্মিনালে সিস্টেম শেল ব্যবহার করুন</string>
 	<string name="msg_default_shell">চেক করা থাকলে, টার্মিনালে \'/system/bin/sh\' ব্যবহার করা হবে।</string>
