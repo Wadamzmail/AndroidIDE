@@ -46,6 +46,7 @@ import dev.mutwakil.androidide.lsp.java.providers.SignatureProvider
 import dev.mutwakil.androidide.lsp.java.providers.snippet.JavaSnippetRepository
 import dev.mutwakil.androidide.lsp.java.utils.AnalyzeTimer
 import dev.mutwakil.androidide.lsp.java.utils.CancelChecker.Companion.isCancelled
+import dev.mutwakil.androidide.lsp.java.utils.isKotlinStubFile
 import dev.mutwakil.androidide.lsp.models.CodeFormatResult
 import dev.mutwakil.androidide.lsp.models.CompletionParams
 import dev.mutwakil.androidide.lsp.models.CompletionResult
@@ -289,7 +290,7 @@ class JavaLanguageServer : ILanguageServer {
 	}
 
 	override suspend fun analyze(file: Path): DiagnosticResult {
-		if (!settings.diagnosticsEnabled() || !DocumentUtils.isJavaFile(file)) {
+		if (!settings.diagnosticsEnabled() || !DocumentUtils.isJavaFile(file) || isKotlinStubFile(file)) {
 			return DiagnosticResult.NO_UPDATE
 		}
 
@@ -358,7 +359,7 @@ class JavaLanguageServer : ILanguageServer {
 	@Subscribe(threadMode = ThreadMode.ASYNC)
 	@Suppress("unused")
 	fun onContentChange(event: DocumentChangeEvent) {
-		if (!DocumentUtils.isJavaFile(event.changedFile)) {
+		if (!DocumentUtils.isJavaFile(event.changedFile) || isKotlinStubFile(event.changedFile)) {
 			return
 		}
 
@@ -379,12 +380,14 @@ class JavaLanguageServer : ILanguageServer {
 	@Subscribe(threadMode = ThreadMode.ASYNC)
 	@Suppress("unused")
 	fun onFileSelected(event: DocumentSelectedEvent) {
+		if (isKotlinStubFile(event.selectedFile)) return
 		selectedFile = event.selectedFile
 	}
 
 	@Subscribe(threadMode = ThreadMode.ASYNC)
 	@Suppress("unused")
 	fun onFileOpened(event: DocumentOpenEvent) {
+		if (isKotlinStubFile(event.openedFile)) return
 		selectedFile = event.openedFile
 		startOrRestartAnalyzeTimer()
 	}
@@ -392,7 +395,11 @@ class JavaLanguageServer : ILanguageServer {
 	@Subscribe(threadMode = ThreadMode.ASYNC)
 	@Suppress("unused")
 	fun onFileClosed(event: DocumentCloseEvent) {
-		diagnosticProvider.clearTimestamp(event.closedFile)
+		if (!isKotlinStubFile(event.closedFile)) {
+			diagnosticProvider.clearTimestamp(event.closedFile)
+		}
+
+		// Also after a stub closes: it may be the last open document.
 
 		if (getActiveDocumentCount() == 0) {
 			selectedFile = null
