@@ -48,7 +48,7 @@ class AutoFixImportsAction : BaseJavaCodeAction() {
 	override val titleTextRes: Int = R.string.title_fix_imports
 	override val id: String = "ide.editor.lsp.java.diagnostics.autoFixImports"
 	override var label: String = ""
-	
+
 	companion object {
 		private val log = LoggerFactory.getLogger(AutoFixImportsAction::class.java)
 	}
@@ -182,7 +182,7 @@ class AutoFixImportsAction : BaseJavaCodeAction() {
 	 * Walks through the diagnostics of the compilation task, looks for [DiagnosticCode.NOT_IMPORTED]
 	 * errors and returns a list of simple names of all not imported classes.
 	 */
-    private fun unresolvedNames(
+	private fun unresolvedNames(
 		file: Path,
 		task: CompileTask,
 	): List<String> {
@@ -215,7 +215,7 @@ class AutoFixImportsAction : BaseJavaCodeAction() {
 					start,
 					end,
 					content.length,
-					file
+					file,
 				)
 				continue
 			}
