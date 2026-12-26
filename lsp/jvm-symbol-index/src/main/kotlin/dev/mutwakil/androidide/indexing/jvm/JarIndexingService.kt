@@ -201,23 +201,29 @@ abstract class JarIndexingService(
 	 *
 	 * Returns the pass's job, which completes once every JAR it submitted is indexed and the prune ran.
 	 */
-	fun refresh(): Job =
-		coroutineScope.launch {
-			val linked =
-				progressTracker.openPass().use { pass ->
-					val unreadableJars = Collections.synchronizedSet(linkedSetOf<String>())
-					val result = indexingMutex.withLock { reindex(pass, unreadableJars) }
-					completePass(result.jobs, pass.newlyCounted)
-					if (unreadableJars.isNotEmpty()) {
-						val newlyUnreadable = unreadableJarFilter(unreadableJars)
-						if (newlyUnreadable.isNotEmpty()) {
-							unreadableJarReporter(newlyUnreadable.map { File(it).name }.distinct())
+	fun refresh(): Job {
+		val requested = progressTracker.openPass()
+		return coroutineScope
+			.launch {
+				val linked =
+					requested.use { pass ->
+						val unreadableJars = Collections.synchronizedSet(linkedSetOf<String>())
+						val result = indexingMutex.withLock { reindex(pass, unreadableJars) }
+						completePass(result.jobs, pass.newlyCounted)
+						if (unreadableJars.isNotEmpty()) {
+							val newlyUnreadable = unreadableJarFilter(unreadableJars)
+							if (newlyUnreadable.isNotEmpty()) {
+								unreadableJarReporter(newlyUnreadable.map { File(it).name }.distinct())
+							}
 						}
+						result.linked
 					}
-					result.linked
-				}
-			if (linked) prune()
-		}
+				if (linked) prune()
+			}.also { job ->
+				// A job cancelled before it runs never reaches the use above.
+				job.invokeOnCompletion { requested.close() }
+			}
+	}
 
 	/**
 	 * Unlinks recorded paths whose file is gone and detaches every source no current JAR reaches that is

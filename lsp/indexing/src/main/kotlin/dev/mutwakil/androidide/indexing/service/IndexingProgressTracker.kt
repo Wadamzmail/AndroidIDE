@@ -4,6 +4,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import java.io.Closeable
 
 /**
@@ -42,8 +43,29 @@ class IndexingProgressTracker {
 	 */
 	val finishedPasses: StateFlow<Long> = mutableFinishedPasses.asStateFlow()
 
-	/** Opens a pass; the caller must close it in a `finally`. */
-	fun openPass(): Pass = Pass().also { pass -> synchronized(lock) { openPasses += pass } }
+	private val isSettled = MutableStateFlow(true)
+
+	/**
+	 * Waits until no pass is open and no job is pending.
+	 *
+	 * [state] cannot answer this: it stays [IndexingState.Idle] while a pass is still working out
+	 * which sources to submit.
+	 */
+	suspend fun awaitSettled() {
+		isSettled.first { it }
+	}
+
+	/**
+	 * Opens a pass; the caller must close it in a `finally`. Open it before launching the work rather
+	 * than inside, so that [awaitSettled] waits for a pass that was requested but has not begun.
+	 */
+	fun openPass(): Pass =
+		Pass().also { pass ->
+			synchronized(lock) {
+				openPasses += pass
+				isSettled.value = false
+			}
+		}
 
 	/** Forgets every open pass and pending job and returns the state to [IndexingState.Idle]. */
 	fun reset() {
@@ -115,5 +137,6 @@ class IndexingProgressTracker {
 			}
 			mutableState.value = IndexingState.Idle
 		}
+		isSettled.value = openPasses.isEmpty() && pending.isEmpty()
 	}
 }
