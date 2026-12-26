@@ -37,6 +37,7 @@ import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_TOOLBAR
 import dev.mutwakil.androidide.actions.ActionsRegistry.Companion.getInstance
 import dev.mutwakil.androidide.actions.FillMenuParams
 import dev.mutwakil.androidide.api.ActionContextProvider
+import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.di.APPLICATION_SCOPE
 import dev.mutwakil.androidide.editor.floating.MetricsCarouselDockableContent
 import dev.mutwakil.androidide.editor.language.treesitter.JavaLanguage
@@ -617,9 +618,13 @@ open class EditorHandlerActivity :
 	override suspend fun saveAllResult(progressConsumer: ((Int, Int) -> Unit)?): SaveResult {
 		return performFileSave {
 			val result = SaveResult()
-			for (i in 0 until editorViewModel.getOpenedFileCount()) {
-				saveResultInternal(i, result)
-				progressConsumer?.invoke(i + 1, editorViewModel.getOpenedFileCount())
+			KotlinStubService.saveBatch { onSaved ->
+				for (i in 0 until editorViewModel.getOpenedFileCount()) {
+					if (saveResultInternal(i, result)) {
+						getEditorAtIndex(i)?.file?.let(onSaved)
+					}
+					progressConsumer?.invoke(i + 1, editorViewModel.getOpenedFileCount())
+				}
 			}
 
 			return@performFileSave result

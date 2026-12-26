@@ -25,6 +25,7 @@ import dev.mutwakil.androidide.projects.api.ModuleProject;
 import dev.mutwakil.androidide.projects.models.ArtifactScope;
 import java.io.File;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -148,6 +149,16 @@ public class JavaCompilerProvider {
 				compiler.invalidateCompile();
 			}
 		});
+	}
+
+	/**
+	 * Drops the compilers that see the Kotlin stubs of any of {@code changed}, so the next request loads the stubs anew. Marking them stale is not enough: a compiler's context keeps the classes it has read across compiles.
+	 *
+	 * <p>
+	 * They are not destroyed: a request may have compiled with one and not read the result yet, and destroying clears it. The compiler is garbage once that request is done.
+	 */
+	public synchronized void dropCompilersSeeingStubsOf(@NonNull Collection<ModuleProject> changed) {
+		mCompilers.keySet().removeIf(key -> changed.contains(key.module()) || key.module().getCompileModuleProjects(key.scope()).stream().anyMatch(changed::contains));
 	}
 
 	private record Key(ModuleProject module, @NonNull ArtifactScope scope) {}

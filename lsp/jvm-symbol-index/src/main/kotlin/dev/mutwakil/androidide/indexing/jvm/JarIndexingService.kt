@@ -1,6 +1,18 @@
 package dev.mutwakil.androidide.indexing.jvm
 
 import android.content.Context
+import dev.mutwakil.androidide.indexing.IndexSessionLifetime
+import dev.mutwakil.androidide.indexing.api.PathLink
+import dev.mutwakil.androidide.indexing.api.PathRecord
+import dev.mutwakil.androidide.indexing.service.IndexKey
+import dev.mutwakil.androidide.indexing.service.IndexRegistry
+import dev.mutwakil.androidide.indexing.service.IndexingProgressTracker
+import dev.mutwakil.androidide.indexing.service.IndexingService
+import dev.mutwakil.androidide.projects.ProjectManagerImpl
+import dev.mutwakil.androidide.projects.api.Workspace
+import dev.mutwakil.androidide.projects.reportUnreadableClasspathJars
+import dev.mutwakil.androidide.sqlite.CoGoSQLite
+import dev.mutwakil.androidide.tasks.cancelIfActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -16,18 +28,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-import dev.mutwakil.androidide.indexing.IndexSessionLifetime
-import dev.mutwakil.androidide.indexing.api.PathLink
-import dev.mutwakil.androidide.indexing.api.PathRecord
-import dev.mutwakil.androidide.indexing.service.IndexKey
-import dev.mutwakil.androidide.indexing.service.IndexRegistry
-import dev.mutwakil.androidide.indexing.service.IndexingProgressTracker
-import dev.mutwakil.androidide.indexing.service.IndexingService
-import dev.mutwakil.androidide.projects.ProjectManagerImpl
-import dev.mutwakil.androidide.projects.api.Workspace
-import dev.mutwakil.androidide.projects.reportUnreadableClasspathJars
-import dev.mutwakil.androidide.sqlite.CoGoSQLite
-import dev.mutwakil.androidide.tasks.cancelIfActive
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.Path
@@ -201,23 +201,29 @@ abstract class JarIndexingService(
 	 *
 	 * Returns the pass's job, which completes once every JAR it submitted is indexed and the prune ran.
 	 */
-	fun refresh(): Job =
-		coroutineScope.launch {
-			val linked =
-				progressTracker.openPass().use { pass ->
-					val unreadableJars = Collections.synchronizedSet(linkedSetOf<String>())
-					val result = indexingMutex.withLock { reindex(pass, unreadableJars) }
-					completePass(result.jobs, pass.newlyCounted)
-					if (unreadableJars.isNotEmpty()) {
-						val newlyUnreadable = unreadableJarFilter(unreadableJars)
-						if (newlyUnreadable.isNotEmpty()) {
-							unreadableJarReporter(newlyUnreadable.map { File(it).name }.distinct())
+	fun refresh(): Job {
+		val requested = progressTracker.openPass()
+		return coroutineScope
+			.launch {
+				val linked =
+					requested.use { pass ->
+						val unreadableJars = Collections.synchronizedSet(linkedSetOf<String>())
+						val result = indexingMutex.withLock { reindex(pass, unreadableJars) }
+						completePass(result.jobs, pass.newlyCounted)
+						if (unreadableJars.isNotEmpty()) {
+							val newlyUnreadable = unreadableJarFilter(unreadableJars)
+							if (newlyUnreadable.isNotEmpty()) {
+								unreadableJarReporter(newlyUnreadable.map { File(it).name }.distinct())
+							}
 						}
+						result.linked
 					}
-					result.linked
-				}
-			if (linked) prune()
-		}
+				if (linked) prune()
+			}.also { job ->
+				// A job cancelled before it runs never reaches the use above.
+				job.invokeOnCompletion { requested.close() }
+			}
+	}
 
 	/**
 	 * Unlinks recorded paths whose file is gone and detaches every source no current JAR reaches that is

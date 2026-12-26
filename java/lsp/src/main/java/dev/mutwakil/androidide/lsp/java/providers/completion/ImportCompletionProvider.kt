@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.lsp.java.providers.completion
 
+import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 import dev.mutwakil.androidide.lsp.api.IServerSettings
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
 import dev.mutwakil.androidide.lsp.java.compiler.JavaCompilerService
@@ -46,7 +47,6 @@ import openjdk.tools.javac.api.JavacTrees
 import openjdk.tools.javac.code.Symbol.MethodSymbol
 import openjdk.tools.javac.model.JavacTypes
 import openjdk.tools.javac.tree.JCTree.JCImport
-import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 import java.nio.file.Path
 
 /**
@@ -239,7 +239,8 @@ class ImportCompletionProvider(
 		ImportPathChildren(
 			module?.javaSourceClasses(compiler.scope) ?: ClassTrie(),
 			compiler.classpathPackages(),
-			BootClasspathProvider.getAllEntries(),
+			// The stubs of Kotlin sources are one more set of classes that is not Java source.
+			BootClasspathProvider.getAllEntries() + compiler.kotlinStubs.classes(),
 		)
 
 	private fun addChildItems(

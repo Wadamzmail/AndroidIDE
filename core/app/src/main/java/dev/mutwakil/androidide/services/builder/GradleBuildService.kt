@@ -477,9 +477,8 @@ override fun onBuildFailed(result: BuildResult) {
 }
 
 private fun dispatchBuildResult(result: BuildResult,isSuccess: Boolean){
-	buildServiceScope.launch {
+	// Before the event, whose subscribers wait for the indexing this requests. It only launches the work.
 	ProjectManagerImpl.getInstance().indexingServiceManager.onBuildCompleted()
-	}
 	EventBus.getDefault().post(BuildCompletedEvent(result = result))
 }
 

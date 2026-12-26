@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.handlers
 
+import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.api.ILanguageServerRegistry
 import dev.mutwakil.androidide.lsp.java.JavaLanguageServer
@@ -29,25 +30,32 @@ import dev.mutwakil.androidide.preferences.internal.KotlinPreferences
  * @author Akash Yadav
  */
 object LspHandler {
+	fun registerLanguageServers() {
+		ILanguageServerRegistry.default.apply {
+			getServer(JavaLanguageServer.SERVER_ID) ?: register(JavaLanguageServer())
+			if (KotlinPreferences.isKotlinLspEnabled) {
+				getServer(KotlinLanguageServer.SERVER_ID) ?: register(KotlinLanguageServer())
+			}
+			getServer(XMLLanguageServer.SERVER_ID) ?: register(XMLLanguageServer())
 
-    fun registerLanguageServers() {
-        ILanguageServerRegistry.default.apply {
-            getServer(JavaLanguageServer.SERVER_ID) ?: register(JavaLanguageServer())
-            if (KotlinPreferences.isKotlinLspEnabled) {
-                getServer(KotlinLanguageServer.SERVER_ID) ?: register(KotlinLanguageServer())
-            }
-            getServer(XMLLanguageServer.SERVER_ID) ?: register(XMLLanguageServer())
-        }
-    }
+			val kotlinServer = getServer(KotlinLanguageServer.SERVER_ID) as? KotlinLanguageServer
+			val javaServer = getServer(JavaLanguageServer.SERVER_ID) as? JavaLanguageServer
+			if (kotlinServer != null && javaServer != null) {
+				KotlinStubService.start(kotlinServer, javaServer)
+			}
+		}
+	}
 
-    fun connectClient(client: ILanguageClient) {
-        ILanguageServerRegistry.default.connectClient(client)
-    }
+	fun connectClient(client: ILanguageClient) {
+		ILanguageServerRegistry.default.connectClient(client)
+	}
 
-    fun destroyLanguageServers(isConfigurationChange: Boolean) {
-        if (isConfigurationChange) {
-            return
-        }
-        ILanguageServerRegistry.default.destroy()
-    }
+	fun destroyLanguageServers(isConfigurationChange: Boolean) {
+		if (isConfigurationChange) {
+			return
+		}
+		// Before the servers it calls.
+		KotlinStubService.stop()
+		ILanguageServerRegistry.default.destroy()
+	}
 }

@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import jdkx.tools.DiagnosticListener;
 import jdkx.tools.FileObject;
@@ -106,6 +107,11 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 		return new JavacFileManager(context, true, StandardCharsets.UTF_8);
 	}
 
+	/** Makes every cached file manager list the Kotlin stubs again. */
+	public static void invalidateKotlinStubs() {
+		cachedFileManagers.values().forEach(fileManager -> fileManager.kotlinStubs.invalidate());
+	}
+
 	private static SourceFileManager createForModule(@NonNull Key key) {
 		LOG.info("Creating source file manager instance for module: {}, test scope: {}", key.module(), key.scope());
 		return new SourceFileManager(key.module(), key.scope());
@@ -115,10 +121,15 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 
 	private final ArtifactScope scope;
 
+	private final KotlinStubSourcePath kotlinStubs;
+
 	private SourceFileManager(final ModuleProject module, final ArtifactScope scope) {
 		super(createDelegateFileManager());
 		this.module = module;
 		this.scope = scope;
+		this.kotlinStubs = module == null
+				? KotlinStubSourcePath.EMPTY
+				: new KotlinStubSourcePath(module.getCompileJavaStubsSourceDirs(scope).stream().map(File::toPath).collect(Collectors.toList()));
 
 		AndroidFsProviderImpl.INSTANCE.init();
 
@@ -140,7 +151,7 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 	public boolean contains(Location location, FileObject file) throws IOException {
 		if (location == StandardLocation.SOURCE_PATH) {
 			SourceFileObject source = (SourceFileObject) file;
-			return module.javaSourceClasses(scope).findSource(source.path) != null;
+			return kotlinStubs.classNameOf(source.path) != null || module.javaSourceClasses(scope).findSource(source.path) != null;
 		} else {
 			return super.contains(location, file);
 		}
@@ -171,6 +182,11 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 					return new SourceFileObject(path);
 				}
 			}
+			// After the Java sources: a class written in Java wins over a stub of the same name.
+			final Path stub = kind == JavaFileObject.Kind.SOURCE ? kotlinStubs.find(className) : null;
+			if (stub != null) {
+				return new SourceFileObject(stub);
+			}
 			// Fall through to disk in case we have .jar or .zip files on the source path
 		}
 		return super.getJavaFileForInput(location, className, kind);
@@ -185,6 +201,10 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 	public String inferBinaryName(Location location, JavaFileObject file) {
 		if (location == StandardLocation.SOURCE_PATH) {
 			SourceFileObject source = (SourceFileObject) file;
+			String stubClassName = kotlinStubs.classNameOf(source.path);
+			if (stubClassName != null) {
+				return stubClassName;
+			}
 			String packageName = packageNameOrEmpty(source.path);
 			String className = removeExtension(source.path.getFileName().toString());
 			if (!packageName.isEmpty()) {
@@ -206,12 +226,10 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 			}
 
 			final ClassTrie.Node node = module.javaSourceClasses(scope).findNode(packageName);
-			if (node == null || node.isClass()) {
-				return emptyList();
-			}
-
 			final Stream<ClassTrie.Node> nodes;
-			if (recurse) {
+			if (node == null || node.isClass()) {
+				nodes = Stream.empty();
+			} else if (recurse) {
 				nodes = node.allClassNodes().stream();
 			} else {
 				nodes = node.getChildren().values().stream();
@@ -221,11 +239,20 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 					.filter(it -> it instanceof SourceClassTrie.SourceNode)
 					.map(it -> asJavaFileObject((SourceClassTrie.SourceNode) it))
 					.filter(Objects::nonNull);
+			final Stream<JavaFileObject> stubs = kinds.contains(JavaFileObject.Kind.SOURCE)
+					? kotlinStubs.list(packageName, recurse).stream().map(SourceFileObject::new)
+					: Stream.empty();
 
-			return stream::iterator;
+			return Stream.concat(stream, stubs)::iterator;
 		}
 
 		return super.list(location, packageName, kinds, recurse);
+	}
+
+	/** The stubs of the Kotlin sources this compiles against. */
+	@NonNull
+	public KotlinStubSourcePath getKotlinStubs() {
+		return kotlinStubs;
 	}
 
 	public void setContext(final Context context) {

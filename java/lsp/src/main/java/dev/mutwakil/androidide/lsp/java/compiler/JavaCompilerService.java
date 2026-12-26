@@ -269,6 +269,12 @@ public class JavaCompilerService implements CompilerProvider {
 		return module;
 	}
 
+	/** The stubs of the Kotlin sources this compiler sees. */
+	@NonNull
+	public KotlinStubSourcePath getKotlinStubs() {
+		return fileManager.getKotlinStubs();
+	}
+
 	/** The scope this compiler compiles. */
 	@NonNull
 	public ArtifactScope getScope() {

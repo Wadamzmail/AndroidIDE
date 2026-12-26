@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.lsp.kotlin.compiler.index
 
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
 import dev.mutwakil.androidide.lsp.kotlin.compiler.CompilationKind
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.KtModule
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.asFlatSequence
@@ -7,7 +8,6 @@ import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.isSourceModule
 import dev.mutwakil.androidide.lsp.kotlin.utils.toNioPathOrNull
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -23,9 +23,15 @@ internal class ScanningWorker(
 
 	private val passes = AtomicInteger()
 
-	suspend fun scan() =
+	/** The newest pass handed out, or 0 before the first. */
+	val latestPass: Int
+		get() = passes.get()
+
+	/** Reserves the next pass, so a caller launching [scan] can be waited for before it runs. */
+	fun nextPass(): Int = passes.incrementAndGet()
+
+	suspend fun scan(pass: Int = nextPass()) =
 		coroutineScope {
-			val pass = passes.incrementAndGet()
 			indexWorker.submitCommand(IndexCommand.SourceScanningStarted(pass))
 
 			val sourceFiles =

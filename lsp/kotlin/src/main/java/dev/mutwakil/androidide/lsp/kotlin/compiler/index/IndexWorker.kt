@@ -1,6 +1,9 @@
 package dev.mutwakil.androidide.lsp.kotlin.compiler.index
 
 import androidx.annotation.VisibleForTesting
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadata
+import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataIndex
 import dev.mutwakil.androidide.lsp.kotlin.compiler.CompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPreemptedException
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.backingFilePath
@@ -11,11 +14,10 @@ import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.utils.KeyedDebouncingAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
-import dev.mutwakil.androidide.indexing.jvm.KtFileMetadata
-import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataIndex
 import org.jetbrains.kotlin.com.intellij.openapi.project.Project
 import org.jetbrains.kotlin.com.intellij.psi.PsiManager
 import org.jetbrains.kotlin.psi.KtFile
@@ -35,6 +37,11 @@ internal class IndexWorker(
 	companion object {
 		private val logger = LoggerFactory.getLogger(IndexWorker::class.java)
 	}
+
+	private val _scannedPass = MutableStateFlow(0)
+
+	/** The newest scan pass whose files are all known to the file index, or 0 before the first. */
+	val scannedPass: StateFlow<Int> = _scannedPass
 
 	private class ModFileIndexKey(
 		val path: Path,
@@ -215,6 +222,7 @@ internal class IndexWorker(
 						is IndexCommand.SourceScanningComplete -> {
 							logger.info("Scanning complete. Found {} files to index.", scanCount)
 							if (cmd.pass != currentPass) continue
+							_scannedPass.value = cmd.pass
 							/*
 							 * The index phase must begin before the scan phase ends, so the report's
 							 * open-phase count never touches zero at this handoff, which would print

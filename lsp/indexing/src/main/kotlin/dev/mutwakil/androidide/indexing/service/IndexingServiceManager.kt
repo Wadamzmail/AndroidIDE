@@ -73,6 +73,12 @@ class IndexingServiceManager(
 	/** How many indexing passes have finished; see [IndexingProgressTracker.finishedPasses]. */
 	val finishedPasses: StateFlow<Long> get() = progressTracker.finishedPasses
 
+	/**
+	 * Waits until the indexing requested so far has finished, including the setup of the services that
+	 * a sync has started. Returns at once when nothing was requested, or when [close] ends the session.
+	 */
+	suspend fun awaitIndexed() = progressTracker.awaitSettled()
+
 	private val services = ConcurrentHashMap<String, IndexingService>()
 	private var initialized = false
 
@@ -124,11 +130,18 @@ class IndexingServiceManager(
 	 * service don't affect others (SupervisorJob).
 	 */
 	fun onProjectSynced() {
-		scope.launch {
+		launchInPass {
 			if (!initialized) {
 				initialized = initializeServices()
 			}
 		}
+	}
+
+	/** Runs [block] with a pass open from now until it ends, so [awaitIndexed] covers what it requests. */
+	private fun launchInPass(block: suspend CoroutineScope.() -> Unit) {
+		val pass = progressTracker.openPass()
+		// On completion, not in a finally: a job cancelled before it runs never reaches one.
+		scope.launch(block = block).invokeOnCompletion { pass.close() }
 	}
 
 	/**
@@ -142,7 +155,7 @@ class IndexingServiceManager(
 			log.warn("onBuildCompleted called before initialization, ignoring")
 			return
 		}
-		scope.launch {
+		launchInPass {
 			services.values.forEach { service ->
 				launch {
 					try {

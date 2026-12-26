@@ -32,6 +32,7 @@ import dev.mutwakil.androidide.lsp.models.DefinitionResult;
 import dev.mutwakil.androidide.models.Location;
 import dev.mutwakil.androidide.models.Position;
 import dev.mutwakil.androidide.progress.ICancelChecker;
+import dev.mutwakil.androidide.projects.api.ModuleProject;
 import dev.mutwakil.androidide.utils.DocumentUtils;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -110,6 +111,12 @@ public class DefinitionProvider extends CancelableServiceProvider {
       }
 
       final JavaFileObject jfo = optional.get();
+      if (ModuleProject.isJavaStub(Paths.get(jfo.toUri()))) {
+        // The definition is in Kotlin; opening the generated stub would invite edits that get lost.
+        LOG.debug("{} is declared in Kotlin", className);
+        return NOT_SUPPORTED;
+      }
+
       if (DocumentUtils.isSameFile(Paths.get(jfo.toUri()), file)) {
         provider = new LocalDefinitionProvider(position, file, compiler, settings, this);
       } else {

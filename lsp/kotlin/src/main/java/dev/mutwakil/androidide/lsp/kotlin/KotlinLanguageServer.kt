@@ -43,6 +43,8 @@ import dev.mutwakil.androidide.lsp.kotlin.format.KotlinCodeFormatter
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findDefinitionAt
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findUsagesAt
 import dev.mutwakil.androidide.lsp.kotlin.signaturehelp.doSignatureHelp
+import dev.mutwakil.androidide.lsp.kotlin.stubs.KotlinJavaStubGenerator
+import dev.mutwakil.androidide.lsp.kotlin.stubs.KotlinJavaStubResult
 import dev.mutwakil.androidide.lsp.models.CodeFormatResult
 import dev.mutwakil.androidide.lsp.models.CompletionParams
 import dev.mutwakil.androidide.lsp.models.CompletionResult
@@ -72,6 +74,9 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import dev.mutwakil.androidide.indexing.jvm.JvmLibraryIndexingService
@@ -96,7 +101,7 @@ import java.util.concurrent.TimeoutException
 import kotlin.io.path.extension
 
 /** The Kotlin source indexes' files under our SQLite (ADFA-7451) end with this; Android's wrote them without it. */
-private const val REQUERY_DB_SUFFIX = "-requery" 
+private const val REQUERY_DB_SUFFIX = "-requery"
 
 class KotlinLanguageServer : ILanguageServer {
 	/** Volatile: read by the session worker when it publishes a compiler, written by [connectClient]. */
@@ -135,6 +140,9 @@ class KotlinLanguageServer : ILanguageServer {
 	companion object {
 		const val SERVER_ID = "ide.lsp.kotlin"
 		const val KOTLIN_SOURCE_EXTENSION = "kt"
+
+		/** Stubs generated under another version are outdated even when their source is unchanged. */
+		const val JAVA_STUBS_VERSION = KotlinJavaStubGenerator.VERSION
 		private val logger = LoggerFactory.getLogger(KotlinLanguageServer::class.java)
 
 		/**
@@ -208,6 +216,23 @@ class KotlinLanguageServer : ILanguageServer {
 	/** Returns the [CompilationEnvironment] responsible for [file], or null if the compiler is not ready. */
 	internal fun compilationEnvironmentFor(file: Path): CompilationEnvironment? = compiler?.compilationEnvironmentFor(file)
 
+	private val _projectUpdates = MutableStateFlow(0L)
+
+	/** Counts the project updates the compiler has finished serving; 0 until the first is ready. */
+	val projectUpdates: StateFlow<Long> = _projectUpdates
+
+	/**
+	 * Generates the Java stubs of the saved Kotlin source at [file].
+	 *
+	 * Runs one analysis at the lowest priority, so call it from a background dispatcher.
+	 */
+	suspend fun generateJavaStubs(file: Path): KotlinJavaStubResult {
+		val environment =
+			compiler?.compilationEnvironmentForKotlinPath(file)
+				?: return KotlinJavaStubResult.Unavailable("the Kotlin compiler is not ready", canRetry = false)
+		return KotlinJavaStubGenerator.generate(environment, file)
+	}
+
 	override fun applySettings(settings: IServerSettings?) {
 		this._settings = settings
 	}
@@ -231,7 +256,7 @@ class KotlinLanguageServer : ILanguageServer {
 
 			// Once per project: replacing them would close the instances a live session reads.
 			indexingRegistry.registerIfAbsent(KT_SOURCE_FILE_INDEX_KEY) {
-			    // ADFA-7451: the file Android's SQLite wrote goes, so the index rebuilds under ours
+				// ADFA-7451: the file Android's SQLite wrote goes, so the index rebuilds under ours
 				CoGoSQLite.deleteAndroidSQLiteFile(context, KT_SOURCE_FILE_INDEX_KEY.name)
 				JvmSymbolIndex.createSqliteIndex(
 					context = context,
@@ -243,7 +268,7 @@ class KotlinLanguageServer : ILanguageServer {
 				)
 			}
 			indexingRegistry.registerIfAbsent(KT_SOURCE_FILE_META_INDEX_KEY) {
-			    CoGoSQLite.deleteAndroidSQLiteFile(context, KT_SOURCE_FILE_META_INDEX_KEY.name)
+				CoGoSQLite.deleteAndroidSQLiteFile(context, KT_SOURCE_FILE_META_INDEX_KEY.name)
 				KtFileMetadataIndex.sqliteBacked(
 					context = context,
 					dbName = KT_SOURCE_FILE_META_INDEX_KEY.name + REQUERY_DB_SUFFIX,
@@ -306,6 +331,7 @@ class KotlinLanguageServer : ILanguageServer {
 			}
 
 			KotlinSnippetRepository.init()
+			_projectUpdates.update { it + 1 }
 			logger.info("Kotlin project initialized")
 		}
 	}

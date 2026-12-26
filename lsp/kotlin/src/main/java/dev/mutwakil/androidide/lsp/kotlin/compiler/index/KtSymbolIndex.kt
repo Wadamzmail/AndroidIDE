@@ -26,8 +26,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
 import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataIndex
@@ -63,6 +65,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.StampedLock
 import kotlin.io.path.pathString
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The open document a refresh was launched for.
@@ -105,6 +108,7 @@ internal class KtSymbolIndex(
 		private val logger = LoggerFactory.getLogger(KtSymbolIndex::class.java)
 		const val DEFAULT_CACHE_SIZE = 100L
 		private const val CLOSE_DRAIN_TIMEOUT_SECONDS = 5L
+		private val SCAN_WAIT_TIMEOUT = 60.seconds
 
 		/** Pin version stamp for a path with no open document, which no real version can equal. */
 		private const val NO_DOCUMENT_VERSION = -1
@@ -244,16 +248,29 @@ internal class KtSymbolIndex(
 	}
 
 	private fun startScanning() {
+		val pass = scanningWorker.nextPass()
 		scanningJob =
 			scope.launch {
 				try {
-					scanningWorker.scan()
+					scanningWorker.scan(pass)
 				} finally {
 					if (scanningJob === coroutineContext[Job]) {
 						scanningJob = null
 					}
 				}
 			}
+	}
+
+	/**
+	 * Waits until the newest source scan has registered every file, before which a name declared in a
+	 * file not scanned yet does not resolve. Returns at once when no scan was ever started.
+	 *
+	 * Returns false when that takes longer than [SCAN_WAIT_TIMEOUT].
+	 */
+	suspend fun awaitSourceScan(): Boolean {
+		val pass = scanningWorker.latestPass
+		if (pass == 0) return true
+		return withTimeoutOrNull(SCAN_WAIT_TIMEOUT) { indexWorker.scannedPass.first { it >= pass } } != null
 	}
 
 	fun refreshSources() {

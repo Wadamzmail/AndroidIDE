@@ -22,6 +22,10 @@ import dev.mutwakil.androidide.eventbus.events.editor.DocumentChangeEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentCloseEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentOpenEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentSelectedEvent
+import dev.mutwakil.androidide.indexing.jvm.JarIndexingService
+import dev.mutwakil.androidide.indexing.jvm.JvmGeneratedIndexingService
+import dev.mutwakil.androidide.indexing.jvm.JvmLibraryIndexingService
+import dev.mutwakil.androidide.indexing.jvm.JvmModuleOutputIndexingService
 import dev.mutwakil.androidide.javac.services.fs.CacheFSInfoSingleton
 import dev.mutwakil.androidide.javac.services.fs.CachingJarFileSystemProvider.clearCache
 import dev.mutwakil.androidide.javac.services.fs.CachingJarFileSystemProvider.clearCachesForPaths
@@ -76,10 +80,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.mutwakil.androidide.indexing.jvm.JarIndexingService
-import dev.mutwakil.androidide.indexing.jvm.JvmGeneratedIndexingService
-import dev.mutwakil.androidide.indexing.jvm.JvmLibraryIndexingService
-import dev.mutwakil.androidide.indexing.jvm.JvmModuleOutputIndexingService
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -116,7 +116,7 @@ class JavaLanguageServer : ILanguageServer {
 
 	override val serverId: String = SERVER_ID
 
-	//override val debugAdapter: IDebugAdapter = JavaDebugAdapter()
+	// override val debugAdapter: IDebugAdapter = JavaDebugAdapter()
 
 	companion object {
 		const val SERVER_ID = "ide.lsp.java"
@@ -163,7 +163,7 @@ class JavaLanguageServer : ILanguageServer {
 	}
 
 	override fun shutdown() {
-		//(this.debugAdapter as? AutoCloseable?)?.close()
+		// (this.debugAdapter as? AutoCloseable?)?.close()
 		JavaCompilerProvider.getInstance().destroy()
 		SourceFileManager.clearCache()
 		CacheFSInfoSingleton.clearCache()
@@ -303,6 +303,21 @@ class JavaLanguageServer : ILanguageServer {
 		} else {
 			diagnosticProvider.analyze(file)
 		}
+	}
+
+	/**
+	 * Makes completion and diagnostics use the current Kotlin stubs of [modules]. Call it from a
+	 * background thread after stubs were written or deleted, once per batch: it drops every compiler
+	 * that sees them, and waits for a compile in progress.
+	 */
+	fun onKotlinStubsChanged(modules: Collection<ModuleProject>) {
+		if (modules.isEmpty()) return
+		SourceFileManager.invalidateKotlinStubs()
+		JavaCompilerProvider.getInstance().dropCompilersSeeingStubsOf(modules)
+		completionCache.reset()
+		// Diagnostics are cached by the Java file's own timestamp, which a Kotlin change does not touch.
+		diagnosticProvider.clearTimestamps()
+		if (selectedFile != null) startOrRestartAnalyzeTimer()
 	}
 
 	override fun formatCode(params: FormatCodeParams?): CodeFormatResult = CodeFormatProvider(settings).format(params)
