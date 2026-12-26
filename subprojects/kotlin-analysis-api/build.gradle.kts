@@ -3,7 +3,6 @@ import dev.mutwakil.androidide.plugins.extension.AssetSource
 
 plugins {
     id("com.android.library")
-    id("kotlin-android")
     id("dev.mutwakil.androidide.build.external-assets")
 }
 

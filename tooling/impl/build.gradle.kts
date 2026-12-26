@@ -20,7 +20,7 @@ import dev.mutwakil.androidide.build.config.BuildConfig
 
 @Suppress("JavaPluginLanguageLevel")
 plugins {
-  id("com.github.johnrengelman.shadow") version "8.1.1"
+  id("com.gradleup.shadow") version "9.6.1"
   id("java-library")
   id("kotlin-kapt")
   id("org.jetbrains.kotlin.jvm")

@@ -1,5 +1,5 @@
 [versions]
-agp = "8.13.2"
+agp = "9.3.1"
 agp-tooling = "9.3.1"
 gradle-tooling = "9.7.0"
 junit-jupiter = "5.10.2"
@@ -10,7 +10,7 @@ editor = "0.23.6"
 glide = "4.16.0"
 androidx-vectordrawable = "1.2.0"
 androidx-navigation = "2.9.7"
-ksp = "2.3.6"
+ksp = "2.3.14"
 antlr4 = "4.13.1"
 androidx-work = "2.11.1"
 androidx-espresso = "3.5.1"
@@ -20,13 +20,13 @@ markwon = "4.6.2"
 maven-publish-plugin = "0.36.0"
 logback = "1.5.3"
 realm = "10.18.0"
-benchmark = "1.2.4"
+benchmark = "1.5.0"
 benchmark-junit4 = "1.2.4"
 localbroadcastmanager = "1.1.0"
 androidx-sqlite = "2.6.2"
 kotlinxCoroutinesCore = "1.11.0"
 protobuf = "4.32.1"
-protobuf-plugin = "0.9.5"
+protobuf-plugin = "0.10.1"
 protoc-gen-kotlin-ext = "1.1.0"
 sentry = "8.29.0"
 sentry-gradle-plugin = "5.12.2"
@@ -293,7 +293,7 @@ androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref =
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+android-legacy-kapt = { id = "com.android.legacy-kapt", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 maven-publish = { id = "com.vanniktech.maven.publish.base", version.ref = "maven-publish-plugin" }

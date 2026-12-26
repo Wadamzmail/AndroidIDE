@@ -24,7 +24,6 @@ import dev.mutwakil.androidide.plugins.TerminalBootstrapPackagesPlugin
 
 plugins {
     id("com.android.library")
-    id("kotlin-android")
 }
 
 apply {

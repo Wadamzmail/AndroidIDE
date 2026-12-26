@@ -31,6 +31,7 @@ import dev.mutwakil.androidide.plugins.util.SdkUtils.getAndroidJar
 import org.gradle.api.Project
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.testing.Test
 
 /**
  * ABIs for which the product flavors will be created.
@@ -114,6 +115,7 @@ fun Project.configureAndroidModule(
   }
 
   configureCoreLibDesugaring(android, coreLibDesugDep)
+  packageKaptGeneratedResources()
 
   if (android is ApplicationExtension && plugins.hasPlugin("dev.mutwakil.androidide.core-app")) {
     configureCoreApp(android)
@@ -144,6 +146,11 @@ fun Project.configureAndroidModule(
 
   android.testOptions.unitTests.isIncludeAndroidResources = true
 
+  if (!project.file("src/test").isDirectory) {
+    // Gradle 9 fails a test task that discovers no tests, and AGP creates one here regardless.
+    tasks.withType(Test::class.java).configureEach { failOnNoDiscoveredTests.set(false) }
+  }
+
   android.buildFeatures.viewBinding = true
   android.buildFeatures.buildConfig = true
 }
@@ -159,14 +166,15 @@ private fun Project.configureApplicationDefaults(android: ApplicationExtension) 
   }
 }
 
-private fun configureLibraryDefaults(android: LibraryExtension) {
-  android.defaultConfig.apply {
-    @Suppress("DEPRECATION")
-    targetSdk = BuildConfig.TARGET_SDK
-    multiDexEnabled = true
-  }
+private fun Project.configureLibraryDefaults(android: LibraryExtension) {
+  android.defaultConfig.multiDexEnabled = true
+  android.testOptions.targetSdk = BuildConfig.TARGET_SDK
+  android.lint.targetSdk = BuildConfig.TARGET_SDK
 
-  android.buildTypes.getByName("release").consumerProguardFiles("consumer-rules.pro")
+  // AGP 9 fails on a missing consumer rules file; AGP 8 silently ignored it.
+  if (project.file("consumer-rules.pro").isFile) {
+    android.buildTypes.getByName("release").consumerProguardFiles("consumer-rules.pro")
+  }
 }
 
 private fun Project.configureCoreApp(android: ApplicationExtension) {
@@ -194,7 +202,7 @@ private fun Project.configureCoreApp(android: ApplicationExtension) {
 }
 
 private fun Project.configureCoreLibDesugaring(
-  android: CommonExtension<*, *, *, *, *, *>,
+  android: CommonExtension,
   coreLibDesugDep: Provider<MinimalExternalModuleDependency>
 ) {
   val coreLibDesugaringEnabled = project.path !in disabledCoreLibDesugaringForModules

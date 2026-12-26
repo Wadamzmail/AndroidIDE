@@ -24,8 +24,7 @@ import dev.mutwakil.androidide.plugins.AndroidIDEAssetsPlugin
 plugins {
 	id("dev.mutwakil.androidide.core-app")
 	id("com.android.application")
-	id("kotlin-android")
-	id("kotlin-kapt")
+	alias(libs.plugins.android.legacy.kapt)
 	id("kotlin-parcelize")
 	id("androidx.navigation.safeargs.kotlin")
 	id("dev.mutwakil.androidide.desugaring")
@@ -188,6 +187,7 @@ dependencies {
 	implementation(libs.common.glide)
 	implementation(libs.common.jsoup)
 	implementation(libs.common.kotlin.coroutines.android)
+	implementation(libs.okhttp)
 	implementation(libs.common.retrofit)
 	implementation(libs.common.retrofit.gson)
 	implementation(libs.common.charts)
