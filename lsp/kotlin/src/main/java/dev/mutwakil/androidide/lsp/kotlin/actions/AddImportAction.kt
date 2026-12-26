@@ -8,6 +8,10 @@ import dev.mutwakil.androidide.actions.has
 import dev.mutwakil.androidide.actions.markInvisible
 import dev.mutwakil.androidide.actions.newDialogBuilder
 import dev.mutwakil.androidide.actions.requireFile
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
+import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
+import dev.mutwakil.androidide.indexing.jvm.JvmVisibility
+import dev.mutwakil.androidide.indexing.jvm.dedupeKey
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.compiler.index.findSymbolBySimpleName
@@ -24,10 +28,6 @@ import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
-import dev.mutwakil.androidide.indexing.jvm.JvmSymbolKind
-import dev.mutwakil.androidide.indexing.jvm.JvmVisibility
-import dev.mutwakil.androidide.indexing.jvm.dedupeKey
 import java.nio.file.Path
 
 class AddImportAction : BaseKotlinCodeAction() {
@@ -36,7 +36,7 @@ class AddImportAction : BaseKotlinCodeAction() {
 	}
 
 	override var titleTextRes: Int = R.string.action_import_classes
-	
+
 	override val id: String = ID
 	override var label: String = ""
 
@@ -222,7 +222,6 @@ class AddImportAction : BaseKotlinCodeAction() {
 
 		dialog.show()
 	}
-	
 }
 
 /**

@@ -65,8 +65,8 @@ class AddImportTest {
 			assertThat(result.titles).contains("java.util.stream.Stream")
 		}
 	}
-	
-    @Test
+
+	@Test
 	fun `autofix add import`() {
 		JavaLSPTest.apply {
 			openFile("actions/AddImportAction")

@@ -63,25 +63,25 @@ internal fun KaSession.collectUnimportedExtensionMatches(
 		for (receiverName in receiverNames) {
 			abortIfCancelled()
 			val names =
-				index.distinctValues(
-					JvmSymbolDescriptor.KEY_NAME,
-					indexQuery {
-						eq(JvmSymbolDescriptor.KEY_RECEIVER_TYPE, receiverName)
-						anyOf(
-							JvmSymbolDescriptor.KEY_KIND,
-							listOf(
-								JvmSymbolKind.EXTENSION_FUNCTION.name,
-								JvmSymbolKind.EXTENSION_PROPERTY.name,
-							),
-						)
-						this.limit = 0
-					},
-				).filter(Name::isValidIdentifier)
+				index
+					.distinctValues(
+						JvmSymbolDescriptor.KEY_NAME,
+						indexQuery {
+							eq(JvmSymbolDescriptor.KEY_RECEIVER_TYPE, receiverName)
+							anyOf(
+								JvmSymbolDescriptor.KEY_KIND,
+								listOf(
+									JvmSymbolKind.EXTENSION_FUNCTION.name,
+									JvmSymbolKind.EXTENSION_PROPERTY.name,
+								),
+							)
+							this.limit = 0
+						},
+					).filter(Name::isValidIdentifier)
 					.filter {
 						abortIfCancelled()
 						nameFilter(Name.identifier(it))
-					}
-					.distinct()
+					}.distinct()
 					.sortedWith(
 						compareBy<String> { !it.equals(partial, ignoreCase = true) }
 							.thenBy { it.lowercase() },
@@ -90,13 +90,14 @@ internal fun KaSession.collectUnimportedExtensionMatches(
 			for (name in names) {
 				val source = {
 					abortIfCancelled()
-					index.findExtensionsFor(
-						receiverTypeFqName = receiverName,
-						namePrefix = name,
-						limit = fetchBudget,
-					).filter { symbol ->
-						symbol.shortName == name && symbol.isExtension
-					}
+					index
+						.findExtensionsFor(
+							receiverTypeFqName = receiverName,
+							namePrefix = name,
+							limit = fetchBudget,
+						).filter { symbol ->
+							symbol.shortName == name && symbol.isExtension
+						}
 				}
 				if (name.equals(partial, ignoreCase = true)) {
 					exactSources.add(source)
@@ -119,5 +120,4 @@ private fun KaSession.receiverTypeIndexNames(receiverType: KaType): Set<String> 
 		.mapNotNull { type ->
 			val lowerBound = if (type is KaFlexibleType) type.lowerBound else type
 			(lowerBound as? KaClassType)?.classId
-		}
-		.flatMapTo(LinkedHashSet(), ::extensionIndexReceiverNames)
+		}.flatMapTo(LinkedHashSet(), ::extensionIndexReceiverNames)

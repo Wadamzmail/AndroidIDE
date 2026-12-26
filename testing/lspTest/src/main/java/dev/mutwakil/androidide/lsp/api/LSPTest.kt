@@ -62,131 +62,132 @@ import java.nio.file.Path
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.DEFAULT_VALUE_STRING)
 abstract class LSPTest {
-        protected lateinit var toolingServer: IToolingApiServer
-        var cursor: Int = -1
-        private val cursorText = "@@cursor@@"
-        var file: Path? = null
-        var contents: StringBuilder? = null
+	protected lateinit var toolingServer: IToolingApiServer
+	var cursor: Int = -1
+	private val cursorText = "@@cursor@@"
+	var file: Path? = null
+	var contents: StringBuilder? = null
 
-        companion object {
-                @JvmStatic
-                protected val log: Logger = LoggerFactory.getLogger(LSPTest::class.java)
+	companion object {
+		@JvmStatic
+		protected val log: Logger = LoggerFactory.getLogger(LSPTest::class.java)
 
-                @JvmStatic
-                protected var isInitialized: Boolean = false
-        }
+		@JvmStatic
+		protected var isInitialized: Boolean = false
+	}
 
-        @Before
-        open fun initProjectIfNeeded() {
-                if (isInitialized) {
-                        return
-                }
+	@Before
+	open fun initProjectIfNeeded() {
+		if (isInitialized) {
+			return
+		}
 
-                mockkStatic(::prefManager)
-                every { prefManager } returns PreferenceManager(RuntimeEnvironment.getApplication())
+		mockkStatic(::prefManager)
+		every { prefManager } returns PreferenceManager(RuntimeEnvironment.getApplication())
 
-                mockkStatic(EditorPreferences::tabSize)
-                every { EditorPreferences.tabSize } returns 4
+		mockkStatic(EditorPreferences::tabSize)
+		every { EditorPreferences.tabSize } returns 4
 
-                ToolingApiTestLauncher.launchServer {
-                        assertWithMessage("Tooling API initialize() returned: %s", result)
-                                .that(result is InitializeResult.Success).isTrue()
-                        this@LSPTest.toolingServer = server
+		ToolingApiTestLauncher.launchServer {
+			assertWithMessage("Tooling API initialize() returned: %s", result)
+				.that(result is InitializeResult.Success)
+				.isTrue()
+			this@LSPTest.toolingServer = server
 
-                        Environment.ANDROID_JAR = FileProvider.resources().resolve("android.jar").toFile()
-                        Environment.JAVA_HOME = File(System.getProperty("java.home")!!)
-                        registerServer()
+			Environment.ANDROID_JAR = FileProvider.resources().resolve("android.jar").toFile()
+			Environment.JAVA_HOME = File(System.getProperty("java.home")!!)
+			registerServer()
 
-                        val projectManager = ProjectManagerImpl.getInstance()
-                        projectManager.register()
-                        runBlocking { projectManager.setup(build!!) }
+			val projectManager = ProjectManagerImpl.getInstance()
+			projectManager.register()
+			runBlocking { projectManager.setup(build!!) }
 
-                        // We need to manually setup the language server with the project here
-                        // ProjectManager.notifyProjectUpdate()
-                        ILanguageServerRegistry
-                                .default
-                                .getServer(getServerId())!!
-                                .setupWithProject(projectManager.workspace!!)
+			// We need to manually setup the language server with the project here
+			// ProjectManager.notifyProjectUpdate()
+			ILanguageServerRegistry
+				.default
+				.getServer(getServerId())!!
+				.setupWithProject(projectManager.workspace!!)
 
-                        isInitialized = true
-                }
-        }
+			isInitialized = true
+		}
+	}
 
-        protected abstract fun registerServer()
+	protected abstract fun registerServer()
 
-        protected abstract fun getServerId(): String
+	protected abstract fun getServerId(): String
 
-        abstract fun test()
+	abstract fun test()
 
-        fun requireCursor(): Int {
-                this.cursor = contents!!.indexOf(cursorText)
-                assertThat(cursor).isGreaterThan(-1)
-                return cursor
-        }
+	fun requireCursor(): Int {
+		this.cursor = contents!!.indexOf(cursorText)
+		assertThat(cursor).isGreaterThan(-1)
+		return cursor
+	}
 
-        fun deleteCursorText() {
-                contents!!.delete(this.cursor, this.cursor + cursorText.length)
-                assertThat(contents!!.indexOf(cursorText)).isEqualTo(-1)
+	fun deleteCursorText() {
+		contents!!.delete(this.cursor, this.cursor + cursorText.length)
+		assertThat(contents!!.indexOf(cursorText)).isEqualTo(-1)
 
-                // As the content has been changed, we have to
-                // Update the content in language server
-                dispatchEvent(
-                        DocumentChangeEvent(
-                                file!!,
-                                contents.toString(),
-                                contents.toString(),
-                                1,
-                                DELETE,
-                                0,
-                                Range.NONE,
-                        ),
-                )
-        }
+		// As the content has been changed, we have to
+		// Update the content in language server
+		dispatchEvent(
+			DocumentChangeEvent(
+				file!!,
+				contents.toString(),
+				contents.toString(),
+				1,
+				DELETE,
+				0,
+				Range.NONE,
+			),
+		)
+	}
 
-        @JvmOverloads
-        fun cursorPosition(deleteCursorText: Boolean = true): Position {
-                requireCursor()
+	@JvmOverloads
+	fun cursorPosition(deleteCursorText: Boolean = true): Position {
+		requireCursor()
 
-                if (deleteCursorText) {
-                        deleteCursorText()
-                }
+		if (deleteCursorText) {
+			deleteCursorText()
+		}
 
-                val pos = Content(contents!!).indexer.getCharPosition(cursor)
-                return Position(pos.line, pos.column, pos.index)
-        }
+		val pos = Content(contents!!).indexer.getCharPosition(cursor)
+		return Position(pos.line, pos.column, pos.index)
+	}
 
-        open fun openFile(fileName: String) {
-                file = FileProvider.sourceFile(fileName).normalize()
-                contents = FileProvider.contents(file!!)
+	open fun openFile(fileName: String) {
+		file = FileProvider.sourceFile(fileName).normalize()
+		contents = FileProvider.contents(file!!)
 
-                dispatchEvent(DocumentOpenEvent(file!!, contents.toString(), 0))
-        }
+		dispatchEvent(DocumentOpenEvent(file!!, contents.toString(), 0))
+	}
 
-        open fun dispatchEvent(event: Any) {
-                when (event) {
-                        is DocumentOpenEvent -> FileManager.onDocumentOpen(event)
-                        is DocumentChangeEvent -> FileManager.onDocumentContentChange(event)
-                        is DocumentCloseEvent -> FileManager.onDocumentClose(event)
-                        is FileRenameEvent -> FileManager.onFileRenamed(event)
-                        is FileDeletionEvent -> FileManager.onFileDeleted(event)
-                }
-                EventBus.getDefault().post(event)
-        }
+	open fun dispatchEvent(event: Any) {
+		when (event) {
+			is DocumentOpenEvent -> FileManager.onDocumentOpen(event)
+			is DocumentChangeEvent -> FileManager.onDocumentContentChange(event)
+			is DocumentCloseEvent -> FileManager.onDocumentClose(event)
+			is FileRenameEvent -> FileManager.onFileRenamed(event)
+			is FileDeletionEvent -> FileManager.onFileDeleted(event)
+		}
+		EventBus.getDefault().post(event)
+	}
 
-        open fun createActionData(vararg values: Any): ActionData {
-                val data = ActionData()
-                data.put(
-                        Context::class.java,
-                        RuntimeEnvironment.getApplication(),
-                )
-                for (value in values) {
-                        if (value is Path) {
-                                data.put(Path::class.java, value)
-                        } else {
-                                data.put(value::javaClass.get(), value)
-                        }
-                }
+	open fun createActionData(vararg values: Any): ActionData {
+		val data = ActionData()
+		data.put(
+			Context::class.java,
+			RuntimeEnvironment.getApplication(),
+		)
+		for (value in values) {
+			if (value is Path) {
+				data.put(Path::class.java, value)
+			} else {
+				data.put(value::javaClass.get(), value)
+			}
+		}
 
-                return data
-        }
+		return data
+	}
 }
