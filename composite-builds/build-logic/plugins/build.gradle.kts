@@ -47,6 +47,9 @@ dependencies {
   implementation(libs.google.gson)
   implementation(libs.google.java.format)
   implementation(libs.google.protobuf.gradle)
+
+  testImplementation(libs.tests.junit)
+  testImplementation(libs.tests.google.truth)
 }
 
 gradlePlugin {
