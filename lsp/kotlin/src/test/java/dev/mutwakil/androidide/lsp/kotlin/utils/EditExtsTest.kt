@@ -50,8 +50,9 @@ class EditExtsTest : KtLspTest() {
 	}
 
 	@Test
-	fun `a star import of the package is enough`() {
-		assertTrue(insert("package p\nimport a.*", "a.A").isEmpty())
+	fun `a star import of the package is not enough`() {
+		// `A` would still mean a class A of package p, which wins over a star import.
+		assertEquals("${nl}import a.A", insert("package p\nimport a.*", "a.A").single().newText)
 	}
 
 	@Test

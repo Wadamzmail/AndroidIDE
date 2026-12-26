@@ -11,7 +11,7 @@ changelog:
     Added: "^feat$"
     Fixed: "^fix$"
   substitutions:
-    "(?m)#([0-9]+)(?s)": "[#%s](https://github.com/AndroidIDE-Dev/AndroidIDE/issues/%s)"
+    "(?m)#([0-9]+)(?s)": "[#%s](https://github.com/Wadamzmail/AndroidIDE/issues/%s)"
 
 releaseAssets:
   apk_arm64:

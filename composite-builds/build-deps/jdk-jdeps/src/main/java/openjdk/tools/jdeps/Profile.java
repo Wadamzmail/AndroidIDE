@@ -34,6 +34,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
+
 /**
  * Build the profile information.
  */
@@ -137,7 +139,7 @@ enum Profile {
     // for debugging
     public static void main(String[] args) throws IOException {
         // initialize Profiles
-        new JdepsConfiguration.Builder().addmods(Set.of("ALL-SYSTEM")).build();
+        new JdepsConfiguration.Builder().addmods(setOf("ALL-SYSTEM")).build();
 
         // find platform modules
         if (Profile.getProfileCount() == 0) {

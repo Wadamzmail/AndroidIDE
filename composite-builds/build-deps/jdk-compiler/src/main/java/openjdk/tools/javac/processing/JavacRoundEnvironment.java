@@ -268,8 +268,8 @@ public class JavacRoundEnvironment implements RoundEnvironment {
         if (annotationElement != null)
             return annotationElement;
         else if (allowModules) {
-            String moduleName = Objects.requireNonNullElse(annotation.getModule().getName(), "");
-            return eltUtils.getTypeElement(eltUtils.getModuleElement(moduleName), name);
+            // Android has no modules at run time, so the annotation's own one is the unnamed one.
+            return eltUtils.getTypeElement(eltUtils.getModuleElement(""), name);
         } else {
             return null;
         }

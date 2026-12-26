@@ -40,6 +40,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.strip;
+
 /**
  * Utilities.
  *
@@ -93,7 +95,7 @@ public class Util {
     }
 
     public static String extractStringOptionLine(String opName, String s, String deflt) {
-        return extractStringOptionWithDelimiter(opName, s, deflt, '\n').strip();
+        return strip(extractStringOptionWithDelimiter(opName, s, deflt, '\n'));
     }
 
     public static boolean extractBooleanOption(String opName, String s, boolean deflt) {

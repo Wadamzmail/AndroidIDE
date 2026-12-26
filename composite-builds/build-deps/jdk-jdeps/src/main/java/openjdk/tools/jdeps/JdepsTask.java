@@ -29,6 +29,7 @@ import openjdk.tools.jdeps.Analyzer.Type;
 import static openjdk.tools.jdeps.Analyzer.Type.*;
 import static openjdk.tools.jdeps.JdepsWriter.*;
 import static java.util.stream.Collectors.*;
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -265,7 +266,7 @@ class JdepsTask {
         },
         new Option(true, "--add-modules") {
             void process(JdepsTask task, String opt, String arg) throws BadArgs {
-                Set<String> mods = Set.of(arg.split(","));
+                Set<String> mods = setOf(arg.split(","));
                 task.options.addmods.addAll(mods);
             }
         },
@@ -329,7 +330,7 @@ class JdepsTask {
                 if (task.command != null) {
                     throw new BadArgs("err.command.set", task.command, opt);
                 }
-                Set<String> mods =  Set.of(arg.split(","));
+                Set<String> mods =  setOf(arg.split(","));
                 task.options.addmods.addAll(mods);
                 task.command = task.checkModuleDeps(mods);
             }
@@ -677,7 +678,7 @@ class JdepsTask {
          * analyze all modules instead.
          */
         Set<String> addModules() {
-            return Set.of();
+            return setOf();
         }
 
         @Override
@@ -893,7 +894,7 @@ class JdepsTask {
          * --require option directly and indirectly
          */
         Set<String> addModules() {
-            return options.requires.size() > 0 ? Set.of("ALL-SYSTEM") : Set.of();
+            return options.requires.size() > 0 ? setOf("ALL-SYSTEM") : setOf();
         }
     }
 
@@ -997,7 +998,7 @@ class JdepsTask {
          * Returns true to analyze all modules
          */
         Set<String> addModules() {
-            return Set.of("ALL-SYSTEM", "ALL-MODULE-PATH");
+            return setOf("ALL-SYSTEM", "ALL-MODULE-PATH");
         }
     }
 

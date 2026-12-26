@@ -25,6 +25,8 @@
 
 package openjdk.tools.javac.model;
 
+import openjdk.tools.javac.model.AnnotationInvocationHandler.ExceptionProxy;
+import openjdk.tools.javac.model.AnnotationInvocationHandler.EnumConstantNotPresentExceptionProxy;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.lang.annotation.*;
@@ -33,7 +35,6 @@ import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
-import sun.reflect.annotation.*;
 
 import jdkx.lang.model.type.MirroredTypeException;
 import jdkx.lang.model.type.MirroredTypesException;
@@ -52,7 +53,7 @@ import static openjdk.tools.javac.code.Kinds.Kind.*;
  * java.lang.annotation.Annotation.
  *
  * <p> The "dynamic proxy return form" of an annotation element value is
- * the form used by sun.reflect.annotation.AnnotationInvocationHandler.
+ * the form used by {@link AnnotationInvocationHandler}.
  *
  * <p><b>This is NOT part of any supported API.
  * If you write code that depends on this, you do so at your own risk.
@@ -87,8 +88,7 @@ public class AnnotationProxyMaker {
      * Returns a dynamic proxy for an annotation mirror.
      */
     private Annotation generateAnnotation() {
-        return AnnotationParser.annotationForMap(annoType,
-                                                 getAllReflectedValues());
+        return AnnotationInvocationHandler.newProxy(annoType, getAllReflectedValues());
     }
 
     /**
@@ -167,7 +167,7 @@ public class AnnotationProxyMaker {
             returnClass = method.getReturnType();
             attr.accept(this);
             if (!(value instanceof ExceptionProxy) &&
-                !AnnotationType.invocationHandlerReturnType(returnClass)
+                !AnnotationInvocationHandler.boxed(returnClass)
                                                         .isInstance(value)) {
                 typeMismatch(method, attr);
             }

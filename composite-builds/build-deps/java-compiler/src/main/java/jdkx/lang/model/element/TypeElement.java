@@ -31,6 +31,8 @@ import java.util.List;
 import jdkx.lang.model.type.*;
 import jdkx.lang.model.util.*;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.listOf;
+
 /**
  * Represents a class or interface program element.  Provides access
  * to information about the class or interface and its members.  Note
@@ -243,7 +245,7 @@ public interface TypeElement extends Element, Parameterizable, QualifiedNameable
      * @since 16
      */
     default List<? extends RecordComponentElement> getRecordComponents() {
-        return List.of();
+        return listOf();
     }
 
     /**
@@ -258,7 +260,7 @@ public interface TypeElement extends Element, Parameterizable, QualifiedNameable
      * @since 17
      */
     default List<? extends TypeMirror> getPermittedSubclasses() {
-        return List.of();
+        return listOf();
     }
 
     /**

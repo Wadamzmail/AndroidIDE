@@ -86,9 +86,9 @@ import openjdk.tools.javac.code.Source;
 import openjdk.tools.javac.resources.LauncherProperties.Errors;
 import openjdk.tools.javac.util.JCDiagnostic.Error;
 
-import jdk.internal.misc.VM;
 
 import static jdkx.tools.JavaFileObject.Kind.SOURCE;
+import static dev.mutwakil.androidide.compat.Java8Compat.listOf;
 
 /**
  * Compiles a source file, and executes the main method it contains.
@@ -129,7 +129,7 @@ public class Main {
      */
     public static void main(String... args) throws Throwable {
         try {
-            new Main(System.err).run(VM.getRuntimeArguments(), args);
+            new Main(System.err).run(new String[0], args);
         } catch (Fault f) {
             System.err.println(f.getMessage());
             System.exit(1);
@@ -297,7 +297,7 @@ public class Main {
             if (source == null) {
                 throw new Fault(Errors.InvalidValueForSource(sourceOpt));
             }
-            javacOpts.addAll(List.of("--release", sourceOpt));
+            javacOpts.addAll(listOf("--release", sourceOpt));
         }
 
         for (int i = 0; i < runtimeArgs.length; i++) {
@@ -378,7 +378,7 @@ public class Main {
             throw new java.lang.Error("unexpected exception from file manager", e);
         }
         JavaFileManager fm = context.getFileManager(stdFileMgr);
-        JavacTask t = javaCompiler.getTask(out, fm, null, javacOpts, null, List.of(fo));
+        JavacTask t = javaCompiler.getTask(out, fm, null, javacOpts, null, listOf(fo));
         MainClassListener l = new MainClassListener(t);
         Boolean ok = t.call();
         if (!ok) {
@@ -591,7 +591,7 @@ public class Main {
          */
         @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-            synchronized (getClassLoadingLock(name)) {
+            synchronized (this) {
                 Class<?> c = findLoadedClass(name);
                 if (c == null) {
                     if (sourceFileClasses.containsKey(name)) {

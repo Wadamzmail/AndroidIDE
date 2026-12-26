@@ -38,7 +38,7 @@ pluginManagement {
 	}
 }
 plugins {
-	id("org.gradle.toolchains.foojay-resolver-convention") version "0.10.0"
+	id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 dependencyResolutionManagement {
@@ -96,7 +96,7 @@ buildscript {
 		mavenCentral()
 	}
 	dependencies {
-		classpath("com.mooltiverse.oss.nyx:gradle:2.5.2")
+		classpath("com.mooltiverse.oss.nyx:gradle:3.1.4")
 	}
 }
 

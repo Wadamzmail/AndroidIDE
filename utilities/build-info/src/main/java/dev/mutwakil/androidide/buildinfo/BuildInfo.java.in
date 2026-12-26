@@ -35,16 +35,16 @@ public class BuildInfo {
 
   public static final String MVN_GROUP_ID = "@@MVN_GROUP_ID@@";
 
-  public static final String VERSION_NAME = "@@VERSION_NAME@@";
-  public static final String VERSION_NAME_SIMPLE = "@@VERSION_NAME_SIMPLE@@";
-  public static final String VERSION_NAME_PUBLISHING = "@@VERSION_NAME_PUBLISHING@@";
-  public static final String VERSION_NAME_DOWNLOAD = "@@VERSION_NAME_DOWNLOAD@@";
+  public static final String VERSION_NAME = volatileValue("@@VERSION_NAME@@");
+  public static final String VERSION_NAME_SIMPLE = volatileValue("@@VERSION_NAME_SIMPLE@@");
+  public static final String VERSION_NAME_PUBLISHING = volatileValue("@@VERSION_NAME_PUBLISHING@@");
+  public static final String VERSION_NAME_DOWNLOAD = volatileValue("@@VERSION_NAME_DOWNLOAD@@");
 
   // --------- CI info --------------------
 
   public static final boolean CI_BUILD = @@CI_BUILD@@;
-  public static final String CI_GIT_BRANCH = "@@CI_GIT_BRANCH@@";
-  public static final String CI_GIT_COMMIT_HASH = "@@CI_COMMIT_HASH@@";
+  public static final String CI_GIT_BRANCH = volatileValue("@@CI_GIT_BRANCH@@");
+  public static final String CI_GIT_COMMIT_HASH = volatileValue("@@CI_COMMIT_HASH@@");
 
   // --------- CI info --------------------
 
@@ -65,4 +65,17 @@ public class BuildInfo {
   public static final String PROJECT_SITE = "@@PROJECT_SITE@@";
   public static final String SNAPSHOTS_REPOSITORY = "@@SNAPSHOTS_REPOSITORY@@";
   public static final String PUBLIC_REPOSITORY = "@@PUBLIC_REPOSITORY@@";
+
+  /**
+   * Returns its argument unchanged.
+   *
+   * <p>A {@code static final String} set from a constant expression is part of this module's ABI,
+   * and javac copies its value into every class that uses it. Most modules depend on this one, so a
+   * value that changes with each commit or build would recompile them and re-run kapt each time.
+   * Setting it from a call keeps the value out of the ABI. Do not turn these fields back into
+   * plain literals.
+   */
+  private static String volatileValue(String value) {
+    return value;
+  }
 }

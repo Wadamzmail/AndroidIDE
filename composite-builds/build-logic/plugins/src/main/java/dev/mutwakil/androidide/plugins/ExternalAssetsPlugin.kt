@@ -14,8 +14,12 @@ import org.gradle.api.ExtensiblePolymorphicDomainObjectContainer
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.logging.Logging
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.Provider
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.newInstance
 import javax.inject.Inject
@@ -69,12 +73,19 @@ abstract class ExternalAssetsExtension @Inject constructor(
         }
 
         val source = config.source as AssetSource.External
-        DownloadUtils.downloadFile(
+        val sharedCache = project.gradle.gradleUserHomeDir.resolve("androidide-external-assets")
+        DownloadUtils.downloadFileCached(
             source.url.toURL(),
             destination = cacheDir.resolve(config.jarName),
             sha256Checksum = source.sha256Checksum,
+            sharedCacheDir = sharedCache,
             logger = project.logger
         )
+        // get() creates the service; Gradle closes only services that were created.
+        project.gradle.sharedServices
+            .registerIfAbsent("pruneExternalAssetCache", PruneExternalAssetCache::class.java) {
+                parameters.cacheDir.set(sharedCache)
+            }.get()
 
         val dep = project.dependencies.create(project.fileTree(cacheDir) {
             include(config.jarName)
@@ -84,6 +95,25 @@ abstract class ExternalAssetsExtension @Inject constructor(
             add(config.configuration, dep)
         }
     }
+}
+
+/**
+ * Prunes the shared jar cache when Gradle closes this service, after the last `jarDependency` call of the build.
+ * `projectsEvaluated` and `taskGraph.whenReady` are too early: with configure-on-demand, a project can still be
+ * configured after both.
+ */
+abstract class PruneExternalAssetCache :
+    BuildService<PruneExternalAssetCache.Params>,
+    AutoCloseable {
+    interface Params : BuildServiceParameters {
+        val cacheDir: DirectoryProperty
+    }
+
+    override fun close() =
+        DownloadUtils.pruneCacheOnce(
+            parameters.cacheDir.get().asFile,
+            Logging.getLogger(PruneExternalAssetCache::class.java),
+        )
 }
 
 /**

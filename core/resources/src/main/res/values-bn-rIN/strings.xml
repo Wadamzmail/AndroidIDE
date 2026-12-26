@@ -1,486 +1,1254 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-  <!-- AndroidIDE -->
-  <string name="copy" tools:override="true">অনুকরন</string>
-  <string name="terminal_more">আরও…</string>
-  <string name="text_to_search">অনুসন্ধান করার জন্য পাঠ্য</string>
-  <string name="about_option_email">ইমেল</string>
-  <string name="about_option_website">ওয়েবসাইট</string>
-  <string name="about_footer">%2$s এর জন্য AndroidIDE %1$s</string>
-  <string name="about_subtitle">সহজভাবে, Android এর জন্য একটি IDE</string>
-  <string name="msg_get_package_failed">প্যাকেজের নাম বের করতে ব্যর্থ!</string>
-  <string name="msg_need_help">আপনি যদি AndroidIDE ব্যবহার করার সময় বা অ্যান্ড্রয়েড অ্যাপস তৈরি করার সময় সমস্যার সম্মুখীন হন, তাহলে আপনি টেলিগ্রাম গ্রুপে যোগ দিতে পারেন সেখানে সাহায্য চাইতে পারেন।\n\nআপনি আমাদের ইমেলে পরামর্শও পাঠাতে পারেন।</string>
-  <string name="need_help">সাহায্য প্রয়োজন?</string>
-  <string name="ide_preferences">IDE-এর পছন্দ</string>
-  <string name="discussions_on_telegram">টেলিগ্রামে আলোচনা</string>
-  <string name="official_tg_channel">অফিসিয়াল টেলিগ্রাম চ্যানেল</string>
-  <string name="msg_empty_view">কোনো তথ্য নেই</string>
-  <string name="title_terminal">টার্মিনাল</string>
-  <string name="reset">রিসেট করুন</string>
-  <string name="app_logs">App লগ</string>
-  <string name="ide_logs">IDE লগ</string>
-  <!-- LSP, Diagnostics & Completions -->
-  <string name="get_started">শুরু করুন</string>
-  <string name="msg_cannot_perform_fix">দ্রুত সমাধান করতে অক্ষম</string>
-  <string name="msg_performing_actions">কোড ক্রিয়া সম্পাদন করা হচ্ছে…</string>
-  <string name="msg_api_info_since">API %s থেকে</string>
-  <string name="msg_api_info_removed">API %s এ সরানো হয়েছে</string>
-  <string name="msg_api_info_deprecated">API %s থেকে অপ্রচলিত</string>
-  <string name="msg_finding_references">রেফারেন্স খোঁজা হচ্ছে…</string>
-  <string name="msg_finding_definition">সংজ্ঞা খোঁজা হচ্ছে…</string>
-  <string name="msg_no_definition">সংজ্ঞা পাওয়া যায়নি</string>
-  <!-- Build Tools Installation -->
-  <string name="msg_no_references">কোন রেফারেন্স পাওয়া যায়নি</string>
-  <string name="view_diags">ডায়াগনস্টিকস</string>
-  <string name="title_installation_failed">ইনস্টলেশন ব্যর্থ হয়ে</string>
-  <string name="msg_picked_isnt_dir">বাছাই করা ফাইলটি একটি ডিরেক্টরি নয়!</string>
-  <string name="please_wait">অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন…</string>
-  <!-- Project Builder -->
-  <string name="title_unsupported_device">ডিভাইস সমর্থিত নয়</string>
-  <string name="msg_unsupported_device">আপনি শুধুমাত্র %2$s ডিভাইসে AndroidIDE-এর %1$s ভেরিয়েন্ট ব্যবহার করছেন। এই কনফিগারেশন সমর্থিত নয়. অনুগ্রহ করে AndroidIDE-এর %2$s ভেরিয়েন্ট ইনস্টল করুন।</string>
-  <string name="title_clear_output">আউটপুট পরিস্কার করুন</string>
-  <string name="build_output">বিল্ড আউটপুট</string>
-  <string name="quick_run_debug">দ্রুত চালান</string>
-  <string name="msg_sync_needed">Gradle ফাইলগুলি পরিবর্তিত হয়েছে৷ ডিপেনডেন্সি এবং কনফিগারেশন সিঙ্ক করার জন্য অনুগ্রহ করে আপনার প্রকল্পটি পুনর্নির্মাণ করুন৷</string>
-  <string name="preparing">প্রস্তুত হচ্ছে৷</string>
-  <string name="preparing_first">প্রস্তুতি হচ্ছে। প্রথমবার তৈরি হতে 10-15 মিনিট পর্যন্ত সময় লাগতে পারে!</string>
-  <string name="msg_installing_gradlew">Gradle Wrapper উপলব্ধ নেই!\nডিফল্ট একটি ইনস্টল করা হচ্ছে। প্রয়োজনে Gradle v7.4 ডাউনলোড করা হবে।</string>
-  <string name="run">চালান</string>
-  <!-- Project -->
-  <string name="title_first_build">প্রথম বিল্ড</string>
-  <string name="msg_first_build">আপনি AndroidIDE ইনস্টল করার পর এটিই প্রথমবার বিল্ড। প্রথম বিল্ডে সাধারণত সময় লাগে কারণ Gradle সমস্ত ডিপেনডেন্সি এবং প্লাগইন ডাউনলোড করে। এই প্রক্রিয়াটি প্রায় 10-15 মিনিট সময় নিতে পারে। কিন্তু এটি সম্পূর্ণরূপে আপনার নেটওয়ার্ক সংযোগের উপর নির্ভর করে।\n\nদয়া করে ধৈর্য ধরুন।…</string>
-  <string name="create_project">প্রকল্প তৈরি করুন</string>
-  <string name="minimum_sdk">সর্বনিম্ন SDK</string>
-  <string name="new_project">নতুন প্রকল্প</string>
-  <string name="package_name">প্যাকেজের নাম</string>
-  <string name="project_app_name">অ্যাপের নাম</string>
-  <string name="msg_create_new_project_greeting">আপনার নতুন দুর্দান্ত প্রকল্প শুরু করুন!</string>
-  <string name="title_confirm_open_project">শেষ প্রজেক্ট খুলবেন?</string>
-  <string name="msg_confirm_open_project">আপনি কী শেষ খোলা প্রকল্পটি খুলতে চান?
+
+	<!-- App, about and community: titles -->
+	<string name="about_subtitle">সহজভাবে, Android এর জন্য একটি IDE</string>
+	<string name="idepref_about_title">AndroidIDE সম্পর্কে</string>
+	<string name="title_translations">অনুবাদ</string>
+	<string name="idepref_github_summary">AndroidIDE হল ওপেন সোর্স!</string>
+	<string name="idepref_channel_summary">সাম্প্রতিক আপডেটের জন্য সাবস্ক্রাইব করুন।</string>
+	<string name="idepref_group_summary">এখানে বৈশিষ্ট্য, বাগ এবং উন্নতি নিয়ে আলোচনা করুন৷</string>
+	<string name="idepref_changelog_summary">এই সংস্করণে নতুন কি আছে?</string>
+	<string name="idepref_about_summary">AndroidIDE সম্পর্কে আরো কিছু।</string>
+	<string name="title_socials">সামাজিক মাধ্যম গুলি</string>
+	<string name="title_contributors">অবদানকারীরা</string>
+	<string name="summary_contributors">শীর্ষে থাকা কমিউনিটি অবদানকারীরা।</string>
+	<string name="title_github_contributors">GitHub অবদানকারীরা</string>
+	<string name="title_crowdin_translators">ক্রাউডিন অনুবাদকেরা</string>
+	<string name="title_misc">বিবিধ</string>
+	<string name="title_contribute">অবদান করুন</string>
+	<string name="summary_contribute">এটি শুধুমাত্র একটি IDE নয়, এটি একটি কমিউনিটি। AndroidIDE-এ কোড, ধারনা এবং আবেগ অবদান করুন।</string>
+	<string name="title_open_source_licenses">ওপেন সোর্স লাইসেন্সগুলি</string>
+	<string name="summary_open_source_licenses">ওপেন সোর্স লাইসেন্সগুলি দেখুন।</string>
+
+	<!-- App, about and community: actions -->
+	<string name="need_help">সাহায্য প্রয়োজন?</string>
+	<string name="btn_donate">দান করুন</string>
+	<string name="btn_docs">ডকুমেন্টেশন</string>
+
+	<!-- App, about and community: labels -->
+	<string name="about_option_email">ইমেল</string>
+	<string name="about_option_website">ওয়েবসাইট</string>
+	<string name="about_footer">%2$s এর জন্য AndroidIDE %1$s</string>
+	<string name="discussions_on_telegram">টেলিগ্রামে আলোচনা</string>
+	<string name="official_tg_channel">অফিসিয়াল টেলিগ্রাম চ্যানেল</string>
+	<string name="pref_changelog">চেঞ্জলগ</string>
+	<string name="about">সম্বন্ধে</string>
+
+	<!-- App, about and community: messages -->
+	<string name="msg_get_package_failed">প্যাকেজের নাম বের করতে ব্যর্থ!</string>
+	<string name="msg_need_help">আপনি যদি AndroidIDE ব্যবহার করার সময় বা অ্যান্ড্রয়েড অ্যাপস তৈরি করার সময় সমস্যার সম্মুখীন হন, তাহলে আপনি টেলিগ্রাম গ্রুপে যোগ দিতে পারেন সেখানে সাহায্য চাইতে পারেন।\n\nআপনি আমাদের ইমেলে পরামর্শও পাঠাতে পারেন।</string>
+
+	<!-- Common: titles -->
+	<string name="title_confirmation">নিশ্চিতকরণ</string>
+
+	<!-- Common: actions -->
+	<string name="reset">রিসেট করুন</string>
+	<string name="msg_ok">ঠিক আছে</string>
+	<string name="create">তৈরি করুন</string>
+	<string name="back">ফিরে যান</string>
+	<string name="save">সেভ</string>
+	<string name="yes">হ্যাঁ</string>
+	<string name="no">না</string>
+	<string name="exit">প্রস্থান করুন</string>
+	<string name="navigate_up">উপরে যান</string>
+	<string name="options">বিকল্প</string>
+	<string name="history">ইতিহাস</string>
+	<string name="cancel">বাতিল</string>
+	<string name="btn_close">বন্ধ করুন</string>
+	<string name="close">বন্ধ করুন</string>
+	<string name="retry">আবার চেষ্টা করুন</string>
+	<string name="title_apply">প্রয়োগ করুন</string>
+	<string name="title_discard">খারিজ করুন</string>
+	<string name="dismiss">বন্ধ করুন</string>
+
+	<!-- Common: labels -->
+	<string name="unknown">অজানা</string>
+
+	<!-- Common: messages -->
+	<string name="msg_empty_view">কোনো তথ্য নেই</string>
+	<string name="warning">সতর্কতা</string>
+	<string name="error">ত্রুটি</string>
+	<string name="unknown_error">"একটি অজানা ত্রুটি ঘটেছে। "</string>
+	<string name="please_wait">অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন…</string>
+	<string name="msg_app_unavailable_for_intent">Intent গ্রহন করার জন্য কোনো অ্যাপ্লিকেশন উপলব্ধ নেই৷</string>
+
+	<!-- Statistics and privacy: titles -->
+	<string name="title_privacy">গোপনীয়তা</string>
+	<string name="title_androidide_statistics">AndroidIDE পরিসংখ্যান</string>
+	<string name="summary_anonymous_usage_stats">নামহীন ব্যবহার পরিসংখ্যান</string>
+	<string name="idepref_stats_optIn_title">পরিসংখ্যান সংগ্রহ</string>
+	<string name="idepref_stats_optIn_summary">ইনস্টলেশন মেট্রিক্স এবং ডিভাইস পরিসংখ্যান সংগ্রহ করার অনুমতি দিন (সম্পূর্ণ অজ্ঞাতপরিচয়)।</string>
+	<string name="title_unique_id">অনন্য আইডি</string>
+	<string name="title_device">যন্ত্র</string>
+	<string name="title_app_version">অ্যাপ সংস্করণ</string>
+	<string name="title_country">দেশ</string>
+	<string name="title_cpu_arch">CPU আর্ক</string>
+	<string name="title_preview_data">তথ্য পূর্বরূপ</string>
+	<string name="title_android_version">অ্যান্ড্রয়েড ভার্সন</string>
+
+	<!-- Statistics and privacy: actions -->
+	<string name="btn_opt_in">বাছাই করুন</string>
+
+	<!-- Statistics and privacy: messages -->
+	<string name="msg_androidide_statistics">পরিসংখ্যান প্রদান করে AndroidIDE উন্নত করতে আমাদের সাহায্য করুন। আমরা শুধুমাত্র ব্যবহারকারীর ভিত্তি পরিসংখ্যানের জন্য আপনার ডিভাইস সম্পর্কে প্রাথমিক তথ্য সংগ্রহ করি। ভাগ করা সঠিক ডেটা settings এ দেখা যেতে পারে।</string>
+
+	<!-- Device compatibility and crash reports: titles -->
+	<string name="no_ide_title">AndroidIDE উপাদান অনুপস্থিত</string>
+	<string name="no_ide_summary">এই অ্যাপটি অসম্পূর্ণ বা অনানুষ্ঠানিক বলে মনে হচ্ছে, কারণ এতে প্রয়োজনীয় AndroidIDE বিল্ড সিস্টেম নেই। সব সুবিধা পেতে অনুগ্রহ করে বিশ্বস্ত উৎস থেকে অফিসিয়াল AndroidIDE ইনস্টল করুন।</string>
+	<string name="title_unsupported_device">ডিভাইস সমর্থিত নয়</string>
+	<string name="title_experiment_flavor">পরীক্ষামূলক</string>
+	<string name="title_install_location_error">ইনস্টল করার অবস্থানে ত্রুটি</string>
+	<string name="title_unsupported_user">অসমর্থিত ব্যবহার</string>
+
+	<!-- Device compatibility and crash reports: messages -->
+	<string name="msg_unsupported_device">আপনি শুধুমাত্র %2$s ডিভাইসে AndroidIDE-এর %1$s ভেরিয়েন্ট ব্যবহার করছেন। এই কনফিগারেশন সমর্থিত নয়. অনুগ্রহ করে AndroidIDE-এর %2$s ভেরিয়েন্ট ইনস্টল করুন।</string>
+	<string name="msg_ide_crashed">AndroidIDE ক্র্যাশ হয়েছে</string>
+	<string name="msg_report_crash">অনুগ্রহ করে গিটহাবে নিম্নলিখিত স্ট্যাকট্রেস সহ একটি সমস্যা খুলুন :</string>
+	<string name="msg_crash_report_hint">লগ কপি করতে এবং সমস্যা পৃষ্ঠা খুলতে নীচের বোতামে ক্লিক করুন৷</string>
+	<string name="msg_copy_report_action">কপি করুন এবং রিপোর্ট করুন</string>
+	<string name="msg_experimental_flavor">আপনি একটি %2$s ডিভাইসে AndroidIDE-এর %1$s ভেরিয়েন্ট ব্যবহার করছেন। এই কনফিগারেশন কাজ করতে পারে, কিন্তু এর ফলে কর্মক্ষমতা কমে যাবে এবং সম্ভাব্য নিরাপত্তা সমস্যা দেখা দেবে। যখনই সম্ভব এই কনফিগারেশন ব্যবহার করা এড়িয়ে চলুন।</string>
+
+	<!-- Setup and permissions: titles -->
+	<string name="ide_install_title">AndroidIDE বিল্ড সিস্টেম</string>
+	<string name="title_installation_failed">ইনস্টলেশন ব্যর্থ হয়ে</string>
+	<string name="title_install_tools">SDK ইনস্টলেশন</string>
+	<string name="subtitle_install_tools">ডেভেলপমেন্ট টুলসগুলি ইনস্টল করুন</string>
+	<string name="greeting_title">স্বাগতম</string>
+	<string name="greeting_subtitle">শিখুন, তৈরি করুন, চালান। সব আপনার অ্যান্ড্রয়েডে।</string>
+	<string name="permission_title_storage">স্টোরেজ</string>
+	<string name="permission_desc_storage">প্রজেক্ট ফাইলে কাজ করার জন্য প্রয়োজনীয়।</string>
+	<string name="permission_desc_install_packages">AndroidIDE দিয়ে তৈরি অ্যাপ ইনস্টল করার অনুমতি দিন।</string>
+	<string name="permission_title_install_packages">প্যাকেজ ইনস্টল করুন</string>
+	<string name="onboarding_title_permissions">অনুমতি</string>
+	<string name="onboarding_subtitle_permissions">AndroidIDE-এর নিম্নলিখিত অনুমতিগুলির প্রয়োজন৷</string>
+	<string name="permission_title_overlay_window">ওভারলে উইন্ডো</string>
+	<string name="permission_desc_overlay_window">AndroidIDE-Dev-কে অন্য অ্যাপের উপরে উইন্ডো দেখাতে দিন।</string>
+	<string name="permission_overlay_restricted_dialog_title">সীমাবদ্ধ সেটিংস চালু করুন</string>
+	<string name="permission_title_notifications">বিজ্ঞপ্তি</string>
+	<string name="permission_desc_notifications">AndroidIDE-Dev-কে বিজ্ঞপ্তি দেখাতে দিন।</string>
+
+	<!-- Setup and permissions: actions -->
+	<string name="btn_proceed_str">চালিয়ে যান</string>
+	<string name="get_started">শুরু করুন</string>
+	<string name="open_ide_cfg_msg">সেটিংস খুলুন</string>
+	<string name="title_grant">প্রদান করুন</string>
+	<string name="action_auto_install">স্বয়ংক্রিয় ইনস্টলেশন</string>
+	<string name="action_manual_install">ম্যানুয়াল ইনস্টলেশন</string>
+	<string name="action_install_git">Git ইনস্টল করুন</string>
+	<string name="action_install_openssh">OpenSSH ইনস্টল করুন</string>
+	<string name="permission_overlay_open_app_info">অ্যাপের তথ্য খুলুন</string>
+
+	<!-- Setup and permissions: labels -->
+	<string name="cfg_installed_ndk_version">ইনস্টল করা NDK সংস্করণ: %s</string>
+	<string name="cfg_installed_cmake_version">ইনস্টল করা CMake সংস্করণ: %s</string>
+	<string name="permlab_bind_logger_service">লগ সার্ভিসে আবদ্ধ করুন</string>
+	<string name="permdesc_bind_logger_service">এই অ্যাপ্লিকেশানটিকে AndroidIDE-এর লগিং পরিষেবার সাথে আবদ্ধ হওয়ার অনুমতি দেয়৷ এই অ্যাপ্লিকেশনটির লগ পড়ার জন্য AndroidIDE-এর এই অনুমতি প্রয়োজন৷</string>
+	<string name="hint_android_sdk_version">অ্যান্ড্রয়েড SDK ভার্সন</string>
+	<string name="hin_jdk_version">JDK ভার্সন</string>
+
+	<!-- Setup and permissions: messages -->
+	<string name="no_internet">ইন্টারনেট সংযোগ নেই</string>
+	<string name="ide_ask_install_message">আপনি কি সত্যিই %1$s ইনস্টল করতে চান?</string>
+	<string name="preparing_first">প্রস্তুতি হচ্ছে। প্রথমবার তৈরি হতে 10-15 মিনিট পর্যন্ত সময় লাগতে পারে!</string>
+	<string name="msg_chmod_exec">নির্বাহযোগ্য অনুমতি গুলি  সেট করা হচ্ছে…</string>
+	<string name="msg_linking">%1$s কে %2$s এর সাথে সংযুক্ত করা হচ্ছে</string>
+	<string name="msg_extracting_hooks">হুক লাইব্রেরি গুলি নেওয়া হচ্ছে…</string>
+	<string name="msg_install_tools">IDE কাজ করার জন্য ডেভেলপমেন্ট টুলগুলি ইনস্টল করা আবশ্যক। সম্পন্ন বাটনে ক্লিক করলে টুলগুলি ইনস্টল করার জন্য টার্মিনাল খুলবে। ইনস্টল করতে, <![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html"> এখানকার</a> নির্দেশাবলী অনুসরণ করুন।<br/><br/>অথবা <a href="https://docs.androidide.com/">ডকুমেন্টেশন</a>]]> পড়ুন।</string>
+	<string name="msg_grant_permissions">এগিয়ে যাওয়ার জন্য অনুগ্রহ করে অনুমতি দিন।</string>
+	<string name="msg_no_internet">মনে হচ্ছে আপনি অফলাইনে আছেন। আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
+	<string name="msg_connected_to_cellular">সতর্ক হোন! আপনি সেলুলার ডেটা ব্যবহার করছেন।</string>
+	<string name="msg_connected_to_metered_connection">সতর্ক হোন! আপনি একটি সীমিত নেটওয়ার্কে আছেন।</string>
+	<string name="msg_disable_background_data_restriction">ইনস্টলেশন ব্যর্থতা এড়াতে ব্যাকগ্রাউন্ড ডেটা সীমাবদ্ধতা বন্ধ করুন।</string>
+	<string name="err_no_activity_to_handle_action">%1$s কাজটি সামলানোর মতো কোনো অ্যাক্টিভিটি নেই</string>
+	<string name="permission_overlay_restricted_dialog_message">AndroidIDE-Dev অ্যাপ স্টোরের বাইরে থেকে ইনস্টল হওয়ায় Android “অন্য অ্যাপের উপরে দেখান” বিকল্পটি বন্ধ করে দিয়েছে। এটি চালু করতে:</string>
+	<string name="permission_overlay_unsupported_hint">ভাসমান ডিবাগার এই ডিভাইসে পাওয়া যায় না।</string>
+	<string name="permission_overlay_restricted_settings_hint">এই অনুমতি চালু করতে না পারলে AndroidIDE-Dev-এর অ্যাপের তথ্য খুলুন, তিন-বিন্দু মেনুতে ট্যাপ করুন এবং সীমাবদ্ধ সেটিংস চালু করুন।</string>
+
+	<!-- Setup and permissions: lists -->
+	<string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[<b>অ্যাপের তথ্য</b> স্ক্রিনে উপরের কোণে তিন-বিন্দু মেনুতে (⋮) ট্যাপ করুন।]]></item>
+		<item><![CDATA[<b>সীমাবদ্ধ সেটিংসের অনুমতি দিন</b>-এ ট্যাপ করুন।]]></item>
+		<item><![CDATA[<b>অন্য অ্যাপের উপরে দেখান</b> খুলে AndroidIDE-Dev-এর জন্য চালু করুন।]]></item>
+	</string-array>
+
+	<!-- Terminal: titles -->
+	<string name="title_terminal">টার্মিনাল</string>
+
+	<!-- Terminal: actions -->
+	<string name="terminal_more">আরও…</string>
+
+	<!-- Terminal: messages -->
+	<string name="msg_cannot_create_terminal_session">টার্মিনাল সেশন তৈরি করতে অক্ষম</string>
+	<string name="msg_terminal_new_sessions_disabled">সেশন তৈরি করা যাবে না। নতুন সেশন তৈরি করা নিষ্ক্রিয়!</string>
+
+	<!-- Asset Studio: titles -->
+	<string name="asset_studio_title">Asset Studio</string>
+	<string name="asset_studio_subtitle">ড্রয়েবল ও আইকন নির্মাতা</string>
+
+	<!-- Asset Studio: actions -->
+	<string name="asset_studio_launch">স্টুডিও খুলুন</string>
+	<string name="asset_studio_create_drawable">ড্রয়েবল তৈরি করুন</string>
+	<string name="asset_studio_create_icon">আইকন তৈরি করুন</string>
+	<string name="asset_studio_import_image">ছবি ইমপোর্ট করুন</string>
+
+	<!-- Asset Studio: labels -->
+	<string name="asset_studio_recent_assets">সাম্প্রতিক অ্যাসেট</string>
+	<string name="asset_studio_quick_actions">দ্রুত কাজ</string>
+	<string name="asset_studio_launch_description">Asset Studio-র সম্পূর্ণ ইন্টারফেস খুলুন</string>
+
+	<!-- Submodule maker: titles -->
+	<string name="sub_module_maker_title">সাব-মডিউল নির্মাতা</string>
+	<string name="sub_module_maker_subtitle">আপনার প্রজেক্টের জন্য নতুন সাব-মডিউল তৈরি করুন</string>
+	<string name="sub_module_info_title">সাব-মডিউল সম্পর্কে</string>
+
+	<!-- Submodule maker: actions -->
+	<string name="sub_module_create">মডিউল তৈরি করুন</string>
+
+	<!-- Submodule maker: labels -->
+	<string name="sub_module_configuration">মডিউল কনফিগারেশন</string>
+	<string name="sub_module_language">প্রোগ্রামিং ভাষা</string>
+	<string name="sub_module_name_hint">মডিউলের নাম লিখুন (যেমন feature, utils)</string>
+
+	<!-- Submodule maker: messages -->
+	<string name="sub_module_name_valid">মডিউলের নাম বৈধ</string>
+	<string name="sub_module_name_invalid">মডিউলের নাম অবৈধ</string>
+	<string name="sub_module_created_success">মডিউল \'%1$s\' সফলভাবে তৈরি হয়েছে!</string>
+	<string name="sub_module_created_error">মডিউল তৈরি করা যায়নি: %1$s</string>
+	<string name="sub_module_info_description">সাব-মডিউল আপনার প্রজেক্টকে ছোট ও সহজে পরিচালনাযোগ্য অংশে ভাগ করতে সাহায্য করে। প্রতিটি মডিউলের নিজস্ব ডিপেন্ডেন্সি ও বিল্ড কনফিগারেশন থাকতে পারে।</string>
+
+	<!-- Dependency updater: titles -->
+	<string name="updates_available">%sটি ডিপেন্ডেন্সি আপডেট</string>
+
+	<!-- Dependency updater: actions -->
+	<string name="skip_for_1_min">১ মিনিটের জন্য এড়িয়ে যান</string>
+	<string name="update_all">সব আপডেট করুন</string>
+
+	<!-- Dependency updater: messages -->
+	<string name="you_have_new_dependency_update">নতুন ডিপেন্ডেন্সি আপডেট পাওয়া যাচ্ছে।</string>
+	<string name="updater_no_updates_available">কোনো আপডেট নেই</string>
+	<string name="updater_check_failed">আপডেট পরীক্ষা করা যায়নি</string>
+
+	<!-- Git: titles -->
+	<string name="diff_viewer">ডিফ ভিউয়ার</string>
+	<string name="git_create_branch_title">নতুন ব্রাঞ্চ তৈরি করুন</string>
+	<string name="git_checkout_conflict_title">চেকআউট দ্বন্দ্ব</string>
+	<string name="git_credentials_title">Git ক্রেডেনশিয়াল</string>
+	<string name="git_merge_failed_title">মার্জ ব্যর্থ</string>
+	<string name="git_merge_conflict_title">মার্জ দ্বন্দ্ব</string>
+	<string name="merge_dialog_title">ব্রাঞ্চ মার্জ করবেন?</string>
+	<string name="checkout_dialog_title">ব্রাঞ্চ বদলাবেন?</string>
+
+	<!-- Git: actions -->
+	<string name="git_clone">ক্লোন</string>
+	<string name="git_clone_repo">গিট রেপোসিটরি ক্লোন করুন</string>
+	<string name="git_refresh">রিফ্রেশ করুন</string>
+	<string name="use_authentication">প্রমাণীকরণ ব্যবহার করুন</string>
+	<string name="clone_project">প্রজেক্ট ক্লোন করুন</string>
+	<string name="clone_git_project">প্রজেক্ট ক্লোন করুন</string>
+	<string name="commit">কমিট</string>
+	<string name="view_commit_history">কমিট ইতিহাস দেখুন</string>
+	<string name="cancel_clone">ক্লোন বাতিল করুন</string>
+	<string name="initialize_repository">রিপোজিটরি শুরু করুন</string>
+	<string name="add_commit_watermark">কমিট বার্তায় পরিচয়চিহ্ন যোগ করুন</string>
+	<string name="git_create_branch">ব্রাঞ্চ তৈরি করুন</string>
+	<string name="push">পুশ</string>
+	<string name="pull">পুল</string>
+	<string name="git_credentials_clear">ক্রেডেনশিয়াল মুছুন</string>
+	<string name="abort_merge">মার্জ বাতিল করুন</string>
+	<string name="git_merge_branch">%1$s-কে বর্তমান ব্রাঞ্চে মার্জ করুন</string>
+	<string name="no_save_before_git_action">সংরক্ষণ না করে এগোন</string>
+	<string name="save_before_git_action">এগোনোর আগে সংরক্ষণ করুন</string>
+	<string name="mark_as_resolved">মেটানো হয়েছে চিহ্নিত করুন</string>
+	<string name="check_all">সব টিক দিন</string>
+	<string name="uncheck_all">সব টিক সরান</string>
+	<string name="proceed_with_git_action">চালিয়ে যান</string>
+	<string name="initialize_git_repository">Git রিপোজিটরি শুরু করুন</string>
+
+	<!-- Git: labels -->
+	<string name="git_clone_repo_url">রেপোসিটরি URL</string>
+	<string name="repository_url">রেপোসিটরি URL</string>
+	<string name="local_path">লোকাল পাথ</string>
+	<string name="username">ব্যবহারকারীর নাম</string>
+	<string name="personal_access_token">ব্যক্তিগত অ্যাক্সেস টোকেন</string>
+	<string name="commit_summary">সারাংশ (আবশ্যক)</string>
+	<string name="commit_description_optional">বিবরণ</string>
+	<string name="git_commit_history">Git কমিট ইতিহাস</string>
+	<string name="git_committing_email">ইমেল - %1$s</string>
+	<string name="author_not_set">সেট করা হয়নি</string>
+	<string name="current_branch_name">বর্তমান ব্রাঞ্চ: %1$s</string>
+	<string name="current_branch">বর্তমান ব্রাঞ্চ</string>
+	<string name="changed_files_count">পরিবর্তিত ফাইল: %1$d</string>
+	<string name="git_branches">ব্রাঞ্চ</string>
+	<string name="git_local_branches">লোকাল</string>
+	<string name="git_remote_branches">রিমোট</string>
+	<string name="git_branch_name_hint">ব্রাঞ্চের নাম</string>
+	<string name="git_search_branches">ব্রাঞ্চ খুঁজুন…</string>
+	<string name="merge_conflicts">মার্জ দ্বন্দ্ব</string>
+
+	<!-- Git: messages -->
+	<string name="git_clone_in_progress">রেপোসিটরি ক্লোন করা হচ্ছে</string>
+	<string name="git_clone_success">গিট ক্লোন সফল হয়েছে</string>
+	<string name="git_clone_failed">গিট রেপোসিটরি ক্লোন করতে ব্যর্থ</string>
+	<string name="destination_directory_not_empty">গন্তব্য ডিরেক্টরি ফাঁকা নয়</string>
+	<string name="clone_successful">ক্লোন সফল হয়েছে!</string>
+	<string name="clone_failed">ক্লোন ব্যর্থ: %1$s</string>
+	<string name="cloning_repo">রিপোজিটরি ক্লোন হচ্ছে…</string>
+	<string name="no_uncommitted_changes">কমিট না করা কোনো পরিবর্তন নেই</string>
+	<string name="unable_to_load_diff">ডিফ লোড করা যায়নি</string>
+	<string name="diff_loading">Git ডিফ লোড হচ্ছে…</string>
+	<string name="no_commit_history">কোনো কমিট ইতিহাস নেই</string>
+	<string name="commit_not_pushed">এই কমিট রিমোট রিপোজিটরিতে পুশ করা হয়নি</string>
+	<string name="commit_pushed">এই কমিট রিমোট রিপোজিটরিতে পুশ করা হয়েছে</string>
+	<string name="no_internet_connection">ইন্টারনেট সংযোগ নেই। অনুগ্রহ করে নেটওয়ার্ক পরীক্ষা করে আবার চেষ্টা করুন।</string>
+	<string name="connection_lost">ডাউনলোডের সময় সংযোগ বিচ্ছিন্ন হয়েছে। অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+	<string name="initialising_clone">ক্লোন শুরু হচ্ছে…</string>
+	<string name="cancelling_clone">ক্লোন বাতিল হচ্ছে…</string>
+	<string name="checkout_conflict_message">চেকআউট দ্বন্দ্ব: পুল করার আগে অনুগ্রহ করে আপনার লোকাল পরিবর্তন কমিট বা স্ট্যাশ করুন। দ্বন্দ্বযুক্ত ফাইল:\n%1$s</string>
+	<string name="git_init_failed">Git রিপোজিটরি শুরু করা যায়নি</string>
+	<string name="git_watermark_disabled_globally">পছন্দসমূহে সব প্রজেক্টের জন্য বন্ধ আছে</string>
+	<string name="git_watermark_save_failed">পরিচয়চিহ্নের সেটিং আপডেট করা যায়নি</string>
+	<string name="git_committing_as">%1$s হিসেবে কমিট করা হচ্ছে</string>
+	<string name="git_update_config_in_preferences">পছন্দসমূহে আপনার Git কনফিগারেশন আপডেট করতে পারেন।</string>
+	<string name="not_a_git_repo">এই প্রজেক্টটি Git রিপোজিটরি নয়</string>
+	<string name="git_checkout_success">\'%1$s\' ব্রাঞ্চে যাওয়া হয়েছে</string>
+	<string name="git_checkout_failed">ব্রাঞ্চ বদলানো যায়নি</string>
+	<string name="git_checkout_conflict_msg">ব্রাঞ্চ বদলানো যাচ্ছে না, কারণ কমিট না করা পরিবর্তন মুছে যাবে। ব্রাঞ্চ বদলানোর আগে অনুগ্রহ করে পরিবর্তনগুলো কমিট বা স্ট্যাশ করুন।\n\nদ্বন্দ্বযুক্ত ফাইল:\n%1$s</string>
+	<string name="git_create_branch_invalid_name">অনুগ্রহ করে ব্রাঞ্চের বৈধ নাম লিখুন</string>
+	<string name="git_branch_already_exists">%1$s নামে একটি ব্রাঞ্চ ইতিমধ্যে আছে</string>
+	<string name="git_branches_load_failed">ব্রাঞ্চ লোড করা যায়নি</string>
+	<string name="pushing">পুশ হচ্ছে…</string>
+	<string name="push_successful">পুশ সফল হয়েছে!</string>
+	<string name="push_failed">পুশ ব্যর্থ</string>
+	<string name="push_rejected_nonfastforward">পুশ প্রত্যাখ্যাত: আপনার ব্রাঞ্চ রিমোটের থেকে পিছিয়ে আছে। পুশ করার আগে দ্বন্দ্ব মেটাতে অনুগ্রহ করে পুল করুন।</string>
+	<string name="pulling">পুল হচ্ছে…</string>
+	<string name="pull_successful">পুল সফল হয়েছে!</string>
+	<string name="pull_failed">পুল ব্যর্থ</string>
+	<string name="git_credentials_message">রিমোট রিপোজিটরির সঙ্গে পরিবর্তন সিঙ্ক করতে আপনার ক্রেডেনশিয়াল দিন।</string>
+	<string name="repo_authorization_error">প্রমাণীকরণ ব্যর্থ হয়েছে। আপনার ব্যক্তিগত অ্যাক্সেস টোকেনের \'repo\' অনুমতি আছে কি না দেখুন, অথবা ক্রেডেনশিয়াল মুছে আবার দিন।</string>
+	<string name="info_merge_conflicts">দ্বন্দ্বসহ পুল সম্পন্ন হয়েছে!\nঅনুগ্রহ করে তালিকা থেকে দ্বন্দ্বযুক্ত ফাইল বেছে নিন, এডিটরে হাইলাইট করা সমস্যা মেটান, ফাইলগুলো সংরক্ষণ করুন এবং তারপর পরিবর্তন কমিট করুন।</string>
+	<string name="confirm_abort_merge">আপনি কি সত্যিই বর্তমান মার্জ বাতিল করতে চান? মেটানো সব দ্বন্দ্ব মুছে যাবে।</string>
+	<string name="git_no_branches_found">কোনো ব্রাঞ্চ পাওয়া যায়নি</string>
+	<string name="git_merge_success">%1$s সফলভাবে %2$s-এ মার্জ হয়েছে</string>
+	<string name="git_merge_failed">%1$s মার্জ করা যায়নি</string>
+	<string name="git_merge_conflict_msg">%1$s-কে %2$s-এ মার্জ করার সময় দ্বন্দ্ব হয়েছে। অনুগ্রহ করে দ্বন্দ্ব মেটান অথবা মার্জ বাতিল করুন।</string>
+	<string name="git_merge_local_changes">মার্জ করা যাচ্ছে না, কারণ কমিট না করা পরিবর্তন মুছে যাবে। আগে সেগুলো কমিট করুন বা বাতিল করুন।\n\nপ্রভাবিত ফাইল:\n%1$s</string>
+	<string name="git_already_up_to_date">ইতিমধ্যে হালনাগাদ</string>
+	<string name="msg_save_before_git_action">আপনার কিছু পরিবর্তন সংরক্ষণ করা হয়নি। এগোনোর আগে সংরক্ষণ করতে চান?</string>
+	<string name="merge_dialog_message">আপনি \'%1$s\'-কে \'%2$s\'-এ মার্জ করতে যাচ্ছেন। আপনি কি সত্যিই এগোতে চান?</string>
+	<string name="checkout_dialog_message">আপনি \'%1$s\' ব্রাঞ্চে যেতে চলেছেন। আপনি কি সত্যিই এগোতে চান?</string>
+
+	<!-- Git: content descriptions -->
+	<string name="desc_file_added">ফাইল যোগ করা হয়েছে</string>
+	<string name="desc_file_modified">ফাইল পরিবর্তিত হয়েছে</string>
+	<string name="desc_file_deleted">ফাইল মোছা হয়েছে</string>
+	<string name="desc_file_untracked">ফাইল ট্র্যাক করা হচ্ছে না</string>
+	<string name="desc_file_renamed">ফাইলের নাম বদলানো হয়েছে</string>
+	<string name="desc_file_conflicted">ফাইলে দ্বন্দ্ব আছে</string>
+
+	<!-- Floating windows: actions -->
+	<string name="undock">আনডক করুন</string>
+
+	<!-- Floating windows: messages -->
+	<string name="msg_floating_window_open_failed">“%1$s” ভাসমান উইন্ডোতে খোলা যায়নি।</string>
+	<string name="msg_undock_save_failed">“%1$s” সংরক্ষণ করা যায়নি। আনডক বাতিল হয়েছে।</string>
+	<string name="msg_floating_close_save_failed">“%1$s” সংরক্ষণ করা যায়নি। এর অসংরক্ষিত পরিবর্তন প্রজেক্টের সঙ্গে বাতিল হয়েছে।</string>
+
+	<!-- Floating windows: content descriptions -->
+	<string name="floating_window_action_minimize">ছোট করুন</string>
+	<string name="floating_window_action_restore">আগের অবস্থায় ফেরান</string>
+	<string name="floating_window_action_maximize">বড় করুন</string>
+	<string name="floating_window_action_dock">এডিটরে ডক করুন</string>
+	<string name="floating_window_action_close">বন্ধ করুন</string>
+
+	<!-- Metrics: titles -->
+	<string name="metrics_title_memory">মেমরি ব্যবহার</string>
+	<string name="metrics_title_network">নেটওয়ার্ক ট্রাফিক</string>
+	<string name="metrics_carousel_window_title">মেট্রিক্স</string>
+	<string name="metrics_sampling_rate_title">স্যাম্পলিং হার</string>
+	<string name="metrics_title_power">তাপমাত্রা ও পাওয়ার</string>
+
+	<!-- Metrics: actions -->
+	<string name="metrics_carousel_previous">আগের মেট্রিক</string>
+	<string name="metrics_carousel_next">পরের মেট্রিক</string>
+	<string name="metrics_carousel_snapshot">চার্টের ছবি সংরক্ষণ করুন</string>
+	<string name="metrics_carousel_export">মেট্রিক্স ডেটা সংরক্ষণ করুন</string>
+
+	<!-- Metrics: labels -->
+	<string name="metrics_sampling_rate_entry">প্রতি %1$s</string>
+	<string name="metrics_build_cores">বিল্ড কোর: %2$dটির মধ্যে %1$dটি</string>
+	<string name="metrics_annotation_build_started">বিল্ড শুরু হয়েছে</string>
+	<string name="metrics_annotation_build_finished">বিল্ড শেষ হয়েছে</string>
+	<string name="metrics_annotation_build_failed">বিল্ড ব্যর্থ</string>
+	<string name="metrics_annotation_build_cancelled">বিল্ড বাতিল হয়েছে</string>
+	<string name="metrics_power_temperature">ব্যাটারির তাপমাত্রা</string>
+	<string name="metrics_power_draw">পাওয়ার</string>
+	<string name="metrics_network_received">প্রাপ্ত</string>
+	<string name="metrics_network_transmitted">পাঠানো</string>
+	<string name="metrics_axis_now">এখন</string>
+	<string name="metrics_value_unavailable">প্রযোজ্য নয়</string>
+
+	<!-- Metrics: messages -->
+	<string name="metrics_carousel_undocked">মেট্রিক্স একটি ভাসমান উইন্ডোতে আছে।\nফিরিয়ে আনতে একবার ট্যাপ করুন।</string>
+	<string name="metrics_sampling_rate_unavailable">%1$s (৬৪-বিট ডিভাইস প্রয়োজন)</string>
+	<string name="msg_metrics_snapshot_failed">চার্টের ছবি সংরক্ষণ করা যায়নি।</string>
+	<string name="msg_metrics_export_failed">মেট্রিক্স ডেটা সংরক্ষণ করা যায়নি।</string>
+
+	<!-- Metrics: content descriptions -->
+	<string name="metrics_carousel_memory_chart">মেমরি ব্যবহারের চার্ট</string>
+	<string name="metrics_network_chart">নেটওয়ার্ক ট্রাফিকের চার্ট</string>
+	<string name="metrics_power_chart">তাপমাত্রা ও পাওয়ারের চার্ট</string>
+
+	<!-- Status line: messages -->
+	<string name="msg_unreadable_classpath_jars">কিছু ডিপেন্ডেন্সি পড়া যায়নি এবং বাদ দেওয়া হয়েছে, তাই কোড কমপ্লিশন অসম্পূর্ণ হতে পারে: %1$s। ডিপেন্ডেন্সি আবার ডাউনলোড করতে প্রজেক্ট সিঙ্ক করুন।</string>
+	<string name="msg_unreadable_classpath_jars_overflow">%1$s এবং আরও %2$dটি</string>
+	<string name="status_indexing_classes">ক্লাস ইনডেক্স হচ্ছে (%1$d/%2$d)</string>
+	<string name="status_indexing_percent">ক্লাস ইনডেক্স হচ্ছে: %1$d%%</string>
+	<string name="status_indexing_percent_eta">ক্লাস ইনডেক্স হচ্ছে: %1$d%%, %2$s</string>
+	<string name="status_indexing_less_than_minute">এক মিনিটেরও কম বাকি</string>
+	<string name="status_generating_kotlin_stubs">Kotlin স্টাব তৈরি হচ্ছে (%1$d/%2$d)</string>
+	<string name="transform_progress_done">লাইব্রেরি প্রস্তুত হচ্ছে: ধাপ %1$s সম্পন্ন</string>
+	<string name="transform_progress_of_total">লাইব্রেরি প্রস্তুত হচ্ছে: প্রায় %2$sটির মধ্যে ধাপ %1$s</string>
+	<string name="transform_elapsed">%1$s কেটেছে</string>
+	<string name="transform_first_run">%1$s কেটেছে (প্রথমবার চলছে)</string>
+	<string name="transform_almost_done">প্রায় শেষ</string>
+	<string name="transform_status_line">%1$s, %2$s</string>
+	<string name="msg_transform_notice">এই আপডেটের পরে প্রথম বিল্ডে প্রজেক্টের লাইব্রেরি আবার প্রস্তুত হয়। ধীরগতির ফোনে এতে কয়েক মিনিট লাগে।</string>
+
+	<!-- Status line: quantities -->
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="one">প্রায় %d মিনিট বাকি</item>
+		<item quantity="other">প্রায় %d মিনিট বাকি</item>
+	</plurals>
+	<plurals name="transform_minutes_left">
+		<item quantity="one">প্রায় %1$d মিনিট বাকি</item>
+		<item quantity="other">প্রায় %1$d মিনিট বাকি</item>
+	</plurals>
+
+	<!-- Logs and output: titles -->
+	<string name="app_logs">App লগ</string>
+	<string name="ide_logs">IDE লগ</string>
+	<string name="title_clear_output">আউটপুট পরিস্কার করুন</string>
+	<string name="build_output">বিল্ড আউটপুট</string>
+	<string name="title_disconnect_log_senders">লগ প্রেরকদের সংযোগ বিচ্ছিন্ন করুন</string>
+
+	<!-- Logs and output: actions -->
+	<string name="view_diags">ডায়াগনস্টিকস</string>
+	<string name="log_action_filter">ফিল্টার করুন</string>
+	<string name="log_action_search">সার্চ করুন</string>
+	<string name="log_action_share">শেয়ার করুন</string>
+	<string name="log_action_clear">পরিষ্কার করুন</string>
+	<string name="log_filter_hide">ফিল্টার বার লুকান</string>
+
+	<!-- Logs and output: labels -->
+	<string name="log_filter_hint">লাইন ফিল্টার করুন</string>
+	<string name="log_filter_level_verbose">বিস্তারিত</string>
+	<string name="log_filter_level_debug">ডিবাগ</string>
+	<string name="log_filter_level_info">তথ্য</string>
+	<string name="log_filter_level_warning">সতর্কতা</string>
+	<string name="log_filter_level_error">ত্রুটি</string>
+	<string name="log_filter_line_numbers">লাইন নম্বর</string>
+	<string name="log_filter_timestamps">টাইমস্ট্যাম্প</string>
+	<string name="log_filter_deltas">সময়ের ব্যবধান</string>
+	<string name="tooltip_search_output">আউটপুটে সার্চ করুন</string>
+	<string name="tooltip_filter_output">আউটপুট ফিল্টার করুন</string>
+
+	<!-- Logs and output: messages -->
+	<string name="msg_diagnostics_copied">ডায়াগনস্টিক ক্লিপবোর্ডে কপি করা হয়েছে</string>
+	<string name="msg_no_diagnostics_to_copy">কপি করার মতো কোনো ডায়াগনস্টিক নেই</string>
+	<string name="msg_no_filter_matches">মেলে এমন কোনো লগ এন্ট্রি পাওয়া যায়নি।</string>
+	<string name="msg_output_text_extraction_failed">সম্পাদক থেকে পাঠ্য পেতে ব্যর্থ</string>
+	<string name="msg_swipe_for_output">\@@বিল্ড আউটপুট@@ এর জন্য উপরে সোয়াইপ করুন।</string>
+	<string name="msg_emptyview_applogs">এখানে লগগুলি দেখার জন্য আপনার অ্যাপ্লিকেশনটির ডিবাগ ভ্যারিয়েন্ট টি রান করুন৷</string>
+	<string name="msg_logsender_disabled">LogSender নিষ্ক্রিয় করা হয়েছে। আপনি Preferences-এ গিয়ে এটিকে সক্রিয় করতে পারেন।</string>
+	<string name="msg_emptyview_idelogs">IDE লগস্ এখানে দেখানো হয়.</string>
+	<string name="msg_emptyview_diagnostics">কোনো ফাইল এর ডায়গনিস্টিক ফলাফল দেখার জন্য, সেটিকে খুলুন</string>
+	<string name="msg_emptyview_buildoutput">"এখানে বিল্ড আউটপুট দেখতে অ্যাপ্লিকেশনটি তৈরি করুন বা একটি টাস্ক চালান। "</string>
+	<string name="msg_stack_frame_source_not_found">%1$s-এর জন্য প্রজেক্টে কোনো সোর্স পাওয়া যায়নি</string>
+	<string name="msg_stack_frame_open_failed">%1$s-এর সোর্স খোলা যায়নি</string>
+
+	<!-- Logs and output: content descriptions -->
+	<string name="cd_enable_word_wrap">ওয়ার্ড র‍্যাপ চালু করুন</string>
+	<string name="cd_disable_word_wrap">ওয়ার্ড র‍্যাপ বন্ধ করুন</string>
+	<string name="cd_output_view_options">ভিউ বিকল্প</string>
+
+	<!-- Compose preview: titles -->
+	<string name="title_preview_compose">Compose প্রিভিউ</string>
+	<string name="title_compose_preview">Compose প্রিভিউ</string>
+	<string name="preview_empty_title">কোনো @Preview কম্পোজেবল পাওয়া যায়নি</string>
+	<string name="preview_build_required_title">বিল্ড প্রয়োজন</string>
+	<string name="preview_error_title">প্রিভিউ ত্রুটি</string>
+
+	<!-- Compose preview: actions -->
+	<string name="toggle_preview_mode">প্রিভিউ মোড বদলান</string>
+	<string name="preview_build_project">প্রজেক্ট বিল্ড করুন</string>
+
+	<!-- Compose preview: labels -->
+	<string name="compose_preview_label">Compose প্রিভিউ</string>
+
+	<!-- Compose preview: messages -->
+	<string name="preview_initializing">Compose প্রিভিউ শুরু হচ্ছে…</string>
+	<string name="preview_empty_message">এখানে দেখতে একটি @Composable ফাংশনে @Preview অ্যানোটেশন যোগ করুন</string>
+	<string name="preview_building_project">প্রজেক্ট বিল্ড হচ্ছে…</string>
+	<string name="preview_build_required_message">একাধিক ফাইলের প্রিভিউ চালু করতে প্রজেক্ট বিল্ড করুন</string>
+
+	<!-- Layout designer: titles -->
+	<string name="preview_render_error_title">প্রিভিউ পাওয়া যাচ্ছে না</string>
+	<string name="xml_validation_error_title">লেআউট XML ত্রুটি</string>
+	<string name="title_preview_layout">প্রিভিউ লেআউট</string>
+	<string name="title_viewaction_delete">ডিলিট</string>
+	<string name="msg_yesno_def_title">অনুগ্রহ করে নিশ্চিত করুন</string>
+	<string name="title_generating_xml">XML কোড তৈরি করা হচ্ছে</string>
+
+	<!-- Layout designer: actions -->
+	<string name="action_show_hierarchy">লেআউট-এর শ্রেণিবিন্যাস দেখান</string>
+
+	<!-- Layout designer: labels -->
+	<string name="hint_attr_value">আ্যট্রিবিউট এর মান</string>
+
+	<!-- Layout designer: messages -->
+	<string name="preview_render_error_message">রুট ভিউ তৈরি করা যায়নি। XML ফাঁকা অথবা এতে বৈধ শীর্ষ-স্তরের এলিমেন্ট নেই।</string>
+	<string name="xml_validation_error_invalid_file">নির্বাচিত ফাইলটি বৈধ Android XML লেআউট নয়।</string>
+	<string name="xml_error_parse">এই লেআউট XML পড়া যায়নি। %1$s</string>
+	<string name="xml_error_io">এই লেআউট XML খোলা যায়নি। %1$s</string>
+	<string name="xml_error_generic">এই লেআউট খোলা যায়নি। %1$s</string>
+	<string name="xml_error_single_child_container">%1$s-এ কেবল একটি সরাসরি চাইল্ড থাকতে পারে। আপনার ভিউগুলো LinearLayout বা ConstraintLayout-এর মতো কন্টেইনারে রাখুন।</string>
+	<string name="xml_error_add_child_failed">%1$s-কে %2$s-এর ভেতরে রাখা যায়নি। ভিউ হায়ারার্কি পরীক্ষা করুন।</string>
+	<string name="xml_validation_error_generic">এই লেআউট খোলা যায়নি। XML ঠিক করে আবার চেষ্টা করুন।</string>
+	<string name="msg_unsupported_color_format">অসমর্থিত রঙের ফরম্যাট: %s</string>
+	<string name="msg_font_copy_failed">ফন্ট ফাইল সংরক্ষণ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।</string>
+	<string name="msg_yesno_def_message">আপনি কি নিশ্চিত?</string>
+	<string name="msg_empty_ui_layout">কোন ভিউ যোগ করা হয়নি। যোগ করতে ক্লিক করুন৷</string>
+	<string name="msg_generate_xml_failed">XML কোড তৈরি করতে ব্যর্থ</string>
+	<string name="msg_swipe_up">বিল্ড আউটপুট, লগ এবং আরও অনেক কিছুর জন্য উপরে সোয়াইপ করুন।</string>
+	<string name="msg_viewaction_add_attr">অ্যাট্রিবিউট যোগ করুন</string>
+	<string name="msg_hex_color_code">হেক্স কালার কোড</string>
+	<string name="msg_color_picker_pick">বেছে নিন</string>
+	<string name="msg_select_attr">নীচের লিস্ট থেকে অ্যাট্রিবিউট নির্বাচন করুন</string>
+
+	<!-- Layout designer: content descriptions -->
+	<string name="cd_more_options">আরও বিকল্প</string>
+	<string name="cd_add">যোগ করুন</string>
+
+	<!-- Extract variable: titles -->
+	<string name="title_extract_variable">ভেরিয়েবল বের করুন</string>
+
+	<!-- Extract variable: actions -->
+	<string name="action_extract_variable">ভেরিয়েবল বের করুন</string>
+	<string name="action_extract">বের করুন</string>
+
+	<!-- Extract variable: labels -->
+	<string name="label_extract_scope_method">মেথড %1$s</string>
+	<string name="label_extract_scope_constructor">কনস্ট্রাক্টর</string>
+	<string name="label_extract_scope_static_initializer">স্ট্যাটিক ইনিশিয়ালাইজার</string>
+	<string name="label_extract_scope_initializer">ইনিশিয়ালাইজার</string>
+	<string name="label_extract_scope_lambda">ল্যাম্বডা</string>
+	<string name="label_extract_scope_if_block">if ব্লক</string>
+	<string name="label_extract_scope_else_block">else ব্লক</string>
+	<string name="label_extract_scope_for_loop">for লুপ</string>
+	<string name="label_extract_scope_while_loop">while লুপ</string>
+	<string name="label_extract_scope_do_while_loop">do-while লুপ</string>
+	<string name="label_extract_scope_try_block">try ব্লক</string>
+	<string name="label_extract_scope_finally_block">finally ব্লক</string>
+	<string name="label_extract_scope_catch_block">catch ব্লক</string>
+	<string name="label_extract_scope_synchronized_block">synchronized ব্লক</string>
+	<string name="label_extract_scope_switch_rule">switch নিয়ম</string>
+	<string name="label_extract_scope_switch_case">switch কেস</string>
+	<string name="label_extract_scope_block">ব্লক</string>
+	<string name="label_extract_scope_if_branch">if শাখা</string>
+	<string name="label_extract_scope_else_branch">else শাখা</string>
+	<string name="label_extract_scope_for_body">for বডি</string>
+	<string name="label_extract_scope_while_body">while বডি</string>
+	<string name="label_extract_scope_do_while_body">do-while বডি</string>
+	<string name="label_extract_variable_expression">এক্সপ্রেশন</string>
+	<string name="label_extract_variable_name">নাম</string>
+	<string name="label_extract_variable_scope">যেখানে ঘোষণা হবে</string>
+
+	<!-- Extract variable: messages -->
+	<string name="msg_extract_variable_name_invalid_java">বৈধ Java নাম নয়</string>
+	<string name="msg_extract_variable_name_keyword_java">এটি একটি Java কীওয়ার্ড</string>
+	<string name="msg_extract_variable_name_blank">একটি নাম লিখুন</string>
+	<string name="msg_extract_variable_name_invalid">বৈধ Kotlin নাম নয়</string>
+	<string name="msg_extract_variable_name_keyword">এটি একটি Kotlin কীওয়ার্ড</string>
+	<string name="msg_extract_variable_name_taken">এই নামটি ইতিমধ্যে ব্যবহৃত</string>
+	<string name="msg_extract_variable_nothing_to_extract">এখানে বের করার মতো কোনো এক্সপ্রেশন নেই</string>
+	<string name="msg_extract_variable_file_changed">ফাইলটি বদলে গেছে। আবার বের করে দেখুন।</string>
+
+	<!-- Extract variable: quantities -->
+	<plurals name="label_extract_variable_replace_all">
+		<item quantity="one">%1$dটি স্থানে বদলান</item>
+		<item quantity="other">সব %1$dটি স্থানে বদলান</item>
+	</plurals>
+
+	<!-- Extract method: titles -->
+	<string name="title_extract_method">মেথড বের করুন</string>
+
+	<!-- Extract method: actions -->
+	<string name="action_extract_method">মেথড বের করুন</string>
+
+	<!-- Extract method: labels -->
+	<string name="label_extract_method_signature">সিগনেচার</string>
+
+	<!-- Extract method: messages -->
+	<string name="msg_extract_method_file_changed">ফাইলটি বদলে গেছে। আবার বের করে দেখুন।</string>
+	<string name="msg_extract_method_not_single_region">একটি এক্সপ্রেশন অথবা একই ব্লকের ভেতরের সম্পূর্ণ স্টেটমেন্ট বেছে নিন</string>
+	<string name="msg_extract_method_could_not_analyse">নির্বাচিত অংশ বিশ্লেষণ করা যায়নি। আবার চেষ্টা করুন।</string>
+	<string name="msg_extract_method_multiple_outputs">নির্বাচিত অংশ একাধিক মান তৈরি করে: %1$s</string>
+	<string name="msg_extract_method_output_not_returnable">নির্বাচিত অংশ %1$s তৈরি করে, যা রিটার্ন মান হিসেবে ফেরত দেওয়া যায় না</string>
+	<string name="msg_extract_method_reassigns_outer_var">নির্বাচিত অংশ %1$s-এ মান দেয়, যা এর বাইরে ঘোষিত</string>
+	<string name="msg_extract_method_exits_region">নির্বাচিত অংশ return, break বা continue দিয়ে নিজের বাইরে চলে যায়</string>
+	<string name="msg_extract_method_anonymous_extension_function">নির্বাচিত অংশ একটি নামহীন এক্সটেনশন ফাংশনের ভেতরে আছে</string>
+	<string name="msg_extract_method_inner_implicit_receiver">নির্বাচিত অংশ বাইরের রিসিভার %1$s-এর মেম্বার ব্যবহার করে</string>
+	<string name="msg_extract_method_uses_type_parameter">নির্বাচিত অংশ টাইপ প্যারামিটার %1$s ব্যবহার করে</string>
+	<string name="msg_extract_method_unrenderable_type">নির্বাচিত অংশের একটি টাইপ লেখা যায় না</string>
+	<string name="msg_extract_method_uses_backing_field">নির্বাচিত অংশ প্রপার্টির ব্যাকিং ফিল্ড ব্যবহার করে, যা কেবল এই অ্যাক্সেসরের ভেতরে থাকে</string>
+	<string name="msg_extract_method_smart_cast_parameter">নির্বাচিত অংশ %1$s-কে এমন স্মার্ট কাস্টে ব্যবহার করে যা এর বাইরে টেকে না</string>
+	<string name="msg_extract_method_captured_local_declaration">নির্বাচিত অংশ %1$s ব্যবহার করে, যা সরানোর পরে স্কোপের বাইরে চলে যায়</string>
+	<string name="msg_extract_method_reassigns_outer_var_value_used">নির্বাচিত অংশ %1$s-এ মান দেয় এবং একটি মানও তৈরি করে, কিন্তু নতুন ফাংশন কেবল একটি ফেরত দিতে পারে</string>
+	<string name="msg_extract_method_reassigns_outer_var_closure">নির্বাচিত অংশ %1$s-এ মান দেয়, যা এমন একটি ল্যাম্বডা বা লোকাল ফাংশনও ব্যবহার করে যেটি অন্য সময়ে চলতে পারে</string>
+	<string name="msg_extract_method_reassigns_outer_var_try">নির্বাচিত অংশ try ব্লকের ভেতরে %1$s-এ মান দেয়, তাই এতে এক্সেপশন হলে catch পুরোনো মান দেখবে</string>
+	<string name="msg_extract_method_reassigns_outer_var_catching_call">নির্বাচিত অংশ এমন ল্যাম্বডার ভেতরে %1$s-এ মান দেয় যার ইনলাইন ফাংশন এক্সেপশন ধরতে পারে, তাই এতে এক্সেপশন হলে পরের কোড পুরোনো মান দেখবে</string>
+	<string name="msg_extract_method_reassigns_outer_var_smart_cast">নির্বাচিত অংশ %1$s-এ মান দেয়, যা এমন স্মার্ট কাস্টে ব্যবহৃত হয় যেটি সরানোর পরে টিকবে না</string>
+	<string name="msg_extract_method_public_inline_function">নির্বাচিত অংশ একটি পাবলিক ইনলাইন ফাংশনের ভেতরে আছে, যা নতুন প্রাইভেট ফাংশন কল করতে পারে না</string>
+	<string name="msg_extract_method_smart_cast_lost">নির্বাচিত অংশের পরের কোড %1$s-কে নির্বাচিত অংশে করা স্মার্ট কাস্টে ব্যবহার করে, যা নতুন ফাংশনের কলে বজায় থাকবে না</string>
+	<string name="msg_extract_method_inlined_lambda_parameter">নির্বাচিত অংশ %1$s ব্যবহার করে, যা এই ইনলাইন ফাংশনের ল্যাম্বডা প্যারামিটার এবং কেবল এখানে কল করা যায়, নতুন ফাংশনে পাঠানো যায় না</string>
+
+	<!-- Inline variable: titles -->
+	<string name="title_inline_variable">ভেরিয়েবল ইনলাইন করুন</string>
+
+	<!-- Inline variable: actions -->
+	<string name="action_inline_variable">ভেরিয়েবল ইনলাইন করুন</string>
+
+	<!-- Inline variable: labels -->
+	<string name="label_inline_variable_value">মান</string>
+	<string name="label_inline_variable_this_reference">শুধু এই রেফারেন্সটি ইনলাইন করুন</string>
+	<string name="label_inline_variable_all_and_delete">সব %1$dটি রেফারেন্স ইনলাইন করে %2$s সরান</string>
+	<string name="label_inline_variable_all_keeping">সব %1$dটি রেফারেন্স ইনলাইন করুন, %2$s রাখুন</string>
+	<string name="label_inline_variable_partial">%2$dটির মধ্যে %1$dটি রেফারেন্স ইনলাইন করুন, %3$s রাখুন</string>
+
+	<!-- Inline variable: messages -->
+	<string name="msg_inline_variable_not_a_variable">কার্সরটি কোনো লোকাল ভেরিয়েবল বা তার কোনো ব্যবহারের উপর রাখুন</string>
+	<string name="msg_inline_variable_not_local">শুধু লোকাল ভেরিয়েবল ইনলাইন করা যায়</string>
+	<string name="msg_inline_variable_no_initializer">%1$s-এর ঘোষণায় কোনো মান নেই</string>
+	<string name="msg_inline_variable_destructuring">ডিস্ট্রাকচারিং ঘোষণা ইনলাইন করা যায় না</string>
+	<string name="msg_inline_variable_declared_type">%1$s-কে %2$s হিসেবে ঘোষণা করা হয়েছে এবং এর ব্যবহারগুলোর এই টাইপ দরকার</string>
+	<string name="msg_inline_variable_never_used">%1$s কখনো ব্যবহার করা হয়নি</string>
+	<string name="msg_inline_variable_nothing_inlinable">%1$s-এর কোনো ব্যবহারই নিরাপদে ইনলাইন করা যায় না</string>
+	<string name="msg_inline_variable_reference_not_inlinable">%1$s-এর এই ব্যবহারটি নিরাপদে ইনলাইন করা যায় না</string>
+	<string name="msg_inline_variable_could_not_analyse">ফাইলটি বিশ্লেষণ করা যায়নি। আবার চেষ্টা করুন।</string>
+	<string name="msg_inline_variable_file_changed">ফাইলটি বদলে গেছে। আবার ইনলাইন করে দেখুন।</string>
+	<string name="msg_inline_variable_inlined_partially">%3$s-এর %2$dটির মধ্যে %1$dটি রেফারেন্স ইনলাইন করা হয়েছে, ঘোষণা রাখা হয়েছে</string>
+
+	<!-- Inline variable: quantities -->
+	<plurals name="msg_inline_variable_inlined_all">
+		<item quantity="one">%2$s-এর %1$dটি রেফারেন্স ইনলাইন করে ঘোষণা সরানো হয়েছে</item>
+		<item quantity="other">%2$s-এর %1$dটি রেফারেন্স ইনলাইন করে ঘোষণা সরানো হয়েছে</item>
+	</plurals>
+	<plurals name="msg_inline_variable_inlined_keeping">
+		<item quantity="one">%2$s-এর %1$dটি রেফারেন্স ইনলাইন করা হয়েছে, ঘোষণা রাখা হয়েছে</item>
+		<item quantity="other">%2$s-এর %1$dটি রেফারেন্স ইনলাইন করা হয়েছে, ঘোষণা রাখা হয়েছে</item>
+	</plurals>
+
+	<!-- Code actions: titles -->
+	<string name="title_fix_imports">ইমপোর্টগুলি ঠিক করুন</string>
+	<string name="title_class_chooser">কোন %1$sটি?</string>
+
+	<!-- Code actions: actions -->
+	<string name="action_import_classes">শ্রেণী(গুলি) ইমপোর্ট করুন</string>
+	<string name="action_generate_setters_getters">সেটার/গেটার তৈরি করুন</string>
+	<string name="action_add_throws">\'throws\' যোগ করুন</string>
+	<string name="action_comment_line">কমেন্ট লাইন</string>
+	<string name="action_create_missing_method">অনুপস্থিত পদ্ধতি তৈরি করুন</string>
+	<string name="action_convert_to_block">ব্লকে রূপান্তর করুন</string>
+	<string name="action_generate_constructor">কন্সট্রাক্টর তৈরি করুন</string>
+	<string name="action_implement_abstract_methods">abstract  পদ্ধতি(গুলি) প্রয়োগ করুন</string>
+	<string name="action_remove_class">শ্রেণী সরান</string>
+	<string name="action_remove_method">পদ্ধতি সরান</string>
+	<string name="action_remove_unused_throws">অব্যবহৃত throws গুলি সরান</string>
+	<string name="action_suppress_unchecked_warning">\'unchecked\' সতর্কতা দমন করুন</string>
+	<string name="action_uncomment_line">আনকমেন্ট লাইন</string>
+	<string name="action_convert_to_statement">বিবৃতিতে রূপান্তর করুন</string>
+	<string name="action_surround_with_try_catch">try/catch দিয়ে ঘিরে দিন</string>
+	<string name="action_null_safety_fixes">নাল-নিরাপত্তা সংশোধন</string>
+	<string name="action_null_safety_assert">নন-নাল অ্যাসারশন যোগ করুন (!!)</string>
+	<string name="action_null_safety_safe_call">নিরাপদ কলে বদলান (?.)</string>
+	<string name="action_null_safety_elvis">Elvis অপারেটর যোগ করুন (?:)</string>
+	<string name="action_implement_members">মেম্বার বাস্তবায়ন করুন</string>
+	<string name="action_override_superclass_methods">সুপারক্লাস পদ্ধতি ওভাররাইড করুন</string>
+	<string name="action_generate_toString">toString() তৈরি করুন</string>
+	<string name="action_remove_unused_imports">অব্যবহৃত ইমপোর্ট সরান</string>
+	<string name="action_organize_imports">ইমপোর্ট সংগঠিত করুন</string>
+	<string name="action_generate_missing_constructor">অনুপস্থিত কন্সট্রাক্টর তৈরি করুন</string>
+
+	<!-- Code actions: messages -->
+	<string name="msg_cannot_perform_fix">দ্রুত সমাধান করতে অক্ষম</string>
+	<string name="msg_performing_actions">কোড ক্রিয়া সম্পাদন করা হচ্ছে…</string>
+	<string name="msg_no_imports_found">কোনো ইমপোর্ট পাওয়া যায়নি</string>
+	<string name="msg_select_fields">ক্ষেত্র নির্বাচন করুন</string>
+	<string name="msg_no_fields_selected">কোন ক্ষেত্র নির্বাচিত হয়নি</string>
+	<string name="msg_no_fields_found">কোন ক্ষেত্র পাওয়া যায়নি</string>
+	<string name="msg_no_methods_selected">কোন পদ্ধতি নির্বাচন করা হয়নি</string>
+	<string name="msg_cannot_override_methods">পদ্ধতি ওভাররাইড করতে অক্ষম</string>
+	<string name="msg_cannot_generate_setters_getters">সেটার এবং গেটার তৈরি করতে অক্ষম</string>
+	<string name="msg_select_methods">ওভাররাইড করার পদ্ধতি নির্বাচন করুন</string>
+	<string name="msg_no_overridable_methods">কোনো ওভাররিডেবল পদ্ধতি খুঁজে পাওয়া যায়নি</string>
+	<string name="msg_cannot_generate_toString">toString() তৈরি করতে অক্ষম</string>
+	<string name="msg_toString_overridden">toString() ইতিমধ্যেই ওভাররাইড করা হয়েছে</string>
+	<string name="msg_cannot_generate_constructor">কন্সট্রাক্টর তৈরি করতে অক্ষম</string>
+	<string name="msg_constructor_available">একই ধরনের প্যারামিটার সহ একটি কনস্ট্রাক্টর ইতিমধ্যেই উপলব্ধ</string>
+	<string name="msg_import_file_changed">ফাইলটি বদলে গেছে। আবার ইমপোর্ট করে দেখুন</string>
+	<string name="msg_no_unresolved_classes">কোনো অমীমাংসিত ক্লাসের নাম পাওয়া যায়নি</string>
+	<string name="msg_codeaction_failed">কোড ক্রিয়া সম্পাদন করতে ব্যর্থ হয়েছে৷</string>
+	<string name="msg_no_importable_class">\'%1$s\' নামে ইমপোর্ট করার মতো কোনো ক্লাস নেই।</string>
+	<string name="msg_no_importable_class_indexing">\'%1$s\' নামে ইমপোর্ট করার মতো কোনো ক্লাস নেই। লাইব্রেরি এখনও ইনডেক্স হচ্ছে।</string>
+
+	<!-- Code navigation: titles -->
+	<string name="title_document_outline">আউটলাইন</string>
+
+	<!-- Code navigation: actions -->
+	<string name="action_goto_definition">সংজ্ঞায় যান</string>
+	<string name="action_find_references">রেফারেন্স খুঁজুন</string>
+
+	<!-- Code navigation: messages -->
+	<string name="msg_api_info_since">API %s থেকে</string>
+	<string name="msg_api_info_removed">API %s এ সরানো হয়েছে</string>
+	<string name="msg_api_info_deprecated">API %s থেকে অপ্রচলিত</string>
+	<string name="msg_finding_references">রেফারেন্স খোঁজা হচ্ছে…</string>
+	<string name="msg_finding_definition">সংজ্ঞা খোঁজা হচ্ছে…</string>
+	<string name="msg_no_definition">সংজ্ঞা পাওয়া যায়নি</string>
+	<string name="msg_no_references">কোন রেফারেন্স পাওয়া যায়নি</string>
+	<string name="outline_no_file_open">কোনো ফাইল খোলা নেই</string>
+	<string name="outline_unsupported">%1$s-এর জন্য আউটলাইন নেই</string>
+	<string name="outline_empty">এই ফাইলে কোনো সিম্বল পাওয়া যায়নি</string>
+	<string name="outline_loading">আউটলাইন তৈরি হচ্ছে...</string>
+
+	<!-- Code navigation: content descriptions -->
+	<string name="cd_outline_expand">প্রসারিত করুন</string>
+	<string name="cd_outline_collapse">সংকুচিত করুন</string>
+	<string name="cd_outline_kind_class">শ্রেণী</string>
+	<string name="cd_outline_kind_interface">ইন্টারফেস</string>
+	<string name="cd_outline_kind_enum">ইনাম</string>
+	<string name="cd_outline_kind_enum_member">Enum মেম্বার</string>
+	<string name="cd_outline_kind_record">রেকর্ড</string>
+	<string name="cd_outline_kind_annotation">অ্যানোটেশন</string>
+	<string name="cd_outline_kind_object">অবজেক্ট</string>
+	<string name="cd_outline_kind_companion">কম্প্যানিয়ন অবজেক্ট</string>
+	<string name="cd_outline_kind_type_alias">টাইপ অ্যালিয়াস</string>
+	<string name="cd_outline_kind_constructor">কনস্ট্রাক্টর</string>
+	<string name="cd_outline_kind_method">মেথড</string>
+	<string name="cd_outline_kind_field">ফিল্ড</string>
+	<string name="cd_outline_kind_property">প্রপার্টি</string>
+	<string name="cd_outline_kind_element">এলিমেন্ট</string>
+
+	<!-- Search and replace: titles -->
+	<string name="title_replace_report">কিছু ফাইল বদলানো হয়নি</string>
+
+	<!-- Search and replace: actions -->
+	<string name="menu_find">খুঁজুন</string>
+	<string name="menu_find_file">ফাইলে খুঁজুন</string>
+	<string name="menu_find_project">প্রকল্পে খুঁজুন</string>
+	<string name="view_search_results">অনুসন্ধানের ফলাফল</string>
+	<string name="replace">প্রতিস্থাপন করুন</string>
+	<string name="replaceAll">সবকটি প্রতিস্থাপন করুন</string>
+	<string name="menu_replace_project">প্রজেক্টে প্রতিস্থাপন করুন</string>
+	<string name="btn_find_matches">মিল খুঁজুন</string>
+
+	<!-- Search and replace: labels -->
+	<string name="text_to_search">অনুসন্ধান করার জন্য পাঠ্য</string>
+	<string name="hint_find_project_filter">ফিল্টার ফাইল এক্সটেনশন (ঐচ্ছিক)</string>
+	<string name="hint_replace_with">যা দিয়ে প্রতিস্থাপন</string>
+	<string name="label_match_case">বড়-ছোট হাতের অক্ষর মেলান</string>
+	<string name="label_whole_word">সম্পূর্ণ শব্দ</string>
+	<string name="label_project_files">মডিউলের বাইরের প্রজেক্ট ফাইল</string>
+	<string name="hint_file_search">ফাইল খুঁজুন</string>
+
+	<!-- Search and replace: messages -->
+	<string name="msg_search_modules">মডিউলে অনুসন্ধান করুন</string>
+	<string name="msg_no_modules">প্রকল্পে কোনো মডিউল পাওয়া যায়নি</string>
+	<string name="msg_find_project_filter">\'|\' দ্বারা পৃথক করুন</string>
+	<string name="msg_empty_search_query">অনুগ্রহ করে পাঠ্য লিখুন</string>
+	<string name="msg_select_search_modules">অনুসন্ধান করার জন্য মডিউল নির্বাচন করুন</string>
+	<string name="msg_searching_project">প্রকল্পে খোঁজা হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন…</string>
+	<string name="msg_replacement">প্রতিস্থাপন</string>
+	<string name="msg_ignore_case">Case উপেক্ষা করুন</string>
+	<string name="msg_use_regex">regex ব্যবহার করুন</string>
+	<string name="msg_replace_done">%2$dটি ফাইলে %1$dটি প্রতিস্থাপিত হয়েছে</string>
+	<string name="msg_replace_done_with_issues">%2$dটি ফাইলে %1$dটি প্রতিস্থাপিত, %3$dটি বাদ, %4$dটি ব্যর্থ</string>
+	<string name="msg_replace_undone">%1$dটি ফাইল পুনরুদ্ধার করা হয়েছে</string>
+	<string name="msg_replace_busy">একটি প্রতিস্থাপন এখনও চলছে</string>
+	<string name="reason_changed_since_search">সার্চের পরে বদলে গেছে, আবার সার্চ করুন</string>
+	<string name="reason_changed_since_replace">প্রতিস্থাপনের পরে বদলে গেছে</string>
+	<string name="reason_tab_closed">ট্যাবটি বন্ধ করা হয়েছে</string>
+	<string name="msg_file_search_enter_opens">Enter চাপলে %1$s খুলবে</string>
+	<string name="msg_file_search_too_many">%1$dটি ফাইল। Enter সর্বোচ্চ %2$dটি খোলে, তাই প্যাটার্নটি আরও নির্দিষ্ট করুন।</string>
+	<string name="msg_file_search_no_matches">মেলে এমন কোনো ফাইল নেই</string>
+	<string name="msg_file_search_invalid_pattern">অবৈধ প্যাটার্ন: %1$s</string>
+	<string name="msg_no_search_matches">সার্চে কোনো মিল পাওয়া যায়নি।</string>
+
+	<!-- Search and replace: quantities -->
+	<plurals name="msg_replace_n_matches">
+		<item quantity="one">%2$dটি ফাইলে %1$dটি মিল প্রতিস্থাপন করুন</item>
+		<item quantity="other">%2$dটি ফাইলে %1$dটি মিল প্রতিস্থাপন করুন</item>
+	</plurals>
+	<plurals name="msg_file_search_enter_opens_all">
+		<item quantity="one">%1$dটি ফাইল, Enter চাপলে খুলবে</item>
+		<item quantity="other">%1$dটি ফাইল, Enter চাপলে সব খুলবে</item>
+	</plurals>
+
+	<!-- Search and replace: content descriptions -->
+	<string name="cd_toolbar_replace_in_project">প্রজেক্টে প্রতিস্থাপন করুন</string>
+	<string name="cd_replace_match_checkbox">%1$s-এর %2$d নম্বর লাইনের মিলটি অন্তর্ভুক্ত করুন</string>
+	<string name="cd_replace_file_checkbox">%1$s-এর সব মিল অন্তর্ভুক্ত করুন</string>
+
+	<!-- Editor: titles -->
+	<string name="title_files_unsaved">অসংরক্ষিত ফাইল</string>
+	<string name="title_format_code">ফর্ম্যাট কোড</string>
+	<string name="title_begin_long_select">দীর্ঘ নির্বাচন শুরু করুন</string>
+
+	<!-- Editor: actions -->
+	<string name="copy" tools:override="true">অনুকরন</string>
+	<string name="close_without_saving">ফাইল সংরক্ষণ না করে বন্ধ করুন</string>
+	<string name="action_closeAll">সব বন্ধ করুন</string>
+	<string name="action_closeOthers">অন্যদের বন্ধ করুন</string>
+	<string name="action_closeThis">এটি বন্ধ করুন</string>
+	<string name="open_with">অন্য অ্যাপ দিয়ে খুলুন...</string>
+	<string name="undo">আনডু</string>
+	<string name="redo">রিডু</string>
+	<string name="action_expand_selection">নির্বাচন প্রসারিত করুন</string>
+	<string name="previous">পূর্ববর্তী</string>
+	<string name="next">পরবর্তী</string>
+	<string name="save_and_close">সংরক্ষণ করে বন্ধ করুন</string>
+
+	<!-- Editor: messages -->
+	<string name="msg_clipboard_copy_failed">ক্লিপবোর্ডে কপি করা যায়নি</string>
+	<string name="copied">সফলভাবে অনুলিপি করা হয়েছে!</string>
+	<string name="all_saved">সমস্ত ফাইল সংরক্ষিত!</string>
+	<string name="save_failed">ফাইল গুলি সেভ করতে ব্যর্থ</string>
+	<string name="msg_files_unsaved">কিছু ফাইল সংরক্ষিত নেই৷ আপনি বন্ধ করার আগে তাদের সংরক্ষণ করতে চান? অসংরক্ষিত ফাইলগুলি হল: \n%s</string>
+	<string name="msg_drawer_for_files">\@@ফাইল@@ দেখতে বাম ড্রয়ার খুলুন।</string>
+	<string name="msg_files_being_saved">একটি ফাইল save অপারেশন ইতিমধ্যেই চলছে!</string>
+	<string name="msg_format_failed">ফাইলটি ফরম্যাট করা যায়নি: %1$s</string>
+	<string name="msg_format_failed_unexpected">ফাইলটি ফরম্যাট করা যায়নি। বিস্তারিত জানতে IDE লগ দেখুন।</string>
+
+	<!-- Editor: content descriptions -->
+	<string name="info_icon_content_description">তথ্য আইকন</string>
+
+	<!-- Templates and project wizard: titles -->
+	<string name="native_error_title">NDK প্রয়োজন</string>
+
+	<!-- Templates and project wizard: actions -->
+	<string name="create_project">প্রকল্প তৈরি করুন</string>
+	<string name="include_test_str">Android টেস্ট অন্তর্ভুক্ত করুন</string>
+	<string name="use_cmake">CMake বিল্ড সিস্টেম ব্যবহার করুন</string>
+	<string name="browse">ব্রাউজ করুন</string>
+	<string name="use_gradle_kotlin_dsl">Gradle Kotlin DSL (.kts) ব্যবহার করুন</string>
+
+	<!-- Templates and project wizard: labels -->
+	<string name="minimum_sdk">সর্বনিম্ন SDK</string>
+	<string name="package_name">প্যাকেজের নাম</string>
+	<string name="project_app_name">অ্যাপের নাম</string>
+	<string name="native_language">নেটিভ ভাষা</string>
+	<string name="ndk_version_auto">NDK: স্বয়ংক্রিয়</string>
+	<string name="choose_template">টেমপ্লেট বেছে নিন</string>
+	<string name="project_configuration">প্রজেক্ট কনফিগারেশন</string>
+	<string name="project_location">প্রজেক্টের অবস্থান</string>
+	<string name="language">ভাষা</string>
+	<string name="template_basic">মৌলিক প্রকল্প</string>
+	<string name="template_empty">খালি প্রকল্প</string>
+	<string name="template_navigation_drawer">নেভিগেশন ড্রয়ার প্রকল্প</string>
+	<string name="template_navigation_tabs">বটম নেভিগেশন অ্যাক্টিভিটি</string>
+	<string name="template_tabs">ট্যাবড এক্টিভিটি</string>
+	<string name="template_no_activity">অ্যাক্টিভিটিবিহীন</string>
+	<string name="template_no_AndroidX">AndroidX বিহীন</string>
+	<string name="wizard_save_location">সংরক্ষণের অবস্থান</string>
+	<string name="wizard_language">প্রকল্পের ভাষা</string>
+	<string name="wizard_module_name">মডিউলের নাম</string>
+	<string name="wizard_module_type">মডিউল এর প্রকার</string>
+
+	<!-- Templates and project wizard: messages -->
+	<string name="error_ndk_not_found_or_incompatible">কোনো NDK ইনস্টলেশন পাওয়া যায়নি অথবা এটি অসামঞ্জস্যপূর্ণ। অনুগ্রহ করে IDE সেটিংস থেকে NDK ইনস্টল করুন।</string>
+	<string name="project_created_successfully">প্রকল্প সফলভাবে তৈরি হয়েছে!</string>
+	<string name="project_creation_failed">প্রকল্প তৈরি করতে ব্যর্থ</string>
+	<string name="msg_cannnot_empty">ঘরটি ফাঁকা রাখা যাবে না!</string>
+	<string name="msg_empty_package">প্যাকেজের নাম খালি হতে পারে না</string>
+	<string name="msg_package_is_not_valid">প্যাকেজের নাম বৈধ নয়</string>
+	<string name="msg_package_is_to_long">প্যাকেজের নাম বেশিই বড়</string>
+	<string name="msg_package_not_valid_char_1">প্যাকেজের প্রথম অক্ষর \'_\' হতে পারে না</string>
+	<string name="msg_package_not_use_digit_first">প্যাকেজের প্রথম অক্ষর একটি সংখ্যা হতে পারে না</string>
+	<string name="msg_package_not_valid_char_2">অ্যান্ড্রয়েড অ্যাপ্লিকেশন প্যাকেজ-এর নামে \"%1$s\" অক্ষরটি ব্যবহারযোগ্য নয়</string>
+	<string name="msg_package_mus_have_dot">প্যাকেজটিতে কমপক্ষে একটি \'.\' বিভাজক থাকতে হবে</string>
+	<string name="msg_invalid_module_name">অবৈধ Gradle মডিউল নাম</string>
+	<string name="msg_value_empty">মানটি খালি</string>
+	<string name="msg_file_not_exist">ফাইল বিদ্যমান নেই</string>
+	<string name="msg_path_must_be_file">একটি ফাইল পাথ হতে হবে</string>
+	<string name="msg_classname_with_keywords">ক্লাসের নামের মধ্যে কীওয়ার্ড আছে</string>
+	<string name="msg_path_must_be_dir">একটি ডিরেক্টরির পথ হতে হবে</string>
+	<string name="msg_invalid_layout_name">অবৈধ লেআউট ফাইলের নাম</string>
+	<string name="msg_invalid_project_details">প্রকল্পের বিবরণ অবৈধ</string>
+	<string name="msg_use_kts">Gradle বিল্ড ফাইলের জন্য Kotlin Script (.kts) ব্যবহার করুন</string>
+
+	<!-- Files: titles -->
+	<string name="title_confirm_delete">ডিলিট করা নিশ্চিত করুন</string>
+
+	<!-- Files: actions -->
+	<string name="delete">ডিলিট</string>
+	<string name="rename">নাম পরিবর্তন</string>
+	<string name="new_file">নতুন ফাইল</string>
+	<string name="create_auto_layout">লেআউট ফাইল তৈরি করুন</string>
+	<string name="new_java_class">নতুন জাভা ক্লাস</string>
+	<string name="new_xml_resource">নতুন XML resource</string>
+	<string name="new_folder">নতুন ফোল্ডার</string>
+	<string name="copy_path">পাথ কপি করুন</string>
+	<string name="rename_file">নাম পরিবর্তন</string>
+	<string name="delete_file">ডিলিট</string>
+	<string name="new_kotlin_class">নতুন Kotlin ক্লাস</string>
+	<string name="pick_folder">ফোল্ডার বেছে নিন</string>
+
+	<!-- Files: labels -->
+	<string name="text_create">তৈরি করুন</string>
+	<string name="folder_name">ফোল্ডারের নাম</string>
+	<string name="file_name">ফাইলের নাম</string>
+	<string name="new_name">নতুন নাম</string>
+	<string name="restype_drawable">ড্রয়েবল</string>
+	<string name="restype_layout">লেআউট</string>
+	<string name="restype_menu">মেনু</string>
+	<string name="restype_other">অন্যান্য</string>
+	<string name="classtype_class">শ্রেণী</string>
+	<string name="classtype_activity">ক্রিয়াকলাপ</string>
+	<string name="title_interface">ইন্টারফেস</string>
+	<string name="classtype_enum">ইনাম</string>
+	<string name="filetype_source">সোর্স</string>
+	<string name="filetype_header">হেডার</string>
+
+	<!-- Files: messages -->
+	<string name="file_name_too_long">ফাইলের নাম ৪০ অক্ষরের বেশি হতে পারবে না</string>
+	<string name="msg_folder_creation_failed">ফোল্ডার তৈরি করতে ব্যর্থ হয়েছে!</string>
+	<string name="msg_file_creation_failed">ফাইল তৈরি করতে ব্যর্থ!</string>
+	<string name="msg_layout_file_creation_failed">লেআউট ফাইল তৈরি করতে ব্যর্থ!</string>
+	<string name="msg_folder_created">ফোল্ডার সফলভাবে তৈরি হয়েছে!</string>
+	<string name="msg_file_created">ফাইল সফলভাবে তৈরি হয়েছে!</string>
+	<string name="msg_folder_exists">ফোল্ডার আগে থেকেই আছে!</string>
+	<string name="msg_file_exists">ফাইল আগে থেকেই আছে!</string>
+	<string name="msg_layout_file_exists">লেআউট ফাইল আগে থেকেই আছে!</string>
+	<string name="msg_invalid_name">অবৈধ নাম!</string>
+	<string name="msg_can_contain_slashes">যদি পাথটিতে ফাইল বিভাজক (\'/\') থাকে, তাহলে প্রয়োজনীয় (অভিভাবক) ডিরেক্টরিগুলি তৈরি করা হবে যদি সেগুলি বিদ্যমান না থাকে৷</string>
+	<string name="msg_confirm_delete">আপনি কি ডিলিট করার বিষয়ে নিশ্চিত:\n%s?</string>
+	<string name="msg_rename_file">ফাইল/ফোল্ডারের জন্য নতুন নাম লিখুন।</string>
+	<string name="renamed">সফলভাবে পুনঃনামকরণ করা হয়েছে!</string>
+	<string name="rename_failed">ফাইল পুনঃনামকরণ করতে অক্ষম!</string>
+	<string name="deleted">সফলভাবে মোছা হয়েছে!</string>
+	<string name="delete_failed">ফাইল মুছতে অক্ষম!</string>
+	<string name="msg_newfile_dest">গন্তব্য: %s/</string>
+	<string name="msg_failed_list_files">প্রকল্প ফাইল তালিকাভুক্ত করতে ব্যর্থ!</string>
+	<string name="msg_file_tree">ফাইল ট্রি</string>
+	<string name="msg_no_subfolders">%1$s ফোল্ডারে কোনো সাব-ফোল্ডার নেই।</string>
+	<string name="err_invalid_data_by_intent">ইন্টেন্ট অবৈধ ডেটা ফেরত দিয়েছে</string>
+	<string name="msg_select_from_primary_storage">প্রাথমিক স্টোরেজ থেকে একটি ডিরেক্টরি নির্বাচন করুন</string>
+	<string name="err_authority_not_allowed">কর্তৃপক্ষ \'%s\' অনুমোদিত নয়</string>
+	<string name="storage_not_accessible">স্টোরেজে প্রবেশ করা যাচ্ছে না। অনুগ্রহ করে ডিভাইস আনলক আছে কি না দেখে আবার চেষ্টা করুন।</string>
+
+	<!-- Files: content descriptions -->
+	<string name="cd_delete">ডিলিট</string>
+
+	<!-- Build and run: titles -->
+	<string name="title_first_build">প্রথম বিল্ড</string>
+	<string name="title_gradle_service_notification_ticker">Gradle বিল্ড পরিষেবা শুরু হয়েছে</string>
+	<string name="title_gradle_service_notification">Gradle build পরিষেবা</string>
+	<string name="title_cancel_build">বিল্ড বাতিল করুন</string>
+	<string name="title_sync_project">সিঙ্ক প্রজেক্ট</string>
+	<string name="title_gradle_service_notification_channel">AndroidIDE Gradle build পরিষেবা</string>
+	<string name="title_run_tasks">প্রক্রিয়া চালান</string>
+	<string name="title_build_variants">বিল্ড ভ্যারিয়েন্ট</string>
+	<string name="title_choose_application">অ্যাপ্লিকেশন চয়ন করুন</string>
+	<string name="title_run_options">চালানোর অপশনগুলি</string>
+	<string name="title_launch_app">অ্যাপ্লিকেশন চালু করুন</string>
+
+	<!-- Build and run: actions -->
+	<string name="quick_run_debug">দ্রুত চালান</string>
+	<string name="run">চালান</string>
+	<string name="btn_sync">সাইন্ক</string>
+	<string name="btn_ignore_changes">এই পরিবর্তনগুলি উপেক্ষা করুন</string>
+
+	<!-- Build and run: labels -->
+	<string name="hint_search_tasks">প্রক্রিয়া খুজুন…</string>
+
+	<!-- Build and run: messages -->
+	<string name="build_in_progress_warning">বিল্ড ইতিমধ্যে চলছে। নতুন অনুরোধ উপেক্ষা করা হচ্ছে।</string>
+	<string name="error_build_service_not_found">বিল্ড পরিষেবা পাওয়া যায়নি।</string>
+	<string name="error_task_execution_failed">টাস্ক চালানো যায়নি।</string>
+	<string name="error_no_output_listing_file">প্রজেক্ট মডেলে আউটপুট তালিকার ফাইল পাওয়া যায়নি।</string>
+	<string name="error_no_apk_in_output_listing">আউটপুট তালিকার ফাইলে কোনো APK পাওয়া যায়নি।</string>
+	<string name="error_apk_not_exist">নির্দিষ্ট APK ফাইলটি নেই: %1$s</string>
+	<string name="info_build_cancelled">ব্যবহারকারী বিল্ড বাতিল করেছেন।</string>
+	<string name="error_quick_run_failed">দ্রুত রান ব্যর্থ হয়েছে।</string>
+	<string name="status_building">বিল্ড হচ্ছে…</string>
+	<string name="msg_sync_needed">Gradle ফাইলগুলি পরিবর্তিত হয়েছে৷ ডিপেনডেন্সি এবং কনফিগারেশন সিঙ্ক করার জন্য অনুগ্রহ করে আপনার প্রকল্পটি পুনর্নির্মাণ করুন৷</string>
+	<string name="preparing">প্রস্তুত হচ্ছে৷</string>
+	<string name="msg_installing_gradlew">Gradle Wrapper উপলব্ধ নেই!\nডিফল্ট একটি ইনস্টল করা হচ্ছে। প্রয়োজনে Gradle v7.4 ডাউনলোড করা হবে।</string>
+	<string name="msg_first_build">আপনি AndroidIDE ইনস্টল করার পর এটিই প্রথমবার বিল্ড। প্রথম বিল্ডে সাধারণত সময় লাগে কারণ Gradle সমস্ত ডিপেনডেন্সি এবং প্লাগইন ডাউনলোড করে। এই প্রক্রিয়াটি প্রায় 10-15 মিনিট সময় নিতে পারে। কিন্তু এটি সম্পূর্ণরূপে আপনার নেটওয়ার্ক সংযোগের উপর নির্ভর করে।\n\nদয়া করে ধৈর্য ধরুন।…</string>
+	<string name="msg_project_initialization_failed_with_name">প্রজেক্ট %1$s চালু করা যায়নি</string>
+	<string name="msg_initializing_project">প্রকল্প শুরু করা হচ্ছে</string>
+	<string name="msg_project_initialized">প্রকল্প শুরু করা হয়েছে</string>
+	<string name="msg_project_initialization_failed">প্রকল্প শুরু করতে ব্যর্থ হয়েছে</string>
+	<string name="msg_project_not_initialized">প্রকল্প আরম্ভ করা হয়নি</string>
+	<string name="msg_gradle_installation_path">Gradle ইনস্টলেশন পাথ</string>
+	<string name="msg_gradle_installation_input_help">Gradle wrapper ব্যবহার করতে খালি ছেড়ে দিন</string>
+	<string name="build_status_idle">কোন বিল্ড প্রক্রিয়াধীন নেই</string>
+	<string name="build_status_in_progress">বিল্ড চলছে…</string>
+	<string name="build_status_failed">বিল্ড ব্যর্থ হয়েছে৷ আরো বিস্তারিত জানার জন্য বিল্ড আউটপুট দেখুন।</string>
+	<string name="build_status_sucess">বিল্ড সফল হয়েছে</string>
+	<string name="msg_installing_apk">APK ইনস্টল করা হচ্ছে...</string>
+	<string name="msg_action_open_application">তুমি কি অ্যাপ্লিকেশনটি খুলতে চাও?</string>
+	<string name="msg_err_select_tasks">চালানোর জন্য প্রক্রিয়া নির্বাচন করুন</string>
+	<string name="msg_tasks_to_run">নিম্নলিখিত প্রক্রিয়া গুলি চালানো হবে, ক্রমানুসারে। নিশ্চিত করার জন্য \'Run\' বাটনটিতে আবার ক্লিক করুন.\n\n%1$s</string>
+	<string name="msg_loading_tasks">প্রক্রিয়া লোড করা হচ্ছে...</string>
+	<string name="msg_app_launch_failed">লঞ্চ ব্যর্থ হয়েছে, প্রথমে অ্যাপ্লিকেশনটি ইনস্টল করুন।</string>
+	<string name="msg_tooling_server_unavailable">টুলিং API সার্ভার অনুপলব্ধ৷ ত্রুটির জন্য বিল্ড আউটপুট এবং IDE লগ পরীক্ষা করুন।</string>
+	<string name="msg_build_variants_fetch_failed">বিল্ড ভ্যারিয়েন্টগুলি আনতে ব্যর্থ হয়েছে</string>
+	<string name="err_selected_variant_not_found">নির্বাচিত বিল্ড ভ্যারিয়েন্ট পাওয়া যায়নি</string>
+	<string name="err_cannot_determine_package">অ্যাপ চালানো যাবে না। প্যাকেজ নাম নির্ধারণ করতে অক্ষম।</string>
+	<string name="msg_launch_failure_no_app_module">অ্যাপ্লিকেশন চালানো যাবে না। প্রকল্পে কোনো অ্যাপ্লিকেশন মডিউল পাওয়া যায়নি।</string>
+	<string name="msg_build_cancel_failed">বিল্ড থামানো যায়নি।</string>
+
+	<!-- Projects: titles -->
+	<string name="title_confirm_open_project">শেষ প্রজেক্ট খুলবেন?</string>
+	<string name="title_close_project">প্রকল্পটি বন্ধ করুন</string>
+	<string name="title_confirm_project_close">প্রকল্পটি বন্ধ করুন</string>
+	<string name="project_info_title">প্রজেক্টের মৌলিক তথ্য</string>
+	<string name="project_info_general_title">সাধারণ</string>
+	<string name="project_info_structure_title">কাঠামো</string>
+	<string name="project_info_build_title">বিল্ড</string>
+	<string name="title_open_projects">শেষ প্রজেক্ট খুলুন</string>
+	<string name="title_confirm_project_open">প্রকল্প খোলার বিষয়টি নিশ্চিত করুন</string>
+
+	<!-- Projects: actions -->
+	<string name="new_project">নতুন প্রকল্প</string>
+	<string name="msg_create_new_project">নতুন প্রকল্প তৈরি করুন</string>
+	<string name="msg_open_existing_project">বিদ্যমান প্রকল্প খুলুন</string>
+	<string name="open_from_folder">ফোল্ডার থেকে খুলুন</string>
+	<string name="find_saved_project">সংরক্ষিত প্রজেক্ট খুঁজুন</string>
+	<string name="reset_sorting">রিসেট করুন</string>
+	<string name="apply_sorting">সাজান</string>
+	<string name="filter_chip_remove_sort">সাজানো সরান</string>
+	<string name="filter_chip_remove_search">সার্চ ফিল্টার সরান</string>
+	<string name="cancel_project_text">বাতিল</string>
+	<string name="toggle_sorting">সাজানো বদলান</string>
+	<string name="delete_project">প্রজেক্ট মুছুন</string>
+	<string name="rename_project">প্রজেক্টের নাম বদলান</string>
+
+	<!-- Projects: labels -->
+	<string name="date_created_label">তৈরির তারিখ</string>
+	<string name="date_modified_label">পরিবর্তনের তারিখ</string>
+	<string name="search_projects_hint">নাম দিয়ে প্রজেক্ট খুঁজুন…</string>
+	<string name="sort_projects_label">প্রজেক্ট সাজান</string>
+	<string name="sort_by_hint">যেভাবে সাজাবেন</string>
+	<string name="sort_by_name">নাম</string>
+	<string name="sort_by_created">তৈরির তারিখ</string>
+	<string name="sort_by_modified">সম্পাদিত</string>
+	<string name="filters_active">ফিল্টার চালু আছে</string>
+	<string name="project_info">তথ্য</string>
+	<string name="project_info_name">প্রজেক্টের নাম</string>
+	<string name="project_info_path">প্রজেক্টের পাথ</string>
+	<string name="project_info_template">মূল টেমপ্লেট</string>
+	<string name="project_info_size">প্রজেক্টের আকার</string>
+	<string name="project_info_files_count">ফাইলের সংখ্যা</string>
+	<string name="project_info_gradle_v">Gradle সংস্করণ</string>
+	<string name="project_info_kotlin_v">Kotlin সংস্করণ</string>
+	<string name="project_info_java_v">Java সংস্করণ</string>
+	<string name="project_name">প্রজেক্টের নাম</string>
+
+	<!-- Projects: messages -->
+	<string name="msg_picked_isnt_dir">বাছাই করা ফাইলটি একটি ডিরেক্টরি নয়!</string>
+	<string name="msg_create_new_project_greeting">আপনার নতুন দুর্দান্ত প্রকল্প শুরু করুন!</string>
+	<string name="msg_confirm_open_project">আপনি কী শেষ খোলা প্রকল্পটি খুলতে চান?
 শেষ খোলা প্রকল্পটি হল:\n%s</string>
-  <string name="title_close_project">প্রকল্পটি বন্ধ করুন</string>
-  <string name="msg_opened_project_does_not_exist">শেষবার খোলা প্রকল্পের অস্তিত্ব নেই!</string>
-  <string name="msg_create_new_project">নতুন প্রকল্প তৈরি করুন</string>
-  <string name="msg_open_existing_project">বিদ্যমান প্রকল্প খুলুন</string>
-  <string name="title_confirm_project_close">প্রকল্পটি বন্ধ করুন</string>
-  <!-- Templates -->
-  <string name="msg_confirm_project_close">আপনি কি এই প্রকল্পটি বন্ধ করার বিষয়ে নিশ্চিত? এই প্রকল্পটি বন্ধ হওয়ার পরে সমস্ত শুরু হওয়া গ্রেডল ডেমন বন্ধ হয়ে যাবে৷</string>
-  <string name="template_basic">মৌলিক প্রকল্প</string>
-  <string name="template_empty">খালি প্রকল্প</string>
-  <string name="template_navigation_drawer">নেভিগেশন ড্রয়ার প্রকল্প</string>
-  <string name="template_navigation_tabs">বটম নেভিগেশন অ্যাক্টিভিটি</string>
-  <string name="template_tabs">ট্যাবড এক্টিভিটি</string>
-  <string name="template_no_activity">অ্যাক্টিভিটিবিহীন</string>
-  <string name="template_no_AndroidX">AndroidX বিহীন</string>
-  <!-- Files -->
-  <string name="save">সেভ</string>
-  <string name="menu_find">খুঁজুন</string>
-  <string name="menu_find_file">ফাইলে খুঁজুন</string>
-  <string name="menu_find_project">প্রকল্পে খুঁজুন</string>
-  <string name="msg_search_modules">মডিউলে অনুসন্ধান করুন</string>
-  <string name="msg_no_modules">প্রকল্পে কোনো মডিউল পাওয়া যায়নি</string>
-  <string name="hint_find_project_filter">ফিল্টার ফাইল এক্সটেনশন (ঐচ্ছিক)</string>
-  <string name="msg_find_project_filter">\'|\' দ্বারা পৃথক করুন</string>
-  <string name="msg_empty_search_query">অনুগ্রহ করে পাঠ্য লিখুন</string>
-  <string name="msg_select_search_modules">অনুসন্ধান করার জন্য মডিউল নির্বাচন করুন</string>
-  <string name="msg_searching_project">প্রকল্পে খোঁজা হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন…</string>
-  <string name="view_search_results">অনুসন্ধানের ফলাফল</string>
-  <string name="project_created_successfully">প্রকল্প সফলভাবে তৈরি হয়েছে!</string>
-  <string name="project_creation_failed">প্রকল্প তৈরি করতে ব্যর্থ</string>
-  <string name="msg_folder_creation_failed">ফোল্ডার তৈরি করতে ব্যর্থ হয়েছে!</string>
-  <string name="msg_file_creation_failed">ফাইল তৈরি করতে ব্যর্থ!</string>
-  <string name="msg_layout_file_creation_failed">লেআউট ফাইল তৈরি করতে ব্যর্থ!</string>
-  <string name="msg_folder_created">ফোল্ডার সফলভাবে তৈরি হয়েছে!</string>
-  <string name="msg_file_created">ফাইল সফলভাবে তৈরি হয়েছে!</string>
-  <string name="msg_folder_exists">ফোল্ডার আগে থেকেই আছে!</string>
-  <string name="msg_file_exists">ফাইল আগে থেকেই আছে!</string>
-  <string name="msg_layout_file_exists">লেআউট ফাইল আগে থেকেই আছে!</string>
-  <string name="msg_invalid_name">অবৈধ নাম!</string>
-  <string name="text_create">তৈরি করুন</string>
-  <string name="msg_can_contain_slashes">যদি পাথটিতে ফাইল বিভাজক (\'/\') থাকে, তাহলে প্রয়োজনীয় (অভিভাবক) ডিরেক্টরিগুলি তৈরি করা হবে যদি সেগুলি বিদ্যমান না থাকে৷</string>
-  <string name="folder_name">ফোল্ডারের নাম</string>
-  <string name="file_name">ফাইলের নাম</string>
-  <string name="new_name">নতুন নাম</string>
-  <string name="new_file">নতুন ফাইল</string>
-  <string name="create_auto_layout">লেআউট ফাইল তৈরি করুন</string>
-  <string name="new_java_class">নতুন জাভা ক্লাস</string>
-  <string name="new_xml_resource">নতুন XML resource</string>
-  <string name="new_folder">নতুন ফোল্ডার</string>
-  <string name="title_confirm_delete">ডিলিট করা নিশ্চিত করুন</string>
-  <string name="msg_confirm_delete">আপনি কি ডিলিট করার বিষয়ে নিশ্চিত:\n%s?</string>
-  <string name="copied">সফলভাবে অনুলিপি করা হয়েছে!</string>
-  <string name="msg_rename_file">ফাইল/ফোল্ডারের জন্য নতুন নাম লিখুন।</string>
-  <string name="renamed">সফলভাবে পুনঃনামকরণ করা হয়েছে!</string>
-  <string name="rename_failed">ফাইল পুনঃনামকরণ করতে অক্ষম!</string>
-  <string name="deleted">সফলভাবে মোছা হয়েছে!</string>
-  <string name="delete_failed">ফাইল মুছতে অক্ষম!</string>
-  <string name="copy_path">পাথ কপি করুন</string>
-  <string name="rename_file">নাম পরিবর্তন</string>
-  <string name="delete_file">ডিলিট</string>
-  <string name="action_closeAll">সব বন্ধ করুন</string>
-  <string name="action_closeOthers">অন্যদের বন্ধ করুন</string>
-  <string name="action_closeThis">এটি বন্ধ করুন</string>
-  <string name="all_saved">সমস্ত ফাইল সংরক্ষিত!</string>
-  <string name="save_failed">ফাইল গুলি সেভ করতে ব্যর্থ</string>
-  <string name="msg_newfile_dest">গন্তব্য: %s/</string>
-  <string name="restype_drawable">ড্রয়েবল</string>
-  <string name="restype_layout">লেআউট</string>
-  <string name="restype_menu">মেনু</string>
-  <string name="restype_other">অন্যান্য</string>
-  <string name="classtype_class">শ্রেণী</string>
-  <string name="classtype_activity">ক্রিয়াকলাপ</string>
-  <string name="title_interface">ইন্টারফেস</string>
-  <string name="classtype_enum">ইনাম</string>
-  <string name="msg_failed_list_files">প্রকল্প ফাইল তালিকাভুক্ত করতে ব্যর্থ!</string>
-  <!-- Code Editor -->
-  <string name="open_with">অন্য অ্যাপ দিয়ে খুলুন...</string>
-  <string name="undo">আনডু</string>
-  <string name="redo">রিডু</string>
-  <!-- Preferences -->
-  <string name="title_change_text_size">এডিটর ফন্ট সাইজ</string>
-  <string name="idepref_about_title">AndroidIDE সম্পর্কে</string>
-  <string name="idepref_build_clearCache_title">Gradle ক্যাশে সাফ করুন</string>
-  <string name="idepref_build_clearCache_summary">Gradle ক্যাশে ডিরেক্টরি সাফ করুন। এটি Gradle দ্বারা ডাউনলোড করা সমস্ত নির্ভরতা মুছে ফেলবে। পরবর্তী বিল্ডে প্রয়োজনীয় ফাইলগুলি আবার ডাউনলোড করা হবে৷</string>
-  <string name="idepref_build_customgradlecommands_title">অতিরিক্ত গ্রেডেল কমান্ড</string>
-  <string name="idepref_build_customgradlecommands_summary">অতিরিক্ত কমান্ড নির্বাচন করুন যা প্রতিটি কাজ সম্পাদন করার সময় যোগ করা হবে</string>
-  <string name="idepref_editor_fontsize_title">ফন্টের আকার</string>
-  <string name="idepref_editor_fontsize_summary">সম্পাদকের ফন্টের আকার</string>
-  <string name="idepref_editor_paintingflags_title">অমুদ্রণযোগ্য অক্ষরগুলি</string>
-  <string name="idepref_editor_paintingflags_summary">এডিটর দ্বারা কোন অমুদ্রণযোগ্য অক্ষরগুলি আঁকা উচিত তা চয়ন করুন</string>
-  <string name="idepref_editor_word_wrap_title">শব্দ মোড়ানো</string>
-  <string name="idepref_editor_word_wrap_summary">সম্পাদকের wordwrap ব্যবহার করুন</string>
-  <string name="idepref_editor_use_magnifier_title">ম্যাগনিফায়ার সক্ষম করুন</string>
-  <string name="idepref_editor_use_magnifier_summary">এডিটরে পাঠ্য নির্বাচন করার সময় কার্সার অবস্থানে পাঠ্যকে বড় করুন</string>
-  <string name="idepref_editor_title">সম্পাদক</string>
-  <string name="idepref_build_title">বিল্ড &amp; চালান</string>
-  <string name="title_open_projects">শেষ প্রজেক্ট খুলুন</string>
-  <string name="msg_open_projects">চেক করা থাকলে, IDE শেষ খোলা প্রকল্পটি মনে রাখবে এবং পরবর্তী স্টার্টআপে এটি পুনরায় খোলা হবে৷</string>
-  <string name="title_confirm_project_open">প্রকল্প খোলার বিষয়টি নিশ্চিত করুন</string>
-  <string name="msg_confirm_project_open">শেষ খোলা প্রকল্প খোলার আগে জিজ্ঞাসা করুন৷</string>
-  <string name="title_default_shell">টার্মিনালে সিস্টেম শেল ব্যবহার করুন</string>
-  <string name="msg_default_shell">চেক করা থাকলে, টার্মিনালে \'/system/bin/sh\' ব্যবহার করা হবে।</string>
-  <string name="title_general">সাধারণ</string>
-  <string name="title_tab_size">ট্যাবের আকার</string>
-  <string name="msg_tab_size">TAB এর জন্য স্পেস সংখ্যা নির্দিষ্ট করুন</string>
-  <string name="msg_preferences">পছন্দ</string>
-  <string name="pref_changelog">চেঞ্জলগ</string>
-  <string name="msg_editor_font_size">দয়া করে সম্পাদকের ডিফল্ট ফন্ট সাইজ বেছে নিন :</string>
-  <string name="msg_clear_cache">এটি Gradle দ্বারা তৈরি ক্যাশে ডিরেক্টরি মুছে ফেলবে। আপনি এটি মুছে ফেললে, পরবর্তী বিল্ডটি স্বাভাবিকের চেয়ে কিছুটা বেশি সময় নিতে পারে কারণ Gradle প্রয়োজনীয় ফাইলগুলি আবার ডাউনলোড করবে।\n\nআপনি কি ক্যাশে মুছে ফেলার বিষয়ে নিশ্চিত?</string>
-  <!-- Error Messages used while Logging -->
-  <!-- Layout preview and designer -->
-  <string name="title_preview_layout">প্রিভিউ লেআউট</string>
-  <string name="title_viewaction_delete">ডিলিট</string>
-  <string name="msg_yesno_def_title">অনুগ্রহ করে নিশ্চিত করুন</string>
-  <string name="msg_yesno_def_message">আপনি কি নিশ্চিত?</string>
-  <string name="msg_empty_ui_layout">কোন ভিউ যোগ করা হয়নি। যোগ করতে ক্লিক করুন৷</string>
-  <string name="msg_generate_xml_failed">XML কোড তৈরি করতে ব্যর্থ</string>
-  <string name="title_generating_xml">XML কোড তৈরি করা হচ্ছে</string>
-  <string name="msg_swipe_up">বিল্ড আউটপুট, লগ এবং আরও অনেক কিছুর জন্য উপরে সোয়াইপ করুন।</string>
-  <string name="msg_ide_crashed">AndroidIDE ক্র্যাশ হয়েছে</string>
-  <string name="msg_report_crash">অনুগ্রহ করে গিটহাবে নিম্নলিখিত স্ট্যাকট্রেস সহ একটি সমস্যা খুলুন :</string>
-  <string name="msg_crash_report_hint">লগ কপি করতে এবং সমস্যা পৃষ্ঠা খুলতে নীচের বোতামে ক্লিক করুন৷</string>
-  <string name="msg_copy_report_action">কপি করুন এবং রিপোর্ট করুন</string>
-  <string name="title_translations">অনুবাদ</string>
-  <string name="action_expand_selection">নির্বাচন প্রসারিত করুন</string>
-  <string name="idepref_java_matchLower_title">ছোট হাতের অক্ষর এও কমপ্লিশন করুন</string>
-  <string name="title_common">সাধারণ</string>
-  <string name="title_files_unsaved">অসংরক্ষিত ফাইল</string>
-  <string name="msg_files_unsaved">কিছু ফাইল সংরক্ষিত নেই৷ আপনি বন্ধ করার আগে তাদের সংরক্ষণ করতে চান? অসংরক্ষিত ফাইলগুলি হল: \n%s</string>
-  <string name="idepref_editor_autoSave_title">ফাইলগুলি বন্ধ করার আগে সংরক্ষণ করুন</string>
-  <string name="idepref_editor_autoSave_summary">ফাইলগুলি বন্ধ করার আগে সংরক্ষণ করুন৷ এটি একটি পরীক্ষামূলক বৈশিষ্ট্য। আপনি নিজেই ফাইলগুলি সংরক্ষণ করবেন বলে আশা করা হচ্ছে৷</string>
-  <string name="idepref_java_matchLower_summary">যদি সক্ষম করা থাকে, তাহলে একটি ছোট হাতের বা বড় হাতের অক্ষর, ক্লাসের নামের পাশাপাশি স্কোপ মেম্বার ও প্রস্তাব করবে৷</string>
-  <string name="idepref_editor_ligatures_title">ফন্ট লিগ্যাচার</string>
-  <string name="idepref_editor_ligatures_summary">ফন্ট লিগ্যাচার সক্রিয়/অক্ষম করুন</string>
-  <string name="yes">হ্যাঁ</string>
-  <string name="no">না</string>
-  <string name="msg_viewaction_add_attr">অ্যাট্রিবিউট যোগ করুন</string>
-  <string name="msg_file_tree">ফাইল ট্রি</string>
-  <string name="hint_attr_value">আ্যট্রিবিউট এর মান</string>
-  <string name="title_format_code">ফর্ম্যাট কোড</string>
-  <string name="idepref_java_useGoogleStyle_title">Google Java স্টাইল কোড ফরম্যাটিং ব্যবহার করুন</string>
-  <string name="idepref_java_useGoogleStyle_summary">Java সোর্স কোড ফরম্যাট করার জন্য Google Java Style কোড ফরম্যাটিং কনফিগারেশন ব্যবহার করুন।</string>
-  <string name="idepref_visiblePassword_title">দৃশ্যমান পাসওয়ার্ড ফ্লাগ</string>
-  <string name="idepref_visiblePassword_summary">এডিটরে দৃশ্যমান পাসওয়ার্ড ইনপুট টাইপ ফ্লাগ এর জন্য ব্যবহার করুন৷ এটি নিশ্চিত করে যে সফ্ট কীবোর্ড দ্বারা কোন পরামর্শ প্রস্তাব করা হয় না৷</string>
-  <string name="previous">পূর্ববর্তী</string>
-  <string name="title_gradle_service_notification_ticker">Gradle বিল্ড পরিষেবা শুরু হয়েছে</string>
-  <string name="title_gradle_service_notification">Gradle build পরিষেবা</string>
-  <string name="title_cancel_build">বিল্ড বাতিল করুন</string>
-  <string name="msg_initializing_project">প্রকল্প শুরু করা হচ্ছে</string>
-  <string name="msg_project_initialized">প্রকল্প শুরু করা হয়েছে</string>
-  <string name="msg_project_initialization_failed">প্রকল্প শুরু করতে ব্যর্থ হয়েছে</string>
-  <string name="msg_project_not_initialized">প্রকল্প আরম্ভ করা হয়নি</string>
-  <string name="msg_replacement">প্রতিস্থাপন</string>
-  <string name="title_sync_project">সিঙ্ক প্রজেক্ট</string>
-  <string name="wizard_save_location">সংরক্ষণের অবস্থান</string>
-  <string name="wizard_language">প্রকল্পের ভাষা</string>
-  <string name="next">পরবর্তী</string>
-  <string name="exit">প্রস্থান করুন</string>
-  <string name="idepref_title_customGradleInstallation">কাস্টম গ্রেডল ইনস্টলেশন</string>
-  <string name="idepref_msg_customGradleInstallation">বিল্ডের জন্য ব্যবহার করার জন্য একটি কাস্টম গ্রেডল ইনস্টলেশন নির্দিষ্ট করুন৷ এটি gradle-wrapper.properties-এ উল্লিখিত সংস্করণটিকে ওভাররাইড করে।</string>
-  <string name="msg_gradle_installation_path">Gradle ইনস্টলেশন পাথ</string>
-  <string name="msg_gradle_installation_input_help">Gradle wrapper ব্যবহার করতে খালি ছেড়ে দিন</string>
-  <string name="build_status_idle">কোন বিল্ড প্রক্রিয়াধীন নেই</string>
-  <string name="build_status_in_progress">বিল্ড চলছে…</string>
-  <string name="build_status_failed">বিল্ড ব্যর্থ হয়েছে৷ আরো বিস্তারিত জানার জন্য বিল্ড আউটপুট দেখুন।</string>
-  <string name="build_status_sucess">বিল্ড সফল হয়েছে</string>
-  <string name="msg_output_text_extraction_failed">সম্পাদক থেকে পাঠ্য পেতে ব্যর্থ</string>
-  <string name="err_invalid_data_by_intent">ইন্টেন্ট অবৈধ ডেটা ফেরত দিয়েছে</string>
-  <string name="msg_select_from_primary_storage">প্রাথমিক স্টোরেজ থেকে একটি ডিরেক্টরি নির্বাচন করুন</string>
-  <string name="err_authority_not_allowed">কর্তৃপক্ষ \'%s\' অনুমোদিত নয়</string>
-  <string name="idepref_useIcu_title">ICU lib ব্যবহার করুন</string>
-  <string name="idepref_useIcu_summary">ডাবল-ট্যাপ এবং দীর্ঘক্ষণ চাপা শব্দ নির্বাচনের জন্য ICU লাইব্রেরি ব্যবহার করুন৷</string>
-  <!--The text sorrounded with '@@' is spanned as clickable.-->
-  <!--There must be exactly two '@@' sorrounding the text that should be clickable.-->
-  <string name="msg_swipe_for_output">\@@বিল্ড আউটপুট@@ এর জন্য উপরে সোয়াইপ করুন।</string>
-  <string name="idepref_editor_useSoftTabs_title">সফ্ট ট্যাব ব্যবহার করুন</string>
-  <string name="idepref_editor_useSoftTabs_summary">ট্যাব অক্ষরের (\\t) পরিবর্তে স্পেস ব্যবহার করবেন কিনা তা বেছে নিন।</string>
-  <string name="btn_donate">দান করুন</string>
-  <string name="btn_docs">ডকুমেন্টেশন</string>
-  <string name="btn_close">বন্ধ করুন</string>
-  <string name="msg_ignore_case">Case উপেক্ষা করুন</string>
-  <string name="msg_use_regex">regex ব্যবহার করুন</string>
-  <string name="idepref_buildnrun_summary">Gradle বিল্ড কনফিগার করুন।</string>
-  <string name="configure">কনফিগার করুন</string>
-  <string name="about">সম্বন্ধে</string>
-  <string name="idepref_github_summary">AndroidIDE হল ওপেন সোর্স!</string>
-  <string name="idepref_channel_summary">সাম্প্রতিক আপডেটের জন্য সাবস্ক্রাইব করুন।</string>
-  <string name="idepref_group_summary">এখানে বৈশিষ্ট্য, বাগ এবং উন্নতি নিয়ে আলোচনা করুন৷</string>
-  <string name="idepref_changelog_summary">এই সংস্করণে নতুন কি আছে?</string>
-  <string name="idepref_about_summary">AndroidIDE সম্পর্কে আরো কিছু।</string>
-  <string name="idepref_general_summary">সাধারণ IDE কনফিগারেশন।</string>
-  <string name="idepref_editor_summary">সম্পাদক কনফিগার করুন৷</string>
-  <string name="idepref_xml_trimFinalNewLine_title">চূড়ান্ত নতুন লাইন বাদ দিন</string>
-  <string name="idepref_xml_insertFinalNewLine_title">চূড়ান্ত নতুন লাইন যোগ করুন</string>
-  <string name="idepref_xml_trimFinalNewLine_summary">ফাইলের শেষে অতিরিক্ত খালি লাইন সরান</string>
-  <string name="idepref_xml_insertFinalNewLine_summary">ফাইলের শেষে একটি খালি নতুন লাইন যোগ করুন</string>
-  <string name="idepref_xml_splitAttributes_title">অ্যট্রিবিউট গুলি আলাদা করুন</string>
-  <string name="idepref_xml_splitAttributes_summary">নতুন লাইনে অ্যাট্রিবিউট গুলি ফর্ম্যাট করুন</string>
-  <string name="idepref_xml_joinCDataLines_title">CDATA লাইনগুলি যোগ করুন</string>
-  <string name="idepref_xml_joinCDataLines_summary">CDTA-এর মধ্যের কোডকে স্বাভাবিক করুন৷</string>
-  <string name="idepref_xml_joinComment_title">Comment লাইনগুলি যোগ করুন</string>
-  <string name="idepref_xml_joinComment_summary">Comment-এর মধ্যের কোডকে স্বাভাবিক করুন৷</string>
-  <string name="idepref_xml_joinContent_title">Content লাইনগুলি যোগ করুন</string>
-  <string name="idepref_xml_joinContent_summary">Element-এর মধ্যের কোডকে স্বাভাবিক করুন৷</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_title">খালি ক্লোজ ট্যাগের আগে স্থান</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_summary">সেলফ ক্লোজিং ট্যাগ এন্ড ব্র্যাকেটের আগে হোয়াইটস্পেস যোগ করুন৷</string>
-  <string name="idepref_xml_preserveEmptyContent_title">খালি সামগ্রী সংরক্ষণ</string>
-  <string name="idepref_xml_preserveEmptyContent_summary">উপাদানের ভিতরে খালি সামগ্রী সংরক্ষণ করুন (হোয়াইটস্পেস, নতুন লাইন, ট্যাব, ইত্যাদি)।</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_title">অ্যাট্রিবিউট লাইন বিরতি সংরক্ষণ</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_summary">অ্যাট্রিবিউটের মধ্যে লাইন বিরতি সংরক্ষণ করুন।</string>
-  <string name="idepref_xml_closingBrackNewLine_title">নতুন লাইনে বন্ধনী বন্ধ</string>
-  <string name="idepref_xml_closingBrackNewLine_summary">একটি নতুন লাইনে বন্ধ বন্ধনী রাখুন৷</string>
-  <string name="idepref_xml_trimTrailingWs_title">ট্রেইলিং হোয়াইটস্পেস ট্রিম করুন</string>
-  <string name="idepref_xml_trimTrailingWs_summary">লাইনের শেষে অতিরিক্ত স্পেসগুলি সরান৷</string>
-  <string name="idepref_maxLineWidth_title">সর্বোচ্চ লাইন প্রস্থ</string>
-  <string name="idepref_maxLineWidth_summary">একটি লাইনে সর্বাধিক যতগুলি অক্ষর থাকা উচিত৷</string>
-  <string name="idepref_splitAttrIndentSize_title">বিভক্ত অ্যাট্রিবিউট ইন্ডেন্ট সাইজ</string>
-  <string name="idepref_splitAttrIndentSize_summary">বিভক্ত অ্যাট্রিবিউট গুলির ইন্ডেন্ট করার জন্য স্পেস-এর সংখ্যা৷</string>
-  <string name="idepref_preservedNewLines_title">লাইন সংরক্ষণ</string>
-  <string name="idepref_preservedNewLines_summary">সর্বোচ্চ সংখ্যক ক্রমাগত লাইন বিরতি যা সংরক্ষণ করা হবে৷</string>
-  <string name="idepref_emptyElements_title">খালি উপাদানের আচরণ</string>
-  <string name="idepref_emptyElements_summary">খালি উপাদানগুলির জন্য ফর্ম্যাটিং আচরণ চয়ন করুন৷</string>
-  <string name="xml_formatting_options">XML ফর্ম্যাটিং অপশনগুলি</string>
-  <string name="xml_formatting_options_summary">XML ফর্ম্যাটার কনফিগার করুন</string>
-  <string name="idepref_customFont_title">কাস্টম ফন্ট ব্যবহার করুন</string>
-  <string name="idepref_customFont_summary">সক্রিয় থাকলে, \"/data/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf\" ফাইলটিকে এডিটর-এর ফন্ট হিসেবে ব্যবহার করা হবে।</string>
-  <string name="msg_installing_apk">APK ইনস্টল করা হচ্ছে...</string>
-  <string name="msg_action_open_application">তুমি কি অ্যাপ্লিকেশনটি খুলতে চাও?</string>
-  <string name="title_gradle_service_notification_channel">AndroidIDE Gradle build পরিষেবা</string>
-  <string name="msg_hex_color_code">হেক্স কালার কোড</string>
-  <string name="msg_color_picker_pick">বেছে নিন</string>
-  <string name="msg_chmod_exec">নির্বাহযোগ্য অনুমতি গুলি  সেট করা হচ্ছে…</string>
-  <string name="msg_linking">%1$s কে %2$s এর সাথে সংযুক্ত করা হচ্ছে</string>
-  <string name="msg_extracting_hooks">হুক লাইব্রেরি গুলি নেওয়া হচ্ছে…</string>
-  <string name="msg_empty_package">প্যাকেজের নাম খালি হতে পারে না</string>
-  <string name="msg_package_is_not_valid">প্যাকেজের নাম বৈধ নয়</string>
-  <string name="msg_package_is_to_long">প্যাকেজের নাম বেশিই বড়</string>
-  <string name="msg_package_not_valid_char_1">প্যাকেজের প্রথম অক্ষর \'_\' হতে পারে না</string>
-  <string name="msg_package_not_use_digit_first">প্যাকেজের প্রথম অক্ষর একটি সংখ্যা হতে পারে না</string>
-  <string name="msg_package_not_valid_char_2">অ্যান্ড্রয়েড অ্যাপ্লিকেশন প্যাকেজ-এর নামে \"%1$s\" অক্ষরটি ব্যবহারযোগ্য নয়</string>
-  <string name="msg_package_mus_have_dot">প্যাকেজটিতে কমপক্ষে একটি \'.\' বিভাজক থাকতে হবে</string>
-  <string name="action_import_classes">শ্রেণী(গুলি) ইমপোর্ট করুন</string>
-  <string name="action_generate_setters_getters">সেটার/গেটার তৈরি করুন</string>
-  <string name="action_add_throws">\'throws\' যোগ করুন</string>
-  <string name="action_comment_line">কমেন্ট লাইন</string>
-  <string name="action_create_missing_method">অনুপস্থিত পদ্ধতি তৈরি করুন</string>
-  <string name="action_convert_to_block">ব্লকে রূপান্তর করুন</string>
-  <string name="action_generate_constructor">কন্সট্রাক্টর তৈরি করুন</string>
-  <string name="action_implement_abstract_methods">abstract  পদ্ধতি(গুলি) প্রয়োগ করুন</string>
-  <string name="action_remove_class">শ্রেণী সরান</string>
-  <string name="action_remove_method">পদ্ধতি সরান</string>
-  <string name="action_remove_unused_throws">অব্যবহৃত throws গুলি সরান</string>
-  <string name="action_suppress_unchecked_warning">\'unchecked\' সতর্কতা দমন করুন</string>
-  <string name="action_uncomment_line">আনকমেন্ট লাইন</string>
-  <string name="action_convert_to_statement">বিবৃতিতে রূপান্তর করুন</string>
-  <string name="msg_select_fields">ক্ষেত্র নির্বাচন করুন</string>
-  <string name="msg_no_fields_selected">কোন ক্ষেত্র নির্বাচিত হয়নি</string>
-  <string name="msg_no_fields_found">কোন ক্ষেত্র পাওয়া যায়নি</string>
-  <string name="action_override_superclass_methods">সুপারক্লাস পদ্ধতি ওভাররাইড করুন</string>
-  <string name="msg_no_methods_selected">কোন পদ্ধতি নির্বাচন করা হয়নি</string>
-  <string name="msg_cannot_override_methods">পদ্ধতি ওভাররাইড করতে অক্ষম</string>
-  <string name="msg_cannot_generate_setters_getters">সেটার এবং গেটার তৈরি করতে অক্ষম</string>
-  <string name="msg_select_methods">ওভাররাইড করার পদ্ধতি নির্বাচন করুন</string>
-  <string name="msg_no_overridable_methods">কোনো ওভাররিডেবল পদ্ধতি খুঁজে পাওয়া যায়নি</string>
-  <string name="action_goto_definition">সংজ্ঞায় যান</string>
-  <string name="action_find_references">রেফারেন্স খুঁজুন</string>
-  <string name="action_generate_toString">toString() তৈরি করুন</string>
-  <string name="action_remove_unused_imports">অব্যবহৃত ইমপোর্ট সরান</string>
-  <string name="action_organize_imports">ইমপোর্ট সংগঠিত করুন</string>
-  <string name="msg_cannot_generate_toString">toString() তৈরি করতে অক্ষম</string>
-  <string name="msg_toString_overridden">toString() ইতিমধ্যেই ওভাররাইড করা হয়েছে</string>
-  <string name="action_generate_missing_constructor">অনুপস্থিত কন্সট্রাক্টর তৈরি করুন</string>
-  <string name="msg_cannot_generate_constructor">কন্সট্রাক্টর তৈরি করতে অক্ষম</string>
-  <string name="msg_constructor_available">একই ধরনের প্যারামিটার সহ একটি কনস্ট্রাক্টর ইতিমধ্যেই উপলব্ধ</string>
-  <string name="replace">প্রতিস্থাপন করুন</string>
-  <string name="replaceAll">সবকটি প্রতিস্থাপন করুন</string>
-  <string name="title_run_tasks">প্রক্রিয়া চালান</string>
-  <string name="hint_search_tasks">প্রক্রিয়া খুজুন…</string>
-  <string name="msg_err_select_tasks">চালানোর জন্য প্রক্রিয়া নির্বাচন করুন</string>
-  <string name="title_confirmation">নিশ্চিতকরণ</string>
-  <string name="msg_tasks_to_run">নিম্নলিখিত প্রক্রিয়া গুলি চালানো হবে, ক্রমানুসারে। নিশ্চিত করার জন্য \'Run\' বাটনটিতে আবার ক্লিক করুন.\n\n%1$s</string>
-  <string name="msg_loading_tasks">প্রক্রিয়া লোড করা হচ্ছে...</string>
-  <!-- GIT -->
-  <string name="git_clone">ক্লোন</string>
-  <string name="git_clone_repo">গিট রেপোসিটরি ক্লোন করুন</string>
-  <string name="git_clone_repo_url">রেপোসিটরি URL</string>
-  <string name="git_clone_in_progress">রেপোসিটরি ক্লোন করা হচ্ছে</string>
-  <string name="git_clone_success">গিট ক্লোন সফল হয়েছে</string>
-  <string name="git_clone_failed">গিট রেপোসিটরি ক্লোন করতে ব্যর্থ</string>
-  <string name="msg_select_attr">নীচের লিস্ট থেকে অ্যাট্রিবিউট নির্বাচন করুন</string>
-  <string name="action_show_hierarchy">লেআউট-এর শ্রেণিবিন্যাস দেখান</string>
-  <string name="idepref_editor_colorScheme">কালার স্কিম</string>
-  <string name="idepref_editor_colorScheme_summary">এডিটর-এ ব্যাবহার করার জন্য কালার স্কিম নির্বাচন করুন</string>
-  <string name="idepref_general_uiMode">UI মোড</string>
-  <string name="idepref_general_uiMode_summary">IDE এর জন্য UI মোড নির্বাচন করুন</string>
-  <string name="uiMode_light">লাইট</string>
-  <string name="uiMode_dark">ডার্ক</string>
-  <string name="uiMode_system">সিস্টেম কে অনুসরন করুন</string>
-  <string name="idepref_general_themeSelector_title">থিম</string>
-  <string name="idepref_general_themeSelector_summary">AndroidIDE এর জন্য একটি থিম নির্বাচন করুন (Restart প্রয়োজন)।</string>
-  <string name="idepref_general_projectConfig">প্রকল্প কনফিগারেশন</string>
-  <string name="msg_app_launch_failed">লঞ্চ ব্যর্থ হয়েছে, প্রথমে অ্যাপ্লিকেশনটি ইনস্টল করুন।</string>
-  <string name="idepref_java_diagnosticEnabled_title">Diagnostics সক্রিয়</string>
-  <string name="idepref_java_diagnosticsEnabled_summary">(EXPERIMENTAL) জাভা সোর্স ফাইলগুলি ত্রুটির জন্য বিশ্লেষণ করা হোক অথবা নয়।</string>
-  <string name="title_reload_color_schemes">Color Scheme পুনরায় লোড করুন</string>
-  <string name="msg_dir_picker_failed">ডিরেক্টরি পিকার শুরু করতে ব্যর্থ হয়েছে : %1$s</string>
-  <string name="msg_tooling_server_unavailable">টুলিং API সার্ভার অনুপলব্ধ৷ ত্রুটির জন্য বিল্ড আউটপুট এবং IDE লগ পরীক্ষা করুন।</string>
-  <string name="idepref_deleteEmptyLines_title">ব্যাকস্পেসে খালি লাইন মুছুন</string>
-  <string name="idepref_deleteEmptyLines_summary">সম্পাদকের একটি ব্যাকস্পেস কী ইভেন্টে খালি লাইন মুছে ফেলা উচিত কিনা।</string>
-  <string name="idepref_deleteTabs_title">ব্যাকস্পেসে ট্যাব মুছুন</string>
-  <string name="idepref_deleteTabs_summary">সক্রিয় থাকা অবস্থায়, ব্যাকস্পেস কী চাপলে সম্পাদক ট্যাবের প্রস্থের সমান স্পেস মুছে ফেলবে।</string>
-  <string name="btn_sync">সাইন্ক</string>
-  <string name="btn_ignore_changes">এই পরিবর্তনগুলি উপেক্ষা করুন</string>
-  <string name="title_fix_imports">ইমপোর্টগুলি ঠিক করুন</string>
-  <string name="msg_no_unresolved_classes">কোনো অমীমাংসিত ক্লাসের নাম পাওয়া যায়নি</string>
-  <string name="title_class_chooser">কোন %1$sটি?</string>
-  <string name="permlab_bind_logger_service">লগ সার্ভিসে আবদ্ধ করুন</string>
-  <string name="permdesc_bind_logger_service">এই অ্যাপ্লিকেশানটিকে AndroidIDE-এর লগিং পরিষেবার সাথে আবদ্ধ হওয়ার অনুমতি দেয়৷ এই অ্যাপ্লিকেশনটির লগ পড়ার জন্য AndroidIDE-এর এই অনুমতি প্রয়োজন৷</string>
-  <string name="wizard_module_name">মডিউলের নাম</string>
-  <string name="wizard_module_type">মডিউল এর প্রকার</string>
-  <string name="msg_invalid_module_name">অবৈধ Gradle মডিউল নাম</string>
-  <string name="msg_value_empty">মানটি খালি</string>
-  <string name="msg_file_not_exist">ফাইল বিদ্যমান নেই</string>
-  <string name="msg_path_must_be_file">একটি ফাইল পাথ হতে হবে</string>
-  <string name="msg_classname_with_keywords">ক্লাসের নামের মধ্যে কীওয়ার্ড আছে</string>
-  <string name="msg_path_must_be_dir">একটি ডিরেক্টরির পথ হতে হবে</string>
-  <string name="msg_invalid_layout_name">অবৈধ লেআউট ফাইলের নাম</string>
-  <string name="msg_invalid_project_details">প্রকল্পের বিবরণ অবৈধ</string>
-  <string name="msg_use_kts">Gradle বিল্ড ফাইলের জন্য Kotlin Script (.kts) ব্যবহার করুন</string>
-  <string name="title_privacy">গোপনীয়তা</string>
-  <string name="title_androidide_statistics">AndroidIDE পরিসংখ্যান</string>
-  <string name="msg_androidide_statistics">পরিসংখ্যান প্রদান করে AndroidIDE উন্নত করতে আমাদের সাহায্য করুন। আমরা শুধুমাত্র ব্যবহারকারীর ভিত্তি পরিসংখ্যানের জন্য আপনার ডিভাইস সম্পর্কে প্রাথমিক তথ্য সংগ্রহ করি। ভাগ করা সঠিক ডেটা settings এ দেখা যেতে পারে।</string>
-  <string name="summary_anonymous_usage_stats">নামহীন ব্যবহার পরিসংখ্যান</string>
-  <string name="idepref_stats_optIn_title">পরিসংখ্যান সংগ্রহ</string>
-  <string name="idepref_stats_optIn_summary">ইনস্টলেশন মেট্রিক্স এবং ডিভাইস পরিসংখ্যান সংগ্রহ করার অনুমতি দিন (সম্পূর্ণ অজ্ঞাতপরিচয়)।</string>
-  <string name="title_unique_id">অনন্য আইডি</string>
-  <string name="title_device">যন্ত্র</string>
-  <string name="title_app_version">অ্যাপ সংস্করণ</string>
-  <string name="title_country">দেশ</string>
-  <string name="title_cpu_arch">CPU আর্ক</string>
-  <string name="title_preview_data">তথ্য পূর্বরূপ</string>
-  <string name="title_android_version">অ্যান্ড্রয়েড ভার্সন</string>
-  <string name="btn_opt_in">বাছাই করুন</string>
-  <string name="title_developer_options">বিকাশকারী অপশনগুলি</string>
-  <string name="idepref_devOptions_summary">AndroidIDE-এর জন্য পরীক্ষামূলক/ডিবাগিং অপশনগুলি</string>
-  <string name="idepref_group_debugging">ডিবাগিং</string>
-  <string name="idepref_devOptions_dumpLogs_title">ডাম্প লগ</string>
-  <string name="idepref_devOptions_dumpLogs_summary">AndroidIDE লগ ডাম্প করুন $HOME/.androidide/logs এ</string>
-  <string name="msg_emptyview_applogs">এখানে লগগুলি দেখার জন্য আপনার অ্যাপ্লিকেশনটির ডিবাগ ভ্যারিয়েন্ট টি রান করুন৷</string>
-  <string name="msg_logsender_disabled">LogSender নিষ্ক্রিয় করা হয়েছে। আপনি Preferences-এ গিয়ে এটিকে সক্রিয় করতে পারেন।</string>
-  <string name="msg_emptyview_idelogs">IDE লগস্ এখানে দেখানো হয়.</string>
-  <string name="msg_emptyview_diagnostics">কোনো ফাইল এর ডায়গনিস্টিক ফলাফল দেখার জন্য, সেটিকে খুলুন</string>
-  <string name="msg_emptyview_buildoutput">"এখানে বিল্ড আউটপুট দেখতে অ্যাপ্লিকেশনটি তৈরি করুন বা একটি টাস্ক চালান। "</string>
-  <string name="msg_codeaction_failed">কোড ক্রিয়া সম্পাদন করতে ব্যর্থ হয়েছে৷</string>
-  <string name="idepref_devOptions_enableLogsender_title">LogSender সক্রিয় করুন</string>
-  <string name="idepref_devOptions_enableLogsender_summary">নিষ্ক্রিয় করা হলে, অ্যাপ্লিকেশান থেকে লগগুলি AndroidIDE-এ দেখানো হবে না৷</string>
-  <string name="title_build_variants">বিল্ড ভ্যারিয়েন্ট</string>
-  <string name="title_apply">প্রয়োগ করুন</string>
-  <string name="title_discard">খারিজ করুন</string>
-  <string name="msg_build_variants_fetch_failed">বিল্ড ভ্যারিয়েন্টগুলি আনতে ব্যর্থ হয়েছে</string>
-  <string name="title_choose_application">অ্যাপ্লিকেশন চয়ন করুন</string>
-  <string name="err_selected_variant_not_found">নির্বাচিত বিল্ড ভ্যারিয়েন্ট পাওয়া যায়নি</string>
-  <string name="title_disconnect_log_senders">লগ প্রেরকদের সংযোগ বিচ্ছিন্ন করুন</string>
-  <string name="title_begin_long_select">দীর্ঘ নির্বাচন শুরু করুন</string>
-  <string name="idepref_editor_stickScroll_title">স্টিকি স্ক্রল</string>
-  <string name="idepref_editor_stickyScroll_summary">সম্পাদক স্ক্রোল করার সময় শীর্ষে বর্তমান scope টি দেখান।</string>
-  <string name="idepref_launchAppAfterInstall_title">ইনস্টলেশনের পরে অ্যাপ চালু করুন</string>
-  <string name="idepref_launchAppAfterInstall_summary">যদি সক্ষম করা থাকে, তাহলে IDE (নিশ্চিতকরণ ছাড়াই) অ্যাপ্লিকেশনটি ইনস্টল করার সাথে সাথে এটি চালু করবে।</string>
-  <string name="title_run_options">চালানোর অপশনগুলি</string>
-  <string name="err_cannot_determine_package">অ্যাপ চালানো যাবে না। প্যাকেজ নাম নির্ধারণ করতে অক্ষম।</string>
-  <string name="msg_launch_failure_no_app_module">অ্যাপ্লিকেশন চালানো যাবে না। প্রকল্পে কোনো অ্যাপ্লিকেশন মডিউল পাওয়া যায়নি।</string>
-  <string name="title_launch_app">অ্যাপ্লিকেশন চালু করুন</string>
-  <string name="title_experiment_flavor">পরীক্ষামূলক</string>
-  <string name="msg_experimental_flavor">আপনি একটি %2$s ডিভাইসে AndroidIDE-এর %1$s ভেরিয়েন্ট ব্যবহার করছেন। এই কনফিগারেশন কাজ করতে পারে, কিন্তু এর ফলে কর্মক্ষমতা কমে যাবে এবং সম্ভাব্য নিরাপত্তা সমস্যা দেখা দেবে। যখনই সম্ভব এই কনফিগারেশন ব্যবহার করা এড়িয়ে চলুন।</string>
-  <string name="idepref_editor_pinLineNumbers_title">লাইন নম্বর পিন করে রাখুন</string>
-  <string name="idepref_editor_pinLineNumbers_summary">অনুভূমিকভাবে স্ক্রোল করার সময় এডিটর-এর লাইন নম্বর প্যানেল পিন করা উচিত কিনা।</string>
-  <string name="theme_blue_wave">নীল তরঙ্গ</string>
-  <string name="theme_sunny_glow">সানি গ্লো</string>
-  <string name="theme_material_you">মেটেরিয়াল ইউ</string>
-  <string name="idepref_general_localeSelector_title">ভাষা</string>
-  <string name="idepref_general_localeSelector_summary">AndroidIDE-এর জন্য একটি ভাষা নির্বাচন করুন।.</string>
-  <string name="locale_system_default">সিস্টেমের ডিফল্ট</string>
-  <string name="msg_project_dir_inaccessible">প্রকল্প ডিরেক্টরি প্রবেশযোগ্য নয়</string>
-  <string name="msg_file_is_not_dir">নির্বাচিত ফাইলটি একটি ডিরেক্টরি নয়</string>
-  <string name="msg_project_dir_doesnt_exist">প্রকল্প ডিরেক্টরি বিদ্যমান নেই</string>
-  <string name="msg_files_being_saved">একটি ফাইল save অপারেশন ইতিমধ্যেই চলছে!</string>
-  <string name="title_install_tools">SDK ইনস্টলেশন</string>
-  <string name="subtitle_install_tools">ডেভেলপমেন্ট টুলসগুলি ইনস্টল করুন</string>
-  <string name="msg_install_tools">IDE কাজ করার জন্য ডেভেলপমেন্ট টুলগুলি ইনস্টল করা আবশ্যক। সম্পন্ন বাটনে ক্লিক করলে টুলগুলি ইনস্টল করার জন্য টার্মিনাল খুলবে। ইনস্টল করতে, <![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html"> এখানকার</a> নির্দেশাবলী অনুসরণ করুন।<br/><br/>অথবা <a href="https://docs.androidide.com/">ডকুমেন্টেশন</a>]]> পড়ুন।</string>
-  <string name="greeting_title">স্বাগতম</string>
-  <string name="greeting_subtitle">শিখুন, তৈরি করুন, চালান। সব আপনার অ্যান্ড্রয়েডে।</string>
-  <string name="title_grant">প্রদান করুন</string>
-  <string name="permission_title_storage">স্টোরেজ</string>
-  <string name="permission_desc_storage">প্রজেক্ট ফাইলে কাজ করার জন্য প্রয়োজনীয়।</string>
-  <string name="permission_desc_install_packages">AndroidIDE দিয়ে তৈরি অ্যাপ ইনস্টল করার অনুমতি দিন।</string>
-  <string name="permission_title_install_packages">প্যাকেজ ইনস্টল করুন</string>
-  <string name="onboarding_title_permissions">অনুমতি</string>
-  <string name="onboarding_subtitle_permissions">AndroidIDE-এর নিম্নলিখিত অনুমতিগুলির প্রয়োজন৷</string>
-  <string name="msg_grant_permissions">এগিয়ে যাওয়ার জন্য অনুগ্রহ করে অনুমতি দিন।</string>
-  <string name="msg_no_internet">মনে হচ্ছে আপনি অফলাইনে আছেন। আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
-  <string name="msg_connected_to_cellular">সতর্ক হোন! আপনি সেলুলার ডেটা ব্যবহার করছেন।</string>
-  <string name="msg_connected_to_metered_connection">সতর্ক হোন! আপনি একটি সীমিত নেটওয়ার্কে আছেন।</string>
-  <string name="msg_disable_background_data_restriction">ইনস্টলেশন ব্যর্থতা এড়াতে ব্যাকগ্রাউন্ড ডেটা সীমাবদ্ধতা বন্ধ করুন।</string>
-  <string name="msg_cannot_create_terminal_session">টার্মিনাল সেশন তৈরি করতে অক্ষম</string>
-  <string name="action_auto_install">স্বয়ংক্রিয় ইনস্টলেশন</string>
-  <string name="action_manual_install">ম্যানুয়াল ইনস্টলেশন</string>
-  <string name="hint_android_sdk_version">অ্যান্ড্রয়েড SDK ভার্সন</string>
-  <string name="hin_jdk_version">JDK ভার্সন</string>
-  <string name="action_install_git">Git ইনস্টল করুন</string>
-  <string name="action_install_openssh">OpenSSH ইনস্টল করুন</string>
-  <string name="msg_terminal_new_sessions_disabled">সেশন তৈরি করা যাবে না। নতুন সেশন তৈরি করা নিষ্ক্রিয়!</string>
-  <string name="title_install_location_error">ইনস্টল করার অবস্থানে ত্রুটি</string>
-  <string name="title_unsupported_user">অসমর্থিত ব্যবহার</string>
-  <string name="title_socials">সামাজিক মাধ্যম গুলি</string>
-  <string name="title_contributors">অবদানকারীরা</string>
-  <string name="summary_contributors">শীর্ষে থাকা কমিউনিটি অবদানকারীরা।</string>
-  <string name="title_github_contributors">GitHub অবদানকারীরা</string>
-  <string name="title_crowdin_translators">ক্রাউডিন অনুবাদকেরা</string>
-  <string name="title_misc">বিবিধ</string>
-  <string name="title_contribute">অবদান করুন</string>
-  <string name="summary_contribute">এটি শুধুমাত্র একটি IDE নয়, এটি একটি কমিউনিটি। AndroidIDE-এ কোড, ধারনা এবং আবেগ অবদান করুন।</string>
-  <string name="msg_app_unavailable_for_intent">Intent গ্রহন করার জন্য কোনো অ্যাপ্লিকেশন উপলব্ধ নেই৷</string>
-  <string name="title_open_source_licenses">ওপেন সোর্স লাইসেন্সগুলি</string>
-  <string name="summary_open_source_licenses">ওপেন সোর্স লাইসেন্সগুলি দেখুন।</string>
-  <string name="idepref_jdkVersion_title">JDK version</string>
-  <string name="idepref_jdkVersion_summary">Currently selected: %1$s (requires restart if changed)</string>
+	<string name="msg_opened_project_does_not_exist">শেষবার খোলা প্রকল্পের অস্তিত্ব নেই!</string>
+	<string name="msg_project_cache_read_failure">প্রজেক্ট ক্যাশে পড়া যায়নি</string>
+	<string name="msg_recent_projects">সাম্প্রতিক প্রজেক্ট</string>
+	<string name="msg_create_new_from_recent">নতুন প্রজেক্ট তৈরি করতে নতুন প্রজেক্ট বোতামে ট্যাপ করুন অথবা\n@@ফোল্ডার থেকে একটি খুলুন@@</string>
+	<string name="msg_no_recent_projects">আপনার কোনো সাম্প্রতিক প্রজেক্ট নেই</string>
+	<string name="loading_project">প্রজেক্ট লোড হচ্ছে…</string>
+	<string name="msg_delete_selected_project">আপনি কি সত্যিই নির্বাচিত প্রজেক্টটি মুছতে চান? এই কাজটি আর ফেরানো যাবে না।</string>
+	<string name="msg_error_opening_project">প্রজেক্ট খুলতে ত্রুটি হয়েছে।</string>
+	<string name="msg_delete_existing_project">সংরক্ষিত প্রজেক্ট মুছুন</string>
+	<string name="msg_delete_existing_project_failed">বিদ্যমান প্রজেক্ট মোছা যায়নি।</string>
+	<string name="msg_no_projects_to_delete">মোছার মতো কোনো প্রজেক্ট নেই।</string>
+	<string name="msg_create_new_project_instruction">নতুন প্রজেক্ট তৈরি করতে নতুন প্রজেক্ট বোতামে ট্যাপ করুন।</string>
+	<string name="msg_confirm_project_close">আপনি কি এই প্রকল্পটি বন্ধ করার বিষয়ে নিশ্চিত? এই প্রকল্পটি বন্ধ হওয়ার পরে সমস্ত শুরু হওয়া গ্রেডল ডেমন বন্ধ হয়ে যাবে৷</string>
+	<string name="msg_open_projects">চেক করা থাকলে, IDE শেষ খোলা প্রকল্পটি মনে রাখবে এবং পরবর্তী স্টার্টআপে এটি পুনরায় খোলা হবে৷</string>
+	<string name="msg_confirm_project_open">শেষ খোলা প্রকল্প খোলার আগে জিজ্ঞাসা করুন৷</string>
+	<string name="msg_new_project_name">প্রজেক্টের নতুন নাম লিখুন</string>
+	<string name="msg_delete_project">আপনি কি সত্যিই প্রজেক্টটি সরাতে চান?</string>
+	<string name="msg_current_name_unavailable">বর্তমান নামটি পাওয়া যাচ্ছে না!</string>
+	<string name="project_directory_invalid">%s বৈধ Android প্রজেক্ট ফোল্ডার নয়। অনুগ্রহ করে অন্য ফোল্ডার খুলুন।</string>
+	<string name="msg_cannot_access_folder">%1$s ফোল্ডারে প্রবেশ করা যাচ্ছে না। স্টোরেজের অনুমতি পরীক্ষা করুন।</string>
+	<string name="msg_no_valid_projects">%1$s-এ কোনো বৈধ Android প্রজেক্ট পাওয়া যায়নি</string>
+	<string name="msg_skipped_invalid_projects">কিছু ফোল্ডার বাদ দেওয়া হয়েছে, কারণ সেগুলো বৈধ Android প্রজেক্ট ফোল্ডার নয়।</string>
+	<string name="msg_dir_picker_failed">ডিরেক্টরি পিকার শুরু করতে ব্যর্থ হয়েছে : %1$s</string>
+	<string name="msg_project_dir_inaccessible">প্রকল্প ডিরেক্টরি প্রবেশযোগ্য নয়</string>
+	<string name="msg_file_is_not_dir">নির্বাচিত ফাইলটি একটি ডিরেক্টরি নয়</string>
+	<string name="msg_project_dir_doesnt_exist">প্রকল্প ডিরেক্টরি বিদ্যমান নেই</string>
+
+	<!-- Preferences: general -->
+	<string name="ide_preferences">IDE-এর পছন্দ</string>
+	<string name="title_general">সাধারণ</string>
+	<string name="msg_preferences">পছন্দ</string>
+	<string name="title_common">সাধারণ</string>
+	<string name="configure">কনফিগার করুন</string>
+	<string name="idepref_general_summary">সাধারণ IDE কনফিগারেশন।</string>
+	<string name="idepref_general_uiMode">UI মোড</string>
+	<string name="idepref_general_uiMode_summary">IDE এর জন্য UI মোড নির্বাচন করুন</string>
+	<string name="uiMode_light">লাইট</string>
+	<string name="uiMode_dark">ডার্ক</string>
+	<string name="uiMode_system">সিস্টেম কে অনুসরন করুন</string>
+	<string name="idepref_general_themeSelector_title">থিম</string>
+	<string name="idepref_general_themeSelector_summary">AndroidIDE এর জন্য একটি থিম নির্বাচন করুন (Restart প্রয়োজন)।</string>
+	<string name="idepref_general_projectConfig">প্রকল্প কনফিগারেশন</string>
+	<string name="theme_blue_wave">নীল তরঙ্গ</string>
+	<string name="theme_sunny_glow">সানি গ্লো</string>
+	<string name="theme_material_you">মেটেরিয়াল ইউ</string>
+	<string name="idepref_general_localeSelector_title">ভাষা</string>
+	<string name="idepref_general_localeSelector_summary">AndroidIDE-এর জন্য একটি ভাষা নির্বাচন করুন।.</string>
+	<string name="locale_system_default">সিস্টেমের ডিফল্ট</string>
+
+	<!-- Preferences: editor -->
+	<string name="title_change_text_size">এডিটর ফন্ট সাইজ</string>
+	<string name="idepref_editor_fontsize_title">ফন্টের আকার</string>
+	<string name="idepref_editor_fontsize_summary">সম্পাদকের ফন্টের আকার</string>
+	<string name="idepref_editor_paintingflags_title">অমুদ্রণযোগ্য অক্ষরগুলি</string>
+	<string name="idepref_editor_paintingflags_summary">এডিটর দ্বারা কোন অমুদ্রণযোগ্য অক্ষরগুলি আঁকা উচিত তা চয়ন করুন</string>
+	<string name="idepref_editor_word_wrap_title">শব্দ মোড়ানো</string>
+	<string name="idepref_editor_word_wrap_summary">সম্পাদকের wordwrap ব্যবহার করুন</string>
+	<string name="idepref_editor_use_magnifier_title">ম্যাগনিফায়ার সক্ষম করুন</string>
+	<string name="idepref_editor_use_magnifier_summary">এডিটরে পাঠ্য নির্বাচন করার সময় কার্সার অবস্থানে পাঠ্যকে বড় করুন</string>
+	<string name="idepref_editor_title">সম্পাদক</string>
+	<string name="idepref_editor_summary">সম্পাদক কনফিগার করুন৷</string>
+	<string name="title_tab_size">ট্যাবের আকার</string>
+	<string name="msg_tab_size">TAB এর জন্য স্পেস সংখ্যা নির্দিষ্ট করুন</string>
+	<string name="msg_editor_font_size">দয়া করে সম্পাদকের ডিফল্ট ফন্ট সাইজ বেছে নিন :</string>
+	<string name="idepref_editor_autoSave_title">ফাইলগুলি বন্ধ করার আগে সংরক্ষণ করুন</string>
+	<string name="idepref_editor_autoSave_summary">ফাইলগুলি বন্ধ করার আগে সংরক্ষণ করুন৷ এটি একটি পরীক্ষামূলক বৈশিষ্ট্য। আপনি নিজেই ফাইলগুলি সংরক্ষণ করবেন বলে আশা করা হচ্ছে৷</string>
+	<string name="idepref_editor_ligatures_title">ফন্ট লিগ্যাচার</string>
+	<string name="idepref_editor_ligatures_summary">ফন্ট লিগ্যাচার সক্রিয়/অক্ষম করুন</string>
+	<string name="idepref_visiblePassword_title">দৃশ্যমান পাসওয়ার্ড ফ্লাগ</string>
+	<string name="idepref_visiblePassword_summary">এডিটরে দৃশ্যমান পাসওয়ার্ড ইনপুট টাইপ ফ্লাগ এর জন্য ব্যবহার করুন৷ এটি নিশ্চিত করে যে সফ্ট কীবোর্ড দ্বারা কোন পরামর্শ প্রস্তাব করা হয় না৷</string>
+	<string name="idepref_useIcu_title">ICU lib ব্যবহার করুন</string>
+	<string name="idepref_useIcu_summary">ডাবল-ট্যাপ এবং দীর্ঘক্ষণ চাপা শব্দ নির্বাচনের জন্য ICU লাইব্রেরি ব্যবহার করুন৷</string>
+	<string name="idepref_editor_useSoftTabs_title">সফ্ট ট্যাব ব্যবহার করুন</string>
+	<string name="idepref_editor_useSoftTabs_summary">ট্যাব অক্ষরের (\\t) পরিবর্তে স্পেস ব্যবহার করবেন কিনা তা বেছে নিন।</string>
+	<string name="idepref_customFont_title">কাস্টম ফন্ট ব্যবহার করুন</string>
+	<string name="idepref_customFont_summary">সক্রিয় থাকলে, \"/data/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf\" ফাইলটিকে এডিটর-এর ফন্ট হিসেবে ব্যবহার করা হবে।</string>
+	<string name="idepref_editor_colorScheme">কালার স্কিম</string>
+	<string name="idepref_editor_colorScheme_summary">এডিটর-এ ব্যাবহার করার জন্য কালার স্কিম নির্বাচন করুন</string>
+	<string name="title_reload_color_schemes">Color Scheme পুনরায় লোড করুন</string>
+	<string name="idepref_deleteEmptyLines_title">ব্যাকস্পেসে খালি লাইন মুছুন</string>
+	<string name="idepref_deleteEmptyLines_summary">সম্পাদকের একটি ব্যাকস্পেস কী ইভেন্টে খালি লাইন মুছে ফেলা উচিত কিনা।</string>
+	<string name="idepref_deleteTabs_title">ব্যাকস্পেসে ট্যাব মুছুন</string>
+	<string name="idepref_deleteTabs_summary">সক্রিয় থাকা অবস্থায়, ব্যাকস্পেস কী চাপলে সম্পাদক ট্যাবের প্রস্থের সমান স্পেস মুছে ফেলবে।</string>
+	<string name="idepref_editor_stickScroll_title">স্টিকি স্ক্রল</string>
+	<string name="idepref_editor_stickyScroll_summary">সম্পাদক স্ক্রোল করার সময় শীর্ষে বর্তমান scope টি দেখান।</string>
+	<string name="idepref_editor_pinLineNumbers_title">লাইন নম্বর পিন করে রাখুন</string>
+	<string name="idepref_editor_pinLineNumbers_summary">অনুভূমিকভাবে স্ক্রোল করার সময় এডিটর-এর লাইন নম্বর প্যানেল পিন করা উচিত কিনা।</string>
+
+	<!-- Preferences: Java -->
+	<string name="idepref_java_matchLower_title">ছোট হাতের অক্ষর এও কমপ্লিশন করুন</string>
+	<string name="idepref_java_matchLower_summary">যদি সক্ষম করা থাকে, তাহলে একটি ছোট হাতের বা বড় হাতের অক্ষর, ক্লাসের নামের পাশাপাশি স্কোপ মেম্বার ও প্রস্তাব করবে৷</string>
+	<string name="idepref_java_useGoogleStyle_title">Google Java স্টাইল কোড ফরম্যাটিং ব্যবহার করুন</string>
+	<string name="idepref_java_useGoogleStyle_summary">Java সোর্স কোড ফরম্যাট করার জন্য Google Java Style কোড ফরম্যাটিং কনফিগারেশন ব্যবহার করুন।</string>
+	<string name="idepref_java_diagnosticEnabled_title">Diagnostics সক্রিয়</string>
+	<string name="idepref_java_diagnosticsEnabled_summary">(EXPERIMENTAL) জাভা সোর্স ফাইলগুলি ত্রুটির জন্য বিশ্লেষণ করা হোক অথবা নয়।</string>
+	<string name="idepref_java_previewfeaturesenabled_title">Java প্রিভিউ ফিচার চালু</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">(পরীক্ষামূলক) Java কম্পাইলারের পরীক্ষামূলক ফিচার চালু করে</string>
+
+	<!-- Preferences: Kotlin -->
+	<string name="idepref_kotlin_lspEnabled_title">Kotlin LSP চালু</string>
+	<string name="idepref_kotlin_lspEnabled_summary">Kotlin LSP ফিচার চালু করুন (কমপ্লিশন, ডায়াগনস্টিক, কোড ফরম্যাটিং)</string>
+
+	<!-- Preferences: XML formatting -->
+	<string name="idepref_xml_trimFinalNewLine_title">চূড়ান্ত নতুন লাইন বাদ দিন</string>
+	<string name="idepref_xml_trimFinalNewLine_summary">ফাইলের শেষে অতিরিক্ত খালি লাইন সরান</string>
+	<string name="idepref_xml_insertFinalNewLine_title">চূড়ান্ত নতুন লাইন যোগ করুন</string>
+	<string name="idepref_xml_insertFinalNewLine_summary">ফাইলের শেষে একটি খালি নতুন লাইন যোগ করুন</string>
+	<string name="idepref_xml_splitAttributes_title">অ্যট্রিবিউট গুলি আলাদা করুন</string>
+	<string name="idepref_xml_splitAttributes_summary">নতুন লাইনে অ্যাট্রিবিউট গুলি ফর্ম্যাট করুন</string>
+	<string name="idepref_xml_joinCDataLines_title">CDATA লাইনগুলি যোগ করুন</string>
+	<string name="idepref_xml_joinCDataLines_summary">CDTA-এর মধ্যের কোডকে স্বাভাবিক করুন৷</string>
+	<string name="idepref_xml_joinComment_title">Comment লাইনগুলি যোগ করুন</string>
+	<string name="idepref_xml_joinComment_summary">Comment-এর মধ্যের কোডকে স্বাভাবিক করুন৷</string>
+	<string name="idepref_xml_joinContent_title">Content লাইনগুলি যোগ করুন</string>
+	<string name="idepref_xml_joinContent_summary">Element-এর মধ্যের কোডকে স্বাভাবিক করুন৷</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_title">খালি ক্লোজ ট্যাগের আগে স্থান</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_summary">সেলফ ক্লোজিং ট্যাগ এন্ড ব্র্যাকেটের আগে হোয়াইটস্পেস যোগ করুন৷</string>
+	<string name="idepref_xml_preserveEmptyContent_title">খালি সামগ্রী সংরক্ষণ</string>
+	<string name="idepref_xml_preserveEmptyContent_summary">উপাদানের ভিতরে খালি সামগ্রী সংরক্ষণ করুন (হোয়াইটস্পেস, নতুন লাইন, ট্যাব, ইত্যাদি)।</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_title">অ্যাট্রিবিউট লাইন বিরতি সংরক্ষণ</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_summary">অ্যাট্রিবিউটের মধ্যে লাইন বিরতি সংরক্ষণ করুন।</string>
+	<string name="idepref_xml_closingBrackNewLine_title">নতুন লাইনে বন্ধনী বন্ধ</string>
+	<string name="idepref_xml_closingBrackNewLine_summary">একটি নতুন লাইনে বন্ধ বন্ধনী রাখুন৷</string>
+	<string name="idepref_xml_trimTrailingWs_title">ট্রেইলিং হোয়াইটস্পেস ট্রিম করুন</string>
+	<string name="idepref_xml_trimTrailingWs_summary">লাইনের শেষে অতিরিক্ত স্পেসগুলি সরান৷</string>
+	<string name="idepref_maxLineWidth_title">সর্বোচ্চ লাইন প্রস্থ</string>
+	<string name="idepref_maxLineWidth_summary">একটি লাইনে সর্বাধিক যতগুলি অক্ষর থাকা উচিত৷</string>
+	<string name="idepref_splitAttrIndentSize_title">বিভক্ত অ্যাট্রিবিউট ইন্ডেন্ট সাইজ</string>
+	<string name="idepref_splitAttrIndentSize_summary">বিভক্ত অ্যাট্রিবিউট গুলির ইন্ডেন্ট করার জন্য স্পেস-এর সংখ্যা৷</string>
+	<string name="idepref_preservedNewLines_title">লাইন সংরক্ষণ</string>
+	<string name="idepref_preservedNewLines_summary">সর্বোচ্চ সংখ্যক ক্রমাগত লাইন বিরতি যা সংরক্ষণ করা হবে৷</string>
+	<string name="idepref_emptyElements_title">খালি উপাদানের আচরণ</string>
+	<string name="idepref_emptyElements_summary">খালি উপাদানগুলির জন্য ফর্ম্যাটিং আচরণ চয়ন করুন৷</string>
+	<string name="xml_formatting_options">XML ফর্ম্যাটিং অপশনগুলি</string>
+	<string name="xml_formatting_options_summary">XML ফর্ম্যাটার কনফিগার করুন</string>
+
+	<!-- Preferences: build and run -->
+	<string name="pref_ide_configurations">IDE কনফিগারেশন</string>
+	<string name="idepref_ide_configurations_summary">IDE কনফিগারেশন সেট ও আপডেট করুন</string>
+	<string name="idepref_build_clearCache_title">Gradle ক্যাশে সাফ করুন</string>
+	<string name="idepref_build_clearCache_summary">Gradle ক্যাশে ডিরেক্টরি সাফ করুন। এটি Gradle দ্বারা ডাউনলোড করা সমস্ত নির্ভরতা মুছে ফেলবে। পরবর্তী বিল্ডে প্রয়োজনীয় ফাইলগুলি আবার ডাউনলোড করা হবে৷</string>
+	<string name="idepref_build_customgradlecommands_title">অতিরিক্ত গ্রেডেল কমান্ড</string>
+	<string name="idepref_build_customgradlecommands_summary">অতিরিক্ত কমান্ড নির্বাচন করুন যা প্রতিটি কাজ সম্পাদন করার সময় যোগ করা হবে</string>
+	<string name="idepref_build_cpuCores_title">বিল্ডের জন্য CPU কোর</string>
+	<string name="idepref_build_cpuCores_summary">বিল্ডের সময় ফোন অতিরিক্ত গরম হলে বা রিস্টার্ট হলে কম কোর ব্যবহার করুন। পরের বিল্ড থেকে কার্যকর হবে।</string>
+	<string name="build_cpu_cores_all">সব %1$dটি কোর</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="one">%1$dটি কোর</item>
+		<item quantity="other">%1$dটি কোর</item>
+	</plurals>
+	<string name="idepref_build_title">বিল্ড &amp; চালান</string>
+	<string name="title_default_shell">টার্মিনালে সিস্টেম শেল ব্যবহার করুন</string>
+	<string name="msg_default_shell">চেক করা থাকলে, টার্মিনালে \'/system/bin/sh\' ব্যবহার করা হবে।</string>
+	<string name="msg_clear_cache">এটি Gradle দ্বারা তৈরি ক্যাশে ডিরেক্টরি মুছে ফেলবে। আপনি এটি মুছে ফেললে, পরবর্তী বিল্ডটি স্বাভাবিকের চেয়ে কিছুটা বেশি সময় নিতে পারে কারণ Gradle প্রয়োজনীয় ফাইলগুলি আবার ডাউনলোড করবে।\n\nআপনি কি ক্যাশে মুছে ফেলার বিষয়ে নিশ্চিত?</string>
+	<string name="idepref_gradle_auto_tune_title">Gradle স্বয়ংক্রিয় টিউনিং</string>
+	<string name="idepref_gradle_auto_tune_summary">আপনার ডিভাইসের হার্ডওয়্যার ও বর্তমান তাপমাত্রা অনুযায়ী Gradle বিল্ড সেটিংস স্বয়ংক্রিয়ভাবে ঠিক করে।</string>
+	<string name="idepref_dependencies_updater_title">ডিপেন্ডেন্সি আপডেটার</string>
+	<string name="idepref_dependencies_updater_summary">build.gradle(.kts) খোলার সময় একটি আপডেটার ডায়ালগ দেখান, যা ঘোষিত ডিপেন্ডেন্সি স্বয়ংক্রিয়ভাবে আপডেট করে।</string>
+	<string name="idepref_title_customGradleInstallation">কাস্টম গ্রেডল ইনস্টলেশন</string>
+	<string name="idepref_msg_customGradleInstallation">বিল্ডের জন্য ব্যবহার করার জন্য একটি কাস্টম গ্রেডল ইনস্টলেশন নির্দিষ্ট করুন৷ এটি gradle-wrapper.properties-এ উল্লিখিত সংস্করণটিকে ওভাররাইড করে।</string>
+	<string name="idepref_buildnrun_summary">Gradle বিল্ড কনফিগার করুন।</string>
+	<string name="idepref_launchAppAfterInstall_title">ইনস্টলেশনের পরে অ্যাপ চালু করুন</string>
+	<string name="idepref_launchAppAfterInstall_summary">যদি সক্ষম করা থাকে, তাহলে IDE (নিশ্চিতকরণ ছাড়াই) অ্যাপ্লিকেশনটি ইনস্টল করার সাথে সাথে এটি চালু করবে।</string>
+	<string name="idepref_jdkVersion_title">JDK সংস্করণ</string>
+	<string name="idepref_jdkVersion_summary">বর্তমানে নির্বাচিত: %1$s (বদলালে রিস্টার্ট প্রয়োজন)</string>
+
+	<!-- Preferences: Git -->
+	<string name="idepref_git_summary">Git কনফিগারেশন সেট ও আপডেট করুন</string>
+	<string name="idepref_git_author_title">লেখকের পরিচয়</string>
+	<string name="idepref_git_author_summary">কমিটের জন্য নাম ও ইমেল সেট করুন</string>
+	<string name="idepref_git_user_name_title">ব্যবহারকারীর নাম</string>
+	<string name="idepref_git_user_name_summary">কমিটে লেখকের নাম হিসেবে ব্যবহৃত হয়</string>
+	<string name="idepref_git_user_email_title">ব্যবহারকারীর ইমেল</string>
+	<string name="idepref_git_user_email_summary">কমিটে লেখকের ইমেল হিসেবে ব্যবহৃত হয়</string>
+	<string name="idepref_git_author_missing_warning">কমিট চালু করতে পছন্দসমূহে Git লেখক সেট করুন।\nআরও তথ্যের জন্য অবতারে ট্যাপ করুন।</string>
+	<string name="idepref_git_add_commit_watermark">কমিটে পরিচয়চিহ্ন যোগ করুন</string>
+	<string name="idepref_git_add_commit_watermark_summary">Git কমিটে স্বয়ংক্রিয়ভাবে AndroidIDE-dev-এর উল্লেখ যোগ করে। Git ট্যাব থেকে নির্দিষ্ট প্রজেক্টের জন্য এটি বন্ধ করা যায়।</string>
+	<string name="idepref_git_commit_watermark_title">কমিটের পরিচয়চিহ্ন</string>
+
+	<!-- Preferences: developer options -->
+	<string name="title_developer_options">বিকাশকারী অপশনগুলি</string>
+	<string name="idepref_devOptions_summary">AndroidIDE-এর জন্য পরীক্ষামূলক/ডিবাগিং অপশনগুলি</string>
+	<string name="idepref_group_debugging">ডিবাগিং</string>
+	<string name="idepref_devOptions_dumpLogs_title">ডাম্প লগ</string>
+	<string name="idepref_devOptions_dumpLogs_summary">AndroidIDE লগ ডাম্প করুন $HOME/.androidide/logs এ</string>
+	<string name="idepref_devOptions_enableLogsender_title">LogSender সক্রিয় করুন</string>
+	<string name="idepref_devOptions_enableLogsender_summary">নিষ্ক্রিয় করা হলে, অ্যাপ্লিকেশান থেকে লগগুলি AndroidIDE-এ দেখানো হবে না৷</string>
+	<string name="idepref_devOptions_ideLogsDebugging_title">IDE লগ ডিবাগিং</string>
+	<string name="idepref_devOptions_ideLogsDebugging_summary">IDE লগে ডিবাগ লগ অন্তর্ভুক্ত করুন</string>
 </resources>

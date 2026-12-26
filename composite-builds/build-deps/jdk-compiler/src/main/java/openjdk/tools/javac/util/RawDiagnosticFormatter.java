@@ -38,6 +38,7 @@ import openjdk.tools.javac.file.PathFileObject;
 import openjdk.tools.javac.tree.JCTree.*;
 
 import static openjdk.tools.javac.api.DiagnosticFormatter.PositionKind.*;
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
 
 /**
  * A raw formatter for diagnostic messages.
@@ -171,7 +172,7 @@ public final class RawDiagnosticFormatter extends AbstractDiagnosticFormatter {
         return (arg instanceof JCDiagnostic) ? "(" + s + ")" : s;
     }
     //where:
-        private static final Set<String> CODES_NEEDING_SOURCE_NORMALIZATION = Set.of(
+        private static final Set<String> CODES_NEEDING_SOURCE_NORMALIZATION = setOf(
                 "compiler.note.preview.filename", "compiler.note.preview.plural");
 
     @Override

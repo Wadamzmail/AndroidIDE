@@ -28,7 +28,9 @@ import static openjdk.tools.jdeps.JdepsFilter.DEFAULT_FILTER;
 import static openjdk.tools.jdeps.Module.*;
 import static java.lang.module.ModuleDescriptor.Requires.Modifier.*;
 import static java.util.stream.Collectors.*;
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
 
+import dev.mutwakil.androidide.compat.Java8Compat;
 import openjdk.tools.classfile.Dependency;
 
 import java.io.IOException;
@@ -69,7 +71,7 @@ public class ModuleAnalyzer {
         } else {
             this.modules = names.stream()
                 .map(configuration::findModule)
-                .flatMap(Optional::stream)
+                .flatMap(Java8Compat::stream)
                 .collect(toMap(Function.identity(), ModuleDeps::new));
         }
     }
@@ -155,12 +157,12 @@ public class ModuleAnalyzer {
             ModuleDescriptor.Builder builder = ModuleDescriptor.newModule(root.name());
 
             if (!root.name().equals(JAVA_BASE))
-                builder.requires(Set.of(MANDATED), JAVA_BASE);
+                builder.requires(setOf(MANDATED), JAVA_BASE);
 
             requiresTransitive.stream()
                 .filter(m -> !m.name().equals(JAVA_BASE))
                 .map(Module::name)
-                .forEach(mn -> builder.requires(Set.of(TRANSITIVE), mn));
+                .forEach(mn -> builder.requires(setOf(TRANSITIVE), mn));
 
             requires.stream()
                 .filter(m -> !requiresTransitive.contains(m))
@@ -204,7 +206,7 @@ public class ModuleAnalyzer {
         private void showMissingDeps() {
             // build the analyzer if there are missing dependences
             Analyzer analyzer = new Analyzer(configuration, Analyzer.Type.CLASS, DEFAULT_FILTER);
-            analyzer.run(Set.of(root), dependencyFinder.locationToArchive());
+            analyzer.run(setOf(root), dependencyFinder.locationToArchive());
             log.println("Error: Missing dependencies: classes not found from the module path.");
             Analyzer.Visitor visitor = new Analyzer.Visitor() {
                 @Override
@@ -299,10 +301,14 @@ public class ModuleAnalyzer {
             root.exports().values()
                 .stream()
                 .flatMap(Set::stream)
-                .forEach(target -> configuration.findModule(target)
-                    .ifPresentOrElse(mods::add,
-                        () -> log.format("Warning: %s not found%n", target))
-                );
+                .forEach(target -> {
+                    Optional<Module> mod = configuration.findModule(target);
+                    if (mod.isPresent()) {
+                        mods.add(mod.get());
+                    } else {
+                        log.format("Warning: %s not found%n", target);
+                    }
+                });
 
             // parse all target modules
             dependencyFinder.parse(mods.stream());

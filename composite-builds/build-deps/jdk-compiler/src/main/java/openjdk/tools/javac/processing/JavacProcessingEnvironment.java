@@ -25,6 +25,7 @@
 
 package openjdk.tools.javac.processing;
 
+import java.util.stream.Collectors;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -87,7 +88,6 @@ import openjdk.tools.javac.util.JavacMessages;
 import openjdk.tools.javac.util.List;
 import openjdk.tools.javac.util.Log;
 import openjdk.tools.javac.util.MatchingUtils;
-import openjdk.tools.javac.util.ModuleHelper;
 import openjdk.tools.javac.util.Name;
 import openjdk.tools.javac.util.Names;
 import openjdk.tools.javac.util.Options;
@@ -97,6 +97,7 @@ import static openjdk.tools.javac.code.Kinds.Kind.*;
 import openjdk.tools.javac.comp.Annotate;
 import static openjdk.tools.javac.comp.CompileStates.CompileState;
 import static openjdk.tools.javac.util.JCDiagnostic.DiagnosticFlag.*;
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
 
 /**
  * Objects of this class hold and manage the state needed to support
@@ -254,7 +255,7 @@ public class JavacProcessingEnvironment implements ProcessingEnvironment, Closea
     private Set<String> initPlatformAnnotations() {
         final String module_prefix =
             Feature.MODULES.allowedInSource(source) ? "java.base/" : "";
-        return Set.of(module_prefix + "java.lang.Deprecated",
+        return setOf(module_prefix + "java.lang.Deprecated",
                       module_prefix + "java.lang.FunctionalInterface",
                       module_prefix + "java.lang.Override",
                       module_prefix + "java.lang.SafeVarargs",
@@ -283,9 +284,6 @@ public class JavacProcessingEnvironment implements ProcessingEnvironment, Closea
                 processorClassLoader = fileManager.hasLocation(ANNOTATION_PROCESSOR_PATH)
                     ? fileManager.getClassLoader(ANNOTATION_PROCESSOR_PATH)
                     : fileManager.getClassLoader(CLASS_PATH);
-
-                if (options.isSet("accessInternalAPI"))
-                    ModuleHelper.addExports(getClass().getModule(), processorClassLoader.getUnnamedModule());
 
                 if (processorClassLoader != null && processorClassLoader instanceof Closeable closeable) {
                     compiler.closeables = compiler.closeables.prepend(closeable);
@@ -345,7 +343,7 @@ public class JavacProcessingEnvironment implements ProcessingEnvironment, Closea
             platformProcessors = platformProvider.getAnnotationProcessors()
                                                  .stream()
                                                  .map(PluginInfo::getPlugin)
-                                                 .toList();
+                                                 .collect(Collectors.toList());
         }
         List<Iterator<? extends Processor>> iterators = List.of(processorIterator,
                                                                 platformProcessors.iterator());

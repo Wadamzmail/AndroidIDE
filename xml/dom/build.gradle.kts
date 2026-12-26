@@ -19,7 +19,7 @@
 @Suppress("JavaPluginLanguageLevel")
 plugins {
     id("java-library")
-    id("org.jetbrains.kotlin.jvm")
+    alias(libs.plugins.kotlin.jvm)
 }
 
 dependencies {
