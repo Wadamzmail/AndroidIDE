@@ -23,11 +23,10 @@ import dev.mutwakil.androidide.plugins.AndroidIDEAssetsPlugin
 
 plugins {
 	id("dev.mutwakil.androidide.core-app")
-	id("com.android.application")
-	id("kotlin-android")
-	id("kotlin-kapt")
-	id("kotlin-parcelize")
-	id("androidx.navigation.safeargs.kotlin")
+	alias(libs.plugins.android.application)
+	alias(libs.plugins.android.legacy.kapt)
+	alias(libs.plugins.kotlin.parcelize)
+	alias(libs.plugins.androidx.navigation.safeargs)
 	id("dev.mutwakil.androidide.desugaring")
 	alias(libs.plugins.kotlin.compose)
 }
@@ -140,7 +139,9 @@ android {
 		}
 
 		jniLibs {
-			useLegacyPackaging = false
+			// Compress the native libraries in the APK; the installer extracts them. AGP 9 rejects
+			// android:extractNativeLibs="true" in the manifest, which did this before.
+			useLegacyPackaging = true
 		}
 	}
 
@@ -186,6 +187,7 @@ dependencies {
 	implementation(libs.common.glide)
 	implementation(libs.common.jsoup)
 	implementation(libs.common.kotlin.coroutines.android)
+	implementation(libs.okhttp)
 	implementation(libs.common.retrofit)
 	implementation(libs.common.retrofit.gson)
 	implementation(libs.common.charts)

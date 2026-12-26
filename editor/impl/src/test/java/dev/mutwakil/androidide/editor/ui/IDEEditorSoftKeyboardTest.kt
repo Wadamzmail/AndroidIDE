@@ -37,17 +37,23 @@ class IDEEditorSoftKeyboardTest {
 		keyboard: Int,
 		hidden: Int,
 	) {
-		val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+		val controller = Robolectric.buildActivity(Activity::class.java).setup()
+		val activity = controller.get()
 		activity.resources.configuration.keyboard = keyboard
 		activity.resources.configuration.hardKeyboardHidden = hidden
 		val editor = IDEEditor(activity)
-		activity.setContentView(editor)
-		shadowOf(Looper.getMainLooper()).idle()
+		try {
+			activity.setContentView(editor)
+			shadowOf(Looper.getMainLooper()).idle()
 
-		// What the editor's touch handler calls on a tap.
-		editor.showSoftInput()
+			// What the editor's touch handler calls on a tap.
+			editor.showSoftInput()
 
-		val inputMethods = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-		assertThat(shadowOf(inputMethods).isSoftInputVisible).isTrue()
+			val inputMethods = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+			assertThat(shadowOf(inputMethods).isSoftInputVisible).isTrue()
+		} finally {
+			editor.release()
+			controller.destroy()
+		}
 	}
 }

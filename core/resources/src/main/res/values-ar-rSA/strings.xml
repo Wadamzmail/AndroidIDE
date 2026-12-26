@@ -1,485 +1,1285 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-  <!-- AndroidIDE -->
-  <string name="copy" tools:override="true">نسخ</string>
-  <string name="terminal_more">المزيد…</string>
-  <string name="text_to_search">البحث عن نص</string>
-  <string name="about_option_email">البريد الإلكتروني</string>
-  <string name="about_option_website">الموقع الإلكتروني</string>
-  <string name="about_footer">أندرويد %1$s لـ %2$s</string>
-  <string name="about_subtitle">ببساطة، منصة بناء تطبيقات للاندرويد</string>
-  <string name="msg_get_package_failed">فشل في استخراج اسم الحزمة!</string>
-  <string name="msg_need_help">إذا كنت تواجه مشكلات أثناء استخدام AndroidIDE أو مع بناء التطبيقات ، يمكنك الانضمام إلى مجموعة التيليغرام وطلب المساعدة هناك.\n\nيمكنك أيضًا إرسال ملاحظات متضمنة على بريدنا الإلكتروني.</string>
-  <string name="need_help">تحتاج للمساعدة؟</string>
-  <string name="ide_preferences">إعدادات IDE</string>
-  <string name="discussions_on_telegram">المناقشات على التيليغرام</string>
-  <string name="official_tg_channel">قناة التيليغرام الرسمية</string>
-  <string name="msg_empty_view">لا يوجد بيانات</string>
-  <string name="title_terminal">التيرمنال</string>
-  <string name="reset">إعادة تعيين</string>
-  <string name="app_logs">سجلات التطبيق</string>
-  <string name="ide_logs">سجلات IDE</string>
-  <!-- LSP, Diagnostics & Completions -->
-  <string name="get_started">البدء</string>
-  <string name="msg_cannot_perform_fix">غير قادر على إجراء إصلاح سريع</string>
-  <string name="msg_performing_actions">تنفيذ إجراء الكود…</string>
-  <string name="msg_api_info_since">منذ API %s</string>
-  <string name="msg_api_info_removed">تمت إزالته في API %s</string>
-  <string name="msg_api_info_deprecated">تم إهماله في API %s</string>
-  <string name="msg_finding_references">العثور على مراجع…</string>
-  <string name="msg_finding_definition">العثور على تعريف…</string>
-  <string name="msg_no_definition">التعريف غير موجود</string>
-  <!-- Build Tools Installation -->
-  <string name="msg_no_references">لم يتم العثور على مراجع</string>
-  <string name="view_diags">التشخيصات</string>
-  <string name="title_installation_failed">فشل التثبيت</string>
-  <string name="msg_picked_isnt_dir">الملف المأخوذ ليس مجلدا!</string>
-  <string name="please_wait">رجاءا انتظر لحظة…</string>
-  <!-- Project Builder -->
-  <string name="title_unsupported_device">هذا الجهاز غير مدعوم</string>
-  <string name="msg_unsupported_device">أنت تستخدم نسخة %1$s من AndroidIDE على جهاز يعمل فقط بـ %2$s. هذه التكوينات غير معتمدة. يرجى تثبيت نسخة %2$s من AndroidIDE.</string>
-  <string name="title_clear_output">مسح المخرجات</string>
-  <string name="build_output">مخرجات البناء</string>
-  <string name="quick_run_debug">تشغيل سريع</string>
-  <string name="msg_sync_needed">تم تغيير ملفات Gradle. الرجاء إعادة بناء المشروع الخاص بك لمزامنة الاعتمادات والتهيئات.</string>
-  <string name="preparing">جاري الإعداد</string>
-  <string name="preparing_first">التحضير للبناء. قد يستغرق البناء الأول ما يصل إلى 10-15 دقيقة!</string>
-  <string name="msg_installing_gradlew">عذرا، Gradle wrapwrapper غير متوفر!\nجاري تثبيت واحدة افتراضية. سيتم تنزيل Gradle v7.4 إذا لزم الأمر.</string>
-  <string name="run">تشغيل</string>
-  <!-- Project -->
-  <string name="title_first_build">أول بناء</string>
-  <string name="msg_first_build">هذه هي المرة الأولى التي يتم فيها البناء بعد تثبيت AndroidIDE. يستغرق البناء الأول عادة وقتاً بينما يقوم تنزيل Gradle بتحميل جميع التبعيات والإضافات. قد تستغرق هذه العملية حوالي 10 - 15 دقيقة. لكن هذا يعتمد كلياً على اتصال الشبكة الخاصة بك.\n\nالرجاء التحلي بالصبر…</string>
-  <string name="create_project">إنشاء مشروع</string>
-  <string name="minimum_sdk">الحد الأدنى من SDK</string>
-  <string name="new_project">مشروع جديد</string>
-  <string name="package_name">اسم الحزمة</string>
-  <string name="project_app_name">اسم التطبيق</string>
-  <string name="msg_create_new_project_greeting">ابدأ مشروعك الرائع الجديد!</string>
-  <string name="title_confirm_open_project">فتح آخر مشروع؟</string>
-  <string name="msg_confirm_open_project">هل تريدني أن أفتح آخر مشروع مفتوح؟ المشروع المفتوح كان:\n%s</string>
-  <string name="title_close_project">غلق هذا المشروع</string>
-  <string name="msg_opened_project_does_not_exist">آخر مشروع فتح غير موجود!</string>
-  <string name="msg_create_new_project">إنشاء مشروع جديد</string>
-  <string name="msg_open_existing_project">فتح مشروع موجود</string>
-  <string name="title_confirm_project_close">إغلاق المشروع</string>
-  <!-- Templates -->
-  <string name="msg_confirm_project_close">هل أنت متأكد من رغبتك في إغلاق هذا المشروع؟ سيتم إيقاف جميع ديمونات Gradle التي بدأت بعد إغلاق هذا المشروع.</string>
-  <string name="template_basic">المشروع الأساسي</string>
-  <string name="template_empty">مشروع فارغ</string>
-  <string name="template_navigation_drawer">مشروع درج التنقل</string>
-  <string name="template_navigation_tabs">نشاط التنقل السفلي</string>
-  <string name="template_tabs">نشاط التبويب</string>
-  <string name="template_no_activity">لا يوجد نشاط</string>
-  <string name="template_no_AndroidX">دون AndroidX</string>
-  <!-- Files -->
-  <string name="save">حفظ</string>
-  <string name="menu_find">البحث</string>
-  <string name="menu_find_file">البحث في الملف</string>
-  <string name="menu_find_project">البحث في المشروع</string>
-  <string name="msg_search_modules">بحث في الوحدات البرمجية</string>
-  <string name="msg_no_modules">لا توجد وحدات في المشروع</string>
-  <string name="hint_find_project_filter">تصفية امتدادات الملف (اختياري)</string>
-  <string name="msg_find_project_filter">مفصولة بـ \'|\'</string>
-  <string name="msg_empty_search_query">الرجاء إدخال نص</string>
-  <string name="msg_select_search_modules">حدد وحدات للبحث</string>
-  <string name="msg_searching_project">البحث في المشروع، يرجى الانتظار…</string>
-  <string name="view_search_results">نتائج البحث</string>
-  <string name="project_created_successfully">أُنشئ المشروع بنجاح!</string>
-  <string name="project_creation_failed">فشل إنشاء المشروع</string>
-  <string name="msg_folder_creation_failed">فشل في إنشاء المجلد</string>
-  <string name="msg_file_creation_failed">فشل في إنشاء ملف</string>
-  <string name="msg_layout_file_creation_failed">فشل إنشاء ملف التخطيط!</string>
-  <string name="msg_folder_created">تم إنشاء المجلد بنجاح</string>
-  <string name="msg_file_created">تم إنشاء الملف بنجاح</string>
-  <string name="msg_folder_exists">المجلد موجود بالفعل</string>
-  <string name="msg_file_exists">الملف موجود بالفعل!</string>
-  <string name="msg_layout_file_exists">مِلَفّ التخطيط موجود فعلًا!</string>
-  <string name="msg_invalid_name">اسم غير صحيح!</string>
-  <string name="text_create">إنشاء</string>
-  <string name="msg_can_contain_slashes">إذا كان المسار يحتوي على فاصل الملفات (\'/\')، فسيتم إنشاء الدلائل المطلوبة (الأم) إذا لم تكن موجودة.</string>
-  <string name="folder_name">اسم المجلد</string>
-  <string name="file_name">إسم الملف</string>
-  <string name="new_name">اسم جديد</string>
-  <string name="new_file">ملف جديد</string>
-  <string name="create_auto_layout">إنشاء مِلَفّ تخطيط</string>
-  <string name="new_java_class">كلاس جافا جديد</string>
-  <string name="new_xml_resource">مصدر XML جديد</string>
-  <string name="new_folder">مجلد جديد</string>
-  <string name="title_confirm_delete">تأكيد الحذف</string>
-  <string name="msg_confirm_delete">هل أنت متأكد من أنك تريد حذف:\n%s؟</string>
-  <string name="copied">تم النسخ بنجاح</string>
-  <string name="msg_rename_file">أدخل اسم جديد للملف/المجلد.</string>
-  <string name="renamed">تمت إعادة التسمية بنجاح</string>
-  <string name="rename_failed">لا يمكن إعادة تسمية الملف.</string>
-  <string name="deleted">تم الحذف بنجاح</string>
-  <string name="delete_failed">غير قادر على حذف الملف!</string>
-  <string name="copy_path">نسخ المسار</string>
-  <string name="rename_file">إعادة تسمية</string>
-  <string name="delete_file">حذف</string>
-  <string name="action_closeAll">إغلاق الكل</string>
-  <string name="action_closeOthers">إغلاق الأخرى</string>
-  <string name="action_closeThis">أغلق هذا التبويب</string>
-  <string name="all_saved">تم حفظ جميع الملفات.</string>
-  <string name="save_failed">فشل حفظ الملفات</string>
-  <string name="msg_newfile_dest">الوجهة: %s/</string>
-  <string name="restype_drawable">مورد رسم</string>
-  <string name="restype_layout">الواجهة</string>
-  <string name="restype_menu">القائمة</string>
-  <string name="restype_other">أخرى</string>
-  <string name="classtype_class">كلاس</string>
-  <string name="classtype_activity">نشاط (واجهة)</string>
-  <string name="title_interface">واجهة مستخدم (انترفيس)</string>
-  <string name="classtype_enum">تعدد (Enum)</string>
-  <string name="msg_failed_list_files">فشل في إدراج ملفات المشروع!</string>
-  <!-- Code Editor -->
-  <string name="open_with">فتح بواسطة...</string>
-  <string name="undo">تراجع</string>
-  <string name="redo">إعادة</string>
-  <!-- Preferences -->
-  <string name="title_change_text_size">حجم خط المحرر</string>
-  <string name="idepref_about_title">حول AndroidIDE</string>
-  <string name="idepref_build_clearCache_title">مسح جميع ذاكرة التخزين المؤقت</string>
-  <string name="idepref_build_clearCache_summary">مسح دليل ذاكرة التخزين المؤقت. سيؤدي هذا إلى حذف جميع التبعيات التي تم تحميلها بواسطة Gradle. سيتم تحميل الملفات المطلوبة مرة أخرى في النسخة التالية.</string>
-  <string name="idepref_build_customgradlecommands_title">أوامر Gradle الإضافية</string>
-  <string name="idepref_build_customgradlecommands_summary">اختر أوامر إضافية سيتم إضافتها أثناء تنفيذ كل مهمة</string>
-  <string name="idepref_editor_fontsize_title">حجم الخط</string>
-  <string name="idepref_editor_fontsize_summary">حجم خط المحرر</string>
-  <string name="idepref_editor_paintingflags_title">أعلام الرسوم غير المطبوعة</string>
-  <string name="idepref_editor_paintingflags_summary">اختر ما هي الأحرف غير القابلة للطباعة التي يجب أن يرسمها المحرر</string>
-  <string name="idepref_editor_word_wrap_title">التفاف النص</string>
-  <string name="idepref_editor_word_wrap_summary">استخدام تغليف الكلمات للمحرر</string>
-  <string name="idepref_editor_use_magnifier_title">تمكين المكبر</string>
-  <string name="idepref_editor_use_magnifier_summary">تكبير النص في موضع المؤشر أثناء اختيار النص في المحرر</string>
-  <string name="idepref_editor_title">المحرر</string>
-  <string name="idepref_build_title">بناء وتشغيل</string>
-  <string name="title_open_projects">فتح آخر مشروع؟</string>
-  <string name="msg_open_projects">إذا تم تحديده، فسيتذكر IDE آخر مشروع تم فتحه وسيتم إعادة فتحه عند بدء التشغيل التالي.</string>
-  <string name="title_confirm_project_open">تأكيد فتح المشروع</string>
-  <string name="msg_confirm_project_open">اسأل قبل فتح آخر مشروع مفتوح.</string>
-  <string name="title_default_shell">استخدام shell النظام في الـterminal</string>
-  <string name="msg_default_shell">إذا تم تحديده، سيتم استخدام \'/system/bin/sh\' في التيرمنال.</string>
-  <string name="title_general">عام</string>
-  <string name="title_tab_size">حجم التبويبة</string>
-  <string name="msg_tab_size">حدد عدد المسافات لـ TAB</string>
-  <string name="msg_preferences">الإعدادات</string>
-  <string name="pref_changelog">سِجل التغييرات</string>
-  <string name="msg_editor_font_size">الرجاء اختيار حجم الخط الافتراضي للمحرر :</string>
-  <string name="msg_clear_cache">هذا الأمر سيقوم بحذف مسار/مجلد البيانات المؤقتة الذي تم أنشاءه بواسطة Gradle. إذا حذفته، قد تتأخر عملية البناء نسبياً كما سيتم تنزيل الملفات المطلوبة بواسطة Gradle مرة أخرى.\n\nهل أنت متيقِّن من حذف التخزين المؤقت؟</string>
-  <!-- Error Messages used while Logging -->
-  <!-- Layout preview and designer -->
-  <string name="title_preview_layout">معاينة التخطيط</string>
-  <string name="title_viewaction_delete">حذف</string>
-  <string name="msg_yesno_def_title">يرجى التأكيد</string>
-  <string name="msg_yesno_def_message">هل أنت متأكد؟</string>
-  <string name="msg_empty_ui_layout">لم يتم إضافة أي عرض. انقر للإضافة.</string>
-  <string name="msg_generate_xml_failed">فشل في إنشاء كود XML</string>
-  <string name="title_generating_xml">إنشاء كود XML</string>
-  <string name="msg_swipe_up">مرر لأعلى للإخراج والسجلات والمزيد.</string>
-  <string name="msg_ide_crashed">تحطم AndroidIDE</string>
-  <string name="msg_report_crash">الرجاء فتح مشكلة على github مع المكونات التالية:</string>
-  <string name="msg_crash_report_hint">انقر على الزر أدناه لنسخ السجل وفتح صفحة المشكلات.</string>
-  <string name="msg_copy_report_action">نسخ وتقرير</string>
-  <string name="title_translations">الترجمات</string>
-  <string name="action_expand_selection">توسيع التحديد</string>
-  <string name="idepref_java_matchLower_title">مطابقة المكملات في حالة الأحرف الصغيرة</string>
-  <string name="title_common">الشائعة</string>
-  <string name="title_files_unsaved">الملفات غير المحفوظة</string>
-  <string name="msg_files_unsaved">لم يتم حفظ بعض الملفات. هل ترغب في حفظها قبل الإغلاق؟ الملفات غير المحفوظة هي: \n%s</string>
-  <string name="idepref_editor_autoSave_title">حفظ قبل إغلاق الملفات</string>
-  <string name="idepref_editor_autoSave_summary">حفظ الملفات قبل إغلاقها. هذه ميزة تجريبية. من المتوقع أن تحفظ الملفات بنفسك.</string>
-  <string name="idepref_java_matchLower_summary">إذا تم تفعيله، فإن كتابة حالة صغيرة أو أحرف أعلى سوف تقترح أسماء الكلاس بالإضافة إلى أعضاء النطاق.</string>
-  <string name="idepref_editor_ligatures_title">ميزات الخط</string>
-  <string name="idepref_editor_ligatures_summary">تمكين/تعطيل ميزات الخط</string>
-  <string name="yes">نعم</string>
-  <string name="no">لا</string>
-  <string name="msg_viewaction_add_attr">إضافة سمة</string>
-  <string name="msg_file_tree">درج الملفات</string>
-  <string name="hint_attr_value">قيمة السمة</string>
-  <string name="title_format_code">تنسيق الكود</string>
-  <string name="idepref_java_useGoogleStyle_title">استخدام تنسيق الكود بنمط جافا Google</string>
-  <string name="idepref_java_useGoogleStyle_summary">استخدم إعدادات تنسيق الكود بنمط جافا لـ Google لتنسيق كود مصدر جافا.</string>
-  <string name="idepref_visiblePassword_title">علامة كلمة المرور المرئية</string>
-  <string name="idepref_visiblePassword_summary">استخدم لعلم نوع إدخال كلمة المرور المرئية في المحرر. هذا يضمن عدم اقتراح أي اقتراحات بواسطة لوحة المفاتيح الناعمة.</string>
-  <string name="previous">السابق</string>
-  <string name="title_gradle_service_notification_ticker">تم بدء خدمة بناء Gradle</string>
-  <string name="title_gradle_service_notification">خدمة بناء Gradle</string>
-  <string name="title_cancel_build">إلغاء البناء</string>
-  <string name="msg_initializing_project">تهيئة المشروع</string>
-  <string name="msg_project_initialized">تم تهيئة المشروع</string>
-  <string name="msg_project_initialization_failed">فشل تهيئة المشروع</string>
-  <string name="msg_project_not_initialized">لم يتم تهيئة المشروع</string>
-  <string name="msg_replacement">الاستبدالات</string>
-  <string name="title_sync_project">مزامنة المشروع</string>
-  <string name="wizard_save_location">موقع الحفظ</string>
-  <string name="wizard_language">لغة المشروع</string>
-  <string name="next">التالي</string>
-  <string name="exit">خروج</string>
-  <string name="idepref_title_customGradleInstallation">تثبيت Gradle المخصصة</string>
-  <string name="idepref_msg_customGradleInstallation">حدد تثبيت Gradle مخصص لاستخدامه في البناء. سيقوم بتغيير الإصدار المحدد في gradle-wrapper.properties.</string>
-  <string name="msg_gradle_installation_path">مسار تثبيت Gradle</string>
-  <string name="msg_gradle_installation_input_help">اتركه فارغاً لاستخدام Gradle wrapper.</string>
-  <string name="build_status_idle">لا يوجد بناء قيد التقدم</string>
-  <string name="build_status_in_progress">البناء جارٍ...</string>
-  <string name="build_status_failed">فشل البناء. راجع إخراج البناء لمزيد من التفاصيل.</string>
-  <string name="build_status_sucess">تم البناء بنجاح</string>
-  <string name="msg_output_text_extraction_failed">فشل الحصول على نص من المحرر</string>
-  <string name="err_invalid_data_by_intent">البيانات غير صالحة للقصد.</string>
-  <string name="msg_select_from_primary_storage">حدد مجلد من وحدة التخزين الرئيسية</string>
-  <string name="err_authority_not_allowed">السلطة \'\'%s\' غير مسموح بها</string>
-  <string name="idepref_useIcu_title">استخدام مكتبة ICU</string>
-  <string name="idepref_useIcu_summary">استخدم مكتبة ICU لاستخدام استعادة حواف الكلمات للنقر المزدوج والضغط المطول على اختيار الكلمات.</string>
-  <!--The text sorrounded with '@@' is spanned as clickable.-->
-  <!--There must be exactly two '@@' sorrounding the text that should be clickable.-->
-  <string name="msg_swipe_for_output">مرر لأعلى لعرض @@مخرجات البناء@@</string>
-  <string name="idepref_editor_useSoftTabs_title">استخدام علامة التبويب الناعمة</string>
-  <string name="idepref_editor_useSoftTabs_summary">اختر ما إذا كان سيتم استخدام المسافات بدلاً من حرف التبويب (\\t).</string>
-  <string name="btn_donate">تبرع</string>
-  <string name="btn_docs">إرشادات الإستخدام</string>
-  <string name="btn_close">إغلاق</string>
-  <string name="msg_ignore_case">تجاهل الحالة</string>
-  <string name="msg_use_regex">استخدم التعبير النصي (regex)</string>
-  <string name="idepref_buildnrun_summary">تكوين بناء Gradle.</string>
-  <string name="configure">تهيئة</string>
-  <string name="about">عن التطبيق</string>
-  <string name="idepref_github_summary">AndroidIDE مفتوح المصدر!</string>
-  <string name="idepref_channel_summary">اشترك للحصول على أحدث تحديثات.</string>
-  <string name="idepref_group_summary">مناقشة الميزات، الأخطاء والتحسينات هنا.</string>
-  <string name="idepref_changelog_summary">ما الجديد في هذا الإصدار؟ </string>
-  <string name="idepref_about_summary">المزيد عن AndroidIDE.</string>
-  <string name="idepref_general_summary">إعدادات IDE العامة.</string>
-  <string name="idepref_editor_summary">تهيئة المحرر.</string>
-  <string name="idepref_xml_trimFinalNewLine_title">تقليم السطر الجديد النهائي</string>
-  <string name="idepref_xml_insertFinalNewLine_title">إدراج سطر جديد نهائي</string>
-  <string name="idepref_xml_trimFinalNewLine_summary">إزالة سطر فارغ إضافي في نهاية الملف</string>
-  <string name="idepref_xml_insertFinalNewLine_summary">إدراج سطر جديد فارغ في نهاية الملف.</string>
-  <string name="idepref_xml_splitAttributes_title">تقسيم السمات</string>
-  <string name="idepref_xml_splitAttributes_summary">تنسيق السمات على سطر جديد</string>
-  <string name="idepref_xml_joinCDataLines_title">الانضمام إلى خطوط CDATA</string>
-  <string name="idepref_xml_joinCDataLines_summary">تطبيع المحتوى داخل CDATA.</string>
-  <string name="idepref_xml_joinComment_title">تجميع (ربط) اسطر التعليق</string>
-  <string name="idepref_xml_joinComment_summary">تطبيع المحتوى داخل التعليقات.</string>
-  <string name="idepref_xml_joinContent_title">تجميع (ربط) اسطر المحتوى</string>
-  <string name="idepref_xml_joinContent_summary">تطبيع المحتوى داخل العناصر.</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_title">المسافة قبل علامة إغلاق فارغة</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_summary">إدراج مسافة بيضاء قبل وضع علامة إغلاق ذاتي بين قوسين نهائيين.</string>
-  <string name="idepref_xml_preserveEmptyContent_title">الحفاظ على المحتوى الفارغ</string>
-  <string name="idepref_xml_preserveEmptyContent_summary">الحفاظ على المحتوى الفارغ داخل العناصر (المسافات البيضاء، الخطوط الجديدة، علامات التبويب، إلخ).</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_title">الحفاظ على فواصل الخط</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_summary">الحفاظ على فواصل الخط بين السمات.</string>
-  <string name="idepref_xml_closingBrackNewLine_title">إغلاق الأقواس في الخط الجديد</string>
-  <string name="idepref_xml_closingBrackNewLine_summary">ضع القوس المغلق على سطر جديد.</string>
-  <string name="idepref_xml_trimTrailingWs_title">تقليم المسافة البيضاء</string>
-  <string name="idepref_xml_trimTrailingWs_summary">إزالة المسافات البيضاء إضافية في نهاية الخطوط.</string>
-  <string name="idepref_maxLineWidth_title">أقصى عرض للسطر</string>
-  <string name="idepref_maxLineWidth_summary">الحد الأقصى لعدد الأحرف التي يجب أن تكون في السطر.</string>
-  <string name="idepref_splitAttrIndentSize_title">فصل حجم العوز للسمات </string>
-  <string name="idepref_splitAttrIndentSize_summary">عدد المسافات المراد إضافتها لسمات التقسيم.</string>
-  <string name="idepref_preservedNewLines_title">احتفظ بخطوط جديدة</string>
-  <string name="idepref_preservedNewLines_summary">• الحد الأقصى لعدد فترات التوقف المستمرة التي ينبغي الحفاظ عليها.</string>
-  <string name="idepref_emptyElements_title">سلوك العناصر الفارغة</string>
-  <string name="idepref_emptyElements_summary">اختر سلوك التنسيق للعناصر الفارغة.</string>
-  <string name="xml_formatting_options">خيارات تنسيق XML</string>
-  <string name="xml_formatting_options_summary">تهيئة تنسيق XML</string>
-  <string name="idepref_customFont_title">استخدام خط مخصص</string>
-  <string name="idepref_customFont_summary">في حالة التمكين، سيتم استخدام الملف الموجود على \"/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf\" كخط محرر.</string>
-  <string name="msg_installing_apk">تثبيت APK...</string>
-  <string name="msg_action_open_application">هل تريد فتح التطبيق؟</string>
-  <string name="title_gradle_service_notification_channel">خدمة بناء AndroidIDE</string>
-  <string name="msg_hex_color_code">رمز اللون Hex</string>
-  <string name="msg_color_picker_pick">انتقاء</string>
-  <string name="msg_chmod_exec">إعداد أذونات قابلة للتنفيذ…</string>
-  <string name="msg_linking">ربط %1$s بـ %2$s</string>
-  <string name="msg_extracting_hooks">استخراج مكتبات الرابط…</string>
-  <string name="msg_empty_package">اسم الحزمة فارغ</string>
-  <string name="msg_package_is_not_valid">اسم الحزمة غير صالح</string>
-  <string name="msg_package_is_to_long">اسم الحزمة طويل</string>
-  <string name="msg_package_not_valid_char_1">لا يمكن أن يكون الرمز \'_\' أول حرف في شريحة الحزمة</string>
-  <string name="msg_package_not_use_digit_first">لا يمكن أن يكون الرقم أول حرف في شريحة الحزمة</string>
-  <string name="msg_package_not_valid_char_2">الحرف \"%1$s\" غير مسموح به في أسماء حزمة تطبيقات Android</string>
-  <string name="msg_package_mus_have_dot">يجب أن تحتوي الحزمة على فاصل \'.\' واحد على الأقل</string>
-  <string name="action_import_classes">استيراد الكلاس(ات)</string>
-  <string name="action_generate_setters_getters">إنشاء محدثات (setters)/مستخرجات (getters)</string>
-  <string name="action_add_throws">اضافة \'اطلاق خطأ\'</string>
-  <string name="action_comment_line">تعليق السطر</string>
-  <string name="action_create_missing_method">إنشاء الفويد الناقصة</string>
-  <string name="action_convert_to_block">تحويل إلى مكوّنات</string>
-  <string name="action_generate_constructor">إنشاء مولد كلاس (constructor)</string>
-  <string name="action_implement_abstract_methods">اضافة الفويد الاساسية</string>
-  <string name="action_remove_class">حذف الكلاس</string>
-  <string name="action_remove_method">إزالة الفويد</string>
-  <string name="action_remove_unused_throws">إزالة اطلاقات الاخطاء غير المستخدم</string>
-  <string name="action_suppress_unchecked_warning">قمع تحذير \'غير محدد\'</string>
-  <string name="action_uncomment_line">ازالة تعليق السطر</string>
-  <string name="action_convert_to_statement">تحويل إلى شكل</string>
-  <string name="msg_select_fields">اختر الحقول</string>
-  <string name="msg_no_fields_selected">لم يتم اختيار أي حقل.</string>
-  <string name="msg_no_fields_found">لا توجد حقول</string>
-  <string name="action_override_superclass_methods">اعادة كتابة فويد الكلاس الاب</string>
-  <string name="msg_no_methods_selected">لم يتم اختيار أي حقل.</string>
-  <string name="msg_cannot_override_methods">غير قادر على اعادة كتابة الفويد</string>
-  <string name="msg_cannot_generate_setters_getters">غير قادر على إنشاء فويد محدثات و مستخرجات</string>
-  <string name="msg_select_methods">حدد فويد لاعادة كتابتها</string>
-  <string name="msg_no_overridable_methods">غير قادر على العثور على أي فويد يمكن اعادة كتابتها</string>
-  <string name="action_goto_definition">الانتقال إلى التعريف</string>
-  <string name="action_find_references">البحث عن مراجع</string>
-  <string name="action_generate_toString">إنشاء toString()</string>
-  <string name="action_remove_unused_imports">إزالة الامبورت غير المستخدمة</string>
-  <string name="action_organize_imports">تنظيم الاستيراد (امبورت)</string>
-  <string name="msg_cannot_generate_toString">غير قادر على إنشاء تطبيق toString()</string>
-  <string name="msg_toString_overridden">toString() تم تجهيزها بالفعل</string>
-  <string name="action_generate_missing_constructor">إنشاء مولد كلاس (constructor) مفقود</string>
-  <string name="msg_cannot_generate_constructor">غير قادر على إنشاء المولد</string>
-  <string name="msg_constructor_available">المولد بنفس المعطيات (باراميتر) متوفر بالفعل</string>
-  <string name="replace">إستبدال</string>
-  <string name="replaceAll">استبدال الكل</string>
-  <string name="title_run_tasks">تشغيل المهام</string>
-  <string name="hint_search_tasks">البحث عن المهام…</string>
-  <string name="msg_err_select_tasks">الرجاء تحديد المهام لتشغيلها</string>
-  <string name="title_confirmation">التأكيد</string>
-  <string name="msg_tasks_to_run">سيتم تشغيل المهام التالية، بالترتيب. انقر فوق الزر \'تشغيل\' مرة أخرى للتأكيد.\n\n%1$s</string>
-  <string name="msg_loading_tasks">جارٍ تحميل المهام...</string>
-  <!-- GIT -->
-  <string name="git_clone">نسخ</string>
-  <string name="git_clone_repo">نسخ مشروع Git</string>
-  <string name="git_clone_repo_url">رابط المشروع</string>
-  <string name="git_clone_in_progress">نسخ مشروع Git...</string>
-  <string name="git_clone_success">تم نسخ مشروع Git بنجاح</string>
-  <string name="git_clone_failed">فشل في استنساخ مشروع git</string>
-  <string name="msg_select_attr">حدد سمة من القائمة أدناه</string>
-  <string name="action_show_hierarchy">عرض التسلسل الهرمي للتخطيط</string>
-  <string name="idepref_editor_colorScheme">نظام الألوان</string>
-  <string name="idepref_editor_colorScheme_summary">اختر مخطط الألوان لاستخدامه في المحرر</string>
-  <string name="idepref_general_uiMode">نمط واجهة المستخدم</string>
-  <string name="idepref_general_uiMode_summary">اختر وضع واجهة المستخدم لـ IDE</string>
-  <string name="uiMode_light">فاتح</string>
-  <string name="uiMode_dark">مظلم</string>
-  <string name="uiMode_system">اتبع النظام</string>
-  <string name="idepref_general_themeSelector_title">سمة</string>
-  <string name="idepref_general_themeSelector_summary">اختر سمة لـ AndroidIDE (تتطلب إعادة التشغيل).</string>
-  <string name="idepref_general_projectConfig">تهيئة المشروع</string>
-  <string name="msg_app_launch_failed">فشل التشغيل. يجب تثبيت التطبيق أولاً.</string>
-  <string name="idepref_java_diagnosticEnabled_title">التشخيصات مفعلة</string>
-  <string name="idepref_java_diagnosticsEnabled_summary">(تجريبي) ما إذا ينبغي تحليل ملفات مصدر جافا بحثا عن أخطاء أم لا.</string>
-  <string name="title_reload_color_schemes">إعادة تحميل أنظمة الألوان</string>
-  <string name="msg_dir_picker_failed">فشل تشغيل مختار الملفات: %1$s</string>
-  <string name="msg_tooling_server_unavailable">أداة خادم API غير متوفرة. تحقق من إخراج البناء وسجلات IDE للأخطاء.</string>
-  <string name="idepref_deleteEmptyLines_title">حذف الأسطر الفارغة عند المسح</string>
-  <string name="idepref_deleteEmptyLines_summary">ما إذا كان على المحرر حذف الأسطر الفارغة عند المسح للخلف بضغطة واحدة أم لا.</string>
-  <string name="idepref_deleteTabs_title">حذف التاب عند المسح</string>
-  <string name="idepref_deleteTabs_summary">عند تفعيلها، المحرر سيحذف الفراغات المساوية لعرض التاب (غالبا 4 فراغ) عند الضغط على مسح النص.</string>
-  <string name="btn_sync">مزامنة</string>
-  <string name="btn_ignore_changes">تجاهل التغييرات</string>
-  <string name="title_fix_imports">أصلح الواردات (إمبورت)</string>
-  <string name="msg_no_unresolved_classes">لم يتم العثور على أسماء الكلاس</string>
-  <string name="title_class_chooser">أي %1$s؟</string>
-  <string name="permlab_bind_logger_service">ربط بخدمة التسجيل</string>
-  <string name="permdesc_bind_logger_service">السماح لهذا التطبيق بربطه مع خدمة تسجيل اللوغ لـ AndroidIDE. هذا الامر مطلوب لـ AndroidIDE لقراءة السجلات (اللوغ) لهذا التطبيق.</string>
-  <string name="wizard_module_name">اسم الإضافة</string>
-  <string name="wizard_module_type">نوع الإضافة</string>
-  <string name="msg_invalid_module_name">أسم إضافة غير صالح</string>
-  <string name="msg_value_empty">القيمة فارغة</string>
-  <string name="msg_file_not_exist">الملف غير موجود</string>
-  <string name="msg_path_must_be_file">يجب أن يكون مسار إلى ملف</string>
-  <string name="msg_classname_with_keywords">اسم الكلاس يحتوي على كلمات مفتاحية</string>
-  <string name="msg_path_must_be_dir">يجب أن يكون المسار إلى مجلد</string>
-  <string name="msg_invalid_layout_name">اسم ملف التخطيط غير صالح</string>
-  <string name="msg_invalid_project_details">تفاصيل المشروع غير صالحة</string>
-  <string name="msg_use_kts">استخدام سكريبت كوتلن (.kts) لإنشاء ملفات بناء غرادل</string>
-  <string name="title_privacy">الخصوصية</string>
-  <string name="title_androidide_statistics">إحصائيات التطبيق</string>
-  <string name="msg_androidide_statistics">ساعدنا في تحسين التطبيق مِن خلال توفير إحصائيات مجهولة المصدر. سوف نجمع المعلومات الأساسية حول جهازك لإحصاءات قاعدة المستخدمين فقط. يمكن عرض البيانات الدقيقة التي تتم مشاركتها في التفضيلات. بياناتك آمنة ولا تتم مشاركتها مع خَدَمَات الجهات الخارجية. يمكنك إلغاء الاشتراك في أي وقت في تفضيلاتك.</string>
-  <string name="summary_anonymous_usage_stats">إحصائيات الإستخدام المجهول</string>
-  <string name="idepref_stats_optIn_title">مجموعة الإحصائيات</string>
-  <string name="idepref_stats_optIn_summary">السماح بجمع مقاييس التثبيت وإحصائيات الجهاز (مجهول تماما).</string>
-  <string name="title_unique_id">ايدي ‏مميز</string>
-  <string name="title_device">الجهاز</string>
-  <string name="title_app_version">إصدار التطبيق</string>
-  <string name="title_country">البلد</string>
-  <string name="title_cpu_arch">بناء CPU</string>
-  <string name="title_preview_data">معاينة البيانات</string>
-  <string name="title_android_version">اصدار الاندرويد</string>
-  <string name="btn_opt_in">الاشتراك</string>
-  <string name="title_developer_options">خيارات المطور</string>
-  <string name="idepref_devOptions_summary">خيارات تجريبية/تصحيح أخطاء AndroidIDE</string>
-  <string name="idepref_group_debugging">تصحيح الأخطاء</string>
-  <string name="idepref_devOptions_dumpLogs_title">تفريغ السجلات</string>
-  <string name="idepref_devOptions_dumpLogs_summary">تفريغ سجلات AndroidIDE إلى $HOME/.androidide/logs</string>
-  <string name="msg_emptyview_applogs">قم بتشغيل النسخة التصحيحية (debug) من تطبيقك لعرض السجلات هنا.</string>
-  <string name="msg_logsender_disabled">تم تعطيل إرسال السجل. يمكنك تمكينه في الخيارات.</string>
-  <string name="msg_emptyview_idelogs">تظهر سجلات من بيئة التطوير المتكاملة هنا.</string>
-  <string name="msg_emptyview_diagnostics">افتح ملف لعرض نتائج التشخيص الخاصة به</string>
-  <string name="msg_emptyview_buildoutput">"قم ببناء التطبيق أو تشغيل مهمة لرؤية نتائج بنائه هنا. "</string>
-  <string name="msg_codeaction_failed">فشلت في تنفيذ الإجراء.</string>
-  <string name="idepref_devOptions_enableLogsender_title">تمكين مرسل السجلات.</string>
-  <string name="idepref_devOptions_enableLogsender_summary">عند التعطيل، لن يتم عرض سجلات التطبيقات في AndroidIDE.</string>
-  <string name="title_build_variants">Build variants</string>
-  <string name="title_apply">Apply</string>
-  <string name="title_discard">Discard</string>
-  <string name="msg_build_variants_fetch_failed">Failed to fetch build variants</string>
-  <string name="title_choose_application">Choose application</string>
-  <string name="err_selected_variant_not_found">Selected build variant not found</string>
-  <string name="title_disconnect_log_senders">Disconnect log senders</string>
-  <string name="title_begin_long_select">Begin long select</string>
-  <string name="idepref_editor_stickScroll_title">Sticky scroll</string>
-  <string name="idepref_editor_stickyScroll_summary">Show the current scope at the top while scrolling the editor.</string>
-  <string name="idepref_launchAppAfterInstall_title">Launch app after installation</string>
-  <string name="idepref_launchAppAfterInstall_summary">If enabled, the IDE will (without confirmation) launch the application right after it is installed.</string>
-  <string name="title_run_options">Run options</string>
-  <string name="err_cannot_determine_package">Cannot run application. Unable to determine package name.</string>
-  <string name="msg_launch_failure_no_app_module">Cannot run application. No application modules found in project.</string>
-  <string name="title_launch_app">Launch app</string>
-  <string name="title_experiment_flavor">Experimental</string>
-  <string name="msg_experimental_flavor">You are using %1$s variant of AndroidIDE on a %2$s device. This configuration may work, but it\'ll result in reduced performance and possible security vulnerabilities. Please avoid using this configuration whenever possible.</string>
-  <string name="idepref_editor_pinLineNumbers_title">Pin line numbers</string>
-  <string name="idepref_editor_pinLineNumbers_summary">Whether the editor should pin line number panel when scrolled horizontally.</string>
-  <string name="theme_blue_wave">Blue Wave</string>
-  <string name="theme_sunny_glow">Sunny Glow</string>
-  <string name="theme_material_you">Material You</string>
-  <string name="idepref_general_localeSelector_title">Language</string>
-  <string name="idepref_general_localeSelector_summary">Select a language for AndroidIDE.</string>
-  <string name="locale_system_default">System Default</string>
-  <string name="msg_project_dir_inaccessible">Project directory is not accessible</string>
-  <string name="msg_file_is_not_dir">Selected file is not a directory</string>
-  <string name="msg_project_dir_doesnt_exist">Project directory does not exist</string>
-  <string name="msg_files_being_saved">A file save operation is already in progress!</string>
-  <string name="title_install_tools">SDK Installation</string>
-  <string name="subtitle_install_tools">Install the development tools</string>
-  <string name="msg_install_tools">The development tools must be installed for the IDE to work. Clicking the done button will open terminal to install the tools. To install, follow the instructions <![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html">here</a>.<br/><br/>Or read the <a href="https://docs.androidide.com/">documentation</a>]]>.</string>
-  <string name="greeting_title">Welcome</string>
-  <string name="greeting_subtitle">Learn, build, launch. All on your Android.</string>
-  <string name="title_grant">Grant</string>
-  <string name="permission_title_storage">Storage</string>
-  <string name="permission_desc_storage">Required to access project files.</string>
-  <string name="permission_desc_install_packages">Allow installing APKs built with AndroidIDE.</string>
-  <string name="permission_title_install_packages">Install packages</string>
-  <string name="onboarding_title_permissions">Permissions</string>
-  <string name="onboarding_subtitle_permissions">AndroidIDE requires the following permissions</string>
-  <string name="msg_grant_permissions">Please grant the permissions to continue.</string>
-  <string name="msg_no_internet">It seems you\'re offline. Check your internet connection.</string>
-  <string name="msg_connected_to_cellular">Heads up! You\'re using cellular data.</string>
-  <string name="msg_connected_to_metered_connection">Heads up! You\'re on a metered network.</string>
-  <string name="msg_disable_background_data_restriction">Disable background data restriction to avoid installation failures.</string>
-  <string name="msg_cannot_create_terminal_session">Unable to create terminal session</string>
-  <string name="action_auto_install">Automatic installation</string>
-  <string name="action_manual_install">Manual installation</string>
-  <string name="hint_android_sdk_version">Android SDK version</string>
-  <string name="hin_jdk_version">JDK version</string>
-  <string name="action_install_git">Install Git</string>
-  <string name="action_install_openssh">Install OpenSSH</string>
-  <string name="msg_terminal_new_sessions_disabled">Cannot create session. New sessions are disabled!</string>
-  <string name="title_install_location_error">Install location error</string>
-  <string name="title_unsupported_user">Unsupported user</string>
-  <string name="title_socials">Socials</string>
-  <string name="title_contributors">Contributors</string>
-  <string name="summary_contributors">Top community contributors.</string>
-  <string name="title_github_contributors">GitHub Contributors</string>
-  <string name="title_crowdin_translators">Crowdin Translators</string>
-  <string name="title_misc">Misc</string>
-  <string name="title_contribute">Contribute</string>
-  <string name="summary_contribute">It\'s not just an IDE, it\'s a community. Contribute code, ideas, and passion to AndroidIDE.</string>
-  <string name="msg_app_unavailable_for_intent">No application available to handle intent.</string>
-  <string name="title_open_source_licenses">Open source licenses</string>
-  <string name="summary_open_source_licenses">View open source licenses.</string>
-  <string name="idepref_jdkVersion_title">JDK version</string>
-  <string name="idepref_jdkVersion_summary">Currently selected: %1$s (requires restart if changed)</string>
+
+	<!-- App, about and community: titles -->
+	<string name="about_subtitle">ببساطة، منصة بناء تطبيقات للاندرويد</string>
+	<string name="idepref_about_title">حول AndroidIDE</string>
+	<string name="title_translations">الترجمات</string>
+	<string name="idepref_github_summary">AndroidIDE مفتوح المصدر!</string>
+	<string name="idepref_channel_summary">اشترك للحصول على أحدث تحديثات.</string>
+	<string name="idepref_group_summary">مناقشة الميزات، الأخطاء والتحسينات هنا.</string>
+	<string name="idepref_changelog_summary">ما الجديد في هذا الإصدار؟ </string>
+	<string name="idepref_about_summary">المزيد عن AndroidIDE.</string>
+	<string name="title_socials">التواصل الاجتماعي</string>
+	<string name="title_contributors">المساهمون</string>
+	<string name="summary_contributors">أبرز المساهمين من المجتمع.</string>
+	<string name="title_github_contributors">مساهمو GitHub</string>
+	<string name="title_crowdin_translators">مترجمو Crowdin</string>
+	<string name="title_misc">متفرقات</string>
+	<string name="title_contribute">ساهم</string>
+	<string name="summary_contribute">إنها ليست مجرد بيئة تطوير، بل مجتمع. ساهم بالشيفرة والأفكار والشغف في AndroidIDE.</string>
+	<string name="title_open_source_licenses">تراخيص المصادر المفتوحة</string>
+	<string name="summary_open_source_licenses">عرض تراخيص المصادر المفتوحة.</string>
+
+	<!-- App, about and community: actions -->
+	<string name="need_help">تحتاج للمساعدة؟</string>
+	<string name="btn_donate">تبرع</string>
+	<string name="btn_docs">إرشادات الإستخدام</string>
+
+	<!-- App, about and community: labels -->
+	<string name="about_option_email">البريد الإلكتروني</string>
+	<string name="about_option_website">الموقع الإلكتروني</string>
+	<string name="about_footer">أندرويد %1$s لـ %2$s</string>
+	<string name="discussions_on_telegram">المناقشات على التيليغرام</string>
+	<string name="official_tg_channel">قناة التيليغرام الرسمية</string>
+	<string name="pref_changelog">سِجل التغييرات</string>
+	<string name="about">عن التطبيق</string>
+
+	<!-- App, about and community: messages -->
+	<string name="msg_get_package_failed">فشل في استخراج اسم الحزمة!</string>
+	<string name="msg_need_help">إذا كنت تواجه مشكلات أثناء استخدام AndroidIDE أو مع بناء التطبيقات ، يمكنك الانضمام إلى مجموعة التيليغرام وطلب المساعدة هناك.\n\nيمكنك أيضًا إرسال ملاحظات متضمنة على بريدنا الإلكتروني.</string>
+
+	<!-- Common: titles -->
+	<string name="title_confirmation">التأكيد</string>
+
+	<!-- Common: actions -->
+	<string name="reset">إعادة تعيين</string>
+	<string name="msg_ok">حسنًا</string>
+	<string name="create">إنشاء</string>
+	<string name="back">رجوع</string>
+	<string name="save">حفظ</string>
+	<string name="yes">نعم</string>
+	<string name="no">لا</string>
+	<string name="exit">خروج</string>
+	<string name="navigate_up">الانتقال إلى الأعلى</string>
+	<string name="options">خيارات</string>
+	<string name="history">السجل</string>
+	<string name="cancel">إلغاء</string>
+	<string name="btn_close">إغلاق</string>
+	<string name="close">إغلاق</string>
+	<string name="retry">إعادة المحاولة</string>
+	<string name="title_apply">تطبيق</string>
+	<string name="title_discard">تجاهل</string>
+	<string name="dismiss">تجاهل</string>
+
+	<!-- Common: labels -->
+	<string name="unknown">غير معروف</string>
+
+	<!-- Common: messages -->
+	<string name="msg_empty_view">لا يوجد بيانات</string>
+	<string name="warning">تحذير</string>
+	<string name="error">خطأ</string>
+	<string name="unknown_error">"حدث خطأ غير معروف. "</string>
+	<string name="please_wait">رجاءا انتظر لحظة…</string>
+	<string name="msg_app_unavailable_for_intent">لا يوجد تطبيق متاح لتنفيذ هذا الطلب.</string>
+
+	<!-- Statistics and privacy: titles -->
+	<string name="title_privacy">الخصوصية</string>
+	<string name="title_androidide_statistics">إحصائيات التطبيق</string>
+	<string name="summary_anonymous_usage_stats">إحصائيات الإستخدام المجهول</string>
+	<string name="idepref_stats_optIn_title">مجموعة الإحصائيات</string>
+	<string name="idepref_stats_optIn_summary">السماح بجمع مقاييس التثبيت وإحصائيات الجهاز (مجهول تماما).</string>
+	<string name="title_unique_id">ايدي ‏مميز</string>
+	<string name="title_device">الجهاز</string>
+	<string name="title_app_version">إصدار التطبيق</string>
+	<string name="title_country">البلد</string>
+	<string name="title_cpu_arch">بناء CPU</string>
+	<string name="title_preview_data">معاينة البيانات</string>
+	<string name="title_android_version">اصدار الاندرويد</string>
+
+	<!-- Statistics and privacy: actions -->
+	<string name="btn_opt_in">الاشتراك</string>
+
+	<!-- Statistics and privacy: messages -->
+	<string name="msg_androidide_statistics">ساعدنا في تحسين التطبيق مِن خلال توفير إحصائيات مجهولة المصدر. سوف نجمع المعلومات الأساسية حول جهازك لإحصاءات قاعدة المستخدمين فقط. يمكن عرض البيانات الدقيقة التي تتم مشاركتها في التفضيلات. بياناتك آمنة ولا تتم مشاركتها مع خَدَمَات الجهات الخارجية. يمكنك إلغاء الاشتراك في أي وقت في تفضيلاتك.</string>
+
+	<!-- Device compatibility and crash reports: titles -->
+	<string name="no_ide_title">مكونات AndroidIDE مفقودة</string>
+	<string name="no_ide_summary">يبدو أن هذا التطبيق غير مكتمل أو غير رسمي، إذ ينقصه نظام البناء الخاص بـ AndroidIDE. للاستفادة من جميع الميزات، يُرجى تثبيت AndroidIDE الرسمي من مصدر موثوق.</string>
+	<string name="title_unsupported_device">هذا الجهاز غير مدعوم</string>
+	<string name="title_experiment_flavor">تجريبي</string>
+	<string name="title_install_location_error">خطأ في موقع التثبيت</string>
+	<string name="title_unsupported_user">مستخدم غير مدعوم</string>
+
+	<!-- Device compatibility and crash reports: messages -->
+	<string name="msg_unsupported_device">أنت تستخدم نسخة %1$s من AndroidIDE على جهاز يعمل فقط بـ %2$s. هذه التكوينات غير معتمدة. يرجى تثبيت نسخة %2$s من AndroidIDE.</string>
+	<string name="msg_ide_crashed">تحطم AndroidIDE</string>
+	<string name="msg_report_crash">الرجاء فتح مشكلة على github مع المكونات التالية:</string>
+	<string name="msg_crash_report_hint">انقر على الزر أدناه لنسخ السجل وفتح صفحة المشكلات.</string>
+	<string name="msg_copy_report_action">نسخ وتقرير</string>
+	<string name="msg_experimental_flavor">أنت تستخدم نسخة %1$s من AndroidIDE على جهاز %2$s. قد يعمل هذا الإعداد، لكنه سيؤدي إلى أداء أقل وثغرات أمنية محتملة. يُرجى تجنب استخدامه كلما أمكن.</string>
+
+	<!-- Setup and permissions: titles -->
+	<string name="ide_install_title">نظام بناء AndroidIDE</string>
+	<string name="title_installation_failed">فشل التثبيت</string>
+	<string name="title_install_tools">تثبيت SDK</string>
+	<string name="subtitle_install_tools">تثبيت أدوات التطوير</string>
+	<string name="greeting_title">مرحبًا</string>
+	<string name="greeting_subtitle">تعلّم وابنِ وانطلق. كل ذلك على جهاز Android.</string>
+	<string name="permission_title_storage">التخزين</string>
+	<string name="permission_desc_storage">مطلوب للوصول إلى ملفات المشروع.</string>
+	<string name="permission_desc_install_packages">السماح بتثبيت ملفات APK المبنية باستخدام AndroidIDE.</string>
+	<string name="permission_title_install_packages">تثبيت الحزم</string>
+	<string name="onboarding_title_permissions">الأذونات</string>
+	<string name="onboarding_subtitle_permissions">يتطلب AndroidIDE الأذونات التالية</string>
+	<string name="permission_title_overlay_window">النافذة العائمة</string>
+	<string name="permission_desc_overlay_window">السماح لـ AndroidIDE-Dev بعرض نوافذ فوق التطبيقات الأخرى.</string>
+	<string name="permission_overlay_restricted_dialog_title">تفعيل الإعدادات المقيّدة</string>
+	<string name="permission_title_notifications">الإشعارات</string>
+	<string name="permission_desc_notifications">السماح لـ AndroidIDE-Dev بعرض الإشعارات.</string>
+
+	<!-- Setup and permissions: actions -->
+	<string name="btn_proceed_str">متابعة</string>
+	<string name="get_started">البدء</string>
+	<string name="open_ide_cfg_msg">فتح الإعدادات</string>
+	<string name="title_grant">منح</string>
+	<string name="action_auto_install">تثبيت تلقائي</string>
+	<string name="action_manual_install">تثبيت يدوي</string>
+	<string name="action_install_git">تثبيت Git</string>
+	<string name="action_install_openssh">تثبيت OpenSSH</string>
+	<string name="permission_overlay_open_app_info">فتح معلومات التطبيق</string>
+
+	<!-- Setup and permissions: labels -->
+	<string name="cfg_installed_ndk_version">إصدار NDK المثبّت: %s</string>
+	<string name="cfg_installed_cmake_version">إصدار CMake المثبّت: %s</string>
+	<string name="permlab_bind_logger_service">ربط بخدمة التسجيل</string>
+	<string name="permdesc_bind_logger_service">السماح لهذا التطبيق بربطه مع خدمة تسجيل اللوغ لـ AndroidIDE. هذا الامر مطلوب لـ AndroidIDE لقراءة السجلات (اللوغ) لهذا التطبيق.</string>
+	<string name="hint_android_sdk_version">إصدار Android SDK</string>
+	<string name="hin_jdk_version">إصدار JDK</string>
+
+	<!-- Setup and permissions: messages -->
+	<string name="no_internet">لا يوجد اتصال بالإنترنت</string>
+	<string name="ide_ask_install_message">هل تريد بالتأكيد تثبيت %1$s؟</string>
+	<string name="preparing_first">التحضير للبناء. قد يستغرق البناء الأول ما يصل إلى 10-15 دقيقة!</string>
+	<string name="msg_chmod_exec">إعداد أذونات قابلة للتنفيذ…</string>
+	<string name="msg_linking">ربط %1$s بـ %2$s</string>
+	<string name="msg_extracting_hooks">استخراج مكتبات الرابط…</string>
+	<string name="msg_install_tools">يجب تثبيت أدوات التطوير حتى تعمل بيئة التطوير. سيؤدي النقر على زر الإنهاء إلى فتح الطرفية لتثبيت الأدوات. للتثبيت، اتبع التعليمات <![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html">هنا</a>.<br/><br/>أو اقرأ <a href="https://docs.androidide.com/">التوثيق</a>]]>.</string>
+	<string name="msg_grant_permissions">يُرجى منح الأذونات للمتابعة.</string>
+	<string name="msg_no_internet">يبدو أنك غير متصل. تحقق من اتصالك بالإنترنت.</string>
+	<string name="msg_connected_to_cellular">تنبيه! أنت تستخدم بيانات الهاتف.</string>
+	<string name="msg_connected_to_metered_connection">تنبيه! أنت على شبكة محدودة البيانات.</string>
+	<string name="msg_disable_background_data_restriction">عطّل تقييد بيانات الخلفية لتجنب فشل التثبيت.</string>
+	<string name="err_no_activity_to_handle_action">لا يوجد نشاط لمعالجة الإجراء %1$s</string>
+	<string name="permission_overlay_restricted_dialog_message">أوقف Android خيار “العرض فوق التطبيقات الأخرى” لأن AndroidIDE-Dev ثُبّت من خارج متجر التطبيقات. لتفعيله:</string>
+	<string name="permission_overlay_unsupported_hint">المصحح العائم غير متاح على هذا الجهاز.</string>
+	<string name="permission_overlay_restricted_settings_hint">إذا تعذّر عليك تفعيل هذا الإذن، فافتح معلومات تطبيق AndroidIDE-Dev، وانقر على قائمة النقاط الثلاث، ثم فعّل الإعدادات المقيّدة.</string>
+
+	<!-- Setup and permissions: lists -->
+	<string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[في شاشة <b>معلومات التطبيق</b>، انقر على قائمة النقاط الثلاث (⋮) في الزاوية العلوية.]]></item>
+		<item><![CDATA[انقر على <b>السماح بالإعدادات المقيّدة</b>.]]></item>
+		<item><![CDATA[افتح <b>العرض فوق التطبيقات الأخرى</b> وفعّله لـ AndroidIDE-Dev.]]></item>
+	</string-array>
+
+	<!-- Terminal: titles -->
+	<string name="title_terminal">التيرمنال</string>
+
+	<!-- Terminal: actions -->
+	<string name="terminal_more">المزيد…</string>
+
+	<!-- Terminal: messages -->
+	<string name="msg_cannot_create_terminal_session">تعذر إنشاء جلسة طرفية</string>
+	<string name="msg_terminal_new_sessions_disabled">لا يمكن إنشاء جلسة. الجلسات الجديدة معطّلة!</string>
+
+	<!-- Asset Studio: titles -->
+	<string name="asset_studio_title">استوديو الموارد</string>
+	<string name="asset_studio_subtitle">إنشاء الرسوم والأيقونات</string>
+
+	<!-- Asset Studio: actions -->
+	<string name="asset_studio_launch">تشغيل الاستوديو</string>
+	<string name="asset_studio_create_drawable">إنشاء رسم</string>
+	<string name="asset_studio_create_icon">إنشاء أيقونة</string>
+	<string name="asset_studio_import_image">استيراد صورة</string>
+
+	<!-- Asset Studio: labels -->
+	<string name="asset_studio_recent_assets">الموارد الأخيرة</string>
+	<string name="asset_studio_quick_actions">إجراءات سريعة</string>
+	<string name="asset_studio_launch_description">فتح واجهة استوديو الموارد الكاملة</string>
+
+	<!-- Submodule maker: titles -->
+	<string name="sub_module_maker_title">منشئ الوحدات الفرعية</string>
+	<string name="sub_module_maker_subtitle">إنشاء وحدات فرعية جديدة لمشروعك</string>
+	<string name="sub_module_info_title">حول الوحدات الفرعية</string>
+
+	<!-- Submodule maker: actions -->
+	<string name="sub_module_create">إنشاء وحدة</string>
+
+	<!-- Submodule maker: labels -->
+	<string name="sub_module_configuration">إعدادات الوحدة</string>
+	<string name="sub_module_language">لغة البرمجة</string>
+	<string name="sub_module_name_hint">أدخل اسم الوحدة (مثل feature أو utils)</string>
+
+	<!-- Submodule maker: messages -->
+	<string name="sub_module_name_valid">اسم الوحدة صالح</string>
+	<string name="sub_module_name_invalid">اسم الوحدة غير صالح</string>
+	<string name="sub_module_created_success">تم إنشاء الوحدة \'%1$s\' بنجاح!</string>
+	<string name="sub_module_created_error">تعذّر إنشاء الوحدة: %1$s</string>
+	<string name="sub_module_info_description">تساعدك الوحدات الفرعية على تقسيم مشروعك إلى أجزاء أصغر يسهل إدارتها. ويمكن أن تكون لكل وحدة تبعياتها وإعدادات بنائها الخاصة.</string>
+
+	<!-- Dependency updater: titles -->
+	<string name="updates_available">تحديثات التبعيات: %s</string>
+
+	<!-- Dependency updater: actions -->
+	<string name="skip_for_1_min">تخطٍّ لمدة دقيقة</string>
+	<string name="update_all">تحديث الكل</string>
+
+	<!-- Dependency updater: messages -->
+	<string name="you_have_new_dependency_update">تتوفر تحديثات جديدة للتبعيات.</string>
+	<string name="updater_no_updates_available">لا توجد تحديثات</string>
+	<string name="updater_check_failed">تعذّر التحقق من وجود تحديثات</string>
+
+	<!-- Git: titles -->
+	<string name="diff_viewer">عارض الفروقات</string>
+	<string name="git_create_branch_title">إنشاء فرع جديد</string>
+	<string name="git_checkout_conflict_title">تعارض عند التبديل</string>
+	<string name="git_credentials_title">بيانات اعتماد Git</string>
+	<string name="git_merge_failed_title">فشل الدمج</string>
+	<string name="git_merge_conflict_title">تعارض في الدمج</string>
+	<string name="merge_dialog_title">هل تريد دمج الفرع؟</string>
+	<string name="checkout_dialog_title">هل تريد تبديل الفرع؟</string>
+
+	<!-- Git: actions -->
+	<string name="git_clone">نسخ</string>
+	<string name="git_clone_repo">نسخ مشروع Git</string>
+	<string name="git_refresh">تحديث</string>
+	<string name="use_authentication">استخدام المصادقة</string>
+	<string name="clone_project">استنساخ مشروع</string>
+	<string name="clone_git_project">استنساخ مشروع</string>
+	<string name="commit">إيداع</string>
+	<string name="view_commit_history">عرض سجل الإيداعات</string>
+	<string name="cancel_clone">إلغاء الاستنساخ</string>
+	<string name="initialize_repository">تهيئة المستودع</string>
+	<string name="add_commit_watermark">إضافة علامة إلى رسالة الإيداع</string>
+	<string name="git_create_branch">إنشاء فرع</string>
+	<string name="push">دفع</string>
+	<string name="pull">سحب</string>
+	<string name="git_credentials_clear">مسح بيانات الاعتماد</string>
+	<string name="abort_merge">إلغاء الدمج</string>
+	<string name="git_merge_branch">دمج %1$s في الفرع الحالي</string>
+	<string name="no_save_before_git_action">المتابعة دون حفظ</string>
+	<string name="save_before_git_action">الحفظ قبل المتابعة</string>
+	<string name="mark_as_resolved">تحديد كمحلول</string>
+	<string name="check_all">تحديد الكل</string>
+	<string name="uncheck_all">إلغاء تحديد الكل</string>
+	<string name="proceed_with_git_action">متابعة</string>
+	<string name="initialize_git_repository">تهيئة مستودع Git</string>
+
+	<!-- Git: labels -->
+	<string name="git_clone_repo_url">رابط المشروع</string>
+	<string name="repository_url">رابط المشروع</string>
+	<string name="local_path">المسار المحلي</string>
+	<string name="username">اسم المستخدم</string>
+	<string name="personal_access_token">رمز الوصول الشخصي</string>
+	<string name="commit_summary">الملخص (مطلوب)</string>
+	<string name="commit_description_optional">الوصف</string>
+	<string name="git_commit_history">سجل إيداعات Git</string>
+	<string name="git_committing_email">البريد الإلكتروني - %1$s</string>
+	<string name="author_not_set">غير محدد</string>
+	<string name="current_branch_name">الفرع الحالي: %1$s</string>
+	<string name="current_branch">الفرع الحالي</string>
+	<string name="changed_files_count">الملفات المتغيرة: %1$d</string>
+	<string name="git_branches">الفروع</string>
+	<string name="git_local_branches">محلي</string>
+	<string name="git_remote_branches">بعيد</string>
+	<string name="git_branch_name_hint">اسم الفرع</string>
+	<string name="git_search_branches">ابحث في الفروع…</string>
+	<string name="merge_conflicts">تعارضات الدمج</string>
+
+	<!-- Git: messages -->
+	<string name="git_clone_in_progress">نسخ مشروع Git...</string>
+	<string name="git_clone_success">تم نسخ مشروع Git بنجاح</string>
+	<string name="git_clone_failed">فشل في استنساخ مشروع git</string>
+	<string name="destination_directory_not_empty">مجلد الوجهة ليس فارغًا</string>
+	<string name="clone_successful">تم الاستنساخ بنجاح!</string>
+	<string name="clone_failed">فشل الاستنساخ: %1$s</string>
+	<string name="cloning_repo">جارٍ استنساخ المستودع…</string>
+	<string name="no_uncommitted_changes">لا توجد تغييرات غير مودعة</string>
+	<string name="unable_to_load_diff">تعذّر تحميل الفروقات</string>
+	<string name="diff_loading">جارٍ تحميل فروقات Git…</string>
+	<string name="no_commit_history">لا يوجد سجل إيداعات</string>
+	<string name="commit_not_pushed">لم يتم دفع هذا الإيداع إلى المستودع البعيد</string>
+	<string name="commit_pushed">تم دفع هذا الإيداع إلى المستودع البعيد</string>
+	<string name="no_internet_connection">لا يوجد اتصال بالإنترنت. يُرجى التحقق من الشبكة والمحاولة مرة أخرى.</string>
+	<string name="connection_lost">انقطع الاتصال أثناء التنزيل. يُرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.</string>
+	<string name="initialising_clone">جارٍ تهيئة الاستنساخ…</string>
+	<string name="cancelling_clone">جارٍ إلغاء الاستنساخ…</string>
+	<string name="checkout_conflict_message">تعارض عند التبديل: يُرجى إيداع تغييراتك المحلية أو حفظها مؤقتًا (stash) قبل السحب. الملفات المتعارضة:\n%1$s</string>
+	<string name="git_init_failed">تعذّرت تهيئة مستودع Git</string>
+	<string name="git_watermark_disabled_globally">معطّل لجميع المشاريع في التفضيلات</string>
+	<string name="git_watermark_save_failed">تعذّر تحديث إعداد العلامة</string>
+	<string name="git_committing_as">الإيداع باسم %1$s</string>
+	<string name="git_update_config_in_preferences">يمكنك تحديث إعدادات Git من التفضيلات.</string>
+	<string name="not_a_git_repo">هذا المشروع ليس مستودع Git</string>
+	<string name="git_checkout_success">تم التبديل إلى الفرع \'%1$s\'</string>
+	<string name="git_checkout_failed">تعذّر تبديل الفرع</string>
+	<string name="git_checkout_conflict_msg">لا يمكن تبديل الفرع لأن التغييرات غير المودعة ستُستبدل. يُرجى إيداع تغييراتك أو حفظها مؤقتًا (stash) قبل تبديل الفروع.\n\nالملفات المتعارضة:\n%1$s</string>
+	<string name="git_create_branch_invalid_name">يُرجى إدخال اسم فرع صالح</string>
+	<string name="git_branch_already_exists">يوجد فرع باسم %1$s بالفعل</string>
+	<string name="git_branches_load_failed">تعذّر تحميل الفروع</string>
+	<string name="pushing">جارٍ الدفع…</string>
+	<string name="push_successful">تم الدفع بنجاح!</string>
+	<string name="push_failed">فشل الدفع</string>
+	<string name="push_rejected_nonfastforward">رُفض الدفع: فرعك متأخر عن الفرع البعيد. يُرجى السحب لحل التعارضات قبل الدفع.</string>
+	<string name="pulling">جارٍ السحب…</string>
+	<string name="pull_successful">تم السحب بنجاح!</string>
+	<string name="pull_failed">فشل السحب</string>
+	<string name="git_credentials_message">أدخل بيانات اعتمادك لمزامنة التغييرات مع المستودع البعيد.</string>
+	<string name="repo_authorization_error">فشلت المصادقة. تأكد من أن رمز الوصول الشخصي يملك صلاحيات \'repo\'، أو امسح بيانات الاعتماد وأدخلها من جديد.</string>
+	<string name="info_merge_conflicts">اكتمل السحب مع وجود تعارضات!\nيُرجى اختيار الملفات المتعارضة من القائمة، وحل المشكلات المميّزة في المحرر، ثم حفظ الملفات وإيداع تغييراتك.</string>
+	<string name="confirm_abort_merge">هل تريد بالتأكيد إلغاء الدمج الحالي؟ ستفقد كل ما حللته من تعارضات.</string>
+	<string name="git_no_branches_found">لم يتم العثور على فروع</string>
+	<string name="git_merge_success">تم دمج %1$s في %2$s بنجاح</string>
+	<string name="git_merge_failed">تعذّر دمج %1$s</string>
+	<string name="git_merge_conflict_msg">حدثت تعارضات أثناء دمج %1$s في %2$s. يُرجى حل التعارضات أو إلغاء الدمج.</string>
+	<string name="git_merge_local_changes">لا يمكن الدمج لأن لديك تغييرات غير مودعة ستُستبدل. أودعها أو تجاهلها أولًا.\n\nالملفات المتأثرة:\n%1$s</string>
+	<string name="git_already_up_to_date">محدّث بالفعل</string>
+	<string name="msg_save_before_git_action">لديك تغييرات غير محفوظة. هل تريد حفظها قبل المتابعة؟</string>
+	<string name="merge_dialog_message">أنت على وشك دمج \'%1$s\' في \'%2$s\'. هل تريد المتابعة بالتأكيد؟</string>
+	<string name="checkout_dialog_message">أنت على وشك التبديل إلى الفرع \'%1$s\'. هل تريد المتابعة بالتأكيد؟</string>
+
+	<!-- Git: content descriptions -->
+	<string name="desc_file_added">ملف مضاف</string>
+	<string name="desc_file_modified">ملف معدّل</string>
+	<string name="desc_file_deleted">ملف محذوف</string>
+	<string name="desc_file_untracked">ملف غير متتبَّع</string>
+	<string name="desc_file_renamed">ملف أُعيدت تسميته</string>
+	<string name="desc_file_conflicted">ملف فيه تعارض</string>
+
+	<!-- Floating windows: actions -->
+	<string name="undock">فصل</string>
+
+	<!-- Floating windows: messages -->
+	<string name="msg_floating_window_open_failed">تعذّر فتح “%1$s” في نافذة عائمة.</string>
+	<string name="msg_undock_save_failed">تعذّر حفظ “%1$s”. أُلغي الفصل.</string>
+	<string name="msg_floating_close_save_failed">تعذّر حفظ “%1$s”. فُقدت تغييراته غير المحفوظة مع إغلاق المشروع.</string>
+
+	<!-- Floating windows: content descriptions -->
+	<string name="floating_window_action_minimize">تصغير</string>
+	<string name="floating_window_action_restore">استعادة</string>
+	<string name="floating_window_action_maximize">تكبير</string>
+	<string name="floating_window_action_dock">إرساء في المحرر</string>
+	<string name="floating_window_action_close">إغلاق</string>
+
+	<!-- Metrics: titles -->
+	<string name="metrics_title_memory">استخدام الذاكرة</string>
+	<string name="metrics_title_network">حركة الشبكة</string>
+	<string name="metrics_carousel_window_title">المقاييس</string>
+	<string name="metrics_sampling_rate_title">معدل أخذ العينات</string>
+	<string name="metrics_title_power">الحرارة والطاقة</string>
+
+	<!-- Metrics: actions -->
+	<string name="metrics_carousel_previous">المقياس السابق</string>
+	<string name="metrics_carousel_next">المقياس التالي</string>
+	<string name="metrics_carousel_snapshot">حفظ صورة المخطط</string>
+	<string name="metrics_carousel_export">حفظ بيانات المقاييس</string>
+
+	<!-- Metrics: labels -->
+	<string name="metrics_sampling_rate_entry">كل %1$s</string>
+	<string name="metrics_build_cores">أنوية البناء: %1$d من %2$d</string>
+	<string name="metrics_annotation_build_started">بدأ البناء</string>
+	<string name="metrics_annotation_build_finished">انتهى البناء</string>
+	<string name="metrics_annotation_build_failed">فشل البناء</string>
+	<string name="metrics_annotation_build_cancelled">أُلغي البناء</string>
+	<string name="metrics_power_temperature">حرارة البطارية</string>
+	<string name="metrics_power_draw">الطاقة</string>
+	<string name="metrics_network_received">المستلَم</string>
+	<string name="metrics_network_transmitted">المرسَل</string>
+	<string name="metrics_axis_now">الآن</string>
+	<string name="metrics_value_unavailable">غير متاح</string>
+
+	<!-- Metrics: messages -->
+	<string name="metrics_carousel_undocked">المقاييس في نافذة عائمة.\nانقر مرة واحدة لإعادتها.</string>
+	<string name="metrics_sampling_rate_unavailable">%1$s (يتطلب جهاز 64 بت)</string>
+	<string name="msg_metrics_snapshot_failed">تعذّر حفظ صورة المخطط.</string>
+	<string name="msg_metrics_export_failed">تعذّر حفظ بيانات المقاييس.</string>
+
+	<!-- Metrics: content descriptions -->
+	<string name="metrics_carousel_memory_chart">مخطط استخدام الذاكرة</string>
+	<string name="metrics_network_chart">مخطط حركة الشبكة</string>
+	<string name="metrics_power_chart">مخطط الحرارة والطاقة</string>
+
+	<!-- Status line: messages -->
+	<string name="msg_unreadable_classpath_jars">تعذّرت قراءة بعض التبعيات وتم تخطيها، لذا قد يكون إكمال الكود ناقصًا: %1$s. زامن المشروع لإعادة تنزيل التبعيات.</string>
+	<string name="msg_unreadable_classpath_jars_overflow">%1$s و%2$d أخرى</string>
+	<string name="status_indexing_classes">فهرسة الأصناف (%1$d/%2$d)</string>
+	<string name="status_indexing_percent">فهرسة الأصناف: %1$d%%</string>
+	<string name="status_indexing_percent_eta">فهرسة الأصناف: %1$d%%، %2$s</string>
+	<string name="status_indexing_less_than_minute">بقي أقل من دقيقة</string>
+	<string name="status_generating_kotlin_stubs">إنشاء ملفات Kotlin stubs ‏(%1$d/%2$d)</string>
+	<string name="transform_progress_done">تجهيز المكتبات: اكتملت الخطوة %1$s</string>
+	<string name="transform_progress_of_total">تجهيز المكتبات: الخطوة %1$s من حوالي %2$s</string>
+	<string name="transform_elapsed">انقضى %1$s</string>
+	<string name="transform_first_run">انقضى %1$s (أول تشغيل)</string>
+	<string name="transform_almost_done">على وشك الانتهاء</string>
+	<string name="transform_status_line">%1$s، %2$s</string>
+	<string name="msg_transform_notice">أول بناء بعد هذا التحديث يجهّز مكتبات المشروع من جديد. قد يستغرق ذلك عدة دقائق على الهواتف الأبطأ.</string>
+
+	<!-- Status line: quantities -->
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="zero">بقي حوالي %d دقيقة</item>
+		<item quantity="one">بقيت حوالي دقيقة (%d)</item>
+		<item quantity="two">بقيت حوالي دقيقتين (%d)</item>
+		<item quantity="few">بقيت حوالي %d دقائق</item>
+		<item quantity="many">بقيت حوالي %d دقيقة</item>
+		<item quantity="other">بقيت حوالي %d دقيقة</item>
+	</plurals>
+	<plurals name="transform_minutes_left">
+		<item quantity="zero">بقي حوالي %1$d دقيقة</item>
+		<item quantity="one">بقيت حوالي دقيقة (%1$d)</item>
+		<item quantity="two">بقيت حوالي دقيقتين (%1$d)</item>
+		<item quantity="few">بقيت حوالي %1$d دقائق</item>
+		<item quantity="many">بقيت حوالي %1$d دقيقة</item>
+		<item quantity="other">بقيت حوالي %1$d دقيقة</item>
+	</plurals>
+
+	<!-- Logs and output: titles -->
+	<string name="app_logs">سجلات التطبيق</string>
+	<string name="ide_logs">سجلات IDE</string>
+	<string name="title_clear_output">مسح المخرجات</string>
+	<string name="build_output">مخرجات البناء</string>
+	<string name="title_disconnect_log_senders">قطع اتصال مرسلي السجلات</string>
+
+	<!-- Logs and output: actions -->
+	<string name="view_diags">التشخيصات</string>
+	<string name="log_action_filter">تصفية</string>
+	<string name="log_action_search">بحث</string>
+	<string name="log_action_share">مشاركة</string>
+	<string name="log_action_clear">مسح</string>
+	<string name="log_filter_hide">إخفاء شريط التصفية</string>
+
+	<!-- Logs and output: labels -->
+	<string name="log_filter_hint">تصفية الأسطر</string>
+	<string name="log_filter_level_verbose">مفصّل</string>
+	<string name="log_filter_level_debug">تصحيح</string>
+	<string name="log_filter_level_info">معلومات</string>
+	<string name="log_filter_level_warning">تحذير</string>
+	<string name="log_filter_level_error">خطأ</string>
+	<string name="log_filter_line_numbers">أرقام الأسطر</string>
+	<string name="log_filter_timestamps">الطوابع الزمنية</string>
+	<string name="log_filter_deltas">فروق الوقت</string>
+	<string name="tooltip_search_output">البحث في المخرجات</string>
+	<string name="tooltip_filter_output">تصفية المخرجات</string>
+
+	<!-- Logs and output: messages -->
+	<string name="msg_diagnostics_copied">تم نسخ التشخيصات إلى الحافظة</string>
+	<string name="msg_no_diagnostics_to_copy">لا توجد تشخيصات لنسخها</string>
+	<string name="msg_no_filter_matches">لم يتم العثور على إدخالات سجل مطابقة.</string>
+	<string name="msg_output_text_extraction_failed">فشل الحصول على نص من المحرر</string>
+	<string name="msg_swipe_for_output">مرر لأعلى لعرض @@مخرجات البناء@@</string>
+	<string name="msg_emptyview_applogs">قم بتشغيل النسخة التصحيحية (debug) من تطبيقك لعرض السجلات هنا.</string>
+	<string name="msg_logsender_disabled">تم تعطيل إرسال السجل. يمكنك تمكينه في الخيارات.</string>
+	<string name="msg_emptyview_idelogs">تظهر سجلات من بيئة التطوير المتكاملة هنا.</string>
+	<string name="msg_emptyview_diagnostics">افتح ملف لعرض نتائج التشخيص الخاصة به</string>
+	<string name="msg_emptyview_buildoutput">"قم ببناء التطبيق أو تشغيل مهمة لرؤية نتائج بنائه هنا. "</string>
+	<string name="msg_stack_frame_source_not_found">لم يتم العثور على مصدر في المشروع لـ %1$s</string>
+	<string name="msg_stack_frame_open_failed">تعذّر فتح مصدر %1$s</string>
+
+	<!-- Logs and output: content descriptions -->
+	<string name="cd_enable_word_wrap">تفعيل التفاف الأسطر</string>
+	<string name="cd_disable_word_wrap">تعطيل التفاف الأسطر</string>
+	<string name="cd_output_view_options">خيارات العرض</string>
+
+	<!-- Compose preview: titles -->
+	<string name="title_preview_compose">معاينة Compose</string>
+	<string name="title_compose_preview">معاينة Compose</string>
+	<string name="preview_empty_title">لم يتم العثور على دوال ‎@Preview</string>
+	<string name="preview_build_required_title">البناء مطلوب</string>
+	<string name="preview_error_title">خطأ في المعاينة</string>
+
+	<!-- Compose preview: actions -->
+	<string name="toggle_preview_mode">تبديل وضع المعاينة</string>
+	<string name="preview_build_project">بناء المشروع</string>
+
+	<!-- Compose preview: labels -->
+	<string name="compose_preview_label">معاينة Compose</string>
+
+	<!-- Compose preview: messages -->
+	<string name="preview_initializing">جارٍ تهيئة معاينة Compose…</string>
+	<string name="preview_empty_message">أضف ‎@Preview إلى دالة ‎@Composable لعرضها هنا</string>
+	<string name="preview_building_project">جارٍ بناء المشروع…</string>
+	<string name="preview_build_required_message">ابنِ المشروع لتفعيل معاينة الملفات المتعددة</string>
+
+	<!-- Layout designer: titles -->
+	<string name="preview_render_error_title">المعاينة غير متاحة</string>
+	<string name="xml_validation_error_title">خطأ في XML الخاص بالتخطيط</string>
+	<string name="title_preview_layout">معاينة التخطيط</string>
+	<string name="title_viewaction_delete">حذف</string>
+	<string name="msg_yesno_def_title">يرجى التأكيد</string>
+	<string name="title_generating_xml">إنشاء كود XML</string>
+
+	<!-- Layout designer: actions -->
+	<string name="action_show_hierarchy">عرض التسلسل الهرمي للتخطيط</string>
+
+	<!-- Layout designer: labels -->
+	<string name="hint_attr_value">قيمة السمة</string>
+
+	<!-- Layout designer: messages -->
+	<string name="preview_render_error_message">تعذّر إنشاء العنصر الجذر. ملف XML فارغ أو يفتقد عنصرًا رئيسيًا صالحًا.</string>
+	<string name="xml_validation_error_invalid_file">الملف المحدد ليس تخطيط Android XML صالحًا.</string>
+	<string name="xml_error_parse">تعذّرت قراءة ملف XML هذا. %1$s</string>
+	<string name="xml_error_io">تعذّر فتح ملف XML هذا. %1$s</string>
+	<string name="xml_error_generic">تعذّر فتح هذا التخطيط. %1$s</string>
+	<string name="xml_error_single_child_container">يمكن أن يحتوي %1$s على عنصر فرعي مباشر واحد فقط. ضع عناصرك داخل حاوية مثل LinearLayout أو ConstraintLayout.</string>
+	<string name="xml_error_add_child_failed">تعذّر وضع %1$s داخل %2$s. تحقق من التسلسل الهرمي للعناصر.</string>
+	<string name="xml_validation_error_generic">تعذّر فتح هذا التخطيط. أصلح ملف XML ثم حاول مرة أخرى.</string>
+	<string name="msg_unsupported_color_format">تنسيق لون غير مدعوم: %s</string>
+	<string name="msg_font_copy_failed">تعذّر حفظ ملف الخط. يُرجى المحاولة مرة أخرى.</string>
+	<string name="msg_yesno_def_message">هل أنت متأكد؟</string>
+	<string name="msg_empty_ui_layout">لم يتم إضافة أي عرض. انقر للإضافة.</string>
+	<string name="msg_generate_xml_failed">فشل في إنشاء كود XML</string>
+	<string name="msg_swipe_up">مرر لأعلى للإخراج والسجلات والمزيد.</string>
+	<string name="msg_viewaction_add_attr">إضافة سمة</string>
+	<string name="msg_hex_color_code">رمز اللون Hex</string>
+	<string name="msg_color_picker_pick">انتقاء</string>
+	<string name="msg_select_attr">حدد سمة من القائمة أدناه</string>
+
+	<!-- Layout designer: content descriptions -->
+	<string name="cd_more_options">خيارات أخرى</string>
+	<string name="cd_add">إضافة</string>
+
+	<!-- Extract variable: titles -->
+	<string name="title_extract_variable">استخراج متغير</string>
+
+	<!-- Extract variable: actions -->
+	<string name="action_extract_variable">استخراج متغير</string>
+	<string name="action_extract">استخراج</string>
+
+	<!-- Extract variable: labels -->
+	<string name="label_extract_scope_method">الدالة %1$s</string>
+	<string name="label_extract_scope_constructor">المُنشئ</string>
+	<string name="label_extract_scope_static_initializer">المُهيّئ الساكن</string>
+	<string name="label_extract_scope_initializer">المُهيّئ</string>
+	<string name="label_extract_scope_lambda">تعبير لامدا</string>
+	<string name="label_extract_scope_if_block">كتلة if</string>
+	<string name="label_extract_scope_else_block">كتلة else</string>
+	<string name="label_extract_scope_for_loop">حلقة for</string>
+	<string name="label_extract_scope_while_loop">حلقة while</string>
+	<string name="label_extract_scope_do_while_loop">حلقة do-while</string>
+	<string name="label_extract_scope_try_block">كتلة try</string>
+	<string name="label_extract_scope_finally_block">كتلة finally</string>
+	<string name="label_extract_scope_catch_block">كتلة catch</string>
+	<string name="label_extract_scope_synchronized_block">كتلة synchronized</string>
+	<string name="label_extract_scope_switch_rule">قاعدة switch</string>
+	<string name="label_extract_scope_switch_case">حالة switch</string>
+	<string name="label_extract_scope_block">كتلة</string>
+	<string name="label_extract_scope_if_branch">فرع if</string>
+	<string name="label_extract_scope_else_branch">فرع else</string>
+	<string name="label_extract_scope_for_body">جسم for</string>
+	<string name="label_extract_scope_while_body">جسم while</string>
+	<string name="label_extract_scope_do_while_body">جسم do-while</string>
+	<string name="label_extract_variable_expression">التعبير</string>
+	<string name="label_extract_variable_name">الاسم</string>
+	<string name="label_extract_variable_scope">التعريف في</string>
+
+	<!-- Extract variable: messages -->
+	<string name="msg_extract_variable_name_invalid_java">اسم Java غير صالح</string>
+	<string name="msg_extract_variable_name_keyword_java">هذه كلمة محجوزة في Java</string>
+	<string name="msg_extract_variable_name_blank">أدخل اسمًا</string>
+	<string name="msg_extract_variable_name_invalid">اسم Kotlin غير صالح</string>
+	<string name="msg_extract_variable_name_keyword">هذه كلمة محجوزة في Kotlin</string>
+	<string name="msg_extract_variable_name_taken">هذا الاسم مستخدم بالفعل</string>
+	<string name="msg_extract_variable_nothing_to_extract">لا يوجد تعبير لاستخراجه هنا</string>
+	<string name="msg_extract_variable_file_changed">تغيّر الملف. حاول الاستخراج مرة أخرى.</string>
+
+	<!-- Extract variable: quantities -->
+	<plurals name="label_extract_variable_replace_all">
+		<item quantity="zero">استبدال %1$d موضع</item>
+		<item quantity="one">استبدال موضع واحد (%1$d)</item>
+		<item quantity="two">استبدال الموضعين (%1$d)</item>
+		<item quantity="few">استبدال كل المواضع (%1$d)</item>
+		<item quantity="many">استبدال كل المواضع (%1$d)</item>
+		<item quantity="other">استبدال كل المواضع (%1$d)</item>
+	</plurals>
+
+	<!-- Extract method: titles -->
+	<string name="title_extract_method">استخراج دالة</string>
+
+	<!-- Extract method: actions -->
+	<string name="action_extract_method">استخراج دالة</string>
+
+	<!-- Extract method: labels -->
+	<string name="label_extract_method_signature">التوقيع</string>
+
+	<!-- Extract method: messages -->
+	<string name="msg_extract_method_file_changed">تغيّر الملف. حاول الاستخراج مرة أخرى.</string>
+	<string name="msg_extract_method_not_single_region">حدّد تعبيرًا، أو تعليمات كاملة داخل كتلة واحدة</string>
+	<string name="msg_extract_method_could_not_analyse">تعذّر تحليل التحديد. حاول مرة أخرى.</string>
+	<string name="msg_extract_method_multiple_outputs">ينتج عن التحديد أكثر من قيمة: %1$s</string>
+	<string name="msg_extract_method_output_not_returnable">ينتج عن التحديد %1$s، ولا يمكن إرجاعه كقيمة</string>
+	<string name="msg_extract_method_reassigns_outer_var">يُسند التحديد قيمة إلى %1$s المعرّف خارجه</string>
+	<string name="msg_extract_method_exits_region">يخرج التحديد من نطاقه عبر return أو break أو continue</string>
+	<string name="msg_extract_method_anonymous_extension_function">التحديد داخل دالة امتداد مجهولة الاسم</string>
+	<string name="msg_extract_method_inner_implicit_receiver">يستخدم التحديد أعضاء المستقبِل المحيط %1$s</string>
+	<string name="msg_extract_method_uses_type_parameter">يستخدم التحديد معامل النوع %1$s</string>
+	<string name="msg_extract_method_unrenderable_type">لا يمكن كتابة أحد الأنواع الموجودة في التحديد</string>
+	<string name="msg_extract_method_uses_backing_field">يستخدم التحديد الحقل الداعم للخاصية، وهو موجود داخل هذا الموصل فقط</string>
+	<string name="msg_extract_method_smart_cast_parameter">يستخدم التحديد %1$s بتحويل ذكي لا يسري خارج التحديد</string>
+	<string name="msg_extract_method_captured_local_declaration">يستخدم التحديد %1$s الذي يخرج عن النطاق بعد نقل التحديد</string>
+	<string name="msg_extract_method_reassigns_outer_var_value_used">يُسند التحديد قيمة إلى %1$s وينتج قيمة أيضًا، ولا يمكن للدالة الجديدة إرجاع سوى قيمة واحدة</string>
+	<string name="msg_extract_method_reassigns_outer_var_closure">يُسند التحديد قيمة إلى %1$s، وتستخدمه أيضًا لامدا أو دالة محلية قد تعمل في وقت آخر</string>
+	<string name="msg_extract_method_reassigns_outer_var_try">يُسند التحديد قيمة إلى %1$s داخل كتلة try، لذا سترى كتلة catch القيمة القديمة إذا رمى التحديد استثناءً</string>
+	<string name="msg_extract_method_reassigns_outer_var_catching_call">يُسند التحديد قيمة إلى %1$s داخل لامدا قد تلتقط دالتها المضمّنة استثناءً، لذا سيرى الكود الذي يليها القيمة القديمة إذا رمى التحديد استثناءً</string>
+	<string name="msg_extract_method_reassigns_outer_var_smart_cast">يُسند التحديد قيمة إلى %1$s، وهو مستخدم بتحويل ذكي لن يبقى بعد النقل</string>
+	<string name="msg_extract_method_public_inline_function">التحديد داخل دالة مضمّنة عامة، ولا يمكنها استدعاء الدالة الخاصة الجديدة</string>
+	<string name="msg_extract_method_smart_cast_lost">يستخدم الكود الذي يلي التحديد %1$s بتحويل ذكي ينشئه التحديد، ولن ينقله استدعاء الدالة الجديدة</string>
+	<string name="msg_extract_method_inlined_lambda_parameter">يستخدم التحديد %1$s، وهو معامل لامدا لهذه الدالة المضمّنة، ولا يمكن إلا استدعاؤه هنا دون تمريره إلى دالة جديدة</string>
+
+	<!-- Inline variable: titles -->
+	<string name="title_inline_variable">تضمين المتغير</string>
+
+	<!-- Inline variable: actions -->
+	<string name="action_inline_variable">تضمين المتغير</string>
+
+	<!-- Inline variable: labels -->
+	<string name="label_inline_variable_value">القيمة</string>
+	<string name="label_inline_variable_this_reference">تضمين هذه الإشارة فقط</string>
+	<string name="label_inline_variable_all_and_delete">تضمين كل الإشارات (%1$d) وإزالة %2$s</string>
+	<string name="label_inline_variable_all_keeping">تضمين كل الإشارات (%1$d) مع الإبقاء على %2$s</string>
+	<string name="label_inline_variable_partial">تضمين %1$d من %2$d من الإشارات مع الإبقاء على %3$s</string>
+
+	<!-- Inline variable: messages -->
+	<string name="msg_inline_variable_not_a_variable">ضع المؤشر على متغير محلي أو على أحد استخداماته</string>
+	<string name="msg_inline_variable_not_local">لا يمكن تضمين سوى المتغيرات المحلية</string>
+	<string name="msg_inline_variable_no_initializer">ليست لـ %1$s قيمة عند تعريفه</string>
+	<string name="msg_inline_variable_destructuring">لا يمكن تضمين تعريف تفكيكي</string>
+	<string name="msg_inline_variable_declared_type">تم تعريف %1$s بالنوع %2$s، واستخداماته تحتاج إلى هذا النوع</string>
+	<string name="msg_inline_variable_never_used">لا يُستخدم %1$s أبدًا</string>
+	<string name="msg_inline_variable_nothing_inlinable">لا يمكن تضمين أي استخدام لـ %1$s بأمان</string>
+	<string name="msg_inline_variable_reference_not_inlinable">لا يمكن تضمين هذا الاستخدام لـ %1$s بأمان</string>
+	<string name="msg_inline_variable_could_not_analyse">تعذّر تحليل الملف. حاول مرة أخرى.</string>
+	<string name="msg_inline_variable_file_changed">تغيّر الملف. حاول التضمين مرة أخرى.</string>
+	<string name="msg_inline_variable_inlined_partially">تم تضمين %1$d من %2$d من الإشارات إلى %3$s مع الإبقاء على التعريف</string>
+
+	<!-- Inline variable: quantities -->
+	<plurals name="msg_inline_variable_inlined_all">
+		<item quantity="zero">لم يتم تضمين أي إشارة (%1$d) إلى %2$s وأُزيل التعريف</item>
+		<item quantity="one">تم تضمين إشارة واحدة (%1$d) إلى %2$s وإزالة التعريف</item>
+		<item quantity="two">تم تضمين إشارتين (%1$d) إلى %2$s وإزالة التعريف</item>
+		<item quantity="few">تم تضمين %1$d إشارات إلى %2$s وإزالة التعريف</item>
+		<item quantity="many">تم تضمين %1$d إشارة إلى %2$s وإزالة التعريف</item>
+		<item quantity="other">تم تضمين %1$d إشارة إلى %2$s وإزالة التعريف</item>
+	</plurals>
+	<plurals name="msg_inline_variable_inlined_keeping">
+		<item quantity="zero">لم يتم تضمين أي إشارة (%1$d) إلى %2$s مع الإبقاء على التعريف</item>
+		<item quantity="one">تم تضمين إشارة واحدة (%1$d) إلى %2$s مع الإبقاء على التعريف</item>
+		<item quantity="two">تم تضمين إشارتين (%1$d) إلى %2$s مع الإبقاء على التعريف</item>
+		<item quantity="few">تم تضمين %1$d إشارات إلى %2$s مع الإبقاء على التعريف</item>
+		<item quantity="many">تم تضمين %1$d إشارة إلى %2$s مع الإبقاء على التعريف</item>
+		<item quantity="other">تم تضمين %1$d إشارة إلى %2$s مع الإبقاء على التعريف</item>
+	</plurals>
+
+	<!-- Code actions: titles -->
+	<string name="title_fix_imports">أصلح الواردات (إمبورت)</string>
+	<string name="title_class_chooser">أي %1$s؟</string>
+
+	<!-- Code actions: actions -->
+	<string name="action_import_classes">استيراد الكلاس(ات)</string>
+	<string name="action_generate_setters_getters">إنشاء محدثات (setters)/مستخرجات (getters)</string>
+	<string name="action_add_throws">اضافة \'اطلاق خطأ\'</string>
+	<string name="action_comment_line">تعليق السطر</string>
+	<string name="action_create_missing_method">إنشاء الفويد الناقصة</string>
+	<string name="action_convert_to_block">تحويل إلى مكوّنات</string>
+	<string name="action_generate_constructor">إنشاء مولد كلاس (constructor)</string>
+	<string name="action_implement_abstract_methods">اضافة الفويد الاساسية</string>
+	<string name="action_remove_class">حذف الكلاس</string>
+	<string name="action_remove_method">إزالة الفويد</string>
+	<string name="action_remove_unused_throws">إزالة اطلاقات الاخطاء غير المستخدم</string>
+	<string name="action_suppress_unchecked_warning">قمع تحذير \'غير محدد\'</string>
+	<string name="action_uncomment_line">ازالة تعليق السطر</string>
+	<string name="action_convert_to_statement">تحويل إلى شكل</string>
+	<string name="action_surround_with_try_catch">إحاطة بـ try/catch</string>
+	<string name="action_null_safety_fixes">إصلاحات أمان القيم الفارغة</string>
+	<string name="action_null_safety_assert">إضافة تأكيد عدم الفراغ (!!)</string>
+	<string name="action_null_safety_safe_call">التغيير إلى استدعاء آمن (?.)</string>
+	<string name="action_null_safety_elvis">إضافة عامل Elvis ‏(?:)</string>
+	<string name="action_implement_members">تنفيذ الأعضاء</string>
+	<string name="action_override_superclass_methods">اعادة كتابة فويد الكلاس الاب</string>
+	<string name="action_generate_toString">إنشاء toString()</string>
+	<string name="action_remove_unused_imports">إزالة الامبورت غير المستخدمة</string>
+	<string name="action_organize_imports">تنظيم الاستيراد (امبورت)</string>
+	<string name="action_generate_missing_constructor">إنشاء مولد كلاس (constructor) مفقود</string>
+
+	<!-- Code actions: messages -->
+	<string name="msg_cannot_perform_fix">غير قادر على إجراء إصلاح سريع</string>
+	<string name="msg_performing_actions">تنفيذ إجراء الكود…</string>
+	<string name="msg_no_imports_found">لم يتم العثور على عمليات استيراد</string>
+	<string name="msg_select_fields">اختر الحقول</string>
+	<string name="msg_no_fields_selected">لم يتم اختيار أي حقل.</string>
+	<string name="msg_no_fields_found">لا توجد حقول</string>
+	<string name="msg_no_methods_selected">لم يتم اختيار أي حقل.</string>
+	<string name="msg_cannot_override_methods">غير قادر على اعادة كتابة الفويد</string>
+	<string name="msg_cannot_generate_setters_getters">غير قادر على إنشاء فويد محدثات و مستخرجات</string>
+	<string name="msg_select_methods">حدد فويد لاعادة كتابتها</string>
+	<string name="msg_no_overridable_methods">غير قادر على العثور على أي فويد يمكن اعادة كتابتها</string>
+	<string name="msg_cannot_generate_toString">غير قادر على إنشاء تطبيق toString()</string>
+	<string name="msg_toString_overridden">toString() تم تجهيزها بالفعل</string>
+	<string name="msg_cannot_generate_constructor">غير قادر على إنشاء المولد</string>
+	<string name="msg_constructor_available">المولد بنفس المعطيات (باراميتر) متوفر بالفعل</string>
+	<string name="msg_import_file_changed">تغيّر الملف. حاول الاستيراد مرة أخرى</string>
+	<string name="msg_no_unresolved_classes">لم يتم العثور على أسماء الكلاس</string>
+	<string name="msg_codeaction_failed">فشلت في تنفيذ الإجراء.</string>
+	<string name="msg_no_importable_class">لا يوجد صنف قابل للاستيراد باسم \'%1$s\'.</string>
+	<string name="msg_no_importable_class_indexing">لا يوجد صنف قابل للاستيراد باسم \'%1$s\'. لا تزال فهرسة المكتبات جارية.</string>
+
+	<!-- Code navigation: titles -->
+	<string name="title_document_outline">المخطط</string>
+
+	<!-- Code navigation: actions -->
+	<string name="action_goto_definition">الانتقال إلى التعريف</string>
+	<string name="action_find_references">البحث عن مراجع</string>
+
+	<!-- Code navigation: messages -->
+	<string name="msg_api_info_since">منذ API %s</string>
+	<string name="msg_api_info_removed">تمت إزالته في API %s</string>
+	<string name="msg_api_info_deprecated">تم إهماله في API %s</string>
+	<string name="msg_finding_references">العثور على مراجع…</string>
+	<string name="msg_finding_definition">العثور على تعريف…</string>
+	<string name="msg_no_definition">التعريف غير موجود</string>
+	<string name="msg_no_references">لم يتم العثور على مراجع</string>
+	<string name="outline_no_file_open">لا يوجد ملف مفتوح</string>
+	<string name="outline_unsupported">لا يتوفر مخطط لـ %1$s</string>
+	<string name="outline_empty">لم يتم العثور على رموز في هذا الملف</string>
+	<string name="outline_loading">جارٍ إنشاء المخطط...</string>
+
+	<!-- Code navigation: content descriptions -->
+	<string name="cd_outline_expand">توسيع</string>
+	<string name="cd_outline_collapse">طي</string>
+	<string name="cd_outline_kind_class">كلاس</string>
+	<string name="cd_outline_kind_interface">واجهة مستخدم (انترفيس)</string>
+	<string name="cd_outline_kind_enum">تعدد (Enum)</string>
+	<string name="cd_outline_kind_enum_member">عنصر تعداد</string>
+	<string name="cd_outline_kind_record">سجل (Record)</string>
+	<string name="cd_outline_kind_annotation">تعليق توضيحي (Annotation)</string>
+	<string name="cd_outline_kind_object">كائن</string>
+	<string name="cd_outline_kind_companion">كائن مرافق</string>
+	<string name="cd_outline_kind_type_alias">اسم بديل للنوع</string>
+	<string name="cd_outline_kind_constructor">مُنشئ</string>
+	<string name="cd_outline_kind_method">دالة</string>
+	<string name="cd_outline_kind_field">حقل</string>
+	<string name="cd_outline_kind_property">خاصية</string>
+	<string name="cd_outline_kind_element">عنصر</string>
+
+	<!-- Search and replace: titles -->
+	<string name="title_replace_report">لم تتغير بعض الملفات</string>
+
+	<!-- Search and replace: actions -->
+	<string name="menu_find">البحث</string>
+	<string name="menu_find_file">البحث في الملف</string>
+	<string name="menu_find_project">البحث في المشروع</string>
+	<string name="view_search_results">نتائج البحث</string>
+	<string name="replace">إستبدال</string>
+	<string name="replaceAll">استبدال الكل</string>
+	<string name="menu_replace_project">استبدال في المشروع</string>
+	<string name="btn_find_matches">البحث عن المطابقات</string>
+
+	<!-- Search and replace: labels -->
+	<string name="text_to_search">البحث عن نص</string>
+	<string name="hint_find_project_filter">تصفية امتدادات الملف (اختياري)</string>
+	<string name="hint_replace_with">استبدال بـ</string>
+	<string name="label_match_case">مطابقة حالة الأحرف</string>
+	<string name="label_whole_word">كلمة كاملة</string>
+	<string name="label_project_files">ملفات المشروع خارج الوحدات</string>
+	<string name="hint_file_search">البحث عن ملفات</string>
+
+	<!-- Search and replace: messages -->
+	<string name="msg_search_modules">بحث في الوحدات البرمجية</string>
+	<string name="msg_no_modules">لا توجد وحدات في المشروع</string>
+	<string name="msg_find_project_filter">مفصولة بـ \'|\'</string>
+	<string name="msg_empty_search_query">الرجاء إدخال نص</string>
+	<string name="msg_select_search_modules">حدد وحدات للبحث</string>
+	<string name="msg_searching_project">البحث في المشروع، يرجى الانتظار…</string>
+	<string name="msg_replacement">الاستبدالات</string>
+	<string name="msg_ignore_case">تجاهل الحالة</string>
+	<string name="msg_use_regex">استخدم التعبير النصي (regex)</string>
+	<string name="msg_replace_done">تم استبدال %1$d في %2$d ملف</string>
+	<string name="msg_replace_done_with_issues">تم استبدال %1$d في %2$d ملف، وتخطي %3$d، وفشل %4$d</string>
+	<string name="msg_replace_undone">تمت استعادة %1$d ملف</string>
+	<string name="msg_replace_busy">لا تزال عملية استبدال جارية</string>
+	<string name="reason_changed_since_search">تغيّر منذ البحث، ابحث مرة أخرى</string>
+	<string name="reason_changed_since_replace">تغيّر منذ الاستبدال</string>
+	<string name="reason_tab_closed">أُغلق التبويب</string>
+	<string name="msg_file_search_enter_opens">زر الإدخال يفتح %1$s</string>
+	<string name="msg_file_search_too_many">%1$d ملف. يفتح زر الإدخال %2$d كحد أقصى، لذا ضيّق نمط البحث.</string>
+	<string name="msg_file_search_no_matches">لا توجد ملفات مطابقة</string>
+	<string name="msg_file_search_invalid_pattern">نمط غير صالح: %1$s</string>
+	<string name="msg_no_search_matches">لم يتم العثور على نتائج مطابقة.</string>
+
+	<!-- Search and replace: quantities -->
+	<plurals name="msg_replace_n_matches">
+		<item quantity="zero">استبدال %1$d مطابقة في %2$d ملف</item>
+		<item quantity="one">استبدال مطابقة واحدة (%1$d) في %2$d ملف</item>
+		<item quantity="two">استبدال مطابقتين (%1$d) في %2$d ملف</item>
+		<item quantity="few">استبدال %1$d مطابقات في %2$d ملف</item>
+		<item quantity="many">استبدال %1$d مطابقة في %2$d ملف</item>
+		<item quantity="other">استبدال %1$d مطابقة في %2$d ملف</item>
+	</plurals>
+	<plurals name="msg_file_search_enter_opens_all">
+		<item quantity="zero">%1$d ملف</item>
+		<item quantity="one">ملف واحد (%1$d)، زر الإدخال يفتحه</item>
+		<item quantity="two">ملفان (%1$d)، زر الإدخال يفتحهما</item>
+		<item quantity="few">%1$d ملفات، زر الإدخال يفتحها كلها</item>
+		<item quantity="many">%1$d ملفًا، زر الإدخال يفتحها كلها</item>
+		<item quantity="other">%1$d ملف، زر الإدخال يفتحها كلها</item>
+	</plurals>
+
+	<!-- Search and replace: content descriptions -->
+	<string name="cd_toolbar_replace_in_project">استبدال في المشروع</string>
+	<string name="cd_replace_match_checkbox">تضمين المطابقة في %1$s، السطر %2$d</string>
+	<string name="cd_replace_file_checkbox">تضمين كل المطابقات في %1$s</string>
+
+	<!-- Editor: titles -->
+	<string name="title_files_unsaved">الملفات غير المحفوظة</string>
+	<string name="title_format_code">تنسيق الكود</string>
+	<string name="title_begin_long_select">بدء التحديد الطويل</string>
+
+	<!-- Editor: actions -->
+	<string name="copy" tools:override="true">نسخ</string>
+	<string name="close_without_saving">إغلاق دون حفظ الملفات</string>
+	<string name="action_closeAll">إغلاق الكل</string>
+	<string name="action_closeOthers">إغلاق الأخرى</string>
+	<string name="action_closeThis">أغلق هذا التبويب</string>
+	<string name="open_with">فتح بواسطة...</string>
+	<string name="undo">تراجع</string>
+	<string name="redo">إعادة</string>
+	<string name="action_expand_selection">توسيع التحديد</string>
+	<string name="previous">السابق</string>
+	<string name="next">التالي</string>
+	<string name="save_and_close">حفظ وإغلاق</string>
+
+	<!-- Editor: messages -->
+	<string name="msg_clipboard_copy_failed">تعذّر النسخ إلى الحافظة</string>
+	<string name="copied">تم النسخ بنجاح</string>
+	<string name="all_saved">تم حفظ جميع الملفات.</string>
+	<string name="save_failed">فشل حفظ الملفات</string>
+	<string name="msg_files_unsaved">لم يتم حفظ بعض الملفات. هل ترغب في حفظها قبل الإغلاق؟ الملفات غير المحفوظة هي: \n%s</string>
+	<string name="msg_drawer_for_files">افتح القائمة اليسرى لعرض @@الملفات@@.</string>
+	<string name="msg_files_being_saved">توجد عملية حفظ ملفات قيد التنفيذ بالفعل!</string>
+	<string name="msg_format_failed">تعذّر تنسيق الملف: %1$s</string>
+	<string name="msg_format_failed_unexpected">تعذّر تنسيق الملف. راجع سجلات بيئة التطوير للتفاصيل.</string>
+
+	<!-- Editor: content descriptions -->
+	<string name="info_icon_content_description">أيقونة معلومات</string>
+
+	<!-- Templates and project wizard: titles -->
+	<string name="native_error_title">يلزم NDK</string>
+
+	<!-- Templates and project wizard: actions -->
+	<string name="create_project">إنشاء مشروع</string>
+	<string name="include_test_str">تضمين اختبارات Android</string>
+	<string name="use_cmake">استخدام نظام البناء CMake</string>
+	<string name="browse">استعراض</string>
+	<string name="use_gradle_kotlin_dsl">استخدام Gradle Kotlin DSL ‏(.kts)</string>
+
+	<!-- Templates and project wizard: labels -->
+	<string name="minimum_sdk">الحد الأدنى من SDK</string>
+	<string name="package_name">اسم الحزمة</string>
+	<string name="project_app_name">اسم التطبيق</string>
+	<string name="native_language">اللغة الأصلية (Native)</string>
+	<string name="ndk_version_auto">NDK: تلقائي</string>
+	<string name="choose_template">اختيار قالب</string>
+	<string name="project_configuration">إعدادات المشروع</string>
+	<string name="project_location">موقع المشروع</string>
+	<string name="language">اللغة</string>
+	<string name="template_basic">المشروع الأساسي</string>
+	<string name="template_empty">مشروع فارغ</string>
+	<string name="template_navigation_drawer">مشروع درج التنقل</string>
+	<string name="template_navigation_tabs">نشاط التنقل السفلي</string>
+	<string name="template_tabs">نشاط التبويب</string>
+	<string name="template_no_activity">لا يوجد نشاط</string>
+	<string name="template_no_AndroidX">دون AndroidX</string>
+	<string name="wizard_save_location">موقع الحفظ</string>
+	<string name="wizard_language">لغة المشروع</string>
+	<string name="wizard_module_name">اسم الإضافة</string>
+	<string name="wizard_module_type">نوع الإضافة</string>
+
+	<!-- Templates and project wizard: messages -->
+	<string name="error_ndk_not_found_or_incompatible">لم يتم العثور على NDK أو أنه غير متوافق. يُرجى تثبيت NDK من إعدادات بيئة التطوير.</string>
+	<string name="project_created_successfully">أُنشئ المشروع بنجاح!</string>
+	<string name="project_creation_failed">فشل إنشاء المشروع</string>
+	<string name="msg_cannnot_empty">لا يمكن ترك الحقل فارغًا!</string>
+	<string name="msg_empty_package">اسم الحزمة فارغ</string>
+	<string name="msg_package_is_not_valid">اسم الحزمة غير صالح</string>
+	<string name="msg_package_is_to_long">اسم الحزمة طويل</string>
+	<string name="msg_package_not_valid_char_1">لا يمكن أن يكون الرمز \'_\' أول حرف في شريحة الحزمة</string>
+	<string name="msg_package_not_use_digit_first">لا يمكن أن يكون الرقم أول حرف في شريحة الحزمة</string>
+	<string name="msg_package_not_valid_char_2">الحرف \"%1$s\" غير مسموح به في أسماء حزمة تطبيقات Android</string>
+	<string name="msg_package_mus_have_dot">يجب أن تحتوي الحزمة على فاصل \'.\' واحد على الأقل</string>
+	<string name="msg_invalid_module_name">أسم إضافة غير صالح</string>
+	<string name="msg_value_empty">القيمة فارغة</string>
+	<string name="msg_file_not_exist">الملف غير موجود</string>
+	<string name="msg_path_must_be_file">يجب أن يكون مسار إلى ملف</string>
+	<string name="msg_classname_with_keywords">اسم الكلاس يحتوي على كلمات مفتاحية</string>
+	<string name="msg_path_must_be_dir">يجب أن يكون المسار إلى مجلد</string>
+	<string name="msg_invalid_layout_name">اسم ملف التخطيط غير صالح</string>
+	<string name="msg_invalid_project_details">تفاصيل المشروع غير صالحة</string>
+	<string name="msg_use_kts">استخدام سكريبت كوتلن (.kts) لإنشاء ملفات بناء غرادل</string>
+
+	<!-- Files: titles -->
+	<string name="title_confirm_delete">تأكيد الحذف</string>
+
+	<!-- Files: actions -->
+	<string name="delete">حذف</string>
+	<string name="rename">إعادة تسمية</string>
+	<string name="new_file">ملف جديد</string>
+	<string name="create_auto_layout">إنشاء مِلَفّ تخطيط</string>
+	<string name="new_java_class">كلاس جافا جديد</string>
+	<string name="new_xml_resource">مصدر XML جديد</string>
+	<string name="new_folder">مجلد جديد</string>
+	<string name="copy_path">نسخ المسار</string>
+	<string name="rename_file">إعادة تسمية</string>
+	<string name="delete_file">حذف</string>
+	<string name="new_kotlin_class">صنف Kotlin جديد</string>
+	<string name="pick_folder">اختيار مجلد</string>
+
+	<!-- Files: labels -->
+	<string name="text_create">إنشاء</string>
+	<string name="folder_name">اسم المجلد</string>
+	<string name="file_name">إسم الملف</string>
+	<string name="new_name">اسم جديد</string>
+	<string name="restype_drawable">مورد رسم</string>
+	<string name="restype_layout">الواجهة</string>
+	<string name="restype_menu">القائمة</string>
+	<string name="restype_other">أخرى</string>
+	<string name="classtype_class">كلاس</string>
+	<string name="classtype_activity">نشاط (واجهة)</string>
+	<string name="title_interface">واجهة مستخدم (انترفيس)</string>
+	<string name="classtype_enum">تعدد (Enum)</string>
+	<string name="filetype_source">ملف مصدر</string>
+	<string name="filetype_header">ملف ترويسة</string>
+
+	<!-- Files: messages -->
+	<string name="file_name_too_long">لا يمكن أن يتجاوز اسم الملف 40 حرفًا</string>
+	<string name="msg_folder_creation_failed">فشل في إنشاء المجلد</string>
+	<string name="msg_file_creation_failed">فشل في إنشاء ملف</string>
+	<string name="msg_layout_file_creation_failed">فشل إنشاء ملف التخطيط!</string>
+	<string name="msg_folder_created">تم إنشاء المجلد بنجاح</string>
+	<string name="msg_file_created">تم إنشاء الملف بنجاح</string>
+	<string name="msg_folder_exists">المجلد موجود بالفعل</string>
+	<string name="msg_file_exists">الملف موجود بالفعل!</string>
+	<string name="msg_layout_file_exists">مِلَفّ التخطيط موجود فعلًا!</string>
+	<string name="msg_invalid_name">اسم غير صحيح!</string>
+	<string name="msg_can_contain_slashes">إذا كان المسار يحتوي على فاصل الملفات (\'/\')، فسيتم إنشاء الدلائل المطلوبة (الأم) إذا لم تكن موجودة.</string>
+	<string name="msg_confirm_delete">هل أنت متأكد من أنك تريد حذف:\n%s؟</string>
+	<string name="msg_rename_file">أدخل اسم جديد للملف/المجلد.</string>
+	<string name="renamed">تمت إعادة التسمية بنجاح</string>
+	<string name="rename_failed">لا يمكن إعادة تسمية الملف.</string>
+	<string name="deleted">تم الحذف بنجاح</string>
+	<string name="delete_failed">غير قادر على حذف الملف!</string>
+	<string name="msg_newfile_dest">الوجهة: %s/</string>
+	<string name="msg_failed_list_files">فشل في إدراج ملفات المشروع!</string>
+	<string name="msg_file_tree">درج الملفات</string>
+	<string name="msg_no_subfolders">لا يحتوي المجلد %1$s على أي مجلدات فرعية.</string>
+	<string name="err_invalid_data_by_intent">البيانات غير صالحة للقصد.</string>
+	<string name="msg_select_from_primary_storage">حدد مجلد من وحدة التخزين الرئيسية</string>
+	<string name="err_authority_not_allowed">السلطة \'\'%s\' غير مسموح بها</string>
+	<string name="storage_not_accessible">تعذّر الوصول إلى التخزين. تأكد من أن الجهاز غير مقفل ثم حاول مرة أخرى.</string>
+
+	<!-- Files: content descriptions -->
+	<string name="cd_delete">حذف</string>
+
+	<!-- Build and run: titles -->
+	<string name="title_first_build">أول بناء</string>
+	<string name="title_gradle_service_notification_ticker">تم بدء خدمة بناء Gradle</string>
+	<string name="title_gradle_service_notification">خدمة بناء Gradle</string>
+	<string name="title_cancel_build">إلغاء البناء</string>
+	<string name="title_sync_project">مزامنة المشروع</string>
+	<string name="title_gradle_service_notification_channel">خدمة بناء AndroidIDE</string>
+	<string name="title_run_tasks">تشغيل المهام</string>
+	<string name="title_build_variants">متغيرات البناء</string>
+	<string name="title_choose_application">اختر التطبيق</string>
+	<string name="title_run_options">خيارات التشغيل</string>
+	<string name="title_launch_app">تشغيل التطبيق</string>
+
+	<!-- Build and run: actions -->
+	<string name="quick_run_debug">تشغيل سريع</string>
+	<string name="run">تشغيل</string>
+	<string name="btn_sync">مزامنة</string>
+	<string name="btn_ignore_changes">تجاهل التغييرات</string>
+
+	<!-- Build and run: labels -->
+	<string name="hint_search_tasks">البحث عن المهام…</string>
+
+	<!-- Build and run: messages -->
+	<string name="build_in_progress_warning">البناء جارٍ بالفعل. تم تجاهل الطلب الجديد.</string>
+	<string name="error_build_service_not_found">لم يتم العثور على خدمة البناء.</string>
+	<string name="error_task_execution_failed">فشل تنفيذ المهمة.</string>
+	<string name="error_no_output_listing_file">لم يتم العثور على ملف قائمة المخرجات في نموذج المشروع.</string>
+	<string name="error_no_apk_in_output_listing">لم يتم العثور على ملف APK في قائمة المخرجات.</string>
+	<string name="error_apk_not_exist">ملف APK المحدد غير موجود: %1$s</string>
+	<string name="info_build_cancelled">ألغى المستخدم عملية البناء.</string>
+	<string name="error_quick_run_failed">فشل التشغيل السريع.</string>
+	<string name="status_building">جارٍ البناء…</string>
+	<string name="msg_sync_needed">تم تغيير ملفات Gradle. الرجاء إعادة بناء المشروع الخاص بك لمزامنة الاعتمادات والتهيئات.</string>
+	<string name="preparing">جاري الإعداد</string>
+	<string name="msg_installing_gradlew">عذرا، Gradle wrapwrapper غير متوفر!\nجاري تثبيت واحدة افتراضية. سيتم تنزيل Gradle v7.4 إذا لزم الأمر.</string>
+	<string name="msg_first_build">هذه هي المرة الأولى التي يتم فيها البناء بعد تثبيت AndroidIDE. يستغرق البناء الأول عادة وقتاً بينما يقوم تنزيل Gradle بتحميل جميع التبعيات والإضافات. قد تستغرق هذه العملية حوالي 10 - 15 دقيقة. لكن هذا يعتمد كلياً على اتصال الشبكة الخاصة بك.\n\nالرجاء التحلي بالصبر…</string>
+	<string name="msg_project_initialization_failed_with_name">فشلت تهيئة المشروع %1$s</string>
+	<string name="msg_initializing_project">تهيئة المشروع</string>
+	<string name="msg_project_initialized">تم تهيئة المشروع</string>
+	<string name="msg_project_initialization_failed">فشل تهيئة المشروع</string>
+	<string name="msg_project_not_initialized">لم يتم تهيئة المشروع</string>
+	<string name="msg_gradle_installation_path">مسار تثبيت Gradle</string>
+	<string name="msg_gradle_installation_input_help">اتركه فارغاً لاستخدام Gradle wrapper.</string>
+	<string name="build_status_idle">لا يوجد بناء قيد التقدم</string>
+	<string name="build_status_in_progress">البناء جارٍ...</string>
+	<string name="build_status_failed">فشل البناء. راجع إخراج البناء لمزيد من التفاصيل.</string>
+	<string name="build_status_sucess">تم البناء بنجاح</string>
+	<string name="msg_installing_apk">تثبيت APK...</string>
+	<string name="msg_action_open_application">هل تريد فتح التطبيق؟</string>
+	<string name="msg_err_select_tasks">الرجاء تحديد المهام لتشغيلها</string>
+	<string name="msg_tasks_to_run">سيتم تشغيل المهام التالية، بالترتيب. انقر فوق الزر \'تشغيل\' مرة أخرى للتأكيد.\n\n%1$s</string>
+	<string name="msg_loading_tasks">جارٍ تحميل المهام...</string>
+	<string name="msg_app_launch_failed">فشل التشغيل. يجب تثبيت التطبيق أولاً.</string>
+	<string name="msg_tooling_server_unavailable">أداة خادم API غير متوفرة. تحقق من إخراج البناء وسجلات IDE للأخطاء.</string>
+	<string name="msg_build_variants_fetch_failed">فشل جلب متغيرات البناء</string>
+	<string name="err_selected_variant_not_found">لم يُعثر على متغير البناء المحدد</string>
+	<string name="err_cannot_determine_package">لا يمكن تشغيل التطبيق. تعذر تحديد اسم الحزمة.</string>
+	<string name="msg_launch_failure_no_app_module">لا يمكن تشغيل التطبيق. لم يُعثر على وحدات تطبيق في المشروع.</string>
+	<string name="msg_build_cancel_failed">تعذّر إيقاف البناء.</string>
+
+	<!-- Projects: titles -->
+	<string name="title_confirm_open_project">فتح آخر مشروع؟</string>
+	<string name="title_close_project">غلق هذا المشروع</string>
+	<string name="title_confirm_project_close">إغلاق المشروع</string>
+	<string name="project_info_title">معلومات المشروع الأساسية</string>
+	<string name="project_info_general_title">عام</string>
+	<string name="project_info_structure_title">البنية</string>
+	<string name="project_info_build_title">البناء</string>
+	<string name="title_open_projects">فتح آخر مشروع؟</string>
+	<string name="title_confirm_project_open">تأكيد فتح المشروع</string>
+
+	<!-- Projects: actions -->
+	<string name="new_project">مشروع جديد</string>
+	<string name="msg_create_new_project">إنشاء مشروع جديد</string>
+	<string name="msg_open_existing_project">فتح مشروع موجود</string>
+	<string name="open_from_folder">فتح من مجلد</string>
+	<string name="find_saved_project">البحث عن مشروع محفوظ</string>
+	<string name="reset_sorting">إعادة تعيين</string>
+	<string name="apply_sorting">ترتيب</string>
+	<string name="filter_chip_remove_sort">إزالة الترتيب</string>
+	<string name="filter_chip_remove_search">إزالة تصفية البحث</string>
+	<string name="cancel_project_text">إلغاء</string>
+	<string name="toggle_sorting">تبديل الترتيب</string>
+	<string name="delete_project">حذف المشروع</string>
+	<string name="rename_project">إعادة تسمية المشروع</string>
+
+	<!-- Projects: labels -->
+	<string name="date_created_label">تاريخ الإنشاء</string>
+	<string name="date_modified_label">تاريخ التعديل</string>
+	<string name="search_projects_hint">ابحث عن المشاريع بالاسم…</string>
+	<string name="sort_projects_label">ترتيب المشاريع</string>
+	<string name="sort_by_hint">ترتيب حسب</string>
+	<string name="sort_by_name">الاسم</string>
+	<string name="sort_by_created">تاريخ الإنشاء</string>
+	<string name="sort_by_modified">تاريخ التحرير</string>
+	<string name="filters_active">عوامل التصفية مفعّلة</string>
+	<string name="project_info">معلومات</string>
+	<string name="project_info_name">اسم المشروع</string>
+	<string name="project_info_path">مسار المشروع</string>
+	<string name="project_info_template">القالب الأساسي</string>
+	<string name="project_info_size">حجم المشروع</string>
+	<string name="project_info_files_count">عدد الملفات</string>
+	<string name="project_info_gradle_v">إصدار Gradle</string>
+	<string name="project_info_kotlin_v">إصدار Kotlin</string>
+	<string name="project_info_java_v">إصدار Java</string>
+	<string name="project_name">اسم المشروع</string>
+
+	<!-- Projects: messages -->
+	<string name="msg_picked_isnt_dir">الملف المأخوذ ليس مجلدا!</string>
+	<string name="msg_create_new_project_greeting">ابدأ مشروعك الرائع الجديد!</string>
+	<string name="msg_confirm_open_project">هل تريدني أن أفتح آخر مشروع مفتوح؟ المشروع المفتوح كان:\n%s</string>
+	<string name="msg_opened_project_does_not_exist">آخر مشروع فتح غير موجود!</string>
+	<string name="msg_project_cache_read_failure">تعذّرت قراءة ذاكرة التخزين المؤقت للمشروع</string>
+	<string name="msg_recent_projects">المشاريع الأخيرة</string>
+	<string name="msg_create_new_from_recent">انقر على زر «مشروع جديد» لإنشاء مشروع جديد أو\n@@افتح مشروعًا من مجلد@@</string>
+	<string name="msg_no_recent_projects">ليست لديك مشاريع حديثة</string>
+	<string name="loading_project">جارٍ تحميل المشروع…</string>
+	<string name="msg_delete_selected_project">هل تريد بالتأكيد حذف المشروع المحدد؟ لا يمكن التراجع عن هذا الإجراء.</string>
+	<string name="msg_error_opening_project">حدث خطأ أثناء فتح المشروع.</string>
+	<string name="msg_delete_existing_project">حذف مشروع محفوظ</string>
+	<string name="msg_delete_existing_project_failed">تعذّر حذف المشروع.</string>
+	<string name="msg_no_projects_to_delete">لا توجد مشاريع لحذفها.</string>
+	<string name="msg_create_new_project_instruction">انقر على زر «مشروع جديد» لإنشاء مشروع جديد.</string>
+	<string name="msg_confirm_project_close">هل أنت متأكد من رغبتك في إغلاق هذا المشروع؟ سيتم إيقاف جميع ديمونات Gradle التي بدأت بعد إغلاق هذا المشروع.</string>
+	<string name="msg_open_projects">إذا تم تحديده، فسيتذكر IDE آخر مشروع تم فتحه وسيتم إعادة فتحه عند بدء التشغيل التالي.</string>
+	<string name="msg_confirm_project_open">اسأل قبل فتح آخر مشروع مفتوح.</string>
+	<string name="msg_new_project_name">أدخل اسم المشروع الجديد</string>
+	<string name="msg_delete_project">هل تريد بالتأكيد إزالة المشروع؟</string>
+	<string name="msg_current_name_unavailable">الاسم الحالي غير متاح!</string>
+	<string name="project_directory_invalid">%s ليس مجلد مشروع Android صالحًا. يُرجى فتح مجلد آخر.</string>
+	<string name="msg_cannot_access_folder">تعذّر الوصول إلى المجلد %1$s. تحقق من أذونات التخزين.</string>
+	<string name="msg_no_valid_projects">لم يتم العثور على مشاريع Android صالحة في %1$s</string>
+	<string name="msg_skipped_invalid_projects">تم تخطي بعض المجلدات لأنها ليست مجلدات مشاريع Android صالحة.</string>
+	<string name="msg_dir_picker_failed">فشل تشغيل مختار الملفات: %1$s</string>
+	<string name="msg_project_dir_inaccessible">لا يمكن الوصول إلى مجلد المشروع</string>
+	<string name="msg_file_is_not_dir">الملف المحدد ليس مجلدًا</string>
+	<string name="msg_project_dir_doesnt_exist">مجلد المشروع غير موجود</string>
+
+	<!-- Preferences: general -->
+	<string name="ide_preferences">إعدادات IDE</string>
+	<string name="title_general">عام</string>
+	<string name="msg_preferences">الإعدادات</string>
+	<string name="title_common">الشائعة</string>
+	<string name="configure">تهيئة</string>
+	<string name="idepref_general_summary">إعدادات IDE العامة.</string>
+	<string name="idepref_general_uiMode">نمط واجهة المستخدم</string>
+	<string name="idepref_general_uiMode_summary">اختر وضع واجهة المستخدم لـ IDE</string>
+	<string name="uiMode_light">فاتح</string>
+	<string name="uiMode_dark">مظلم</string>
+	<string name="uiMode_system">اتبع النظام</string>
+	<string name="idepref_general_themeSelector_title">سمة</string>
+	<string name="idepref_general_themeSelector_summary">اختر سمة لـ AndroidIDE (تتطلب إعادة التشغيل).</string>
+	<string name="idepref_general_projectConfig">تهيئة المشروع</string>
+	<string name="theme_blue_wave">الموجة الزرقاء</string>
+	<string name="theme_sunny_glow">الوهج المشمس</string>
+	<string name="theme_material_you">Material You</string>
+	<string name="idepref_general_localeSelector_title">اللغة</string>
+	<string name="idepref_general_localeSelector_summary">اختر لغة AndroidIDE.</string>
+	<string name="locale_system_default">لغة النظام</string>
+
+	<!-- Preferences: editor -->
+	<string name="title_change_text_size">حجم خط المحرر</string>
+	<string name="idepref_editor_fontsize_title">حجم الخط</string>
+	<string name="idepref_editor_fontsize_summary">حجم خط المحرر</string>
+	<string name="idepref_editor_paintingflags_title">أعلام الرسوم غير المطبوعة</string>
+	<string name="idepref_editor_paintingflags_summary">اختر ما هي الأحرف غير القابلة للطباعة التي يجب أن يرسمها المحرر</string>
+	<string name="idepref_editor_word_wrap_title">التفاف النص</string>
+	<string name="idepref_editor_word_wrap_summary">استخدام تغليف الكلمات للمحرر</string>
+	<string name="idepref_editor_use_magnifier_title">تمكين المكبر</string>
+	<string name="idepref_editor_use_magnifier_summary">تكبير النص في موضع المؤشر أثناء اختيار النص في المحرر</string>
+	<string name="idepref_editor_title">المحرر</string>
+	<string name="idepref_editor_summary">تهيئة المحرر.</string>
+	<string name="title_tab_size">حجم التبويبة</string>
+	<string name="msg_tab_size">حدد عدد المسافات لـ TAB</string>
+	<string name="msg_editor_font_size">الرجاء اختيار حجم الخط الافتراضي للمحرر :</string>
+	<string name="idepref_editor_autoSave_title">حفظ قبل إغلاق الملفات</string>
+	<string name="idepref_editor_autoSave_summary">حفظ الملفات قبل إغلاقها. هذه ميزة تجريبية. من المتوقع أن تحفظ الملفات بنفسك.</string>
+	<string name="idepref_editor_ligatures_title">ميزات الخط</string>
+	<string name="idepref_editor_ligatures_summary">تمكين/تعطيل ميزات الخط</string>
+	<string name="idepref_visiblePassword_title">علامة كلمة المرور المرئية</string>
+	<string name="idepref_visiblePassword_summary">استخدم لعلم نوع إدخال كلمة المرور المرئية في المحرر. هذا يضمن عدم اقتراح أي اقتراحات بواسطة لوحة المفاتيح الناعمة.</string>
+	<string name="idepref_useIcu_title">استخدام مكتبة ICU</string>
+	<string name="idepref_useIcu_summary">استخدم مكتبة ICU لاستخدام استعادة حواف الكلمات للنقر المزدوج والضغط المطول على اختيار الكلمات.</string>
+	<string name="idepref_editor_useSoftTabs_title">استخدام علامة التبويب الناعمة</string>
+	<string name="idepref_editor_useSoftTabs_summary">اختر ما إذا كان سيتم استخدام المسافات بدلاً من حرف التبويب (\\t).</string>
+	<string name="idepref_customFont_title">استخدام خط مخصص</string>
+	<string name="idepref_customFont_summary">في حالة التمكين، سيتم استخدام الملف الموجود على \"/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf\" كخط محرر.</string>
+	<string name="idepref_editor_colorScheme">نظام الألوان</string>
+	<string name="idepref_editor_colorScheme_summary">اختر مخطط الألوان لاستخدامه في المحرر</string>
+	<string name="title_reload_color_schemes">إعادة تحميل أنظمة الألوان</string>
+	<string name="idepref_deleteEmptyLines_title">حذف الأسطر الفارغة عند المسح</string>
+	<string name="idepref_deleteEmptyLines_summary">ما إذا كان على المحرر حذف الأسطر الفارغة عند المسح للخلف بضغطة واحدة أم لا.</string>
+	<string name="idepref_deleteTabs_title">حذف التاب عند المسح</string>
+	<string name="idepref_deleteTabs_summary">عند تفعيلها، المحرر سيحذف الفراغات المساوية لعرض التاب (غالبا 4 فراغ) عند الضغط على مسح النص.</string>
+	<string name="idepref_editor_stickScroll_title">التمرير الثابت</string>
+	<string name="idepref_editor_stickyScroll_summary">إظهار النطاق الحالي في الأعلى أثناء تمرير المحرر.</string>
+	<string name="idepref_editor_pinLineNumbers_title">تثبيت أرقام الأسطر</string>
+	<string name="idepref_editor_pinLineNumbers_summary">تثبيت لوحة أرقام الأسطر عند التمرير الأفقي في المحرر.</string>
+
+	<!-- Preferences: Java -->
+	<string name="idepref_java_matchLower_title">مطابقة المكملات في حالة الأحرف الصغيرة</string>
+	<string name="idepref_java_matchLower_summary">إذا تم تفعيله، فإن كتابة حالة صغيرة أو أحرف أعلى سوف تقترح أسماء الكلاس بالإضافة إلى أعضاء النطاق.</string>
+	<string name="idepref_java_useGoogleStyle_title">استخدام تنسيق الكود بنمط جافا Google</string>
+	<string name="idepref_java_useGoogleStyle_summary">استخدم إعدادات تنسيق الكود بنمط جافا لـ Google لتنسيق كود مصدر جافا.</string>
+	<string name="idepref_java_diagnosticEnabled_title">التشخيصات مفعلة</string>
+	<string name="idepref_java_diagnosticsEnabled_summary">(تجريبي) ما إذا ينبغي تحليل ملفات مصدر جافا بحثا عن أخطاء أم لا.</string>
+	<string name="idepref_java_previewfeaturesenabled_title">تفعيل ميزات Java التجريبية</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">(تجريبي) يفعّل ميزات مترجم Java التجريبية</string>
+
+	<!-- Preferences: Kotlin -->
+	<string name="idepref_kotlin_lspEnabled_title">تفعيل Kotlin LSP</string>
+	<string name="idepref_kotlin_lspEnabled_summary">تفعيل ميزات Kotlin LSP (الإكمال والتشخيصات وتنسيق الكود)</string>
+
+	<!-- Preferences: XML formatting -->
+	<string name="idepref_xml_trimFinalNewLine_title">تقليم السطر الجديد النهائي</string>
+	<string name="idepref_xml_trimFinalNewLine_summary">إزالة سطر فارغ إضافي في نهاية الملف</string>
+	<string name="idepref_xml_insertFinalNewLine_title">إدراج سطر جديد نهائي</string>
+	<string name="idepref_xml_insertFinalNewLine_summary">إدراج سطر جديد فارغ في نهاية الملف.</string>
+	<string name="idepref_xml_splitAttributes_title">تقسيم السمات</string>
+	<string name="idepref_xml_splitAttributes_summary">تنسيق السمات على سطر جديد</string>
+	<string name="idepref_xml_joinCDataLines_title">الانضمام إلى خطوط CDATA</string>
+	<string name="idepref_xml_joinCDataLines_summary">تطبيع المحتوى داخل CDATA.</string>
+	<string name="idepref_xml_joinComment_title">تجميع (ربط) اسطر التعليق</string>
+	<string name="idepref_xml_joinComment_summary">تطبيع المحتوى داخل التعليقات.</string>
+	<string name="idepref_xml_joinContent_title">تجميع (ربط) اسطر المحتوى</string>
+	<string name="idepref_xml_joinContent_summary">تطبيع المحتوى داخل العناصر.</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_title">المسافة قبل علامة إغلاق فارغة</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_summary">إدراج مسافة بيضاء قبل وضع علامة إغلاق ذاتي بين قوسين نهائيين.</string>
+	<string name="idepref_xml_preserveEmptyContent_title">الحفاظ على المحتوى الفارغ</string>
+	<string name="idepref_xml_preserveEmptyContent_summary">الحفاظ على المحتوى الفارغ داخل العناصر (المسافات البيضاء، الخطوط الجديدة، علامات التبويب، إلخ).</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_title">الحفاظ على فواصل الخط</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_summary">الحفاظ على فواصل الخط بين السمات.</string>
+	<string name="idepref_xml_closingBrackNewLine_title">إغلاق الأقواس في الخط الجديد</string>
+	<string name="idepref_xml_closingBrackNewLine_summary">ضع القوس المغلق على سطر جديد.</string>
+	<string name="idepref_xml_trimTrailingWs_title">تقليم المسافة البيضاء</string>
+	<string name="idepref_xml_trimTrailingWs_summary">إزالة المسافات البيضاء إضافية في نهاية الخطوط.</string>
+	<string name="idepref_maxLineWidth_title">أقصى عرض للسطر</string>
+	<string name="idepref_maxLineWidth_summary">الحد الأقصى لعدد الأحرف التي يجب أن تكون في السطر.</string>
+	<string name="idepref_splitAttrIndentSize_title">فصل حجم العوز للسمات </string>
+	<string name="idepref_splitAttrIndentSize_summary">عدد المسافات المراد إضافتها لسمات التقسيم.</string>
+	<string name="idepref_preservedNewLines_title">احتفظ بخطوط جديدة</string>
+	<string name="idepref_preservedNewLines_summary">• الحد الأقصى لعدد فترات التوقف المستمرة التي ينبغي الحفاظ عليها.</string>
+	<string name="idepref_emptyElements_title">سلوك العناصر الفارغة</string>
+	<string name="idepref_emptyElements_summary">اختر سلوك التنسيق للعناصر الفارغة.</string>
+	<string name="xml_formatting_options">خيارات تنسيق XML</string>
+	<string name="xml_formatting_options_summary">تهيئة تنسيق XML</string>
+
+	<!-- Preferences: build and run -->
+	<string name="pref_ide_configurations">إعدادات بيئة التطوير</string>
+	<string name="idepref_ide_configurations_summary">ضبط إعدادات بيئة التطوير وتحديثها</string>
+	<string name="idepref_build_clearCache_title">مسح جميع ذاكرة التخزين المؤقت</string>
+	<string name="idepref_build_clearCache_summary">مسح دليل ذاكرة التخزين المؤقت. سيؤدي هذا إلى حذف جميع التبعيات التي تم تحميلها بواسطة Gradle. سيتم تحميل الملفات المطلوبة مرة أخرى في النسخة التالية.</string>
+	<string name="idepref_build_customgradlecommands_title">أوامر Gradle الإضافية</string>
+	<string name="idepref_build_customgradlecommands_summary">اختر أوامر إضافية سيتم إضافتها أثناء تنفيذ كل مهمة</string>
+	<string name="idepref_build_cpuCores_title">أنوية المعالج للبناء</string>
+	<string name="idepref_build_cpuCores_summary">استخدم عددًا أقل إذا كان هاتفك يسخن أو يعيد التشغيل أثناء البناء. يُطبَّق من البناء التالي.</string>
+	<string name="build_cpu_cores_all">كل الأنوية (%1$d)</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="zero">%1$d نواة</item>
+		<item quantity="one">نواة واحدة (%1$d)</item>
+		<item quantity="two">نواتان (%1$d)</item>
+		<item quantity="few">%1$d أنوية</item>
+		<item quantity="many">%1$d نواة</item>
+		<item quantity="other">%1$d نواة</item>
+	</plurals>
+	<string name="idepref_build_title">بناء وتشغيل</string>
+	<string name="title_default_shell">استخدام shell النظام في الـterminal</string>
+	<string name="msg_default_shell">إذا تم تحديده، سيتم استخدام \'/system/bin/sh\' في التيرمنال.</string>
+	<string name="msg_clear_cache">هذا الأمر سيقوم بحذف مسار/مجلد البيانات المؤقتة الذي تم أنشاءه بواسطة Gradle. إذا حذفته، قد تتأخر عملية البناء نسبياً كما سيتم تنزيل الملفات المطلوبة بواسطة Gradle مرة أخرى.\n\nهل أنت متيقِّن من حذف التخزين المؤقت؟</string>
+	<string name="idepref_gradle_auto_tune_title">الضبط التلقائي لـ Gradle</string>
+	<string name="idepref_gradle_auto_tune_summary">يضبط إعدادات بناء Gradle تلقائيًا حسب إمكانات جهازك وحالته الحرارية الحالية.</string>
+	<string name="idepref_dependencies_updater_title">محدّث التبعيات</string>
+	<string name="idepref_dependencies_updater_summary">عرض نافذة تحديث عند فتح build.gradle(.kts) تحدّث التبعيات المعلنة تلقائيًا.</string>
+	<string name="idepref_title_customGradleInstallation">تثبيت Gradle المخصصة</string>
+	<string name="idepref_msg_customGradleInstallation">حدد تثبيت Gradle مخصص لاستخدامه في البناء. سيقوم بتغيير الإصدار المحدد في gradle-wrapper.properties.</string>
+	<string name="idepref_buildnrun_summary">تكوين بناء Gradle.</string>
+	<string name="idepref_launchAppAfterInstall_title">تشغيل التطبيق بعد التثبيت</string>
+	<string name="idepref_launchAppAfterInstall_summary">عند التفعيل، ستشغّل بيئة التطوير التطبيق مباشرة بعد تثبيته (دون طلب تأكيد).</string>
+	<string name="idepref_jdkVersion_title">إصدار JDK</string>
+	<string name="idepref_jdkVersion_summary">المحدد حاليًا: %1$s (يتطلب إعادة التشغيل عند التغيير)</string>
+
+	<!-- Preferences: Git -->
+	<string name="idepref_git_summary">ضبط إعدادات Git وتحديثها</string>
+	<string name="idepref_git_author_title">هوية المؤلف</string>
+	<string name="idepref_git_author_summary">تحديد الاسم والبريد الإلكتروني المستخدمين في الإيداعات</string>
+	<string name="idepref_git_user_name_title">اسم المستخدم</string>
+	<string name="idepref_git_user_name_summary">يُستخدم كاسم المؤلف في الإيداعات</string>
+	<string name="idepref_git_user_email_title">البريد الإلكتروني للمستخدم</string>
+	<string name="idepref_git_user_email_summary">يُستخدم كبريد المؤلف في الإيداعات</string>
+	<string name="idepref_git_author_missing_warning">حدّد مؤلف Git في التفضيلات لتفعيل الإيداعات.\nانقر على الصورة الرمزية لمزيد من المعلومات.</string>
+	<string name="idepref_git_add_commit_watermark">إضافة علامة إلى الإيداعات</string>
+	<string name="idepref_git_add_commit_watermark_summary">يضيف تلقائيًا إشارة إلى AndroidIDE-dev في إيداعات Git. يمكنك تعطيلها لكل مشروع على حدة من تبويب Git.</string>
+	<string name="idepref_git_commit_watermark_title">علامة الإيداع</string>
+
+	<!-- Preferences: developer options -->
+	<string name="title_developer_options">خيارات المطور</string>
+	<string name="idepref_devOptions_summary">خيارات تجريبية/تصحيح أخطاء AndroidIDE</string>
+	<string name="idepref_group_debugging">تصحيح الأخطاء</string>
+	<string name="idepref_devOptions_dumpLogs_title">تفريغ السجلات</string>
+	<string name="idepref_devOptions_dumpLogs_summary">تفريغ سجلات AndroidIDE إلى $HOME/.androidide/logs</string>
+	<string name="idepref_devOptions_enableLogsender_title">تمكين مرسل السجلات.</string>
+	<string name="idepref_devOptions_enableLogsender_summary">عند التعطيل، لن يتم عرض سجلات التطبيقات في AndroidIDE.</string>
+	<string name="idepref_devOptions_ideLogsDebugging_title">تصحيح سجلات بيئة التطوير</string>
+	<string name="idepref_devOptions_ideLogsDebugging_summary">تضمين سجلات التصحيح ضمن سجلات بيئة التطوير</string>
 </resources>

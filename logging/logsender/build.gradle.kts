@@ -20,8 +20,8 @@ import dev.mutwakil.androidide.plugins.NoDesugarPlugin
 import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
-  id("com.android.library")
-  id("com.vanniktech.maven.publish.base")
+  alias(libs.plugins.android.library)
+  alias(libs.plugins.maven.publish)
 }
 
 apply {

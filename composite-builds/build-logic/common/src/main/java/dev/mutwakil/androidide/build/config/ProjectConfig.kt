@@ -18,6 +18,9 @@
 package dev.mutwakil.androidide.build.config
 
 import org.gradle.api.Project
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 /** @author Akash Yadav */
 object ProjectConfig {
@@ -47,6 +50,42 @@ val Project.isFDroidBuild: Boolean
     }
     return dev.mutwakil.androidide.build.config.FDroidConfig.isFDroidBuild
   }
+
+/**
+ * The full version name of this build, the same for every build of one commit.
+ *
+ * Nyx puts the time of the build in it. Left alone, that changes BuildInfo and the app's version on
+ * every build, and whatever reads them is built again. The time of the commit is used instead.
+ */
+val Project.fullVersionName: String
+  get() {
+    val version = rootProject.version.toString()
+    val commitTime = commitEpochSeconds() ?: return version
+    return withCommitTime(version, commitTime)
+  }
+
+private val VERSION_TIMESTAMP = Regex("(?<=\\btimestamp\\.)\\d{14}\\b")
+
+/** UTC, so that the same commit gets the same version wherever it is built. */
+fun withCommitTime(version: String, commitEpochSeconds: Long): String {
+  val time = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
+    .withZone(ZoneOffset.UTC)
+    .format(Instant.ofEpochSecond(commitEpochSeconds))
+  return version.replace(VERSION_TIMESTAMP, time)
+}
+
+/**
+ * When HEAD was committed, or `null` if git cannot say. Runs while the build is configured, so it
+ * goes through [org.gradle.api.provider.ProviderFactory.exec], which the configuration cache tracks.
+ */
+private fun Project.commitEpochSeconds(): Long? =
+  runCatching {
+    providers.exec { spec ->
+      spec.workingDir(rootProject.projectDir)
+      spec.commandLine("git", "show", "-s", "--format=%ct", "HEAD")
+      spec.isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim().toLongOrNull()
+  }.getOrNull()
 
 val Project.simpleVersionName: String
   get() {

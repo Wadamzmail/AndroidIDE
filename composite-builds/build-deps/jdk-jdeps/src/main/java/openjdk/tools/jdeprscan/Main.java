@@ -25,6 +25,7 @@
 
 package openjdk.tools.jdeprscan;
 
+import jdkx.lang.model.SourceVersion;
 import dev.mutwakil.androidide.javac.config.JavacConfigProvider;
 import java.io.File;
 import java.io.IOException;
@@ -69,6 +70,8 @@ import openjdk.tools.javac.platform.JDKPlatformProvider;
 import openjdk.tools.jdeprscan.scan.Scan;
 
 import static java.util.stream.Collectors.*;
+import static dev.mutwakil.androidide.compat.Java8Compat.listOf;
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
 
 import jdkx.lang.model.element.PackageElement;
 import jdkx.lang.model.element.TypeElement;
@@ -105,20 +108,23 @@ public class Main implements DiagnosticListener<JavaFileObject> {
     final List<String> options = new ArrayList<>();
     final List<String> comments = new ArrayList<>();
 
+    // This compiler's own release. The runtime it is on can be older, and on Android has no release.
+    private static final int LATEST_RELEASE = SourceVersion.values().length - 1;
+
     // Valid releases need to match what the compiler supports.
     // Keep these updated manually until there's a compiler API
     // that allows querying of supported releases.
-    final Set<String> releasesWithoutForRemoval = Set.of("6", "7", "8");
+    final Set<String> releasesWithoutForRemoval = setOf("6", "7", "8");
     final Set<String> releasesWithForRemoval = // "9", "10", "11", ...
-        IntStream.rangeClosed(9, Runtime.version().feature())
+        IntStream.rangeClosed(9, LATEST_RELEASE)
         .mapToObj(Integer::toString)
-        .collect(Collectors.toUnmodifiableSet());
+        .collect(Collectors.toSet());
 
     final Set<String> validReleases;
     {
         Set<String> temp = new HashSet<>(releasesWithoutForRemoval);
         temp.addAll(releasesWithForRemoval);
-        validReleases = Set.of(temp.toArray(new String[0]));
+        validReleases = setOf(temp.toArray(new String[0]));
     }
 
     boolean verbose = false;
@@ -161,13 +167,13 @@ public class Main implements DiagnosticListener<JavaFileObject> {
         LoadProc proc = new LoadProc();
         JavaCompiler.CompilationTask task =
             compiler.getTask(null, fm, this, options, classNames, null);
-        task.setProcessors(List.of(proc));
+        task.setProcessors(listOf(proc));
         boolean r = task.call();
         if (r) {
             if (forRemoval) {
                 deprList = proc.getDeprecations().stream()
                                .filter(DeprData::isForRemoval)
-                               .toList();
+                               .collect(Collectors.toList());
             } else {
                 deprList = proc.getDeprecations();
             }
@@ -191,7 +197,7 @@ public class Main implements DiagnosticListener<JavaFileObject> {
                      .filter(name -> !name.endsWith("module-info.class"))
                      .map(s -> s.replaceAll("\\.class$", ""))
                      .map(s -> s.replace(File.separatorChar, '.'))
-                     .toList());
+                     .collect(Collectors.toList()));
     }
 
     /**
@@ -228,7 +234,7 @@ public class Main implements DiagnosticListener<JavaFileObject> {
                      .filter(name -> !name.endsWith("module-info.class"))
                      .map(s -> s.replaceAll("\\.class$", ""))
                      .map(this::convertModularFileName)
-                     .toList());
+                     .collect(Collectors.toList()));
     }
 
     /**
@@ -384,20 +390,20 @@ public class Main implements DiagnosticListener<JavaFileObject> {
         
         hasModules = JavacConfigProvider.isModulesEnabled() && hasModules;
 
-        options.addAll(List.of("--release", release));
+        options.addAll(listOf("--release", release));
 
         if (hasModules) {
-            List<String> rootMods = hasJavaSE_EE ? List.of("java.se", "java.se.ee")
-                    : List.of("java.se");
+            List<String> rootMods = hasJavaSE_EE ? listOf("java.se", "java.se.ee")
+                    : listOf("java.se");
             TraverseProc proc = new TraverseProc(rootMods);
             JavaCompiler.CompilationTask task = compiler.getTask(null, fm, this,
                     // options
-                    List.of("--add-modules", String.join(",", rootMods),
+                    listOf("--add-modules", String.join(",", rootMods),
                             "--release", release),
                     // classes
-                    List.of("java.lang.Object"),
+                    listOf("java.lang.Object"),
                     null);
-            task.setProcessors(List.of(proc));
+            task.setProcessors(listOf(proc));
             if (!task.call()) {
                 return false;
             }
@@ -408,7 +414,7 @@ public class Main implements DiagnosticListener<JavaFileObject> {
                     types.values().stream()
                             .flatMap(List::stream)
                             .map(TypeElement::toString)
-                            .toList());
+                            .collect(Collectors.toList()));
         } else {
             JDKPlatformProvider pp = new JDKPlatformProvider();
             if (StreamSupport.stream(pp.getSupportedPlatformNames().spliterator(),
@@ -503,7 +509,7 @@ public class Main implements DiagnosticListener<JavaFileObject> {
         String dir = null;
         String jar = null;
         String jdkHome = null;
-        String release = Integer.toString(Runtime.version().feature());
+        String release = Integer.toString(LATEST_RELEASE);
         List<String> loadClasses = new ArrayList<>();
         String csvFile = null;
 
@@ -679,7 +685,7 @@ public class Main implements DiagnosticListener<JavaFileObject> {
                 DeprDB db = DeprDB.loadFromList(deprList);
                 List<String> cp = classPath.stream()
                                            .map(File::toString)
-                                           .toList();
+                                           .collect(Collectors.toList());
                 Scan scan = new Scan(out, err, cp, db, verbose);
 
                 for (String a : args) {

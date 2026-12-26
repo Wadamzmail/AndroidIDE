@@ -759,7 +759,7 @@ public class TransPatterns extends TreeTranslator {
                                 (JCBindingPattern) accummulatedFirstLabel.pat;
                         VarSymbol accummulatedBinding = accummulatedPattern.var.sym;
                         TreeScanner replaceNested =
-                                new ReplaceVar(Map.of(accummulatedBinding, commonBinding));
+                                new ReplaceVar(Collections.singletonMap(accummulatedBinding, commonBinding));
 
                         replaceNested.scan(accummulated);
                         JCExpression newGuard;

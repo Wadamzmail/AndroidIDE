@@ -40,6 +40,8 @@ import java.util.Set;
 
 import jdkx.lang.model.element.ElementKind;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
+
 /**
  * A database of deprecations (APIs declared to be deprecated),
  * loaded from a JDK or from a class library.
@@ -68,7 +70,7 @@ public class DeprDB {
      * Set of valid ElementKind strings.
      */
     static final Set<String> validElementKinds =
-        Set.of(Arrays.stream(ElementKind.values())
+        setOf(Arrays.stream(ElementKind.values())
                      .map(ElementKind::toString)
                      .toArray(String[]::new));
 

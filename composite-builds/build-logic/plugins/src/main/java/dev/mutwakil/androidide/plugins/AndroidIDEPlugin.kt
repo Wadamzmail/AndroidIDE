@@ -17,7 +17,8 @@
 
 package dev.mutwakil.androidide.plugins
 
-import com.android.build.gradle.BaseExtension
+import com.android.build.api.dsl.TestedExtension
+import com.android.build.api.dsl.ApplicationExtension
 import dev.mutwakil.androidide.build.config.isFDroidBuild
 import dev.mutwakil.androidide.plugins.util.isAndroidModule
 import org.gradle.api.GradleException
@@ -46,16 +47,20 @@ class AndroidIDEPlugin : Plugin<Project> {
     }
 
     if (isFDroidBuild && project.plugins.hasPlugin("dev.mutwakil.androidide.core-app")) {
-      val baseExtension = extensions.getByType(BaseExtension::class.java)
+      val defaultConfig = extensions.getByType(ApplicationExtension::class.java).defaultConfig
       logger.warn("Building for F-Droid with configuration:")
-      logger.warn("applicationId = ${baseExtension.defaultConfig.applicationId}")
-      logger.warn("versionName = ${baseExtension.defaultConfig.versionName}")
-      logger.warn("versionCode = ${baseExtension.defaultConfig.versionCode}")
+      logger.warn("applicationId = ${defaultConfig.applicationId}")
+      logger.warn("versionName = ${defaultConfig.versionName}")
+      logger.warn("versionCode = ${defaultConfig.versionCode}")
       logger.warn("--- x --- x ---")
     }
 
     val taskName = when {
-      isAndroidModule -> "testDebugUnitTest"
+      // AGP 9 makes unit tests for the test build type only, and testing:benchmarks tests release.
+      isAndroidModule -> {
+        val testBuildType = extensions.getByType(TestedExtension::class.java).testBuildType
+        "test${testBuildType.replaceFirstChar { it.uppercase() }}UnitTest"
+      }
       else -> "test"
     }
 

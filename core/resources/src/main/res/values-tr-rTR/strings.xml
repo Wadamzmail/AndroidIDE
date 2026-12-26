@@ -1,485 +1,1253 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-  <!-- AndroidIDE -->
-  <string name="copy" tools:override="true">Kopyala</string>
-  <string name="terminal_more">Daha…</string>
-  <string name="text_to_search">Aranacak metin</string>
-  <string name="about_option_email">Email</string>
-  <string name="about_option_website">Web Sitesi</string>
-  <string name="about_footer">AndroidIDE %1$s %2$s-için</string>
-  <string name="about_subtitle">Basitçe, Android için bir IDE</string>
-  <string name="msg_get_package_failed">Apk dosyası ayıklanamadı!</string>
-  <string name="msg_need_help">Eğer AndroidIDE\'yi kullanırken sorunlar yaşıyorsan veya uygulama inşa ederken, soeu sormak için Telegram Grubumuza katılabilirsin.\n\nVe yine öneriler için email gönderebilirsin.</string>
-  <string name="need_help">Yardım mı lazım?</string>
-  <string name="ide_preferences">IDE tercihleri</string>
-  <string name="discussions_on_telegram">Telegram\'daki Tartışmalar</string>
-  <string name="official_tg_channel">Resmi Telegram Kanalı</string>
-  <string name="msg_empty_view">Veri bulunamadı</string>
-  <string name="title_terminal">Uçbirim</string>
-  <string name="reset">Sıfırla</string>
-  <string name="app_logs">Uygulama günlükleri</string>
-  <string name="ide_logs">IDE günlükleri</string>
-  <!-- LSP, Diagnostics & Completions -->
-  <string name="get_started">Başla</string>
-  <string name="msg_cannot_perform_fix">Hızlı düzeltme gerçekleştirilemiyor</string>
-  <string name="msg_performing_actions">Kod eylemi gerçekleştiriliyor…</string>
-  <string name="msg_api_info_since">API %s \'den beri</string>
-  <string name="msg_api_info_removed">API %s \'den kaldırıldı</string>
-  <string name="msg_api_info_deprecated">API %s\'de kullanımdan kaldırıldı</string>
-  <string name="msg_finding_references">Referanslar aranıyor…</string>
-  <string name="msg_finding_definition">Tanım aranıyor…</string>
-  <string name="msg_no_definition">Tanım bulunamadı</string>
-  <!-- Build Tools Installation -->
-  <string name="msg_no_references">Referanslar bulunamadı</string>
-  <string name="view_diags">Teşhisler</string>
-  <string name="title_installation_failed">Kurulum başarısız</string>
-  <string name="msg_picked_isnt_dir">Seçilen dosya bir dizin değil!</string>
-  <string name="please_wait">1 dakika bekleyin…</string>
-  <!-- Project Builder -->
-  <string name="title_unsupported_device">Cihaz Desteklenmiyor</string>
-  <string name="msg_unsupported_device">Yalnızca %2$s\'lık bir cihazda AndroidIDE\'nin %1$s varyantını kullanıyorsunuz. Bu yapılandırma desteklenmiyor. Lütfen AndroidIDE\'nin %2$s varyantını yükleyin.</string>
-  <string name="title_clear_output">Çıktıyı temizle</string>
-  <string name="build_output">Yapım İşi Çıktısı</string>
-  <string name="quick_run_debug">Hızlı başlat</string>
-  <string name="msg_sync_needed">Gradle dosyaları değişti. Lütfen projeni bağımlılıklar ve konfigürasyonlarla yeniden inşa et.</string>
-  <string name="preparing">Hazırlanıyor</string>
-  <string name="preparing_first">Hazırlanıyor. İlk inşa 10-15 dakikanızı alabilir!</string>
-  <string name="msg_installing_gradlew">Gradle Wrapper kullanılabilir değil!\nVarsayılan bir tanesi indiriliyor. Gradle v7.4 eğer gerekliyse indirilecek.</string>
-  <string name="run">Çalıştır</string>
-  <!-- Project -->
-  <string name="title_first_build">İlk İnşa</string>
-  <string name="msg_first_build">Bu AndroidIDE\'yi yüklendikten sonra ilk inşa. İlk inşa bağımlılıkları ve eklentileri yükler bu yüzden biraz zaman alabilir. Bu işlem 10-15 dakika sürer. Ama genellikle internetine bağlı.\n\nLütfen sabırlı olun…</string>
-  <string name="create_project">Proje oluştur</string>
-  <string name="minimum_sdk">En düşük SDK</string>
-  <string name="new_project">Yeni proje</string>
-  <string name="package_name">Paket adı</string>
-  <string name="project_app_name">Uygulama Adı</string>
-  <string name="msg_create_new_project_greeting">Yeni harika projenize başlayın!</string>
-  <string name="title_confirm_open_project">En son proje açılsın mı?</string>
-  <string name="msg_confirm_open_project">En son açık kalan projeyi açmak ister misiniz? Açık olan proje:\n%s</string>
-  <string name="title_close_project">Bu projeyi kapat</string>
-  <string name="msg_opened_project_does_not_exist">En son açılmış proje mevcut değil!</string>
-  <string name="msg_create_new_project">Yeni proje oluştur</string>
-  <string name="msg_open_existing_project">Mevcut projeyi aç</string>
-  <string name="title_confirm_project_close">Projeyi Kapat</string>
-  <!-- Templates -->
-  <string name="msg_confirm_project_close">Bu projeyi kapatmak istediğine emin misin? Tüm başlamış Gradle daemonlar proje kapandıktan sonra duracak.</string>
-  <string name="template_basic">Temel proje</string>
-  <string name="template_empty">Boş proje</string>
-  <string name="template_navigation_drawer">Navigasyon drawer projesi</string>
-  <string name="template_navigation_tabs">Alt Gezinme Etkinliği</string>
-  <string name="template_tabs">Sekmeli etkinlik</string>
-  <string name="template_no_activity">Etkinlik yok</string>
-  <string name="template_no_AndroidX">AndroidX bulunamadı</string>
-  <!-- Files -->
-  <string name="save">Kaydet</string>
-  <string name="menu_find">Bul</string>
-  <string name="menu_find_file">Dosyada bul</string>
-  <string name="menu_find_project">Projede bul</string>
-  <string name="msg_search_modules">Modüllerde ara</string>
-  <string name="msg_no_modules">Projede modül bulunamadı</string>
-  <string name="hint_find_project_filter">Dosya uzantısı ile ara (isteğe bağlı)</string>
-  <string name="msg_find_project_filter">\'|\' ile ayrılmış</string>
-  <string name="msg_empty_search_query">Lütfen metin girin</string>
-  <string name="msg_select_search_modules">Aramak için modül seçin</string>
-  <string name="msg_searching_project">Projede aranıyor, lütfen bekleyin…</string>
-  <string name="view_search_results">Arama sonuçları</string>
-  <string name="project_created_successfully">Proje başarılı olarak oluşturuldu!</string>
-  <string name="project_creation_failed">Proje oluşturulamadı</string>
-  <string name="msg_folder_creation_failed">Klasö oluşturulamadı!</string>
-  <string name="msg_file_creation_failed">Dosya oluşturma başarısız!</string>
-  <string name="msg_layout_file_creation_failed">Düzen dosyası oluşturulamadı!</string>
-  <string name="msg_folder_created">Klasör başarıyla oluşturuldu!</string>
-  <string name="msg_file_created">Dosya başarıyla oluşturuldu!</string>
-  <string name="msg_folder_exists">Klasör zaten var!</string>
-  <string name="msg_file_exists">Dosya zaten mevcut!</string>
-  <string name="msg_layout_file_exists">Düzen dosyası zaten mevcut!</string>
-  <string name="msg_invalid_name">Geçersiz Ad!</string>
-  <string name="text_create">Oluştur</string>
-  <string name="msg_can_contain_slashes">Eğer yol dosya ayırıcı (\'/\') içeriyorsa gerekli (ana) dizinler oluşturulacaktır.</string>
-  <string name="folder_name">Klasör Adı</string>
-  <string name="file_name">Dosya Adı</string>
-  <string name="new_name">Yeni ad</string>
-  <string name="new_file">Yeni dosya</string>
-  <string name="create_auto_layout">Düzen dosyası oluştur</string>
-  <string name="new_java_class">Yeni Java class</string>
-  <string name="new_xml_resource">Yeni XML kaynağı</string>
-  <string name="new_folder">Yeni klasör</string>
-  <string name="title_confirm_delete">Silmeyi onayla</string>
-  <string name="msg_confirm_delete">\n%s \'yi silmek istediğinize emin misiniz?</string>
-  <string name="copied">Başarıyla Kopyalandı!</string>
-  <string name="msg_rename_file">Yeni dosya/klasör için ad gir.</string>
-  <string name="renamed">Başarıyla yeniden adlandırıldı!</string>
-  <string name="rename_failed">Dosya yeniden adlandırılamadı!</string>
-  <string name="deleted">Silme Başarılı!</string>
-  <string name="delete_failed">Dosya silinemiyor!</string>
-  <string name="copy_path">Yolu kopyala</string>
-  <string name="rename_file">Yeniden adlandır</string>
-  <string name="delete_file">Sil</string>
-  <string name="action_closeAll">Tümünü Kapat</string>
-  <string name="action_closeOthers">Diğerlerini kapat</string>
-  <string name="action_closeThis">Bunu kapat</string>
-  <string name="all_saved">Tüm dosyalar kaydedildi!</string>
-  <string name="save_failed">Dosyalar kaydedilemedi</string>
-  <string name="msg_newfile_dest">Hedef: %s/</string>
-  <string name="restype_drawable">Çekilebilir</string>
-  <string name="restype_layout">Katman</string>
-  <string name="restype_menu">Menü</string>
-  <string name="restype_other">Diğer</string>
-  <string name="classtype_class">Sınıf</string>
-  <string name="classtype_activity">Etkinlik</string>
-  <string name="title_interface">Arayüz</string>
-  <string name="classtype_enum">Enum</string>
-  <string name="msg_failed_list_files">Proje dosyalarını listelerken hata!</string>
-  <!-- Code Editor -->
-  <string name="open_with">İle aç...</string>
-  <string name="undo">Geri al</string>
-  <string name="redo">Yinele</string>
-  <!-- Preferences -->
-  <string name="title_change_text_size">Editör yazı tipi boyutu</string>
-  <string name="idepref_about_title">AndroidIDE Hakkında</string>
-  <string name="idepref_build_clearCache_title">Gradle çöplerini temizle</string>
-  <string name="idepref_build_clearCache_summary">Gradle önbellek dizinini temizle. Bu, Gradle tarafından indirilen tüm bağımlılıkları siler. Gerekli dosyalar bir sonraki derlemede(build) tekrar indirilecektir.</string>
-  <string name="idepref_build_customgradlecommands_title">Ek Gradle komutları</string>
-  <string name="idepref_build_customgradlecommands_summary">Her görevi yürütürken(execute) eklenecek ek komutları seçin</string>
-  <string name="idepref_editor_fontsize_title">Font büyüklüğü</string>
-  <string name="idepref_editor_fontsize_summary">Editörün font büyüklüğü</string>
-  <string name="idepref_editor_paintingflags_title">Yazdırılamaz çizim bayrakları</string>
-  <string name="idepref_editor_paintingflags_summary">Düzenleyici tarafından hangi yazdırılamayan karakterlerin çizilmesi gerektiğini seçin</string>
-  <string name="idepref_editor_word_wrap_title">Kelime kaydırma</string>
-  <string name="idepref_editor_word_wrap_summary">Editörün yazı kaydırmasını kullan</string>
-  <string name="idepref_editor_use_magnifier_title">Büyüteçi etkinleştir</string>
-  <string name="idepref_editor_use_magnifier_summary">Düzenleyicide metin seçerken imleç konumundaki metni büyütün</string>
-  <string name="idepref_editor_title">Editör</string>
-  <string name="idepref_build_title">&amp; \'yi inşa et çalıştır</string>
-  <string name="title_open_projects">Son projeyi aç</string>
-  <string name="msg_open_projects">Eğer etkinleştirilirse, IDE en son açılan projeyi hatırlayacak ve diğer başlatmada tekrar açılacak.</string>
-  <string name="title_confirm_project_open">Projenin açılmasını onayla</string>
-  <string name="msg_confirm_project_open">Son projeyi açmadan önce sor.</string>
-  <string name="title_default_shell">Terminalde sistem kabuğunu kullan</string>
-  <string name="msg_default_shell">Eğer etkinleştirilirse, \'/system/bin/sh\' terminalde kullanılacak.</string>
-  <string name="title_general">Genel</string>
-  <string name="title_tab_size">Boşluk boyutu</string>
-  <string name="msg_tab_size">TAB için boşluk sayısını ayarla</string>
-  <string name="msg_preferences">Ayarlar</string>
-  <string name="pref_changelog">Değişiklikler</string>
-  <string name="msg_editor_font_size">Lütfen editörün varsayılan font büyüklüğünü seçin:</string>
-  <string name="msg_clear_cache">Bu işlem Gradle tarafından oluşturulan bütün önbelleği temizleyecek. Eğer bunu silerseniz Gradle bütün gerekli dosyaları tekrar indireceğinden normal inşa süresinden daha uzun bir sürede derleme alacaksınız.\n\nÖnbelleği temizlemek istediğinize emin misiniz?</string>
-  <!-- Error Messages used while Logging -->
-  <!-- Layout preview and designer -->
-  <string name="title_preview_layout">Düzeni Önizle</string>
-  <string name="title_viewaction_delete">Sil</string>
-  <string name="msg_yesno_def_title">Lütfen onaylayın</string>
-  <string name="msg_yesno_def_message">Emin misiniz?</string>
-  <string name="msg_empty_ui_layout">Herhangi bir View eklenmedi. Eklemek için tıklayın.</string>
-  <string name="msg_generate_xml_failed">XML kodu oluşturulamadı</string>
-  <string name="title_generating_xml">XML kodu oluşturuluyor</string>
-  <string name="msg_swipe_up">İnşa çıktısı, günlükler ve daha fazlası için yukarı kaydırın.</string>
-  <string name="msg_ide_crashed">AndroidIDE çöktü</string>
-  <string name="msg_report_crash">Lütfen aşağıdaki talimatları izleyerek Github\'da bir konu açın:</string>
-  <string name="msg_crash_report_hint">Günlüğü kopyalamak ve sorunlar sayfasını açmak için aşağıdaki düğmeyi tıklayın.</string>
-  <string name="msg_copy_report_action">Kopyala ve bildir</string>
-  <string name="title_translations">Çeviriler</string>
-  <string name="action_expand_selection">Seçimi genişlet</string>
-  <string name="idepref_java_matchLower_title">Küçük karakterlerle tamamlamaları eşleştir</string>
-  <string name="title_common">Genel</string>
-  <string name="title_files_unsaved">Kaydedilmemiş dosyalar</string>
-  <string name="msg_files_unsaved">Bazı dosyalar kaydedilmedi. Kapatmadan önce kaydetmek ister misin? Kaydedilmemiş dosyalar:\n%s</string>
-  <string name="idepref_editor_autoSave_title">Dosyaları kapatmadan önce kaydet</string>
-  <string name="idepref_editor_autoSave_summary">Onları kapatmadan önce kaydet. Bu DENEYSEL bir özellik. Dosyaları kendiniz kaydetmeniz beklenir.</string>
-  <string name="idepref_java_matchLower_summary">Eğer etkinleştirilirse küçük ya da büyük harflerin yazımı kapsam üyelerinin yanı sıra sınıf adlarının da önerilmesini sağlayacak.</string>
-  <string name="idepref_editor_ligatures_title">Bitişik harfler fontu</string>
-  <string name="idepref_editor_ligatures_summary">Yazı tipi ligatürlerini etkinleştir</string>
-  <string name="yes">Evet</string>
-  <string name="no">Hayır</string>
-  <string name="msg_viewaction_add_attr">Öznitelik ekle</string>
-  <string name="msg_file_tree">Dosyalar</string>
-  <string name="hint_attr_value">Öznitelik değeri</string>
-  <string name="title_format_code">Biçim kodu</string>
-  <string name="idepref_java_useGoogleStyle_title">Kod formatında Google Java Stilini kullan</string>
-  <string name="idepref_java_useGoogleStyle_summary">Java kaynak kodu için Google Java Stili kod biçimlendirme yapılandırmasını kullan.</string>
-  <string name="idepref_visiblePassword_title">Görünür parola bayrağı</string>
-  <string name="idepref_visiblePassword_summary">Düzenleyicide görünür parola giriş türü için kullanın. Bu ekran klavyesi tarafından öneri sunulamamasını sağlar.</string>
-  <string name="previous">Önceki</string>
-  <string name="title_gradle_service_notification_ticker">Gradle build işlemi başlatıldı</string>
-  <string name="title_gradle_service_notification">Gradle build işlemi</string>
-  <string name="title_cancel_build">Oluşturmayı iptal et</string>
-  <string name="msg_initializing_project">Proje başlatılıyor</string>
-  <string name="msg_project_initialized">Proje başlatıldı</string>
-  <string name="msg_project_initialization_failed">Proje başlatma başarısız</string>
-  <string name="msg_project_not_initialized">Proje başlatılamadı</string>
-  <string name="msg_replacement">Değiştirme</string>
-  <string name="title_sync_project">Projeyi eşitle</string>
-  <string name="wizard_save_location">Konumu kaydet</string>
-  <string name="wizard_language">Proje Dili</string>
-  <string name="next">Sonraki</string>
-  <string name="exit">Çıkış</string>
-  <string name="idepref_title_customGradleInstallation">Özelleştirilmiş Gradle kurulumu</string>
-  <string name="idepref_msg_customGradleInstallation">İnşa için kişisel bir Gradle kurulumu belirleyin. Bu işlem gradle-wrapper.properties dosyasındaki sürümünü GEÇERSİZ KILAR.</string>
-  <string name="msg_gradle_installation_path">Gradle kurulum yolu</string>
-  <string name="msg_gradle_installation_input_help">Gradle sarıcı kullanmak için bunu boş bırakın.</string>
-  <string name="build_status_idle">Devam eden işlem yok</string>
-  <string name="build_status_in_progress">Derleme devam ediyor…</string>
-  <string name="build_status_failed">Yapı başarısız. Daha fazla detay için çıktıya bak.</string>
-  <string name="build_status_sucess">İnşa başarılı</string>
-  <string name="msg_output_text_extraction_failed">Yazı editörden alınamadı</string>
-  <string name="err_invalid_data_by_intent">Tetikleme geçersiz veri döndürdü</string>
-  <string name="msg_select_from_primary_storage">Hafızadan bir dizin seç</string>
-  <string name="err_authority_not_allowed">\'%s\' yetkisi kabul edilemiyor</string>
-  <string name="idepref_useIcu_title">ICU kütüphanesini kullan</string>
-  <string name="idepref_useIcu_summary">Çift dokunma ve uzun basma eylemlerinde sözcükleri almak için ICU kütüphanesini kullan.</string>
-  <!--The text sorrounded with '@@' is spanned as clickable.-->
-  <!--There must be exactly two '@@' sorrounding the text that should be clickable.-->
-  <string name="msg_swipe_for_output">\@@İnşa çıktısı@@ için yukarı kaydırın.</string>
-  <string name="idepref_editor_useSoftTabs_title">Yumuşak tab kullan</string>
-  <string name="idepref_editor_useSoftTabs_summary">Tab karakteri (\\t) yerine boşluklar kullanmak isteyip istemediğinizi seçin.</string>
-  <string name="btn_donate">Bağış yap</string>
-  <string name="btn_docs">Dökümantasyon</string>
-  <string name="btn_close">Kapat</string>
-  <string name="msg_ignore_case">Büyük küçük harfi yoksay</string>
-  <string name="msg_use_regex">Düzenli ifadeler kullan</string>
-  <string name="idepref_buildnrun_summary">Gradle inşasını yapılandırın.</string>
-  <string name="configure">Yapılandır</string>
-  <string name="about">Hakkında</string>
-  <string name="idepref_github_summary">AndroidIDE açık kaynaktır!</string>
-  <string name="idepref_channel_summary">Son güncellemeler için abone olun.</string>
-  <string name="idepref_group_summary">Özellikleri, sorunları ve iyileştirmeleri burada tartışın.</string>
-  <string name="idepref_changelog_summary">Bu sürümde yeni ne var?</string>
-  <string name="idepref_about_summary">AndroidIDE hakkında daha fazlası.</string>
-  <string name="idepref_general_summary">Genel IDE yapılandırması.</string>
-  <string name="idepref_editor_summary">Düzenleyiciyi yapılandır.</string>
-  <string name="idepref_xml_trimFinalNewLine_title">Sondaki yeni satırı kırp</string>
-  <string name="idepref_xml_insertFinalNewLine_title">Sona yeni satır ekle</string>
-  <string name="idepref_xml_trimFinalNewLine_summary">Dosyanın sonundaki ek boş satırı sil</string>
-  <string name="idepref_xml_insertFinalNewLine_summary">Dosyanın sonuna ek boş satır ekle.</string>
-  <string name="idepref_xml_splitAttributes_title">Öznitelikleri böl</string>
-  <string name="idepref_xml_splitAttributes_summary">Öznitelikleri yeni satırda biçimlendir</string>
-  <string name="idepref_xml_joinCDataLines_title">CDATA satırlarına katıl</string>
-  <string name="idepref_xml_joinCDataLines_summary">CDATA içeriğini normalleştir.</string>
-  <string name="idepref_xml_joinComment_title">Yorum satırlarına katıl</string>
-  <string name="idepref_xml_joinComment_summary">Yorum satırlarının içeriğini normalleştir.</string>
-  <string name="idepref_xml_joinContent_title">İçerik satırlarına katıl</string>
-  <string name="idepref_xml_joinContent_summary">Öğelerin içeriğini normalleştir.</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_title">Boş kapatma etiketinden önce boşluk koy</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_summary">Kendini kapatan bitiş ayracından önce boşluk koy.</string>
-  <string name="idepref_xml_preserveEmptyContent_title">Boş içeriği koru</string>
-  <string name="idepref_xml_preserveEmptyContent_summary">Öğelerin içindeki boş içeriği koruyun (boşluk karakteri, yeni satırlar, sekmeler gibi).</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_title">Öznitelik satırı sonlarını koru</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_summary">Öznitelikler arasındaki satır sonlarını koru.</string>
-  <string name="idepref_xml_closingBrackNewLine_title">Yeni satırda kapanış ayracı</string>
-  <string name="idepref_xml_closingBrackNewLine_summary">Yeni satırda kapanış ayracı yerleştir.</string>
-  <string name="idepref_xml_trimTrailingWs_title">Sondaki boşlukları kırp</string>
-  <string name="idepref_xml_trimTrailingWs_summary">Satırların sonundaki ek boşlukları sil.</string>
-  <string name="idepref_maxLineWidth_title">En fazla satır genişliği</string>
-  <string name="idepref_maxLineWidth_summary">Bir satırda olabilecek en fazla karakter sayısını ayarlayın.</string>
-  <string name="idepref_splitAttrIndentSize_title">Bölünmüş öznitelikler girinti boyutu</string>
-  <string name="idepref_splitAttrIndentSize_summary">The number of spaces to indent for split attributes.</string>
-  <string name="idepref_preservedNewLines_title">Korunmuş yeni çizgiler</string>
-  <string name="idepref_preservedNewLines_summary">Korunması gereken art arda yeni satırların sayısını ayarlayın.</string>
-  <string name="idepref_emptyElements_title">Boş öğeler davranışı</string>
-  <string name="idepref_emptyElements_summary">Boş öğeler için biçimlendirme davranışını seçin.</string>
-  <string name="xml_formatting_options">XML biçimlendirme seçenekleri</string>
-  <string name="xml_formatting_options_summary">XML biçimlendiriciyi yapılandır</string>
-  <string name="idepref_customFont_title">Kişisel yazı tipi kullan</string>
-  <string name="idepref_customFont_summary">Eğer etkinleştirilmişse \"/data/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf\" konumundaki dosya Düzenleyici yazı tipi olarak kullanılacak.</string>
-  <string name="msg_installing_apk">APK kuruluyor...</string>
-  <string name="msg_action_open_application">Uygulamayı açmak ister misiniz?</string>
-  <string name="title_gradle_service_notification_channel">AndroidIDE Gradle inşa servisi</string>
-  <string name="msg_hex_color_code">Onaltılık renk kodu</string>
-  <string name="msg_color_picker_pick">Seç</string>
-  <string name="msg_chmod_exec">Çalıştırılabilir izinleri ayarlanıyor…</string>
-  <string name="msg_linking">%1$s, %2$s üzerine bağlanıyor</string>
-  <string name="msg_extracting_hooks">Kanca kütüphaneleri çıkartılıyor…</string>
-  <string name="msg_empty_package">Paket adı boş</string>
-  <string name="msg_package_is_not_valid">Paket adı geçersiz</string>
-  <string name="msg_package_is_to_long">Paket adı çok uzun</string>
-  <string name="msg_package_not_valid_char_1">\'_\' karakteri bir paket bölümünde ilk karakter olamaz</string>
-  <string name="msg_package_not_use_digit_first">Bir rakam bir paket bölümünde ilk karakter olamaz</string>
-  <string name="msg_package_not_valid_char_2">\"%1$s\" karakteri Android uygulama paket adlarında kullanılamaz</string>
-  <string name="msg_package_mus_have_dot">Paket adında en azından bir tane \'.\' ayracı olmalıdır</string>
-  <string name="action_import_classes">Sınıf(lar)ı içe aktar</string>
-  <string name="action_generate_setters_getters">Setter/getter oluştur</string>
-  <string name="action_add_throws">\'throws\' ekle</string>
-  <string name="action_comment_line">Yorum satırına dönüştür</string>
-  <string name="action_create_missing_method">Eksik metodu oluştur</string>
-  <string name="action_convert_to_block">Bloğa dönüştür</string>
-  <string name="action_generate_constructor">Yapıcı oluştur</string>
-  <string name="action_implement_abstract_methods">Soyut metod(lar)ı tanımla</string>
-  <string name="action_remove_class">Sınıfı sil</string>
-  <string name="action_remove_method">Metodu sil</string>
-  <string name="action_remove_unused_throws">Kullanılmayan throws belirtecini sil</string>
-  <string name="action_suppress_unchecked_warning">\'Kontrol edilmemiş\' uyarısını bastır</string>
-  <string name="action_uncomment_line">Normal satıra dönüştür</string>
-  <string name="action_convert_to_statement">Açıklamaya dönüştür</string>
-  <string name="msg_select_fields">Alanları seç</string>
-  <string name="msg_no_fields_selected">Hiçbir alan seçilmedi</string>
-  <string name="msg_no_fields_found">Hiçbir alan bulunamadı</string>
-  <string name="action_override_superclass_methods">Üst sınıf metodlarını geçersiz kıl</string>
-  <string name="msg_no_methods_selected">Hiçbir metod seçilmedi</string>
-  <string name="msg_cannot_override_methods">Metodlar geçersiz kılınamadı</string>
-  <string name="msg_cannot_generate_setters_getters">Setter ve getter oluşturulamadı</string>
-  <string name="msg_select_methods">Geçersiz kılmak için metodlar seçin</string>
-  <string name="msg_no_overridable_methods">Geçersiz kılınabilir herhangi bir metod bulunamadı</string>
-  <string name="action_goto_definition">Tanıma git</string>
-  <string name="action_find_references">Referansları bul</string>
-  <string name="action_generate_toString">toString() oluştur</string>
-  <string name="action_remove_unused_imports">Kullanılmayan içe aktarımları sil</string>
-  <string name="action_organize_imports">İçe aktarımları düzenle</string>
-  <string name="msg_cannot_generate_toString">toString() tanımlaması oluşturulamadı</string>
-  <string name="msg_toString_overridden">toString() zaten geçersiz kılınmış</string>
-  <string name="action_generate_missing_constructor">Kayıp yapıcıyı oluştur</string>
-  <string name="msg_cannot_generate_constructor">Yapıcı oluşturulamadı</string>
-  <string name="msg_constructor_available">Aynı parametre türlerine sahip bir oluşturucu zaten mevcut</string>
-  <string name="replace">Yer değiştir</string>
-  <string name="replaceAll">Tümünü değiştir</string>
-  <string name="title_run_tasks">Görevleri çalıştır</string>
-  <string name="hint_search_tasks">Görevleri ara…</string>
-  <string name="msg_err_select_tasks">Lütfen çalıştırmak için görev seçin</string>
-  <string name="title_confirmation">Doğrulama</string>
-  <string name="msg_tasks_to_run">Takip eden görevler sırayla çalıştırılacak. Tekrar \'Çalıştır\' tuşuna basarak doğrulayın.\n\n%1$s</string>
-  <string name="msg_loading_tasks">Görevler yükleniyor...</string>
-  <!-- GIT -->
-  <string name="git_clone">Kopya oluştur</string>
-  <string name="git_clone_repo">Git deposu klonla</string>
-  <string name="git_clone_repo_url">Depo Linki</string>
-  <string name="git_clone_in_progress">Depo klonlanıyor</string>
-  <string name="git_clone_success">Depo başarıyla klonlandı</string>
-  <string name="git_clone_failed">Depo klonlama başarısız</string>
-  <string name="msg_select_attr">Aşağıdaki listeden bir öznitelik seç</string>
-  <string name="action_show_hierarchy">Düzen aşamalarını göster</string>
-  <string name="idepref_editor_colorScheme">Renk Şeması</string>
-  <string name="idepref_editor_colorScheme_summary">Düzenleyicide kullanmak için bir renk şeması seç</string>
-  <string name="idepref_general_uiMode">UI Modu</string>
-  <string name="idepref_general_uiMode_summary">IDE için bir UI modu seç</string>
-  <string name="uiMode_light">Aydınlık</string>
-  <string name="uiMode_dark">Karanlık</string>
-  <string name="uiMode_system">Sistemi takip et</string>
-  <string name="idepref_general_themeSelector_title">Tema</string>
-  <string name="idepref_general_themeSelector_summary">AndroidIDE için bir tema seçin (yeniden başlatma gerekir).</string>
-  <string name="idepref_general_projectConfig">Proje yapılandırması</string>
-  <string name="msg_app_launch_failed">Başlatma başarısız. Önce uygulamayı yükleyin.</string>
-  <string name="idepref_java_diagnosticEnabled_title">Tanılamalar etkin</string>
-  <string name="idepref_java_diagnosticsEnabled_summary">(DENEYSEL) Java kaynak kodu dosyalarının hatalar için analiz edilip edilmeyeceğini seçin.</string>
-  <string name="title_reload_color_schemes">Renk şemalarını yeniden yükle</string>
-  <string name="msg_dir_picker_failed">Dizin seçici başlatılamadı: %1$s</string>
-  <string name="msg_tooling_server_unavailable">Takım API sunucusu kullanım dışı. Hatalar için inşa çıktısını ve IDE günlüklerini kontrol edin.</string>
-  <string name="idepref_deleteEmptyLines_title">Silme tuşuyla boş satırları sil</string>
-  <string name="idepref_deleteEmptyLines_summary">Düzenleyicinin tek silme tuşu eylemiyle boş satırları silip silmeyeceğini seçin.</string>
-  <string name="idepref_deleteTabs_title">Silme tuşuyla tab sil</string>
-  <string name="idepref_deleteTabs_summary">Etkinleştirildiğinde düzenleyici silme tuşuna basıldığında tab boşluğu sayısına eşit oranda boşluğu silecek.</string>
-  <string name="btn_sync">Eşitle</string>
-  <string name="btn_ignore_changes">Değişimleri görmezden gel</string>
-  <string name="title_fix_imports">İçe aktarımları düzelt</string>
-  <string name="msg_no_unresolved_classes">Çözümlenmemiş sınıf adı bulunamadı</string>
-  <string name="title_class_chooser">Hangi %1$s?</string>
-  <string name="permlab_bind_logger_service">günlük servisine bağlan</string>
-  <string name="permdesc_bind_logger_service">Bu uygulamanın AndroidIDE içindeki günlük servisine bağlanmasını sağlar. Bu izin AndroidIDE\'nin bu uygulama için günlükleri okuyabilmesi için gereklidir.</string>
-  <string name="wizard_module_name">Modül adı</string>
-  <string name="wizard_module_type">Modül türü</string>
-  <string name="msg_invalid_module_name">Geçersiz Gradle modülü adı</string>
-  <string name="msg_value_empty">Değer boş</string>
-  <string name="msg_file_not_exist">Dosya bulunamadı</string>
-  <string name="msg_path_must_be_file">Bir dosyaya yol olması gerekir</string>
-  <string name="msg_classname_with_keywords">Anahtar kelimeleri içeren sınıf</string>
-  <string name="msg_path_must_be_dir">Bir dizine yol olması gerekir</string>
-  <string name="msg_invalid_layout_name">Geçersiz düzen dosya adı</string>
-  <string name="msg_invalid_project_details">Geçersiz proje detayları</string>
-  <string name="msg_use_kts">Gradle inşa dosyaları için Kotlin Script (.kts) kullan</string>
-  <string name="title_privacy">Gizlilik</string>
-  <string name="title_androidide_statistics">AndroidIDE İstatistikleri</string>
-  <string name="msg_androidide_statistics">AndroidIDE\'nin gelişmesine katkıda bulunmak amacıyla bize anonim istatistikler paylaşın. Sadece cihazınız hakkında kullanıcı tabanı istatistikleri topluyoruz. Paylaşılan veri seçenekler sekmesinden görüntülenebilir. Veriniz güvenlidir ve üçüncü parti servislerle paylaşılmaz. İstediğiniz an seçenekler üzerinden buna katılmayı kesebilirsiniz.</string>
-  <string name="summary_anonymous_usage_stats">Anonim kullanım istatistikleri</string>
-  <string name="idepref_stats_optIn_title">İstatistik topla</string>
-  <string name="idepref_stats_optIn_summary">Kurulum ölçümlerinin ve cihaz istatistiklerinin toplanmasına izin ver (tamamen anonimdir).</string>
-  <string name="title_unique_id">Benzersiz ID</string>
-  <string name="title_device">Cihaz</string>
-  <string name="title_app_version">Uygulama sürümü</string>
-  <string name="title_country">Ülke</string>
-  <string name="title_cpu_arch">İşlemci Mimarisi</string>
-  <string name="title_preview_data">Veriyi önizle</string>
-  <string name="title_android_version">Android sürümü</string>
-  <string name="btn_opt_in">Katıl</string>
-  <string name="title_developer_options">Geliştirici seçenekleri</string>
-  <string name="idepref_devOptions_summary">AndroidIDE için deneysel/hata ayıklama seçenekleri</string>
-  <string name="idepref_group_debugging">Hata ayıklama</string>
-  <string name="idepref_devOptions_dumpLogs_title">Günlükleri kaydet</string>
-  <string name="idepref_devOptions_dumpLogs_summary">$HOME/.androidide/logs içine AndroidIDE günlüklerini kaydet</string>
-  <string name="msg_emptyview_applogs">Uygulamanızın günlüklerini burada görüntülemek için debug varyantını çalıştırın.</string>
-  <string name="msg_logsender_disabled">LogSender devre dışı. Ayarlardan etkinleştirebilirsiniz.</string>
-  <string name="msg_emptyview_idelogs">IDE\'den günlükler burada görünür.</string>
-  <string name="msg_emptyview_diagnostics">Bir dosyanın analiz raporlarını görmek için dosyayı açın</string>
-  <string name="msg_emptyview_buildoutput">"İnşa çıktısını burada görmek için uygulamayı inşa edin ya da bir görev çalıştırın. "</string>
-  <string name="msg_codeaction_failed">Kod eylemi gerçekleştirilemedi</string>
-  <string name="idepref_devOptions_enableLogsender_title">LogSender\'ı Etkinleştir</string>
-  <string name="idepref_devOptions_enableLogsender_summary">Devre dışı bırakıldığında, uygulamalardan gelen loglar AndroidIDE de görüntülenmeyecek</string>
-  <string name="title_build_variants">İnşa türleri</string>
-  <string name="title_apply">Uygula</string>
-  <string name="title_discard">Vazgeç</string>
-  <string name="msg_build_variants_fetch_failed">İnşa türleri alınamadı</string>
-  <string name="title_choose_application">Uygulama seç</string>
-  <string name="err_selected_variant_not_found">Seçili inşa türü bulunamadı</string>
-  <string name="title_disconnect_log_senders">Günlük göndericilerinin bağlantısını kes</string>
-  <string name="title_begin_long_select">Uzun seçime başla</string>
-  <string name="idepref_editor_stickScroll_title">Yapışkan kaydırma</string>
-  <string name="idepref_editor_stickyScroll_summary">Düzenleyiciyi kaydırırken geçerli kapsamı en üstte gösterin.</string>
-  <string name="idepref_launchAppAfterInstall_title">Yükledikten sonra uygulamayı aç</string>
-  <string name="idepref_launchAppAfterInstall_summary">Eğer etkinse, IDE uygulama yüklendikten sonra uygulamayı açacaktır (izin istemeden).</string>
-  <string name="title_run_options">Çalıştırma seçenekleri</string>
-  <string name="err_cannot_determine_package">Uygulama çalıştırılamıyor. Paket adı tanınamadı.</string>
-  <string name="msg_launch_failure_no_app_module">Uygulama çalıştırılamıyor. Projede hiçbir uygulama modülü bulunamadı.</string>
-  <string name="title_launch_app">Uygulamayı aç</string>
-  <string name="title_experiment_flavor">Deneysel</string>
-  <string name="msg_experimental_flavor">%2$s bir cihazda AndroidIDE\'nin %1$s varyantını kullanıyorsunuz. Bu yapılandırma işe yarayabilir, ancak düşük performansa ve olası güvenlik açıklarına neden olacaktır. Lütfen mümkün olduğunca bu yapılandırmayı kullanmaktan kaçının.</string>
-  <string name="idepref_editor_pinLineNumbers_title">Pin hat numaraları</string>
-  <string name="idepref_editor_pinLineNumbers_summary">Düzenleyicinin yatay olarak kaydırıldığında satır numarası panelini sabitleyip sabitlemeyeceği.</string>
-  <string name="theme_blue_wave">Mavi Dalga</string>
-  <string name="theme_sunny_glow">Güneşli Parıltı</string>
-  <string name="theme_material_you">Material You</string>
-  <string name="idepref_general_localeSelector_title">Dil</string>
-  <string name="idepref_general_localeSelector_summary">AndroidIDE için bir dil seç.</string>
-  <string name="locale_system_default">Sistem varsayılanı</string>
-  <string name="msg_project_dir_inaccessible">Proje dizini erişilemez</string>
-  <string name="msg_file_is_not_dir">Seçilen dosya bir dizin değil</string>
-  <string name="msg_project_dir_doesnt_exist">Proje dizini mevcut değil</string>
-  <string name="msg_files_being_saved">Bir dosya kaydetme işlemi zaten devam ediyor!</string>
-  <string name="title_install_tools">SDK kurulumu</string>
-  <string name="subtitle_install_tools">Geliştirme araçlarını yükle</string>
-  <string name="msg_install_tools">Geliştirici araçları IDE\'nin çalışması için yüklenmeli. Tamam butonuna tıklamak kurulum terminalini açacaktır. Yüklemek için, adımları takip edin <![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html">Buradan</a>. <br/><br/> Veya <a href="https://docs.androidide.com/">Dokümanları okuyun</a>]]>.</string>
-  <string name="greeting_title">Hoş geldiniz</string>
-  <string name="greeting_subtitle">Öğren, inşa et, çalıştır. Hepsi Android\'inde.</string>
-  <string name="title_grant">İzin ver</string>
-  <string name="permission_title_storage">Depolama</string>
-  <string name="permission_desc_storage">Proje dosyalarına erişim için gerekli.</string>
-  <string name="permission_desc_install_packages">AndroidIDE ile oluşturulmuş APK\'ların yüklenmesine izin ver.</string>
-  <string name="permission_title_install_packages">Paketleri yükle</string>
-  <string name="onboarding_title_permissions">İzinler</string>
-  <string name="onboarding_subtitle_permissions">AndroidIDE aşağıdaki izinleri gerektiriyor</string>
-  <string name="msg_grant_permissions">Lütfen devam etmek için izinleri verin.</string>
-  <string name="msg_no_internet">Çevrimdışısın sanırım. İnternet bağlantınızı kontrol edin.</string>
-  <string name="msg_connected_to_cellular">Dikkat! Hücresel veri kullanıyorsunuz.</string>
-  <string name="msg_connected_to_metered_connection">Dikkat! Tarifeli bir şebekedesiniz.</string>
-  <string name="msg_disable_background_data_restriction">Kurulum hatalarını önlemek için arka plan veri kısıtlamasını devre dışı bırakın.</string>
-  <string name="msg_cannot_create_terminal_session">Terminal oturumu oluşturulamıyor</string>
-  <string name="action_auto_install">Otomatik yükleme</string>
-  <string name="action_manual_install">Manuel Kurulum</string>
-  <string name="hint_android_sdk_version">Android SDK sürümü</string>
-  <string name="hin_jdk_version">JDK sürümü</string>
-  <string name="action_install_git">Git\'i kur</string>
-  <string name="action_install_openssh">OpenSSH\'ı kur</string>
-  <string name="msg_terminal_new_sessions_disabled">Oturum oluşturulamıyor. Yeni oturumlar devre dışı bırakıldı!</string>
-  <string name="title_install_location_error">Yükleme konumu hatası</string>
-  <string name="title_unsupported_user">Desteklenmeyen kullanıcı</string>
-  <string name="title_socials">Sosyal Medya</string>
-  <string name="title_contributors">Katkı sağlayanlar</string>
-  <string name="summary_contributors">En çok katkıda bulunan topluluk üyeleri.</string>
-  <string name="title_github_contributors">GitHub\'dan Katkıda Bulunanlar</string>
-  <string name="title_crowdin_translators">Crowdin Çevirmenleri</string>
-  <string name="title_misc">Diğerleri</string>
-  <string name="title_contribute">Katkıda bulun</string>
-  <string name="summary_contribute">Bu sadece bir IDE değil, aynı zamanda bir topluluktur. Android IDE\'ye kod, fikirler ve tutku ile katkıda bulunun.</string>
-  <string name="msg_app_unavailable_for_intent">Bu çağrıyı işleyebilecek bir uygulama yok.</string>
-  <string name="title_open_source_licenses">Açık kaynak lisanslar</string>
-  <string name="summary_open_source_licenses">Açık kaynak lisanları görüntüleyin.</string>
-  <string name="idepref_jdkVersion_title">JDK sürümü</string>
-  <string name="idepref_jdkVersion_summary">Seçili olan: %1$s (değiştirildiğinde uygulamayı yeniden başlatmalısınız)</string>
+
+	<!-- App, about and community: titles -->
+	<string name="about_subtitle">Basitçe, Android için bir IDE</string>
+	<string name="idepref_about_title">AndroidIDE Hakkında</string>
+	<string name="title_translations">Çeviriler</string>
+	<string name="idepref_github_summary">AndroidIDE açık kaynaktır!</string>
+	<string name="idepref_channel_summary">Son güncellemeler için abone olun.</string>
+	<string name="idepref_group_summary">Özellikleri, sorunları ve iyileştirmeleri burada tartışın.</string>
+	<string name="idepref_changelog_summary">Bu sürümde yeni ne var?</string>
+	<string name="idepref_about_summary">AndroidIDE hakkında daha fazlası.</string>
+	<string name="title_socials">Sosyal Medya</string>
+	<string name="title_contributors">Katkı sağlayanlar</string>
+	<string name="summary_contributors">En çok katkıda bulunan topluluk üyeleri.</string>
+	<string name="title_github_contributors">GitHub\'dan Katkıda Bulunanlar</string>
+	<string name="title_crowdin_translators">Crowdin Çevirmenleri</string>
+	<string name="title_misc">Diğerleri</string>
+	<string name="title_contribute">Katkıda bulun</string>
+	<string name="summary_contribute">Bu sadece bir IDE değil, aynı zamanda bir topluluktur. Android IDE\'ye kod, fikirler ve tutku ile katkıda bulunun.</string>
+	<string name="title_open_source_licenses">Açık kaynak lisanslar</string>
+	<string name="summary_open_source_licenses">Açık kaynak lisanları görüntüleyin.</string>
+
+	<!-- App, about and community: actions -->
+	<string name="need_help">Yardım mı lazım?</string>
+	<string name="btn_donate">Bağış yap</string>
+	<string name="btn_docs">Dökümantasyon</string>
+
+	<!-- App, about and community: labels -->
+	<string name="about_option_email">Email</string>
+	<string name="about_option_website">Web Sitesi</string>
+	<string name="about_footer">AndroidIDE %1$s %2$s-için</string>
+	<string name="discussions_on_telegram">Telegram\'daki Tartışmalar</string>
+	<string name="official_tg_channel">Resmi Telegram Kanalı</string>
+	<string name="pref_changelog">Değişiklikler</string>
+	<string name="about">Hakkında</string>
+
+	<!-- App, about and community: messages -->
+	<string name="msg_get_package_failed">Apk dosyası ayıklanamadı!</string>
+	<string name="msg_need_help">Eğer AndroidIDE\'yi kullanırken sorunlar yaşıyorsan veya uygulama inşa ederken, soeu sormak için Telegram Grubumuza katılabilirsin.\n\nVe yine öneriler için email gönderebilirsin.</string>
+
+	<!-- Common: titles -->
+	<string name="title_confirmation">Doğrulama</string>
+
+	<!-- Common: actions -->
+	<string name="reset">Sıfırla</string>
+	<string name="msg_ok">Tamam</string>
+	<string name="create">Oluştur</string>
+	<string name="back">Geri</string>
+	<string name="save">Kaydet</string>
+	<string name="yes">Evet</string>
+	<string name="no">Hayır</string>
+	<string name="exit">Çıkış</string>
+	<string name="navigate_up">Yukarı git</string>
+	<string name="options">Seçenekler</string>
+	<string name="history">Geçmiş</string>
+	<string name="cancel">İptal</string>
+	<string name="btn_close">Kapat</string>
+	<string name="close">Kapat</string>
+	<string name="retry">Yeniden dene</string>
+	<string name="title_apply">Uygula</string>
+	<string name="title_discard">Vazgeç</string>
+	<string name="dismiss">Kapat</string>
+
+	<!-- Common: labels -->
+	<string name="unknown">Bilinmiyor</string>
+
+	<!-- Common: messages -->
+	<string name="msg_empty_view">Veri bulunamadı</string>
+	<string name="warning">Uyarı</string>
+	<string name="error">Hata</string>
+	<string name="unknown_error">"Bilinmeyen bir hata oluştu. "</string>
+	<string name="please_wait">1 dakika bekleyin…</string>
+	<string name="msg_app_unavailable_for_intent">Bu çağrıyı işleyebilecek bir uygulama yok.</string>
+
+	<!-- Statistics and privacy: titles -->
+	<string name="title_privacy">Gizlilik</string>
+	<string name="title_androidide_statistics">AndroidIDE İstatistikleri</string>
+	<string name="summary_anonymous_usage_stats">Anonim kullanım istatistikleri</string>
+	<string name="idepref_stats_optIn_title">İstatistik topla</string>
+	<string name="idepref_stats_optIn_summary">Kurulum ölçümlerinin ve cihaz istatistiklerinin toplanmasına izin ver (tamamen anonimdir).</string>
+	<string name="title_unique_id">Benzersiz ID</string>
+	<string name="title_device">Cihaz</string>
+	<string name="title_app_version">Uygulama sürümü</string>
+	<string name="title_country">Ülke</string>
+	<string name="title_cpu_arch">İşlemci Mimarisi</string>
+	<string name="title_preview_data">Veriyi önizle</string>
+	<string name="title_android_version">Android sürümü</string>
+
+	<!-- Statistics and privacy: actions -->
+	<string name="btn_opt_in">Katıl</string>
+
+	<!-- Statistics and privacy: messages -->
+	<string name="msg_androidide_statistics">AndroidIDE\'nin gelişmesine katkıda bulunmak amacıyla bize anonim istatistikler paylaşın. Sadece cihazınız hakkında kullanıcı tabanı istatistikleri topluyoruz. Paylaşılan veri seçenekler sekmesinden görüntülenebilir. Veriniz güvenlidir ve üçüncü parti servislerle paylaşılmaz. İstediğiniz an seçenekler üzerinden buna katılmayı kesebilirsiniz.</string>
+
+	<!-- Device compatibility and crash reports: titles -->
+	<string name="no_ide_title">AndroidIDE Bileşenleri Eksik</string>
+	<string name="no_ide_summary">Bu uygulama eksik veya resmî olmayan bir sürüm gibi görünüyor; gerekli AndroidIDE derleme sistemi bulunmuyor. Tüm özellikler için lütfen resmî AndroidIDE uygulamasını güvenilir bir kaynaktan yükleyin.</string>
+	<string name="title_unsupported_device">Cihaz Desteklenmiyor</string>
+	<string name="title_experiment_flavor">Deneysel</string>
+	<string name="title_install_location_error">Yükleme konumu hatası</string>
+	<string name="title_unsupported_user">Desteklenmeyen kullanıcı</string>
+
+	<!-- Device compatibility and crash reports: messages -->
+	<string name="msg_unsupported_device">Yalnızca %2$s\'lık bir cihazda AndroidIDE\'nin %1$s varyantını kullanıyorsunuz. Bu yapılandırma desteklenmiyor. Lütfen AndroidIDE\'nin %2$s varyantını yükleyin.</string>
+	<string name="msg_ide_crashed">AndroidIDE çöktü</string>
+	<string name="msg_report_crash">Lütfen aşağıdaki talimatları izleyerek Github\'da bir konu açın:</string>
+	<string name="msg_crash_report_hint">Günlüğü kopyalamak ve sorunlar sayfasını açmak için aşağıdaki düğmeyi tıklayın.</string>
+	<string name="msg_copy_report_action">Kopyala ve bildir</string>
+	<string name="msg_experimental_flavor">%2$s bir cihazda AndroidIDE\'nin %1$s varyantını kullanıyorsunuz. Bu yapılandırma işe yarayabilir, ancak düşük performansa ve olası güvenlik açıklarına neden olacaktır. Lütfen mümkün olduğunca bu yapılandırmayı kullanmaktan kaçının.</string>
+
+	<!-- Setup and permissions: titles -->
+	<string name="ide_install_title">AndroidIDE derleme sistemi</string>
+	<string name="title_installation_failed">Kurulum başarısız</string>
+	<string name="title_install_tools">SDK kurulumu</string>
+	<string name="subtitle_install_tools">Geliştirme araçlarını yükle</string>
+	<string name="greeting_title">Hoş geldiniz</string>
+	<string name="greeting_subtitle">Öğren, inşa et, çalıştır. Hepsi Android\'inde.</string>
+	<string name="permission_title_storage">Depolama</string>
+	<string name="permission_desc_storage">Proje dosyalarına erişim için gerekli.</string>
+	<string name="permission_desc_install_packages">AndroidIDE ile oluşturulmuş APK\'ların yüklenmesine izin ver.</string>
+	<string name="permission_title_install_packages">Paketleri yükle</string>
+	<string name="onboarding_title_permissions">İzinler</string>
+	<string name="onboarding_subtitle_permissions">AndroidIDE aşağıdaki izinleri gerektiriyor</string>
+	<string name="permission_title_overlay_window">Yer paylaşımlı pencere</string>
+	<string name="permission_desc_overlay_window">AndroidIDE-Dev\'in diğer uygulamaların üzerinde pencere göstermesine izin verin.</string>
+	<string name="permission_overlay_restricted_dialog_title">Kısıtlı ayarları etkinleştir</string>
+	<string name="permission_title_notifications">Bildirimler</string>
+	<string name="permission_desc_notifications">AndroidIDE-Dev\'in bildirim göstermesine izin verin.</string>
+
+	<!-- Setup and permissions: actions -->
+	<string name="btn_proceed_str">Devam et</string>
+	<string name="get_started">Başla</string>
+	<string name="open_ide_cfg_msg">Ayarları Aç</string>
+	<string name="title_grant">İzin ver</string>
+	<string name="action_auto_install">Otomatik yükleme</string>
+	<string name="action_manual_install">Manuel Kurulum</string>
+	<string name="action_install_git">Git\'i kur</string>
+	<string name="action_install_openssh">OpenSSH\'ı kur</string>
+	<string name="permission_overlay_open_app_info">Uygulama bilgilerini aç</string>
+
+	<!-- Setup and permissions: labels -->
+	<string name="cfg_installed_ndk_version">Yüklü NDK Sürümü: %s</string>
+	<string name="cfg_installed_cmake_version">Yüklü CMake Sürümü: %s</string>
+	<string name="permlab_bind_logger_service">günlük servisine bağlan</string>
+	<string name="permdesc_bind_logger_service">Bu uygulamanın AndroidIDE içindeki günlük servisine bağlanmasını sağlar. Bu izin AndroidIDE\'nin bu uygulama için günlükleri okuyabilmesi için gereklidir.</string>
+	<string name="hint_android_sdk_version">Android SDK sürümü</string>
+	<string name="hin_jdk_version">JDK sürümü</string>
+
+	<!-- Setup and permissions: messages -->
+	<string name="no_internet">İnternet bağlantısı yok</string>
+	<string name="ide_ask_install_message">%1$s yüklemek istediğinizden emin misiniz?</string>
+	<string name="preparing_first">Hazırlanıyor. İlk inşa 10-15 dakikanızı alabilir!</string>
+	<string name="msg_chmod_exec">Çalıştırılabilir izinleri ayarlanıyor…</string>
+	<string name="msg_linking">%1$s, %2$s üzerine bağlanıyor</string>
+	<string name="msg_extracting_hooks">Kanca kütüphaneleri çıkartılıyor…</string>
+	<string name="msg_install_tools">Geliştirici araçları IDE\'nin çalışması için yüklenmeli. Tamam butonuna tıklamak kurulum terminalini açacaktır. Yüklemek için, adımları takip edin <![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html">Buradan</a>. <br/><br/> Veya <a href="https://docs.androidide.com/">Dokümanları okuyun</a>]]>.</string>
+	<string name="msg_grant_permissions">Lütfen devam etmek için izinleri verin.</string>
+	<string name="msg_no_internet">Çevrimdışısın sanırım. İnternet bağlantınızı kontrol edin.</string>
+	<string name="msg_connected_to_cellular">Dikkat! Hücresel veri kullanıyorsunuz.</string>
+	<string name="msg_connected_to_metered_connection">Dikkat! Tarifeli bir şebekedesiniz.</string>
+	<string name="msg_disable_background_data_restriction">Kurulum hatalarını önlemek için arka plan veri kısıtlamasını devre dışı bırakın.</string>
+	<string name="err_no_activity_to_handle_action">%1$s işlemini gerçekleştirecek etkinlik yok</string>
+	<string name="permission_overlay_restricted_dialog_message">AndroidIDE-Dev bir uygulama mağazası dışından yüklendiği için Android “Diğer uygulamaların üzerinde göster” seçeneğini kapattı. Açmak için:</string>
+	<string name="permission_overlay_unsupported_hint">Kayan hata ayıklayıcı bu cihazda kullanılamıyor.</string>
+	<string name="permission_overlay_restricted_settings_hint">Bu izni etkinleştiremiyorsanız AndroidIDE-Dev uygulama bilgilerini açın, üç nokta menüsüne dokunun ve kısıtlı ayarları etkinleştirin.</string>
+
+	<!-- Setup and permissions: lists -->
+	<string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[<b>Uygulama bilgileri</b> ekranında üst köşedeki üç nokta menüsüne (⋮) dokunun.]]></item>
+		<item><![CDATA[<b>Kısıtlı ayarlara izin ver</b> seçeneğine dokunun.]]></item>
+		<item><![CDATA[<b>Diğer uygulamaların üzerinde göster</b> ayarını açıp AndroidIDE-Dev için etkinleştirin.]]></item>
+	</string-array>
+
+	<!-- Terminal: titles -->
+	<string name="title_terminal">Uçbirim</string>
+
+	<!-- Terminal: actions -->
+	<string name="terminal_more">Daha…</string>
+
+	<!-- Terminal: messages -->
+	<string name="msg_cannot_create_terminal_session">Terminal oturumu oluşturulamıyor</string>
+	<string name="msg_terminal_new_sessions_disabled">Oturum oluşturulamıyor. Yeni oturumlar devre dışı bırakıldı!</string>
+
+	<!-- Asset Studio: titles -->
+	<string name="asset_studio_title">Asset Studio</string>
+	<string name="asset_studio_subtitle">Çizilebilir ve Simge Oluşturucu</string>
+
+	<!-- Asset Studio: actions -->
+	<string name="asset_studio_launch">Studio\'yu Başlat</string>
+	<string name="asset_studio_create_drawable">Çizilebilir Oluştur</string>
+	<string name="asset_studio_create_icon">Simge Oluştur</string>
+	<string name="asset_studio_import_image">Görsel İçe Aktar</string>
+
+	<!-- Asset Studio: labels -->
+	<string name="asset_studio_recent_assets">Son Varlıklar</string>
+	<string name="asset_studio_quick_actions">Hızlı İşlemler</string>
+	<string name="asset_studio_launch_description">Tam Asset Studio arayüzünü aç</string>
+
+	<!-- Submodule maker: titles -->
+	<string name="sub_module_maker_title">Alt Modül Oluşturucu</string>
+	<string name="sub_module_maker_subtitle">Projeniz için yeni alt modüller oluşturun</string>
+	<string name="sub_module_info_title">Alt Modüller Hakkında</string>
+
+	<!-- Submodule maker: actions -->
+	<string name="sub_module_create">Modül Oluştur</string>
+
+	<!-- Submodule maker: labels -->
+	<string name="sub_module_configuration">Modül Yapılandırması</string>
+	<string name="sub_module_language">Programlama Dili</string>
+	<string name="sub_module_name_hint">Modül adını girin (ör. feature, utils)</string>
+
+	<!-- Submodule maker: messages -->
+	<string name="sub_module_name_valid">Geçerli modül adı</string>
+	<string name="sub_module_name_invalid">Geçersiz modül adı</string>
+	<string name="sub_module_created_success">\'%1$s\' modülü başarıyla oluşturuldu!</string>
+	<string name="sub_module_created_error">Modül oluşturulamadı: %1$s</string>
+	<string name="sub_module_info_description">Alt modüller, projenizi daha küçük ve yönetilebilir bileşenlere ayırmanıza yardımcı olur. Her modülün kendi bağımlılıkları ve derleme yapılandırması olabilir.</string>
+
+	<!-- Dependency updater: titles -->
+	<string name="updates_available">%s Bağımlılık Güncellemesi</string>
+
+	<!-- Dependency updater: actions -->
+	<string name="skip_for_1_min">1 dk atla</string>
+	<string name="update_all">Tümünü Güncelle</string>
+
+	<!-- Dependency updater: messages -->
+	<string name="you_have_new_dependency_update">Yeni bağımlılık güncellemeleri var.</string>
+	<string name="updater_no_updates_available">Güncelleme yok</string>
+	<string name="updater_check_failed">Güncellemeler denetlenemedi</string>
+
+	<!-- Git: titles -->
+	<string name="diff_viewer">Fark Görüntüleyici</string>
+	<string name="git_create_branch_title">Yeni dal oluştur</string>
+	<string name="git_checkout_conflict_title">Checkout çakışması</string>
+	<string name="git_credentials_title">Git Kimlik Bilgileri</string>
+	<string name="git_merge_failed_title">Birleştirme başarısız</string>
+	<string name="git_merge_conflict_title">Birleştirme çakışması</string>
+	<string name="merge_dialog_title">Dal birleştirilsin mi?</string>
+	<string name="checkout_dialog_title">Dal değiştirilsin mi?</string>
+
+	<!-- Git: actions -->
+	<string name="git_clone">Kopya oluştur</string>
+	<string name="git_clone_repo">Git deposu klonla</string>
+	<string name="git_refresh">Yenile</string>
+	<string name="use_authentication">Kimlik Doğrulama Kullan</string>
+	<string name="clone_project">Projeyi klonla</string>
+	<string name="clone_git_project">Projeyi klonla</string>
+	<string name="commit">Commit</string>
+	<string name="view_commit_history">Commit Geçmişini Gör</string>
+	<string name="cancel_clone">Klonlamayı iptal et</string>
+	<string name="initialize_repository">Depoyu Başlat</string>
+	<string name="add_commit_watermark">Commit iletisine imza ekle</string>
+	<string name="git_create_branch">Dal oluştur</string>
+	<string name="push">Gönder</string>
+	<string name="pull">Çek</string>
+	<string name="git_credentials_clear">Kimlik Bilgilerini Temizle</string>
+	<string name="abort_merge">Birleştirmeyi İptal Et</string>
+	<string name="git_merge_branch">%1$s dalını geçerli dala birleştir</string>
+	<string name="no_save_before_git_action">Kaydetmeden devam et</string>
+	<string name="save_before_git_action">Devam etmeden önce kaydet</string>
+	<string name="mark_as_resolved">Çözüldü Olarak İşaretle</string>
+	<string name="check_all">Tümünü İşaretle</string>
+	<string name="uncheck_all">Tüm İşaretleri Kaldır</string>
+	<string name="proceed_with_git_action">Devam et</string>
+	<string name="initialize_git_repository">Git Deposunu Başlat</string>
+
+	<!-- Git: labels -->
+	<string name="git_clone_repo_url">Depo Linki</string>
+	<string name="repository_url">Depo Linki</string>
+	<string name="local_path">Yerel Yol</string>
+	<string name="username">Kullanıcı adı</string>
+	<string name="personal_access_token">Kişisel erişim belirteci</string>
+	<string name="commit_summary">Özet (zorunlu)</string>
+	<string name="commit_description_optional">Açıklama</string>
+	<string name="git_commit_history">Git Commit Geçmişi</string>
+	<string name="git_committing_email">E-posta - %1$s</string>
+	<string name="author_not_set">Ayarlanmadı</string>
+	<string name="current_branch_name">Geçerli Dal: %1$s</string>
+	<string name="current_branch">Geçerli dal</string>
+	<string name="changed_files_count">Değişen dosyalar: %1$d</string>
+	<string name="git_branches">Dallar</string>
+	<string name="git_local_branches">Yerel</string>
+	<string name="git_remote_branches">Uzak</string>
+	<string name="git_branch_name_hint">Dal adı</string>
+	<string name="git_search_branches">Dalları ara…</string>
+	<string name="merge_conflicts">Birleştirme Çakışmaları</string>
+
+	<!-- Git: messages -->
+	<string name="git_clone_in_progress">Depo klonlanıyor</string>
+	<string name="git_clone_success">Depo başarıyla klonlandı</string>
+	<string name="git_clone_failed">Depo klonlama başarısız</string>
+	<string name="destination_directory_not_empty">Hedef dizin boş değil</string>
+	<string name="clone_successful">Klonlama başarılı!</string>
+	<string name="clone_failed">Klonlama başarısız: %1$s</string>
+	<string name="cloning_repo">Depo klonlanıyor…</string>
+	<string name="no_uncommitted_changes">İşlenmemiş değişiklik yok</string>
+	<string name="unable_to_load_diff">Fark yüklenemedi</string>
+	<string name="diff_loading">Git farkı yükleniyor…</string>
+	<string name="no_commit_history">Commit geçmişi yok</string>
+	<string name="commit_not_pushed">Bu commit uzak depoya gönderilmedi</string>
+	<string name="commit_pushed">Bu commit uzak depoya gönderildi</string>
+	<string name="no_internet_connection">İnternet bağlantısı yok. Lütfen ağınızı denetleyip yeniden deneyin.</string>
+	<string name="connection_lost">İndirme sırasında bağlantı kesildi. Lütfen internet bağlantınızı denetleyip yeniden deneyin.</string>
+	<string name="initialising_clone">Klonlama başlatılıyor…</string>
+	<string name="cancelling_clone">Klonlama iptal ediliyor…</string>
+	<string name="checkout_conflict_message">Checkout çakışması: Çekmeden önce yerel değişikliklerinizi commit edin veya stash ile saklayın. Çakışan dosyalar:\n%1$s</string>
+	<string name="git_init_failed">Git deposu başlatılamadı</string>
+	<string name="git_watermark_disabled_globally">Tercihler\'de genel olarak devre dışı</string>
+	<string name="git_watermark_save_failed">İmza ayarı güncellenemedi</string>
+	<string name="git_committing_as">%1$s olarak commit ediliyor</string>
+	<string name="git_update_config_in_preferences">Git yapılandırmanızı Tercihler\'den güncelleyebilirsiniz.</string>
+	<string name="not_a_git_repo">Bu proje bir Git deposu değil</string>
+	<string name="git_checkout_success">\'%1$s\' dalına geçildi</string>
+	<string name="git_checkout_failed">Dal değiştirilemedi</string>
+	<string name="git_checkout_conflict_msg">İşlenmemiş değişikliklerin üzerine yazılacağı için dal değiştirilemiyor. Dal değiştirmeden önce değişikliklerinizi commit edin veya stash ile saklayın.\n\nÇakışan dosyalar:\n%1$s</string>
+	<string name="git_create_branch_invalid_name">Lütfen geçerli bir dal adı girin</string>
+	<string name="git_branch_already_exists">%1$s adlı bir dal zaten var</string>
+	<string name="git_branches_load_failed">Dallar yüklenemedi</string>
+	<string name="pushing">Gönderiliyor…</string>
+	<string name="push_successful">Gönderme başarılı!</string>
+	<string name="push_failed">Gönderme başarısız</string>
+	<string name="push_rejected_nonfastforward">Gönderme reddedildi: Dalınız uzak dalın gerisinde. Göndermeden önce çakışmaları çözmek için lütfen çekin.</string>
+	<string name="pulling">Çekiliyor…</string>
+	<string name="pull_successful">Çekme başarılı!</string>
+	<string name="pull_failed">Çekme başarısız</string>
+	<string name="git_credentials_message">Değişiklikleri uzak depoyla eşitlemek için kimlik bilgilerinizi girin.</string>
+	<string name="repo_authorization_error">Kimlik doğrulama başarısız. Kişisel Erişim Belirtecinizin \'repo\' izni olduğundan emin olun veya kimlik bilgilerini temizleyip yeniden girin.</string>
+	<string name="info_merge_conflicts">Çekme, çakışmalarla tamamlandı!\nListeden çakışan dosyaları seçin, düzenleyicide vurgulanan sorunları çözün, dosyaları kaydedin ve ardından değişikliklerinizi commit edin.</string>
+	<string name="confirm_abort_merge">Geçerli birleştirmeyi iptal etmek istediğinizden emin misiniz? Çözülen tüm çakışmalar silinecek.</string>
+	<string name="git_no_branches_found">Dal bulunamadı</string>
+	<string name="git_merge_success">%1$s, %2$s dalına başarıyla birleştirildi</string>
+	<string name="git_merge_failed">%1$s birleştirilemedi</string>
+	<string name="git_merge_conflict_msg">%1$s, %2$s dalına birleştirilirken çakışmalar oluştu. Lütfen çakışmaları çözün veya birleştirmeyi iptal edin.</string>
+	<string name="git_merge_local_changes">İşlenmemiş değişikliklerinizin üzerine yazılacağı için birleştirilemiyor. Önce bunları commit edin veya atın.\n\nEtkilenen dosyalar:\n%1$s</string>
+	<string name="git_already_up_to_date">Zaten güncel</string>
+	<string name="msg_save_before_git_action">Kaydedilmemiş değişiklikleriniz var. Devam etmeden önce kaydetmek ister misiniz?</string>
+	<string name="merge_dialog_message">\'%1$s\' dalını \'%2$s\' dalına birleştirmek üzeresiniz. Devam etmek istediğinizden emin misiniz?</string>
+	<string name="checkout_dialog_message">\'%1$s\' dalına geçmek üzeresiniz. Devam etmek istediğinizden emin misiniz?</string>
+
+	<!-- Git: content descriptions -->
+	<string name="desc_file_added">Dosya eklendi</string>
+	<string name="desc_file_modified">Dosya değiştirildi</string>
+	<string name="desc_file_deleted">Dosya silindi</string>
+	<string name="desc_file_untracked">Dosya izlenmiyor</string>
+	<string name="desc_file_renamed">Dosya yeniden adlandırıldı</string>
+	<string name="desc_file_conflicted">Dosyada çakışma var</string>
+
+	<!-- Floating windows: actions -->
+	<string name="undock">Ayır</string>
+
+	<!-- Floating windows: messages -->
+	<string name="msg_floating_window_open_failed">“%1$s” kayan pencerede açılamadı.</string>
+	<string name="msg_undock_save_failed">“%1$s” kaydedilemedi. Ayırma iptal edildi.</string>
+	<string name="msg_floating_close_save_failed">“%1$s” kaydedilemedi. Kaydedilmemiş değişiklikleri projeyle birlikte atıldı.</string>
+
+	<!-- Floating windows: content descriptions -->
+	<string name="floating_window_action_minimize">Simge durumuna küçült</string>
+	<string name="floating_window_action_restore">Geri yükle</string>
+	<string name="floating_window_action_maximize">Ekranı kapla</string>
+	<string name="floating_window_action_dock">Düzenleyiciye yerleştir</string>
+	<string name="floating_window_action_close">Kapat</string>
+
+	<!-- Metrics: titles -->
+	<string name="metrics_title_memory">Bellek kullanımı</string>
+	<string name="metrics_title_network">Ağ trafiği</string>
+	<string name="metrics_carousel_window_title">Ölçümler</string>
+	<string name="metrics_sampling_rate_title">Örnekleme hızı</string>
+	<string name="metrics_title_power">Sıcaklık ve güç</string>
+
+	<!-- Metrics: actions -->
+	<string name="metrics_carousel_previous">Önceki ölçüm</string>
+	<string name="metrics_carousel_next">Sonraki ölçüm</string>
+	<string name="metrics_carousel_snapshot">Grafik görüntüsünü kaydet</string>
+	<string name="metrics_carousel_export">Ölçüm verilerini kaydet</string>
+
+	<!-- Metrics: labels -->
+	<string name="metrics_sampling_rate_entry">Her %1$s</string>
+	<string name="metrics_build_cores">Derleme çekirdekleri: %1$d / %2$d</string>
+	<string name="metrics_annotation_build_started">Derleme başladı</string>
+	<string name="metrics_annotation_build_finished">Derleme bitti</string>
+	<string name="metrics_annotation_build_failed">Derleme başarısız</string>
+	<string name="metrics_annotation_build_cancelled">Derleme iptal edildi</string>
+	<string name="metrics_power_temperature">Pil sıcaklığı</string>
+	<string name="metrics_power_draw">Güç</string>
+	<string name="metrics_network_received">Alınan</string>
+	<string name="metrics_network_transmitted">Gönderilen</string>
+	<string name="metrics_axis_now">şimdi</string>
+	<string name="metrics_value_unavailable">yok</string>
+
+	<!-- Metrics: messages -->
+	<string name="metrics_carousel_undocked">Ölçümler kayan bir pencerede.\nGeri getirmek için bir kez dokunun.</string>
+	<string name="metrics_sampling_rate_unavailable">%1$s (64 bit cihaz gerekir)</string>
+	<string name="msg_metrics_snapshot_failed">Grafik görüntüsü kaydedilemedi.</string>
+	<string name="msg_metrics_export_failed">Ölçüm verileri kaydedilemedi.</string>
+
+	<!-- Metrics: content descriptions -->
+	<string name="metrics_carousel_memory_chart">Bellek kullanımı grafiği</string>
+	<string name="metrics_network_chart">Ağ trafiği grafiği</string>
+	<string name="metrics_power_chart">Sıcaklık ve güç grafiği</string>
+
+	<!-- Status line: messages -->
+	<string name="msg_unreadable_classpath_jars">Bazı bağımlılıklar okunamadı ve atlandı, bu nedenle kod tamamlama eksik olabilir: %1$s. Bağımlılıkları yeniden indirmek için projeyi eşitleyin.</string>
+	<string name="msg_unreadable_classpath_jars_overflow">%1$s ve %2$d tane daha</string>
+	<string name="status_indexing_classes">Sınıflar dizine ekleniyor (%1$d/%2$d)</string>
+	<string name="status_indexing_percent">Sınıflar dizine ekleniyor: %%%1$d</string>
+	<string name="status_indexing_percent_eta">Sınıflar dizine ekleniyor: %%%1$d, %2$s</string>
+	<string name="status_indexing_less_than_minute">bir dakikadan az kaldı</string>
+	<string name="status_generating_kotlin_stubs">Kotlin stub\'ları oluşturuluyor (%1$d/%2$d)</string>
+	<string name="transform_progress_done">Kitaplıklar hazırlanıyor: %1$s. adım tamam</string>
+	<string name="transform_progress_of_total">Kitaplıklar hazırlanıyor: adım %1$s, toplam yaklaşık %2$s</string>
+	<string name="transform_elapsed">%1$s geçti</string>
+	<string name="transform_first_run">%1$s geçti (ilk çalıştırma)</string>
+	<string name="transform_almost_done">neredeyse bitti</string>
+	<string name="transform_status_line">%1$s, %2$s</string>
+	<string name="msg_transform_notice">Bu güncellemeden sonraki ilk derleme, projenin kitaplıklarını yeniden hazırlar. Yavaş telefonlarda bu birkaç dakika sürer.</string>
+
+	<!-- Status line: quantities -->
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="one">yaklaşık %d dk kaldı</item>
+		<item quantity="other">yaklaşık %d dk kaldı</item>
+	</plurals>
+	<plurals name="transform_minutes_left">
+		<item quantity="one">yaklaşık %1$d dk kaldı</item>
+		<item quantity="other">yaklaşık %1$d dk kaldı</item>
+	</plurals>
+
+	<!-- Logs and output: titles -->
+	<string name="app_logs">Uygulama günlükleri</string>
+	<string name="ide_logs">IDE günlükleri</string>
+	<string name="title_clear_output">Çıktıyı temizle</string>
+	<string name="build_output">Yapım İşi Çıktısı</string>
+	<string name="title_disconnect_log_senders">Günlük göndericilerinin bağlantısını kes</string>
+
+	<!-- Logs and output: actions -->
+	<string name="view_diags">Teşhisler</string>
+	<string name="log_action_filter">Filtrele</string>
+	<string name="log_action_search">Ara</string>
+	<string name="log_action_share">Paylaş</string>
+	<string name="log_action_clear">Temizle</string>
+	<string name="log_filter_hide">Filtre çubuğunu gizle</string>
+
+	<!-- Logs and output: labels -->
+	<string name="log_filter_hint">Satırları filtrele</string>
+	<string name="log_filter_level_verbose">Ayrıntılı</string>
+	<string name="log_filter_level_debug">Hata ayıklama</string>
+	<string name="log_filter_level_info">Bilgi</string>
+	<string name="log_filter_level_warning">Uyarı</string>
+	<string name="log_filter_level_error">Hata</string>
+	<string name="log_filter_line_numbers">Satır numaraları</string>
+	<string name="log_filter_timestamps">Zaman damgaları</string>
+	<string name="log_filter_deltas">Zaman farkları</string>
+	<string name="tooltip_search_output">Çıktıda ara</string>
+	<string name="tooltip_filter_output">Çıktıyı filtrele</string>
+
+	<!-- Logs and output: messages -->
+	<string name="msg_diagnostics_copied">Tanılamalar panoya kopyalandı</string>
+	<string name="msg_no_diagnostics_to_copy">Kopyalanacak tanılama yok</string>
+	<string name="msg_no_filter_matches">Eşleşen günlük kaydı bulunamadı.</string>
+	<string name="msg_output_text_extraction_failed">Yazı editörden alınamadı</string>
+	<string name="msg_swipe_for_output">\@@İnşa çıktısı@@ için yukarı kaydırın.</string>
+	<string name="msg_emptyview_applogs">Uygulamanızın günlüklerini burada görüntülemek için debug varyantını çalıştırın.</string>
+	<string name="msg_logsender_disabled">LogSender devre dışı. Ayarlardan etkinleştirebilirsiniz.</string>
+	<string name="msg_emptyview_idelogs">IDE\'den günlükler burada görünür.</string>
+	<string name="msg_emptyview_diagnostics">Bir dosyanın analiz raporlarını görmek için dosyayı açın</string>
+	<string name="msg_emptyview_buildoutput">"İnşa çıktısını burada görmek için uygulamayı inşa edin ya da bir görev çalıştırın. "</string>
+	<string name="msg_stack_frame_source_not_found">%1$s için proje kaynağı bulunamadı</string>
+	<string name="msg_stack_frame_open_failed">%1$s kaynağı açılamadı</string>
+
+	<!-- Logs and output: content descriptions -->
+	<string name="cd_enable_word_wrap">Sözcük kaydırmayı aç</string>
+	<string name="cd_disable_word_wrap">Sözcük kaydırmayı kapat</string>
+	<string name="cd_output_view_options">Görünüm seçenekleri</string>
+
+	<!-- Compose preview: titles -->
+	<string name="title_preview_compose">Compose Önizlemesi</string>
+	<string name="title_compose_preview">Compose Önizlemesi</string>
+	<string name="preview_empty_title">\@Preview composable\'ı bulunamadı</string>
+	<string name="preview_build_required_title">Derleme Gerekli</string>
+	<string name="preview_error_title">Önizleme Hatası</string>
+
+	<!-- Compose preview: actions -->
+	<string name="toggle_preview_mode">Önizleme modunu değiştir</string>
+	<string name="preview_build_project">Projeyi Derle</string>
+
+	<!-- Compose preview: labels -->
+	<string name="compose_preview_label">Compose Önizlemesi</string>
+
+	<!-- Compose preview: messages -->
+	<string name="preview_initializing">Compose önizlemesi başlatılıyor…</string>
+	<string name="preview_empty_message">Burada görmek için bir @Composable işlevine @Preview ekleyin</string>
+	<string name="preview_building_project">Proje derleniyor…</string>
+	<string name="preview_build_required_message">Çok dosyalı önizleme desteği için projeyi derleyin</string>
+
+	<!-- Layout designer: titles -->
+	<string name="preview_render_error_title">Önizleme Kullanılamıyor</string>
+	<string name="xml_validation_error_title">Düzen XML hatası</string>
+	<string name="title_preview_layout">Düzeni Önizle</string>
+	<string name="title_viewaction_delete">Sil</string>
+	<string name="msg_yesno_def_title">Lütfen onaylayın</string>
+	<string name="title_generating_xml">XML kodu oluşturuluyor</string>
+
+	<!-- Layout designer: actions -->
+	<string name="action_show_hierarchy">Düzen aşamalarını göster</string>
+
+	<!-- Layout designer: labels -->
+	<string name="hint_attr_value">Öznitelik değeri</string>
+
+	<!-- Layout designer: messages -->
+	<string name="preview_render_error_message">Kök görünüm oluşturulamadı. XML boş veya geçerli bir üst düzey öğesi yok.</string>
+	<string name="xml_validation_error_invalid_file">Seçilen dosya geçerli bir Android XML düzeni değil.</string>
+	<string name="xml_error_parse">Bu düzen XML dosyası okunamadı. %1$s</string>
+	<string name="xml_error_io">Bu düzen XML dosyası açılamadı. %1$s</string>
+	<string name="xml_error_generic">Bu düzen açılamadı. %1$s</string>
+	<string name="xml_error_single_child_container">%1$s yalnızca bir doğrudan alt öğe içerebilir. Görünümlerinizi LinearLayout veya ConstraintLayout gibi bir kapsayıcıya alın.</string>
+	<string name="xml_error_add_child_failed">%1$s, %2$s içine yerleştirilemedi. Görünüm hiyerarşisini denetleyin.</string>
+	<string name="xml_validation_error_generic">Bu düzen açılamadı. XML\'i düzeltip yeniden deneyin.</string>
+	<string name="msg_unsupported_color_format">Desteklenmeyen renk biçimi: %s</string>
+	<string name="msg_font_copy_failed">Yazı tipi dosyası kaydedilemedi. Lütfen yeniden deneyin.</string>
+	<string name="msg_yesno_def_message">Emin misiniz?</string>
+	<string name="msg_empty_ui_layout">Herhangi bir View eklenmedi. Eklemek için tıklayın.</string>
+	<string name="msg_generate_xml_failed">XML kodu oluşturulamadı</string>
+	<string name="msg_swipe_up">İnşa çıktısı, günlükler ve daha fazlası için yukarı kaydırın.</string>
+	<string name="msg_viewaction_add_attr">Öznitelik ekle</string>
+	<string name="msg_hex_color_code">Onaltılık renk kodu</string>
+	<string name="msg_color_picker_pick">Seç</string>
+	<string name="msg_select_attr">Aşağıdaki listeden bir öznitelik seç</string>
+
+	<!-- Layout designer: content descriptions -->
+	<string name="cd_more_options">Diğer seçenekler</string>
+	<string name="cd_add">Ekle</string>
+
+	<!-- Extract variable: titles -->
+	<string name="title_extract_variable">Değişken çıkar</string>
+
+	<!-- Extract variable: actions -->
+	<string name="action_extract_variable">Değişken çıkar</string>
+	<string name="action_extract">Çıkar</string>
+
+	<!-- Extract variable: labels -->
+	<string name="label_extract_scope_method">%1$s yöntemi</string>
+	<string name="label_extract_scope_constructor">oluşturucu</string>
+	<string name="label_extract_scope_static_initializer">statik başlatıcı</string>
+	<string name="label_extract_scope_initializer">başlatıcı</string>
+	<string name="label_extract_scope_lambda">lambda</string>
+	<string name="label_extract_scope_if_block">if bloğu</string>
+	<string name="label_extract_scope_else_block">else bloğu</string>
+	<string name="label_extract_scope_for_loop">for döngüsü</string>
+	<string name="label_extract_scope_while_loop">while döngüsü</string>
+	<string name="label_extract_scope_do_while_loop">do-while döngüsü</string>
+	<string name="label_extract_scope_try_block">try bloğu</string>
+	<string name="label_extract_scope_finally_block">finally bloğu</string>
+	<string name="label_extract_scope_catch_block">catch bloğu</string>
+	<string name="label_extract_scope_synchronized_block">synchronized bloğu</string>
+	<string name="label_extract_scope_switch_rule">switch kuralı</string>
+	<string name="label_extract_scope_switch_case">switch durumu</string>
+	<string name="label_extract_scope_block">blok</string>
+	<string name="label_extract_scope_if_branch">if dalı</string>
+	<string name="label_extract_scope_else_branch">else dalı</string>
+	<string name="label_extract_scope_for_body">for gövdesi</string>
+	<string name="label_extract_scope_while_body">while gövdesi</string>
+	<string name="label_extract_scope_do_while_body">do-while gövdesi</string>
+	<string name="label_extract_variable_expression">İfade</string>
+	<string name="label_extract_variable_name">Ad</string>
+	<string name="label_extract_variable_scope">Bildirim yeri</string>
+
+	<!-- Extract variable: messages -->
+	<string name="msg_extract_variable_name_invalid_java">Geçerli bir Java adı değil</string>
+	<string name="msg_extract_variable_name_keyword_java">Bu bir Java anahtar sözcüğü</string>
+	<string name="msg_extract_variable_name_blank">Bir ad girin</string>
+	<string name="msg_extract_variable_name_invalid">Geçerli bir Kotlin adı değil</string>
+	<string name="msg_extract_variable_name_keyword">Bu bir Kotlin anahtar sözcüğü</string>
+	<string name="msg_extract_variable_name_taken">Bu ad zaten kullanılıyor</string>
+	<string name="msg_extract_variable_nothing_to_extract">Burada çıkarılacak ifade yok</string>
+	<string name="msg_extract_variable_file_changed">Dosya değişti. Çıkarmayı yeniden deneyin.</string>
+
+	<!-- Extract variable: quantities -->
+	<plurals name="label_extract_variable_replace_all">
+		<item quantity="one">%1$d kullanımı değiştir</item>
+		<item quantity="other">%1$d kullanımın tümünü değiştir</item>
+	</plurals>
+
+	<!-- Extract method: titles -->
+	<string name="title_extract_method">Yöntem çıkar</string>
+
+	<!-- Extract method: actions -->
+	<string name="action_extract_method">Yöntem çıkar</string>
+
+	<!-- Extract method: labels -->
+	<string name="label_extract_method_signature">İmza</string>
+
+	<!-- Extract method: messages -->
+	<string name="msg_extract_method_file_changed">Dosya değişti. Çıkarmayı yeniden deneyin.</string>
+	<string name="msg_extract_method_not_single_region">Bir ifade veya tek bir blok içindeki deyimlerin tamamını seçin</string>
+	<string name="msg_extract_method_could_not_analyse">Seçim çözümlenemedi. Yeniden deneyin.</string>
+	<string name="msg_extract_method_multiple_outputs">Seçim birden fazla değer üretiyor: %1$s</string>
+	<string name="msg_extract_method_output_not_returnable">Seçim %1$s üretiyor ve bu, dönüş değeri olarak verilemez</string>
+	<string name="msg_extract_method_reassigns_outer_var">Seçim, dışında bildirilen %1$s öğesine atama yapıyor</string>
+	<string name="msg_extract_method_exits_region">Seçim return, break veya continue ile kendi dışına çıkıyor</string>
+	<string name="msg_extract_method_anonymous_extension_function">Seçim anonim bir uzantı işlevinin içinde</string>
+	<string name="msg_extract_method_inner_implicit_receiver">Seçim, çevreleyen %1$s alıcısının üyelerini kullanıyor</string>
+	<string name="msg_extract_method_uses_type_parameter">Seçim %1$s tür parametresini kullanıyor</string>
+	<string name="msg_extract_method_unrenderable_type">Seçimdeki bir tür yazıya dökülemiyor</string>
+	<string name="msg_extract_method_uses_backing_field">Seçim, özelliğin yalnızca bu erişimcide bulunan destek alanını kullanıyor</string>
+	<string name="msg_extract_method_smart_cast_parameter">Seçim %1$s öğesini, seçim dışında geçerli olmayan bir akıllı dönüşümle kullanıyor</string>
+	<string name="msg_extract_method_captured_local_declaration">Seçim, taşındığında kapsam dışında kalan %1$s öğesini kullanıyor</string>
+	<string name="msg_extract_method_reassigns_outer_var_value_used">Seçim %1$s öğesine atama yapıyor ve ayrıca bir değer üretiyor; yeni işlev ise yalnızca birini döndürebilir</string>
+	<string name="msg_extract_method_reassigns_outer_var_closure">Seçim, başka bir zamanda çalışabilecek bir lambda veya yerel işlevin de kullandığı %1$s öğesine atama yapıyor</string>
+	<string name="msg_extract_method_reassigns_outer_var_try">Seçim %1$s öğesine bir try bloğunda atama yapıyor; seçim istisna fırlatırsa catch eski değeri görür</string>
+	<string name="msg_extract_method_reassigns_outer_var_catching_call">Seçim %1$s öğesine, satır içi işlevi istisna yakalayabilen bir lambda içinde atama yapıyor; seçim istisna fırlatırsa sonraki kod eski değeri görür</string>
+	<string name="msg_extract_method_reassigns_outer_var_smart_cast">Seçim, taşındığında geçerliliğini yitirecek bir akıllı dönüşümle kullanılan %1$s öğesine atama yapıyor</string>
+	<string name="msg_extract_method_public_inline_function">Seçim, yeni özel işlevi çağıramayan genel bir satır içi işlevin içinde</string>
+	<string name="msg_extract_method_smart_cast_lost">Seçimden sonraki kod %1$s öğesini, seçimin yaptığı ve yeni işleve yapılan çağrının taşımayacağı bir akıllı dönüşümle kullanıyor</string>
+	<string name="msg_extract_method_inlined_lambda_parameter">Seçim, bu satır içi işlevin yalnızca burada çağrılabilen ve yeni bir işleve aktarılamayan %1$s lambda parametresini kullanıyor</string>
+
+	<!-- Inline variable: titles -->
+	<string name="title_inline_variable">Değişkeni satır içine al</string>
+
+	<!-- Inline variable: actions -->
+	<string name="action_inline_variable">Değişkeni satır içine al</string>
+
+	<!-- Inline variable: labels -->
+	<string name="label_inline_variable_value">Değer</string>
+	<string name="label_inline_variable_this_reference">Yalnızca bu başvuruyu satır içine al</string>
+	<string name="label_inline_variable_all_and_delete">%1$d başvurunun tümünü satır içine al ve %2$s öğesini kaldır</string>
+	<string name="label_inline_variable_all_keeping">%1$d başvurunun tümünü satır içine al, %2$s kalsın</string>
+	<string name="label_inline_variable_partial">%2$d başvurudan %1$d tanesini satır içine al, %3$s kalsın</string>
+
+	<!-- Inline variable: messages -->
+	<string name="msg_inline_variable_not_a_variable">İmleci yerel bir değişkenin veya kullanımlarından birinin üzerine getirin</string>
+	<string name="msg_inline_variable_not_local">Yalnızca yerel değişkenler satır içine alınabilir</string>
+	<string name="msg_inline_variable_no_initializer">%1$s bildirildiği yerde değer almıyor</string>
+	<string name="msg_inline_variable_destructuring">Yapı bozma bildirimi satır içine alınamaz</string>
+	<string name="msg_inline_variable_declared_type">%1$s, %2$s olarak bildirilmiş ve kullanımları bu türe gerek duyuyor</string>
+	<string name="msg_inline_variable_never_used">%1$s hiç kullanılmıyor</string>
+	<string name="msg_inline_variable_nothing_inlinable">%1$s öğesinin hiçbir kullanımı güvenle satır içine alınamaz</string>
+	<string name="msg_inline_variable_reference_not_inlinable">%1$s öğesinin bu kullanımı güvenle satır içine alınamaz</string>
+	<string name="msg_inline_variable_could_not_analyse">Dosya çözümlenemedi. Yeniden deneyin.</string>
+	<string name="msg_inline_variable_file_changed">Dosya değişti. Satır içine almayı yeniden deneyin.</string>
+	<string name="msg_inline_variable_inlined_partially">%3$s için %2$d başvurudan %1$d tanesi satır içine alındı, bildirim korundu</string>
+
+	<!-- Inline variable: quantities -->
+	<plurals name="msg_inline_variable_inlined_all">
+		<item quantity="one">%2$s için %1$d başvuru satır içine alındı ve bildirim kaldırıldı</item>
+		<item quantity="other">%2$s için %1$d başvuru satır içine alındı ve bildirim kaldırıldı</item>
+	</plurals>
+	<plurals name="msg_inline_variable_inlined_keeping">
+		<item quantity="one">%2$s için %1$d başvuru satır içine alındı, bildirim korundu</item>
+		<item quantity="other">%2$s için %1$d başvuru satır içine alındı, bildirim korundu</item>
+	</plurals>
+
+	<!-- Code actions: titles -->
+	<string name="title_fix_imports">İçe aktarımları düzelt</string>
+	<string name="title_class_chooser">Hangi %1$s?</string>
+
+	<!-- Code actions: actions -->
+	<string name="action_import_classes">Sınıf(lar)ı içe aktar</string>
+	<string name="action_generate_setters_getters">Setter/getter oluştur</string>
+	<string name="action_add_throws">\'throws\' ekle</string>
+	<string name="action_comment_line">Yorum satırına dönüştür</string>
+	<string name="action_create_missing_method">Eksik metodu oluştur</string>
+	<string name="action_convert_to_block">Bloğa dönüştür</string>
+	<string name="action_generate_constructor">Yapıcı oluştur</string>
+	<string name="action_implement_abstract_methods">Soyut metod(lar)ı tanımla</string>
+	<string name="action_remove_class">Sınıfı sil</string>
+	<string name="action_remove_method">Metodu sil</string>
+	<string name="action_remove_unused_throws">Kullanılmayan throws belirtecini sil</string>
+	<string name="action_suppress_unchecked_warning">\'Kontrol edilmemiş\' uyarısını bastır</string>
+	<string name="action_uncomment_line">Normal satıra dönüştür</string>
+	<string name="action_convert_to_statement">Açıklamaya dönüştür</string>
+	<string name="action_surround_with_try_catch">try/catch ile sar</string>
+	<string name="action_null_safety_fixes">Null güvenliği düzeltmeleri</string>
+	<string name="action_null_safety_assert">Null olmama onayı ekle (!!)</string>
+	<string name="action_null_safety_safe_call">Güvenli çağrıya dönüştür (?.)</string>
+	<string name="action_null_safety_elvis">Elvis işleci ekle (?:)</string>
+	<string name="action_implement_members">Üyeleri uygula</string>
+	<string name="action_override_superclass_methods">Üst sınıf metodlarını geçersiz kıl</string>
+	<string name="action_generate_toString">toString() oluştur</string>
+	<string name="action_remove_unused_imports">Kullanılmayan içe aktarımları sil</string>
+	<string name="action_organize_imports">İçe aktarımları düzenle</string>
+	<string name="action_generate_missing_constructor">Kayıp yapıcıyı oluştur</string>
+
+	<!-- Code actions: messages -->
+	<string name="msg_cannot_perform_fix">Hızlı düzeltme gerçekleştirilemiyor</string>
+	<string name="msg_performing_actions">Kod eylemi gerçekleştiriliyor…</string>
+	<string name="msg_no_imports_found">İçe aktarma bulunamadı</string>
+	<string name="msg_select_fields">Alanları seç</string>
+	<string name="msg_no_fields_selected">Hiçbir alan seçilmedi</string>
+	<string name="msg_no_fields_found">Hiçbir alan bulunamadı</string>
+	<string name="msg_no_methods_selected">Hiçbir metod seçilmedi</string>
+	<string name="msg_cannot_override_methods">Metodlar geçersiz kılınamadı</string>
+	<string name="msg_cannot_generate_setters_getters">Setter ve getter oluşturulamadı</string>
+	<string name="msg_select_methods">Geçersiz kılmak için metodlar seçin</string>
+	<string name="msg_no_overridable_methods">Geçersiz kılınabilir herhangi bir metod bulunamadı</string>
+	<string name="msg_cannot_generate_toString">toString() tanımlaması oluşturulamadı</string>
+	<string name="msg_toString_overridden">toString() zaten geçersiz kılınmış</string>
+	<string name="msg_cannot_generate_constructor">Yapıcı oluşturulamadı</string>
+	<string name="msg_constructor_available">Aynı parametre türlerine sahip bir oluşturucu zaten mevcut</string>
+	<string name="msg_import_file_changed">Dosya değişti. İçe aktarmayı yeniden deneyin</string>
+	<string name="msg_no_unresolved_classes">Çözümlenmemiş sınıf adı bulunamadı</string>
+	<string name="msg_codeaction_failed">Kod eylemi gerçekleştirilemedi</string>
+	<string name="msg_no_importable_class">\'%1$s\' adında içe aktarılabilir sınıf yok.</string>
+	<string name="msg_no_importable_class_indexing">\'%1$s\' adında içe aktarılabilir sınıf yok. Kitaplıklar hâlâ dizine ekleniyor.</string>
+
+	<!-- Code navigation: titles -->
+	<string name="title_document_outline">Ana hat</string>
+
+	<!-- Code navigation: actions -->
+	<string name="action_goto_definition">Tanıma git</string>
+	<string name="action_find_references">Referansları bul</string>
+
+	<!-- Code navigation: messages -->
+	<string name="msg_api_info_since">API %s \'den beri</string>
+	<string name="msg_api_info_removed">API %s \'den kaldırıldı</string>
+	<string name="msg_api_info_deprecated">API %s\'de kullanımdan kaldırıldı</string>
+	<string name="msg_finding_references">Referanslar aranıyor…</string>
+	<string name="msg_finding_definition">Tanım aranıyor…</string>
+	<string name="msg_no_definition">Tanım bulunamadı</string>
+	<string name="msg_no_references">Referanslar bulunamadı</string>
+	<string name="outline_no_file_open">Açık dosya yok</string>
+	<string name="outline_unsupported">%1$s için ana hat yok</string>
+	<string name="outline_empty">Bu dosyada simge bulunamadı</string>
+	<string name="outline_loading">Ana hat oluşturuluyor...</string>
+
+	<!-- Code navigation: content descriptions -->
+	<string name="cd_outline_expand">Genişlet</string>
+	<string name="cd_outline_collapse">Daralt</string>
+	<string name="cd_outline_kind_class">Sınıf</string>
+	<string name="cd_outline_kind_interface">Arayüz</string>
+	<string name="cd_outline_kind_enum">Enum</string>
+	<string name="cd_outline_kind_enum_member">Enum üyesi</string>
+	<string name="cd_outline_kind_record">Record</string>
+	<string name="cd_outline_kind_annotation">Ek açıklama</string>
+	<string name="cd_outline_kind_object">Nesne</string>
+	<string name="cd_outline_kind_companion">Eşlik eden nesne</string>
+	<string name="cd_outline_kind_type_alias">Tür takma adı</string>
+	<string name="cd_outline_kind_constructor">Oluşturucu</string>
+	<string name="cd_outline_kind_method">Yöntem</string>
+	<string name="cd_outline_kind_field">Alan</string>
+	<string name="cd_outline_kind_property">Özellik</string>
+	<string name="cd_outline_kind_element">Öğe</string>
+
+	<!-- Search and replace: titles -->
+	<string name="title_replace_report">Bazı dosyalar değiştirilmedi</string>
+
+	<!-- Search and replace: actions -->
+	<string name="menu_find">Bul</string>
+	<string name="menu_find_file">Dosyada bul</string>
+	<string name="menu_find_project">Projede bul</string>
+	<string name="view_search_results">Arama sonuçları</string>
+	<string name="replace">Yer değiştir</string>
+	<string name="replaceAll">Tümünü değiştir</string>
+	<string name="menu_replace_project">Projede değiştir</string>
+	<string name="btn_find_matches">Eşleşmeleri bul</string>
+
+	<!-- Search and replace: labels -->
+	<string name="text_to_search">Aranacak metin</string>
+	<string name="hint_find_project_filter">Dosya uzantısı ile ara (isteğe bağlı)</string>
+	<string name="hint_replace_with">Şununla değiştir</string>
+	<string name="label_match_case">Büyük/küçük harf eşleştir</string>
+	<string name="label_whole_word">Tam sözcük</string>
+	<string name="label_project_files">Modüllerin dışındaki proje dosyaları</string>
+	<string name="hint_file_search">Dosya bul</string>
+
+	<!-- Search and replace: messages -->
+	<string name="msg_search_modules">Modüllerde ara</string>
+	<string name="msg_no_modules">Projede modül bulunamadı</string>
+	<string name="msg_find_project_filter">\'|\' ile ayrılmış</string>
+	<string name="msg_empty_search_query">Lütfen metin girin</string>
+	<string name="msg_select_search_modules">Aramak için modül seçin</string>
+	<string name="msg_searching_project">Projede aranıyor, lütfen bekleyin…</string>
+	<string name="msg_replacement">Değiştirme</string>
+	<string name="msg_ignore_case">Büyük küçük harfi yoksay</string>
+	<string name="msg_use_regex">Düzenli ifadeler kullan</string>
+	<string name="msg_replace_done">%2$d dosyada %1$d değişiklik yapıldı</string>
+	<string name="msg_replace_done_with_issues">%2$d dosyada %1$d değişiklik yapıldı, %3$d atlandı, %4$d başarısız</string>
+	<string name="msg_replace_undone">%1$d dosya geri yüklendi</string>
+	<string name="msg_replace_busy">Bir değiştirme işlemi hâlâ sürüyor</string>
+	<string name="reason_changed_since_search">aramadan sonra değişti, yeniden arayın</string>
+	<string name="reason_changed_since_replace">değiştirmeden sonra değişti</string>
+	<string name="reason_tab_closed">sekme kapatıldı</string>
+	<string name="msg_file_search_enter_opens">Enter tuşu %1$s dosyasını açar</string>
+	<string name="msg_file_search_too_many">%1$d dosya. Enter en fazla %2$d dosya açar, bu yüzden deseni daraltın.</string>
+	<string name="msg_file_search_no_matches">Eşleşen dosya yok</string>
+	<string name="msg_file_search_invalid_pattern">Geçersiz desen: %1$s</string>
+	<string name="msg_no_search_matches">Aramayla eşleşme bulunamadı.</string>
+
+	<!-- Search and replace: quantities -->
+	<plurals name="msg_replace_n_matches">
+		<item quantity="one">%2$d dosyada %1$d eşleşmeyi değiştir</item>
+		<item quantity="other">%2$d dosyada %1$d eşleşmeyi değiştir</item>
+	</plurals>
+	<plurals name="msg_file_search_enter_opens_all">
+		<item quantity="one">%1$d dosya, Enter açar</item>
+		<item quantity="other">%1$d dosya, Enter tümünü açar</item>
+	</plurals>
+
+	<!-- Search and replace: content descriptions -->
+	<string name="cd_toolbar_replace_in_project">Projede değiştir</string>
+	<string name="cd_replace_match_checkbox">%1$s, %2$d. satırdaki eşleşmeyi ekle</string>
+	<string name="cd_replace_file_checkbox">%1$s içindeki tüm eşleşmeleri ekle</string>
+
+	<!-- Editor: titles -->
+	<string name="title_files_unsaved">Kaydedilmemiş dosyalar</string>
+	<string name="title_format_code">Biçim kodu</string>
+	<string name="title_begin_long_select">Uzun seçime başla</string>
+
+	<!-- Editor: actions -->
+	<string name="copy" tools:override="true">Kopyala</string>
+	<string name="close_without_saving">Dosyaları kaydetmeden kapat</string>
+	<string name="action_closeAll">Tümünü Kapat</string>
+	<string name="action_closeOthers">Diğerlerini kapat</string>
+	<string name="action_closeThis">Bunu kapat</string>
+	<string name="open_with">İle aç...</string>
+	<string name="undo">Geri al</string>
+	<string name="redo">Yinele</string>
+	<string name="action_expand_selection">Seçimi genişlet</string>
+	<string name="previous">Önceki</string>
+	<string name="next">Sonraki</string>
+	<string name="save_and_close">Kaydet ve kapat</string>
+
+	<!-- Editor: messages -->
+	<string name="msg_clipboard_copy_failed">Panoya kopyalanamadı</string>
+	<string name="copied">Başarıyla Kopyalandı!</string>
+	<string name="all_saved">Tüm dosyalar kaydedildi!</string>
+	<string name="save_failed">Dosyalar kaydedilemedi</string>
+	<string name="msg_files_unsaved">Bazı dosyalar kaydedilmedi. Kapatmadan önce kaydetmek ister misin? Kaydedilmemiş dosyalar:\n%s</string>
+	<string name="msg_drawer_for_files">\@@Dosyalar@@ için sol çekmeceyi açın.</string>
+	<string name="msg_files_being_saved">Bir dosya kaydetme işlemi zaten devam ediyor!</string>
+	<string name="msg_format_failed">Dosya biçimlendirilemedi: %1$s</string>
+	<string name="msg_format_failed_unexpected">Dosya biçimlendirilemedi. Ayrıntılar için IDE günlüklerine bakın.</string>
+
+	<!-- Editor: content descriptions -->
+	<string name="info_icon_content_description">Bilgi simgesi</string>
+
+	<!-- Templates and project wizard: titles -->
+	<string name="native_error_title">NDK Gerekli</string>
+
+	<!-- Templates and project wizard: actions -->
+	<string name="create_project">Proje oluştur</string>
+	<string name="include_test_str">Android testlerini ekle</string>
+	<string name="use_cmake">CMake derleme sistemini kullan</string>
+	<string name="browse">Göz at</string>
+	<string name="use_gradle_kotlin_dsl">Gradle Kotlin DSL (.kts) kullan</string>
+
+	<!-- Templates and project wizard: labels -->
+	<string name="minimum_sdk">En düşük SDK</string>
+	<string name="package_name">Paket adı</string>
+	<string name="project_app_name">Uygulama Adı</string>
+	<string name="native_language">Yerel (native) dil</string>
+	<string name="ndk_version_auto">NDK: Otomatik</string>
+	<string name="choose_template">Şablon Seç</string>
+	<string name="project_configuration">Proje Yapılandırması</string>
+	<string name="project_location">Proje konumu</string>
+	<string name="language">Dil</string>
+	<string name="template_basic">Temel proje</string>
+	<string name="template_empty">Boş proje</string>
+	<string name="template_navigation_drawer">Navigasyon drawer projesi</string>
+	<string name="template_navigation_tabs">Alt Gezinme Etkinliği</string>
+	<string name="template_tabs">Sekmeli etkinlik</string>
+	<string name="template_no_activity">Etkinlik yok</string>
+	<string name="template_no_AndroidX">AndroidX bulunamadı</string>
+	<string name="wizard_save_location">Konumu kaydet</string>
+	<string name="wizard_language">Proje Dili</string>
+	<string name="wizard_module_name">Modül adı</string>
+	<string name="wizard_module_type">Modül türü</string>
+
+	<!-- Templates and project wizard: messages -->
+	<string name="error_ndk_not_found_or_incompatible">NDK kurulumu bulunamadı veya uyumsuz. Lütfen NDK\'yı IDE Ayarları\'ndan yükleyin.</string>
+	<string name="project_created_successfully">Proje başarılı olarak oluşturuldu!</string>
+	<string name="project_creation_failed">Proje oluşturulamadı</string>
+	<string name="msg_cannnot_empty">Alan boş olamaz!</string>
+	<string name="msg_empty_package">Paket adı boş</string>
+	<string name="msg_package_is_not_valid">Paket adı geçersiz</string>
+	<string name="msg_package_is_to_long">Paket adı çok uzun</string>
+	<string name="msg_package_not_valid_char_1">\'_\' karakteri bir paket bölümünde ilk karakter olamaz</string>
+	<string name="msg_package_not_use_digit_first">Bir rakam bir paket bölümünde ilk karakter olamaz</string>
+	<string name="msg_package_not_valid_char_2">\"%1$s\" karakteri Android uygulama paket adlarında kullanılamaz</string>
+	<string name="msg_package_mus_have_dot">Paket adında en azından bir tane \'.\' ayracı olmalıdır</string>
+	<string name="msg_invalid_module_name">Geçersiz Gradle modülü adı</string>
+	<string name="msg_value_empty">Değer boş</string>
+	<string name="msg_file_not_exist">Dosya bulunamadı</string>
+	<string name="msg_path_must_be_file">Bir dosyaya yol olması gerekir</string>
+	<string name="msg_classname_with_keywords">Anahtar kelimeleri içeren sınıf</string>
+	<string name="msg_path_must_be_dir">Bir dizine yol olması gerekir</string>
+	<string name="msg_invalid_layout_name">Geçersiz düzen dosya adı</string>
+	<string name="msg_invalid_project_details">Geçersiz proje detayları</string>
+	<string name="msg_use_kts">Gradle inşa dosyaları için Kotlin Script (.kts) kullan</string>
+
+	<!-- Files: titles -->
+	<string name="title_confirm_delete">Silmeyi onayla</string>
+
+	<!-- Files: actions -->
+	<string name="delete">Sil</string>
+	<string name="rename">Yeniden adlandır</string>
+	<string name="new_file">Yeni dosya</string>
+	<string name="create_auto_layout">Düzen dosyası oluştur</string>
+	<string name="new_java_class">Yeni Java class</string>
+	<string name="new_xml_resource">Yeni XML kaynağı</string>
+	<string name="new_folder">Yeni klasör</string>
+	<string name="copy_path">Yolu kopyala</string>
+	<string name="rename_file">Yeniden adlandır</string>
+	<string name="delete_file">Sil</string>
+	<string name="new_kotlin_class">Yeni Kotlin Sınıfı</string>
+	<string name="pick_folder">Klasör seç</string>
+
+	<!-- Files: labels -->
+	<string name="text_create">Oluştur</string>
+	<string name="folder_name">Klasör Adı</string>
+	<string name="file_name">Dosya Adı</string>
+	<string name="new_name">Yeni ad</string>
+	<string name="restype_drawable">Çekilebilir</string>
+	<string name="restype_layout">Katman</string>
+	<string name="restype_menu">Menü</string>
+	<string name="restype_other">Diğer</string>
+	<string name="classtype_class">Sınıf</string>
+	<string name="classtype_activity">Etkinlik</string>
+	<string name="title_interface">Arayüz</string>
+	<string name="classtype_enum">Enum</string>
+	<string name="filetype_source">Kaynak</string>
+	<string name="filetype_header">Başlık</string>
+
+	<!-- Files: messages -->
+	<string name="file_name_too_long">Dosya adı 40 karakteri aşamaz</string>
+	<string name="msg_folder_creation_failed">Klasö oluşturulamadı!</string>
+	<string name="msg_file_creation_failed">Dosya oluşturma başarısız!</string>
+	<string name="msg_layout_file_creation_failed">Düzen dosyası oluşturulamadı!</string>
+	<string name="msg_folder_created">Klasör başarıyla oluşturuldu!</string>
+	<string name="msg_file_created">Dosya başarıyla oluşturuldu!</string>
+	<string name="msg_folder_exists">Klasör zaten var!</string>
+	<string name="msg_file_exists">Dosya zaten mevcut!</string>
+	<string name="msg_layout_file_exists">Düzen dosyası zaten mevcut!</string>
+	<string name="msg_invalid_name">Geçersiz Ad!</string>
+	<string name="msg_can_contain_slashes">Eğer yol dosya ayırıcı (\'/\') içeriyorsa gerekli (ana) dizinler oluşturulacaktır.</string>
+	<string name="msg_confirm_delete">\n%s \'yi silmek istediğinize emin misiniz?</string>
+	<string name="msg_rename_file">Yeni dosya/klasör için ad gir.</string>
+	<string name="renamed">Başarıyla yeniden adlandırıldı!</string>
+	<string name="rename_failed">Dosya yeniden adlandırılamadı!</string>
+	<string name="deleted">Silme Başarılı!</string>
+	<string name="delete_failed">Dosya silinemiyor!</string>
+	<string name="msg_newfile_dest">Hedef: %s/</string>
+	<string name="msg_failed_list_files">Proje dosyalarını listelerken hata!</string>
+	<string name="msg_file_tree">Dosyalar</string>
+	<string name="msg_no_subfolders">%1$s klasöründe alt klasör yok.</string>
+	<string name="err_invalid_data_by_intent">Tetikleme geçersiz veri döndürdü</string>
+	<string name="msg_select_from_primary_storage">Hafızadan bir dizin seç</string>
+	<string name="err_authority_not_allowed">\'%s\' yetkisi kabul edilemiyor</string>
+	<string name="storage_not_accessible">Depolamaya erişilemiyor. Lütfen cihazın kilidinin açık olduğundan emin olup yeniden deneyin.</string>
+
+	<!-- Files: content descriptions -->
+	<string name="cd_delete">Sil</string>
+
+	<!-- Build and run: titles -->
+	<string name="title_first_build">İlk İnşa</string>
+	<string name="title_gradle_service_notification_ticker">Gradle build işlemi başlatıldı</string>
+	<string name="title_gradle_service_notification">Gradle build işlemi</string>
+	<string name="title_cancel_build">Oluşturmayı iptal et</string>
+	<string name="title_sync_project">Projeyi eşitle</string>
+	<string name="title_gradle_service_notification_channel">AndroidIDE Gradle inşa servisi</string>
+	<string name="title_run_tasks">Görevleri çalıştır</string>
+	<string name="title_build_variants">İnşa türleri</string>
+	<string name="title_choose_application">Uygulama seç</string>
+	<string name="title_run_options">Çalıştırma seçenekleri</string>
+	<string name="title_launch_app">Uygulamayı aç</string>
+
+	<!-- Build and run: actions -->
+	<string name="quick_run_debug">Hızlı başlat</string>
+	<string name="run">Çalıştır</string>
+	<string name="btn_sync">Eşitle</string>
+	<string name="btn_ignore_changes">Değişimleri görmezden gel</string>
+
+	<!-- Build and run: labels -->
+	<string name="hint_search_tasks">Görevleri ara…</string>
+
+	<!-- Build and run: messages -->
+	<string name="build_in_progress_warning">Derleme zaten sürüyor. Yeni istek yok sayılıyor.</string>
+	<string name="error_build_service_not_found">Derleme hizmeti bulunamadı.</string>
+	<string name="error_task_execution_failed">Görev yürütülemedi.</string>
+	<string name="error_no_output_listing_file">Proje modelinde çıktı listesi dosyası bulunamadı.</string>
+	<string name="error_no_apk_in_output_listing">Çıktı listesi dosyasında APK bulunamadı.</string>
+	<string name="error_apk_not_exist">Belirtilen APK dosyası yok: %1$s</string>
+	<string name="info_build_cancelled">Derleme kullanıcı tarafından iptal edildi.</string>
+	<string name="error_quick_run_failed">Hızlı çalıştırma başarısız oldu.</string>
+	<string name="status_building">Derleniyor…</string>
+	<string name="msg_sync_needed">Gradle dosyaları değişti. Lütfen projeni bağımlılıklar ve konfigürasyonlarla yeniden inşa et.</string>
+	<string name="preparing">Hazırlanıyor</string>
+	<string name="msg_installing_gradlew">Gradle Wrapper kullanılabilir değil!\nVarsayılan bir tanesi indiriliyor. Gradle v7.4 eğer gerekliyse indirilecek.</string>
+	<string name="msg_first_build">Bu AndroidIDE\'yi yüklendikten sonra ilk inşa. İlk inşa bağımlılıkları ve eklentileri yükler bu yüzden biraz zaman alabilir. Bu işlem 10-15 dakika sürer. Ama genellikle internetine bağlı.\n\nLütfen sabırlı olun…</string>
+	<string name="msg_project_initialization_failed_with_name">%1$s projesi başlatılamadı</string>
+	<string name="msg_initializing_project">Proje başlatılıyor</string>
+	<string name="msg_project_initialized">Proje başlatıldı</string>
+	<string name="msg_project_initialization_failed">Proje başlatma başarısız</string>
+	<string name="msg_project_not_initialized">Proje başlatılamadı</string>
+	<string name="msg_gradle_installation_path">Gradle kurulum yolu</string>
+	<string name="msg_gradle_installation_input_help">Gradle sarıcı kullanmak için bunu boş bırakın.</string>
+	<string name="build_status_idle">Devam eden işlem yok</string>
+	<string name="build_status_in_progress">Derleme devam ediyor…</string>
+	<string name="build_status_failed">Yapı başarısız. Daha fazla detay için çıktıya bak.</string>
+	<string name="build_status_sucess">İnşa başarılı</string>
+	<string name="msg_installing_apk">APK kuruluyor...</string>
+	<string name="msg_action_open_application">Uygulamayı açmak ister misiniz?</string>
+	<string name="msg_err_select_tasks">Lütfen çalıştırmak için görev seçin</string>
+	<string name="msg_tasks_to_run">Takip eden görevler sırayla çalıştırılacak. Tekrar \'Çalıştır\' tuşuna basarak doğrulayın.\n\n%1$s</string>
+	<string name="msg_loading_tasks">Görevler yükleniyor...</string>
+	<string name="msg_app_launch_failed">Başlatma başarısız. Önce uygulamayı yükleyin.</string>
+	<string name="msg_tooling_server_unavailable">Takım API sunucusu kullanım dışı. Hatalar için inşa çıktısını ve IDE günlüklerini kontrol edin.</string>
+	<string name="msg_build_variants_fetch_failed">İnşa türleri alınamadı</string>
+	<string name="err_selected_variant_not_found">Seçili inşa türü bulunamadı</string>
+	<string name="err_cannot_determine_package">Uygulama çalıştırılamıyor. Paket adı tanınamadı.</string>
+	<string name="msg_launch_failure_no_app_module">Uygulama çalıştırılamıyor. Projede hiçbir uygulama modülü bulunamadı.</string>
+	<string name="msg_build_cancel_failed">Derleme durdurulamadı.</string>
+
+	<!-- Projects: titles -->
+	<string name="title_confirm_open_project">En son proje açılsın mı?</string>
+	<string name="title_close_project">Bu projeyi kapat</string>
+	<string name="title_confirm_project_close">Projeyi Kapat</string>
+	<string name="project_info_title">Temel proje bilgileri</string>
+	<string name="project_info_general_title">Genel</string>
+	<string name="project_info_structure_title">Yapı</string>
+	<string name="project_info_build_title">Derleme</string>
+	<string name="title_open_projects">Son projeyi aç</string>
+	<string name="title_confirm_project_open">Projenin açılmasını onayla</string>
+
+	<!-- Projects: actions -->
+	<string name="new_project">Yeni proje</string>
+	<string name="msg_create_new_project">Yeni proje oluştur</string>
+	<string name="msg_open_existing_project">Mevcut projeyi aç</string>
+	<string name="open_from_folder">Klasörden aç</string>
+	<string name="find_saved_project">Kayıtlı proje bul</string>
+	<string name="reset_sorting">Sıfırla</string>
+	<string name="apply_sorting">Sırala</string>
+	<string name="filter_chip_remove_sort">Sıralamayı kaldır</string>
+	<string name="filter_chip_remove_search">Arama filtresini kaldır</string>
+	<string name="cancel_project_text">İptal</string>
+	<string name="toggle_sorting">Sıralamayı değiştir</string>
+	<string name="delete_project">Projeyi sil</string>
+	<string name="rename_project">Projeyi yeniden adlandır</string>
+
+	<!-- Projects: labels -->
+	<string name="date_created_label">Oluşturulma</string>
+	<string name="date_modified_label">Değiştirilme</string>
+	<string name="search_projects_hint">Projeleri ada göre arayın…</string>
+	<string name="sort_projects_label">Projeleri sırala</string>
+	<string name="sort_by_hint">Sıralama ölçütü</string>
+	<string name="sort_by_name">Ad</string>
+	<string name="sort_by_created">Oluşturulma</string>
+	<string name="sort_by_modified">Düzenlenme</string>
+	<string name="filters_active">Filtreler etkin</string>
+	<string name="project_info">Bilgi</string>
+	<string name="project_info_name">Proje adı</string>
+	<string name="project_info_path">Proje yolu</string>
+	<string name="project_info_template">Temel şablon</string>
+	<string name="project_info_size">Proje boyutu</string>
+	<string name="project_info_files_count">Dosya sayısı</string>
+	<string name="project_info_gradle_v">Gradle sürümü</string>
+	<string name="project_info_kotlin_v">Kotlin sürümü</string>
+	<string name="project_info_java_v">Java sürümü</string>
+	<string name="project_name">Proje adı</string>
+
+	<!-- Projects: messages -->
+	<string name="msg_picked_isnt_dir">Seçilen dosya bir dizin değil!</string>
+	<string name="msg_create_new_project_greeting">Yeni harika projenize başlayın!</string>
+	<string name="msg_confirm_open_project">En son açık kalan projeyi açmak ister misiniz? Açık olan proje:\n%s</string>
+	<string name="msg_opened_project_does_not_exist">En son açılmış proje mevcut değil!</string>
+	<string name="msg_project_cache_read_failure">Proje önbelleği okunamadı</string>
+	<string name="msg_recent_projects">Son Projeler</string>
+	<string name="msg_create_new_from_recent">Yeni proje oluşturmak için Yeni proje düğmesine dokunun veya\n@@bir klasörden açın@@</string>
+	<string name="msg_no_recent_projects">Son projeniz yok</string>
+	<string name="loading_project">Proje yükleniyor…</string>
+	<string name="msg_delete_selected_project">Seçilen projeyi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.</string>
+	<string name="msg_error_opening_project">Proje açılırken hata oluştu.</string>
+	<string name="msg_delete_existing_project">Kayıtlı bir projeyi sil</string>
+	<string name="msg_delete_existing_project_failed">Mevcut proje silinemedi.</string>
+	<string name="msg_no_projects_to_delete">Silinecek proje yok.</string>
+	<string name="msg_create_new_project_instruction">Yeni proje oluşturmak için Yeni proje düğmesine dokunun.</string>
+	<string name="msg_confirm_project_close">Bu projeyi kapatmak istediğine emin misin? Tüm başlamış Gradle daemonlar proje kapandıktan sonra duracak.</string>
+	<string name="msg_open_projects">Eğer etkinleştirilirse, IDE en son açılan projeyi hatırlayacak ve diğer başlatmada tekrar açılacak.</string>
+	<string name="msg_confirm_project_open">Son projeyi açmadan önce sor.</string>
+	<string name="msg_new_project_name">Yeni proje adını girin</string>
+	<string name="msg_delete_project">Projeyi kaldırmak istediğinizden emin misiniz?</string>
+	<string name="msg_current_name_unavailable">Geçerli ad kullanılamıyor!</string>
+	<string name="project_directory_invalid">%s geçerli bir Android proje klasörü değil. Lütfen başka bir klasör açın.</string>
+	<string name="msg_cannot_access_folder">%1$s klasörüne erişilemiyor. Depolama izinlerini denetleyin.</string>
+	<string name="msg_no_valid_projects">%1$s içinde geçerli Android projesi bulunamadı</string>
+	<string name="msg_skipped_invalid_projects">Bazı klasörler geçerli Android proje klasörü olmadığı için atlandı.</string>
+	<string name="msg_dir_picker_failed">Dizin seçici başlatılamadı: %1$s</string>
+	<string name="msg_project_dir_inaccessible">Proje dizini erişilemez</string>
+	<string name="msg_file_is_not_dir">Seçilen dosya bir dizin değil</string>
+	<string name="msg_project_dir_doesnt_exist">Proje dizini mevcut değil</string>
+
+	<!-- Preferences: general -->
+	<string name="ide_preferences">IDE tercihleri</string>
+	<string name="title_general">Genel</string>
+	<string name="msg_preferences">Ayarlar</string>
+	<string name="title_common">Genel</string>
+	<string name="configure">Yapılandır</string>
+	<string name="idepref_general_summary">Genel IDE yapılandırması.</string>
+	<string name="idepref_general_uiMode">UI Modu</string>
+	<string name="idepref_general_uiMode_summary">IDE için bir UI modu seç</string>
+	<string name="uiMode_light">Aydınlık</string>
+	<string name="uiMode_dark">Karanlık</string>
+	<string name="uiMode_system">Sistemi takip et</string>
+	<string name="idepref_general_themeSelector_title">Tema</string>
+	<string name="idepref_general_themeSelector_summary">AndroidIDE için bir tema seçin (yeniden başlatma gerekir).</string>
+	<string name="idepref_general_projectConfig">Proje yapılandırması</string>
+	<string name="theme_blue_wave">Mavi Dalga</string>
+	<string name="theme_sunny_glow">Güneşli Parıltı</string>
+	<string name="theme_material_you">Material You</string>
+	<string name="idepref_general_localeSelector_title">Dil</string>
+	<string name="idepref_general_localeSelector_summary">AndroidIDE için bir dil seç.</string>
+	<string name="locale_system_default">Sistem varsayılanı</string>
+
+	<!-- Preferences: editor -->
+	<string name="title_change_text_size">Editör yazı tipi boyutu</string>
+	<string name="idepref_editor_fontsize_title">Font büyüklüğü</string>
+	<string name="idepref_editor_fontsize_summary">Editörün font büyüklüğü</string>
+	<string name="idepref_editor_paintingflags_title">Yazdırılamaz çizim bayrakları</string>
+	<string name="idepref_editor_paintingflags_summary">Düzenleyici tarafından hangi yazdırılamayan karakterlerin çizilmesi gerektiğini seçin</string>
+	<string name="idepref_editor_word_wrap_title">Kelime kaydırma</string>
+	<string name="idepref_editor_word_wrap_summary">Editörün yazı kaydırmasını kullan</string>
+	<string name="idepref_editor_use_magnifier_title">Büyüteçi etkinleştir</string>
+	<string name="idepref_editor_use_magnifier_summary">Düzenleyicide metin seçerken imleç konumundaki metni büyütün</string>
+	<string name="idepref_editor_title">Editör</string>
+	<string name="idepref_editor_summary">Düzenleyiciyi yapılandır.</string>
+	<string name="title_tab_size">Boşluk boyutu</string>
+	<string name="msg_tab_size">TAB için boşluk sayısını ayarla</string>
+	<string name="msg_editor_font_size">Lütfen editörün varsayılan font büyüklüğünü seçin:</string>
+	<string name="idepref_editor_autoSave_title">Dosyaları kapatmadan önce kaydet</string>
+	<string name="idepref_editor_autoSave_summary">Onları kapatmadan önce kaydet. Bu DENEYSEL bir özellik. Dosyaları kendiniz kaydetmeniz beklenir.</string>
+	<string name="idepref_editor_ligatures_title">Bitişik harfler fontu</string>
+	<string name="idepref_editor_ligatures_summary">Yazı tipi ligatürlerini etkinleştir</string>
+	<string name="idepref_visiblePassword_title">Görünür parola bayrağı</string>
+	<string name="idepref_visiblePassword_summary">Düzenleyicide görünür parola giriş türü için kullanın. Bu ekran klavyesi tarafından öneri sunulamamasını sağlar.</string>
+	<string name="idepref_useIcu_title">ICU kütüphanesini kullan</string>
+	<string name="idepref_useIcu_summary">Çift dokunma ve uzun basma eylemlerinde sözcükleri almak için ICU kütüphanesini kullan.</string>
+	<string name="idepref_editor_useSoftTabs_title">Yumuşak tab kullan</string>
+	<string name="idepref_editor_useSoftTabs_summary">Tab karakteri (\\t) yerine boşluklar kullanmak isteyip istemediğinizi seçin.</string>
+	<string name="idepref_customFont_title">Kişisel yazı tipi kullan</string>
+	<string name="idepref_customFont_summary">Eğer etkinleştirilmişse \"/data/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf\" konumundaki dosya Düzenleyici yazı tipi olarak kullanılacak.</string>
+	<string name="idepref_editor_colorScheme">Renk Şeması</string>
+	<string name="idepref_editor_colorScheme_summary">Düzenleyicide kullanmak için bir renk şeması seç</string>
+	<string name="title_reload_color_schemes">Renk şemalarını yeniden yükle</string>
+	<string name="idepref_deleteEmptyLines_title">Silme tuşuyla boş satırları sil</string>
+	<string name="idepref_deleteEmptyLines_summary">Düzenleyicinin tek silme tuşu eylemiyle boş satırları silip silmeyeceğini seçin.</string>
+	<string name="idepref_deleteTabs_title">Silme tuşuyla tab sil</string>
+	<string name="idepref_deleteTabs_summary">Etkinleştirildiğinde düzenleyici silme tuşuna basıldığında tab boşluğu sayısına eşit oranda boşluğu silecek.</string>
+	<string name="idepref_editor_stickScroll_title">Yapışkan kaydırma</string>
+	<string name="idepref_editor_stickyScroll_summary">Düzenleyiciyi kaydırırken geçerli kapsamı en üstte gösterin.</string>
+	<string name="idepref_editor_pinLineNumbers_title">Pin hat numaraları</string>
+	<string name="idepref_editor_pinLineNumbers_summary">Düzenleyicinin yatay olarak kaydırıldığında satır numarası panelini sabitleyip sabitlemeyeceği.</string>
+
+	<!-- Preferences: Java -->
+	<string name="idepref_java_matchLower_title">Küçük karakterlerle tamamlamaları eşleştir</string>
+	<string name="idepref_java_matchLower_summary">Eğer etkinleştirilirse küçük ya da büyük harflerin yazımı kapsam üyelerinin yanı sıra sınıf adlarının da önerilmesini sağlayacak.</string>
+	<string name="idepref_java_useGoogleStyle_title">Kod formatında Google Java Stilini kullan</string>
+	<string name="idepref_java_useGoogleStyle_summary">Java kaynak kodu için Google Java Stili kod biçimlendirme yapılandırmasını kullan.</string>
+	<string name="idepref_java_diagnosticEnabled_title">Tanılamalar etkin</string>
+	<string name="idepref_java_diagnosticsEnabled_summary">(DENEYSEL) Java kaynak kodu dosyalarının hatalar için analiz edilip edilmeyeceğini seçin.</string>
+	<string name="idepref_java_previewfeaturesenabled_title">Java Önizleme Özellikleri Etkin</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">(DENEYSEL) Deneysel Java derleyici özelliklerini etkinleştirir</string>
+
+	<!-- Preferences: Kotlin -->
+	<string name="idepref_kotlin_lspEnabled_title">Kotlin LSP etkin</string>
+	<string name="idepref_kotlin_lspEnabled_summary">Kotlin LSP özelliklerini etkinleştir (tamamlama, tanılama, kod biçimlendirme)</string>
+
+	<!-- Preferences: XML formatting -->
+	<string name="idepref_xml_trimFinalNewLine_title">Sondaki yeni satırı kırp</string>
+	<string name="idepref_xml_trimFinalNewLine_summary">Dosyanın sonundaki ek boş satırı sil</string>
+	<string name="idepref_xml_insertFinalNewLine_title">Sona yeni satır ekle</string>
+	<string name="idepref_xml_insertFinalNewLine_summary">Dosyanın sonuna ek boş satır ekle.</string>
+	<string name="idepref_xml_splitAttributes_title">Öznitelikleri böl</string>
+	<string name="idepref_xml_splitAttributes_summary">Öznitelikleri yeni satırda biçimlendir</string>
+	<string name="idepref_xml_joinCDataLines_title">CDATA satırlarına katıl</string>
+	<string name="idepref_xml_joinCDataLines_summary">CDATA içeriğini normalleştir.</string>
+	<string name="idepref_xml_joinComment_title">Yorum satırlarına katıl</string>
+	<string name="idepref_xml_joinComment_summary">Yorum satırlarının içeriğini normalleştir.</string>
+	<string name="idepref_xml_joinContent_title">İçerik satırlarına katıl</string>
+	<string name="idepref_xml_joinContent_summary">Öğelerin içeriğini normalleştir.</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_title">Boş kapatma etiketinden önce boşluk koy</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_summary">Kendini kapatan bitiş ayracından önce boşluk koy.</string>
+	<string name="idepref_xml_preserveEmptyContent_title">Boş içeriği koru</string>
+	<string name="idepref_xml_preserveEmptyContent_summary">Öğelerin içindeki boş içeriği koruyun (boşluk karakteri, yeni satırlar, sekmeler gibi).</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_title">Öznitelik satırı sonlarını koru</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_summary">Öznitelikler arasındaki satır sonlarını koru.</string>
+	<string name="idepref_xml_closingBrackNewLine_title">Yeni satırda kapanış ayracı</string>
+	<string name="idepref_xml_closingBrackNewLine_summary">Yeni satırda kapanış ayracı yerleştir.</string>
+	<string name="idepref_xml_trimTrailingWs_title">Sondaki boşlukları kırp</string>
+	<string name="idepref_xml_trimTrailingWs_summary">Satırların sonundaki ek boşlukları sil.</string>
+	<string name="idepref_maxLineWidth_title">En fazla satır genişliği</string>
+	<string name="idepref_maxLineWidth_summary">Bir satırda olabilecek en fazla karakter sayısını ayarlayın.</string>
+	<string name="idepref_splitAttrIndentSize_title">Bölünmüş öznitelikler girinti boyutu</string>
+	<string name="idepref_splitAttrIndentSize_summary">The number of spaces to indent for split attributes.</string>
+	<string name="idepref_preservedNewLines_title">Korunmuş yeni çizgiler</string>
+	<string name="idepref_preservedNewLines_summary">Korunması gereken art arda yeni satırların sayısını ayarlayın.</string>
+	<string name="idepref_emptyElements_title">Boş öğeler davranışı</string>
+	<string name="idepref_emptyElements_summary">Boş öğeler için biçimlendirme davranışını seçin.</string>
+	<string name="xml_formatting_options">XML biçimlendirme seçenekleri</string>
+	<string name="xml_formatting_options_summary">XML biçimlendiriciyi yapılandır</string>
+
+	<!-- Preferences: build and run -->
+	<string name="pref_ide_configurations">IDE Yapılandırmaları</string>
+	<string name="idepref_ide_configurations_summary">IDE yapılandırmasını ayarlayın ve güncelleyin</string>
+	<string name="idepref_build_clearCache_title">Gradle çöplerini temizle</string>
+	<string name="idepref_build_clearCache_summary">Gradle önbellek dizinini temizle. Bu, Gradle tarafından indirilen tüm bağımlılıkları siler. Gerekli dosyalar bir sonraki derlemede(build) tekrar indirilecektir.</string>
+	<string name="idepref_build_customgradlecommands_title">Ek Gradle komutları</string>
+	<string name="idepref_build_customgradlecommands_summary">Her görevi yürütürken(execute) eklenecek ek komutları seçin</string>
+	<string name="idepref_build_cpuCores_title">Derleme için CPU çekirdekleri</string>
+	<string name="idepref_build_cpuCores_summary">Telefonunuz derleme sırasında aşırı ısınıyor veya yeniden başlıyorsa daha az kullanın. Sonraki derlemeden itibaren geçerli olur.</string>
+	<string name="build_cpu_cores_all">%1$d çekirdeğin tümü</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="one">%1$d çekirdek</item>
+		<item quantity="other">%1$d çekirdek</item>
+	</plurals>
+	<string name="idepref_build_title">&amp; \'yi inşa et çalıştır</string>
+	<string name="title_default_shell">Terminalde sistem kabuğunu kullan</string>
+	<string name="msg_default_shell">Eğer etkinleştirilirse, \'/system/bin/sh\' terminalde kullanılacak.</string>
+	<string name="msg_clear_cache">Bu işlem Gradle tarafından oluşturulan bütün önbelleği temizleyecek. Eğer bunu silerseniz Gradle bütün gerekli dosyaları tekrar indireceğinden normal inşa süresinden daha uzun bir sürede derleme alacaksınız.\n\nÖnbelleği temizlemek istediğinize emin misiniz?</string>
+	<string name="idepref_gradle_auto_tune_title">Gradle Otomatik Ayarı</string>
+	<string name="idepref_gradle_auto_tune_summary">Gradle derleme ayarlarını cihazınızın donanımına ve anlık ısı durumuna göre otomatik olarak düzenler.</string>
+	<string name="idepref_dependencies_updater_title">Bağımlılık Güncelleyici</string>
+	<string name="idepref_dependencies_updater_summary">build.gradle(.kts) açılırken, bildirilen bağımlılıkları otomatik güncelleyen bir iletişim kutusu göster.</string>
+	<string name="idepref_title_customGradleInstallation">Özelleştirilmiş Gradle kurulumu</string>
+	<string name="idepref_msg_customGradleInstallation">İnşa için kişisel bir Gradle kurulumu belirleyin. Bu işlem gradle-wrapper.properties dosyasındaki sürümünü GEÇERSİZ KILAR.</string>
+	<string name="idepref_buildnrun_summary">Gradle inşasını yapılandırın.</string>
+	<string name="idepref_launchAppAfterInstall_title">Yükledikten sonra uygulamayı aç</string>
+	<string name="idepref_launchAppAfterInstall_summary">Eğer etkinse, IDE uygulama yüklendikten sonra uygulamayı açacaktır (izin istemeden).</string>
+	<string name="idepref_jdkVersion_title">JDK sürümü</string>
+	<string name="idepref_jdkVersion_summary">Seçili olan: %1$s (değiştirildiğinde uygulamayı yeniden başlatmalısınız)</string>
+
+	<!-- Preferences: Git -->
+	<string name="idepref_git_summary">Git yapılandırmasını ayarlayın ve güncelleyin</string>
+	<string name="idepref_git_author_title">Yazar Kimliği</string>
+	<string name="idepref_git_author_summary">Commit\'lerde kullanılacak adı ve e-postayı ayarlayın</string>
+	<string name="idepref_git_user_name_title">Kullanıcı Adı</string>
+	<string name="idepref_git_user_name_summary">Commit\'lerde yazar adı olarak kullanılır</string>
+	<string name="idepref_git_user_email_title">Kullanıcı E-postası</string>
+	<string name="idepref_git_user_email_summary">Commit\'lerde yazar e-postası olarak kullanılır</string>
+	<string name="idepref_git_author_missing_warning">Commit\'leri etkinleştirmek için Tercihler\'de Git yazarını ayarlayın.\nDaha fazla bilgi için avatara dokunun.</string>
+	<string name="idepref_git_add_commit_watermark">Commit\'lere imza ekle</string>
+	<string name="idepref_git_add_commit_watermark_summary">Git commit\'lerine otomatik olarak AndroidIDE-dev bilgisi ekler. Git sekmesinden proje bazında devre dışı bırakabilirsiniz.</string>
+	<string name="idepref_git_commit_watermark_title">Commit imzası</string>
+
+	<!-- Preferences: developer options -->
+	<string name="title_developer_options">Geliştirici seçenekleri</string>
+	<string name="idepref_devOptions_summary">AndroidIDE için deneysel/hata ayıklama seçenekleri</string>
+	<string name="idepref_group_debugging">Hata ayıklama</string>
+	<string name="idepref_devOptions_dumpLogs_title">Günlükleri kaydet</string>
+	<string name="idepref_devOptions_dumpLogs_summary">$HOME/.androidide/logs içine AndroidIDE günlüklerini kaydet</string>
+	<string name="idepref_devOptions_enableLogsender_title">LogSender\'ı Etkinleştir</string>
+	<string name="idepref_devOptions_enableLogsender_summary">Devre dışı bırakıldığında, uygulamalardan gelen loglar AndroidIDE de görüntülenmeyecek</string>
+	<string name="idepref_devOptions_ideLogsDebugging_title">IDE günlüklerinde hata ayıklama</string>
+	<string name="idepref_devOptions_ideLogsDebugging_summary">IDE günlüklerine hata ayıklama günlüklerini ekle</string>
 </resources>

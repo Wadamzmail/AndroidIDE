@@ -19,8 +19,7 @@
 import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.android")
+    alias(libs.plugins.android.library)
 }
 
 

@@ -19,19 +19,28 @@ package dev.mutwakil.androidide.plugins.tasks
 
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import org.gradle.api.tasks.wrapper.Wrapper
-import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * Generates the `gradle-wrapper.zip` file.
+ * Generates the `gradle-wrapper.zip` file from the files a Gradle `Wrapper` task wrote to
+ * [wrapperDirectory].
  *
  * @author Akash Yadav
  */
 abstract class GradleWrapperGeneratorTask : DefaultTask() {
+
+  /**
+   * The directory holding `gradlew`, `gradlew.bat` and `gradle/wrapper/`.
+   */
+  @get:InputDirectory
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val wrapperDirectory: DirectoryProperty
 
   /**
    * The output directory.
@@ -39,13 +48,9 @@ abstract class GradleWrapperGeneratorTask : DefaultTask() {
   @get:OutputDirectory
   abstract val outputDirectory: DirectoryProperty
 
-  companion object {
-
-    private const val GRADLE_VERSION = "9.2.1"
-  }
-
   @TaskAction
   fun generateGradleWrapperZip() {
+    val wrapperDirectory = this.wrapperDirectory.get().asFile
     val outputDirectory = this.outputDirectory.get().file("data/common").asFile
     outputDirectory.mkdirs()
 
@@ -55,27 +60,11 @@ abstract class GradleWrapperGeneratorTask : DefaultTask() {
       destFile.delete()
     }
 
-    val stagingDir = File(outputDirectory, "staging")
-    if (stagingDir.exists()) {
-      stagingDir.deleteRecursively()
-    }
-    stagingDir.mkdirs()
-
-    // Generate the files
-    val generator = IDEWrapperGenerator()
-    generator.jarFile = File(stagingDir, "gradle/wrapper/gradle-wrapper.jar")
-    generator.scriptFile = File(stagingDir, "gradlew")
-    generator.gradleVersion = GRADLE_VERSION
-    generator.distributionType = Wrapper.DistributionType.BIN
-
-    generator.generate(project)
-
-    // Archive all generated files
     ZipOutputStream(destFile.outputStream().buffered()).use { zipOut ->
-      stagingDir.walk(direction = FileWalkDirection.TOP_DOWN)
+      wrapperDirectory.walk(direction = FileWalkDirection.TOP_DOWN)
         .filter { it.isFile }
         .forEach { file ->
-          val entry = ZipEntry(file.relativeTo(stagingDir).path)
+          val entry = ZipEntry(file.relativeTo(wrapperDirectory).path)
           zipOut.putNextEntry(entry)
           file.inputStream().buffered().use { fileInStream ->
             fileInStream.transferTo(zipOut)
@@ -84,8 +73,5 @@ abstract class GradleWrapperGeneratorTask : DefaultTask() {
 
       zipOut.flush()
     }
-
-    // finally, delete the staging directory
-    stagingDir.deleteRecursively()
   }
 }

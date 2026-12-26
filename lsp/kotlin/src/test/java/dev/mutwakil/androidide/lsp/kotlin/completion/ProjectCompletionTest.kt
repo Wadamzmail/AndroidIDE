@@ -174,4 +174,38 @@ class ProjectCompletionTest : KtLspTest() {
 
 		assertThat(complete("package app\n\nimport secre|\n").labels()).containsExactly("secrets")
 	}
+
+	@Test
+	fun `the import action offers every Java class of a name, however many there are`() {
+		val names = (1..JAVA_SOURCE_CLASS_LIMIT + 10).map { "many.p$it.Common" }
+		for (name in names) {
+			write(name.replace('.', '/') + ".java", "package ${name.substringBeforeLast('.')};\npublic class Common { }")
+		}
+		ProjectManagerImpl.getInstance().workspace!!.subProjects.filterIsInstance<ModuleProject>().forEach { it.indexSources() }
+		complete("package app\n\nfun f() { Common| }\n")
+
+		assertThat(AddImportAction().computeImportCandidates(env, use, "Common").names()).containsExactlyElementsIn(names)
+	}
+
+	@Test
+	fun `a class a star import already covers is offered once and without an import`() {
+		val items = complete("package app\n\nimport widgets.*\n\nfun f() { JavaWid| }\n")
+
+		assertThat(items.named("JavaWidget").single().additionalEditHandler).isNotInstanceOf(KotlinAutoImportEditHandler::class.java)
+	}
+
+	@Test
+	fun `a nested class chosen after its outer class is not imported`() {
+		val items = complete("package app\n\nclass Outer { class Inner }\n\nfun f() { Outer.Inn| }\n")
+
+		assertThat(items.named("Inner").single().additionalEditHandler).isNotInstanceOf(KotlinAutoImportEditHandler::class.java)
+	}
+
+	@Test
+	fun `a class behind a star import is imported when another class takes its name`() {
+		val own = complete("package app\n\nimport widgets.*\n\nclass JavaWidget\n\nfun f() { JavaWid| }\n").named("JavaWidget")
+
+		val needImport = own.associate { (it.data as ClassCompletionData).className to (it.additionalEditHandler is KotlinAutoImportEditHandler) }
+		assertThat(needImport).containsExactly("app.JavaWidget", false, "widgets.JavaWidget", true)
+	}
 }

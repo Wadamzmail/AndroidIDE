@@ -19,7 +19,8 @@ that for one request.
 ## Scope completion
 
 `collectUnimportedSymbolMatches` takes exact names first, then prefixes, and in each stage Java sources,
-then the indexes. A declaration that is already in scope is not offered a second time.
+then the indexes. A declaration that is already in scope is not offered a second time. Choosing a class in scope adds an import only when
+another class takes its name, such as one of the file's own package over a star import.
 
 ## Extensions after a dot
 

@@ -27,14 +27,18 @@ import dev.mutwakil.androidide.plugins.tasks.GenerateInitScriptTask
 import dev.mutwakil.androidide.plugins.tasks.GradleWrapperGeneratorTask
 import dev.mutwakil.androidide.plugins.tasks.SetupAapt2Task
 import dev.mutwakil.androidide.plugins.util.SdkUtils.getAndroidJar
+import dev.mutwakil.androidide.plugins.util.capitalized
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.bundling.Jar
-import org.gradle.configurationcache.extensions.capitalized
+import org.gradle.api.tasks.wrapper.Wrapper
 import org.gradle.kotlin.dsl.register
+
+/** The Gradle version of the wrapper put in projects that have none. */
+private const val USER_PROJECT_GRADLE_VERSION = "9.2.1"
 
 /**
  * Handles asset copying and generation.
@@ -45,10 +49,31 @@ class AndroidIDEAssetsPlugin : Plugin<Project> {
 
     override fun apply(target: Project) {
         target.run {
+            val wrapperFilesDirectory = layout.buildDirectory.dir("intermediates/gradle-wrapper")
+            val wrapperFilesTaskProvider =
+                tasks.register("generateGradleWrapperFiles", Wrapper::class.java) {
+                    val directory = wrapperFilesDirectory.get().asFile
+                    setScriptFile(directory.resolve("gradlew"))
+                    setJarFile(directory.resolve("gradle/wrapper/gradle-wrapper.jar"))
+                    gradleVersion = USER_PROJECT_GRADLE_VERSION
+                    distributionType = Wrapper.DistributionType.BIN
+                    networkTimeout.set(10_000)
+                    // The files validate the URL on the device, but this task must not need the network to.
+                    validateDistributionUrl.set(false)
+                    doLast {
+                        val properties = directory.resolve("gradle/wrapper/gradle-wrapper.properties")
+                        val text = properties.readText()
+                        check("validateDistributionUrl=false" in text)
+                        properties.writeText(text.replace("validateDistributionUrl=false", "validateDistributionUrl=true"))
+                    }
+                }
+
             val wrapperGeneratorTaskProvider = tasks.register(
                 "generateGradleWrapper",
                 GradleWrapperGeneratorTask::class.java
-            )
+            ) {
+                wrapperDirectory.fileProvider(wrapperFilesTaskProvider.map { it.scriptFile.parentFile })
+            }
 
             val androidComponentsExtension = extensions.getByType(
                 ApplicationAndroidComponentsExtension::class.java

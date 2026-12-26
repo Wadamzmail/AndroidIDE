@@ -25,6 +25,7 @@
 
 package openjdk.tools.javac.jvm;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -173,7 +174,7 @@ public class Gen extends JCTree.Visitor {
     Chain switchExpressionFalseChain;
     List<LocalItem> stackBeforeSwitchExpression;
     LocalItem switchResult;
-    Set<JCMethodInvocation> invocationsWithPatternMatchingCatch = Set.of();
+    Set<JCMethodInvocation> invocationsWithPatternMatchingCatch = Collections.emptySet();
     ListBuffer<int[]> patternMatchingInvocationRanges;
 
     /** Cache the symbol to reflect the qualifying type.

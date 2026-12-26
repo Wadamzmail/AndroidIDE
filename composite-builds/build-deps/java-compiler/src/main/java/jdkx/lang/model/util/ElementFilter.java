@@ -41,6 +41,8 @@ import jdkx.lang.model.element.ModuleElement.ProvidesDirective;
 import jdkx.lang.model.element.ModuleElement.RequiresDirective;
 import jdkx.lang.model.element.ModuleElement.UsesDirective;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
+
 
 /**
  * Filters for selecting just the elements of interest from a
@@ -83,7 +85,7 @@ public class ElementFilter {
                                                ElementKind.ANNOTATION_TYPE));
 
     private static final Set<ElementKind> RECORD_COMPONENT_KIND =
-        Set.of(ElementKind.RECORD_COMPONENT);
+        setOf(ElementKind.RECORD_COMPONENT);
 
     /**
      * {@return a list of fields in {@code elements}}

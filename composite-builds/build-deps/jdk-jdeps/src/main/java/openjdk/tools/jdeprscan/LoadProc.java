@@ -25,7 +25,9 @@
 
 package openjdk.tools.jdeprscan;
 
-import java.lang.annotation.IncompleteAnnotationException;
+import jdkx.lang.model.element.AnnotationValue;
+import jdkx.lang.model.element.AnnotationMirror;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -90,13 +92,12 @@ public class LoadProc extends AbstractProcessor {
         Set<? extends Element> set = roundEnv.getElementsAnnotatedWith(Deprecated.class);
         for (Element e : set) {
             ElementKind kind = e.getKind();
-            Deprecated depr = e.getAnnotation(Deprecated.class);
             switch (kind) {
                 case CLASS:
                 case INTERFACE:
                 case ENUM:
                 case ANNOTATION_TYPE:
-                    addType(kind, (TypeElement)e, depr);
+                    addType(kind, (TypeElement)e, e);
                     break;
                 case CONSTRUCTOR:
                 case ENUM_CONSTANT:
@@ -110,7 +111,7 @@ public class LoadProc extends AbstractProcessor {
                         case ENUM:
                         case ANNOTATION_TYPE:
                             String detail = getDetail(e);
-                            addMember(kind, (TypeElement)encl, detail, depr);
+                            addMember(kind, (TypeElement)encl, detail, e);
                             break;
                         default:
                             messager.printMessage(Diagnostic.Kind.WARNING,
@@ -183,26 +184,37 @@ public class LoadProc extends AbstractProcessor {
         }
     }
 
-    void addType(ElementKind kind, TypeElement type, Deprecated dep) {
-        addData(kind, type, "", dep);
+    void addType(ElementKind kind, TypeElement type, Element deprecated) {
+        addData(kind, type, "", deprecated);
     }
 
-    void addMember(ElementKind kind, TypeElement type, String nameSig, Deprecated dep) {
-        addData(kind, type, nameSig, dep);
+    void addMember(ElementKind kind, TypeElement type, String nameSig, Element deprecated) {
+        addData(kind, type, nameSig, deprecated);
     }
 
-    void addData(ElementKind kind, TypeElement type, String nameSig, Deprecated dep) {
+    void addData(ElementKind kind, TypeElement type, String nameSig, Element deprecated) {
         String typeName = elements.getBinaryName(type).toString().replace('.', '/');
 
         String since = "";
-        try {
-            since = dep.since();
-        } catch (IncompleteAnnotationException ignore) { }
-
         boolean forRemoval = false;
-        try {
-            forRemoval = dep.forRemoval();
-        } catch (IncompleteAnnotationException ignore) { }
+
+        // Not through Deprecated itself: the runtime's own may be Java 8's, which has no elements.
+        for (AnnotationMirror annotation : deprecated.getAnnotationMirrors()) {
+            Element annotationType = annotation.getAnnotationType().asElement();
+            if (!((TypeElement) annotationType).getQualifiedName().contentEquals("java.lang.Deprecated")) {
+                continue;
+            }
+            for (Map.Entry<? extends ExecutableElement, ? extends AnnotationValue> element :
+                    annotation.getElementValues().entrySet()) {
+                Object value = element.getValue().getValue();
+                String name = element.getKey().getSimpleName().toString();
+                if (name.equals("since") && value instanceof String) {
+                    since = (String) value;
+                } else if (name.equals("forRemoval") && value instanceof Boolean) {
+                    forRemoval = (Boolean) value;
+                }
+            }
+        }
 
         deprList.add(new DeprData(kind, type, typeName, nameSig, since, forRemoval));
     }

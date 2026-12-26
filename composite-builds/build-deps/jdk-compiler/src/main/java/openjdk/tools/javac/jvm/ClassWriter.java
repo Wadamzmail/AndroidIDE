@@ -25,6 +25,7 @@
 
 package openjdk.tools.javac.jvm;
 
+import java.util.ArrayList;
 import java.io.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -941,7 +942,7 @@ public class ClassWriter extends ClassFile {
         int lastBootstrapMethods;
         do {
             lastBootstrapMethods = poolWriter.bootstrapMethods.size();
-            for (BsmKey bsmKey : java.util.List.copyOf(poolWriter.bootstrapMethods.keySet())) {
+            for (BsmKey bsmKey : new ArrayList<>(poolWriter.bootstrapMethods.keySet())) {
                 for (LoadableConstant arg : bsmKey.staticArgs) {
                     poolWriter.putConstant(arg);
                 }

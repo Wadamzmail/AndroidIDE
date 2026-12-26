@@ -29,6 +29,7 @@ import androidx.annotation.NonNull;
 import androidx.core.util.Pair;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -314,8 +315,43 @@ public class CompileBatch implements AutoCloseable {
             }
             final JCTree.JCIdent name = (JCTree.JCIdent) javacDiagnostic.getTree();
             ((NBParserFactory.NBJavacParser.EndPosTableImpl) javacDiagnostic.getDiagnosticSource().getEndPosTable())
-                    .storeExactEnd(name, name.pos + name.name.length());
+                    .storeExactEnd(name, endOfName(diagnostic, name));
             return !isUnresolvedNameWithoutRange(diagnostic);
+        }
+
+        /** The end of {@code name} in the source, where a Unicode escape takes more than one character. */
+        private static int endOfName(
+                final Diagnostic<? extends JavaFileObject> diagnostic, final JCTree.JCIdent name) {
+            final String text = name.name.toString();
+            final int plainEnd = name.pos + text.length();
+            final CharSequence source;
+            try {
+                source = diagnostic.getSource().getCharContent(true);
+            } catch (IOException e) {
+                return plainEnd;
+            }
+
+            int end = name.pos;
+            for (int i = 0; i < text.length(); i++) {
+                if (end >= source.length()) {
+                    return plainEnd;
+                }
+                if (source.charAt(end) == text.charAt(i)) {
+                    end++;
+                    continue;
+                }
+                // An escape is a backslash, any number of u, and four hex digits.
+                int digits = end + 1;
+                while (digits < source.length() && source.charAt(digits) == 'u') {
+                    digits++;
+                }
+                if (source.charAt(end) != '\\' || digits == end + 1 || digits + 4 > source.length()) {
+                    // Edited since it was compiled.
+                    return plainEnd;
+                }
+                end = digits + 4;
+            }
+            return end;
         }
     }
 }

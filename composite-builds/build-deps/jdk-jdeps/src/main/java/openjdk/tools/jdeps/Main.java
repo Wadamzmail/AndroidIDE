@@ -26,8 +26,6 @@
 package openjdk.tools.jdeps;
 
 import java.io.*;
-import java.util.Optional;
-import java.util.spi.ToolProvider;
 
 /**
  *
@@ -63,19 +61,5 @@ public class Main {
         JdepsTask t = new JdepsTask();
         t.setLog(out);
         return t.run(args);
-    }
-
-    public static class JDepsToolProvider implements ToolProvider {
-        public String name() {
-            return "jdeps";
-        }
-
-        public Optional<String> description() {
-            return Optional.of(JdepsTask.getMessage("jdeps.description"));
-        }
-
-        public int run(PrintWriter out, PrintWriter err, String... args) {
-            return Main.run(args, out);
-        }
     }
 }

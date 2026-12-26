@@ -25,7 +25,6 @@
 
 package jdkx.annotation.processing;
 
-import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.Collections;
@@ -33,6 +32,9 @@ import java.util.Objects;
 import jdkx.lang.model.element.*;
 import jdkx.lang.model.SourceVersion;
 import jdkx.tools.Diagnostic;
+
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
+import static dev.mutwakil.androidide.compat.Java8Compat.listOf;
 
 /**
  * An abstract annotation processor designed to be a convenient
@@ -80,7 +82,7 @@ public abstract class AbstractProcessor implements Processor {
     public Set<String> getSupportedOptions() {
         SupportedOptions so = this.getClass().getAnnotation(SupportedOptions.class);
         return (so == null) ?
-            Set.of() :
+            setOf() :
             arrayToSet(so.value(), false, "option value", "@SupportedOptions");
     }
 
@@ -109,7 +111,7 @@ public abstract class AbstractProcessor implements Processor {
                                                              "No SupportedAnnotationTypes annotation " +
                                                              "found on " + this.getClass().getName() +
                                                              ", returning an empty set.");
-                return Set.of();
+                return setOf();
             } else {
                 boolean stripModulePrefixes =
                         initialized &&
@@ -184,7 +186,7 @@ public abstract class AbstractProcessor implements Processor {
                                                          AnnotationMirror annotation,
                                                          ExecutableElement member,
                                                          String userText) {
-        return List.of();
+        return listOf();
     }
 
     /**

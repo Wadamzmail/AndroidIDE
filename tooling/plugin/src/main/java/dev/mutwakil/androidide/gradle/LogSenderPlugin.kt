@@ -18,16 +18,20 @@
 package dev.mutwakil.androidide.gradle
 
 import com.android.build.api.component.analytics.AnalyticsEnabledApplicationVariant
+import com.android.build.api.dsl.LibraryExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.ApplicationVariant
 import com.android.build.api.variant.impl.ApplicationVariantImpl
+import dev.mutwakil.androidide.buildinfo.BuildInfo
+import org.gradle.api.Action
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
-import org.gradle.api.artifacts.ExternalDependency
 import org.gradle.api.artifacts.ExternalModuleDependency
+import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.logging.Logging
-import java.util.concurrent.TimeUnit
+import org.gradle.util.GradleVersion
 
 /**
  * Plugin to manage LogSender in Android applications.
@@ -39,6 +43,12 @@ class LogSenderPlugin : Plugin<Project> {
   companion object {
 
     private const val LOGSENDER_DEPENDENCY_ARTIFACT = "logsender"
+
+    private const val LOGSENDER_GROUP = "${BuildInfo.MVN_GROUP_ID}.$LIB_GROUP_LOGGING"
+
+    internal const val LOGSENDER_NAMESPACE = "${BuildInfo.PACKAGE_NAME}.logsender"
+
+    private val PROJECT_DEPENDENCY_PATH_SINCE = GradleVersion.version("8.11")
 
     private val logger = Logging.getLogger(LogSenderPlugin::class.java)
   }
@@ -57,27 +67,23 @@ class LogSenderPlugin : Plugin<Project> {
       (extensions.getByName(
         "androidComponents") as ApplicationAndroidComponentsExtension).apply {
 
-        val debuggableBuilds = hashSetOf<String>()
+        // Read from the build type DSL: AGP_VERSION_MINIMUM has no variant.debuggable, and
+        // variantBuilder.debuggable is gone from AGP 9's public API, though 9.3.1 still answers it.
+        // This misses a debuggable override that another plugin sets in beforeVariants.
+        val debuggableBuildTypes = hashSetOf<String>()
 
-        beforeVariants { variantBuilder ->
-          logger.info(
-            "Variant :'${variantBuilder.name}' isDebuggable: ${variantBuilder.debuggable}")
-          if (variantBuilder.debuggable) {
-            debuggableBuilds.add(variantBuilder.name)
+        finalizeDsl { extension ->
+          extension.buildTypes
+            .filter { it.isDebuggable }
+            .mapTo(debuggableBuildTypes) { it.name }
+
+          if (debuggableBuildTypes.isEmpty()) {
+            logger.warn("No debuggable build types found in project '${project.path}'")
           }
         }
 
         onVariants { variant ->
-          logger.info(
-            "Found ${debuggableBuilds.size} debuggable builds in project '${project.path}'" +
-                ": $debuggableBuilds"
-          )
-
-          if (debuggableBuilds.isEmpty()) {
-            logger.warn("No debuggable builds found in project '${project.path}'")
-          }
-
-          if (variant.name in debuggableBuilds) {
+          if (variant.buildType in debuggableBuildTypes) {
             variant.withRuntimeConfiguration {
 
               val logsenderDependency = project.dependencies.ideDependency(
@@ -101,12 +107,57 @@ class LogSenderPlugin : Plugin<Project> {
 
               logger.debug("Adding logsender dependency: $logsenderDependency")
               dependencies.add(logsenderDependency)
+
+              useLogSenderProjectIfDeclared(project)
             }
           }
         }
       }
     }
   }
+
+  /**
+   * An app that already depends on a LogSender project, as AndroidIDE itself does, gets that
+   * project instead of the published artifact. A second library with the same namespace fails the
+   * manifest merge under AGP 9's android.uniquePackageNames=true default.
+   *
+   * Decided while resolving, not here: a LogSender project configured after the app has not set
+   * its namespace yet.
+   */
+  private fun Configuration.useLogSenderProjectIfDeclared(project: Project) {
+    val logSenderProject by lazy(LazyThreadSafetyMode.NONE) { declaredLogSenderProject(project) }
+
+    val substitutions = resolutionStrategy.dependencySubstitution
+    substitutions.all(Action { substitution ->
+      val module = substitution.requested as? ModuleComponentSelector ?: return@Action
+      if (module.group != LOGSENDER_GROUP || module.module != LOGSENDER_DEPENDENCY_ARTIFACT) {
+        return@Action
+      }
+
+      logSenderProject?.let { path ->
+        logger.lifecycle(
+          "Using '$path' for LogSender in project '${project.path}': already a project dependency")
+        substitution.useTarget(substitutions.project(path))
+      }
+    })
+  }
+
+  private fun Configuration.declaredLogSenderProject(project: Project): String? =
+    allDependencies.withType(ProjectDependency::class.java)
+      .map { it.projectPath() }
+      .firstOrNull { path ->
+        project.project(path).extensions.findByType(LibraryExtension::class.java)
+          ?.namespace == LOGSENDER_NAMESPACE
+      }
+
+  // getPath() arrived in Gradle 8.11 and getDependencyProject() was removed in 9.0, but user
+  // projects still run Gradle versions older than 8.11.
+  private fun ProjectDependency.projectPath(): String =
+    if (GradleVersion.current().baseVersion >= PROJECT_DEPENDENCY_PATH_SINCE) {
+      path
+    } else {
+      (ProjectDependency::class.java.getMethod("getDependencyProject").invoke(this) as Project).path
+    }
 
   private fun ApplicationVariant.withRuntimeConfiguration(
     action: Configuration.() -> Unit

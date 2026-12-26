@@ -38,6 +38,8 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.readNBytes;
+
 /**
  * Helper class to read JMOD file
  */
@@ -53,7 +55,7 @@ public class JmodFile implements AutoCloseable {
     public static void checkMagic(Path file) throws IOException {
         try (InputStream in = Files.newInputStream(file)) {
             // validate the header
-            byte[] magic = in.readNBytes(4);
+            byte[] magic = readNBytes(in, 4);
             if (magic.length != 4) {
                 throw new IOException("Invalid JMOD file: " + file);
             }

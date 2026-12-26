@@ -19,9 +19,8 @@
 import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
-  id("com.android.library")
-  id("kotlin-android")
-  id("kotlin-parcelize")
+  alias(libs.plugins.android.library)
+  alias(libs.plugins.kotlin.parcelize)
 }
 
 

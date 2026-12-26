@@ -1,485 +1,1245 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-  <!-- AndroidIDE -->
-  <string name="copy" tools:override="true">复制</string>
-  <string name="terminal_more">更多…</string>
-  <string name="text_to_search">要搜索的文本</string>
-  <string name="about_option_email">发电子邮件</string>
-  <string name="about_option_website">网站</string>
-  <string name="about_footer">AndroidIDE %1$s (%2$s)</string>
-  <string name="about_subtitle">简而言之，一个适用于 Android 的 IDE</string>
-  <string name="msg_get_package_failed">获取软件包名称失败！</string>
-  <string name="msg_need_help">如果您在使用 AndroidIDE 或构建 Android 应用时遇到问题，您可以加入 Telegram 群组寻求帮助。\n\n您也可以发送建议到我们的电子邮件地址。</string>
-  <string name="need_help">需要帮助？</string>
-  <string name="ide_preferences">IDE 首选项</string>
-  <string name="discussions_on_telegram">在 Telegram 上讨论</string>
-  <string name="official_tg_channel">官方 Telegram 频道</string>
-  <string name="msg_empty_view">没有数据</string>
-  <string name="title_terminal">终端</string>
-  <string name="reset">重置</string>
-  <string name="app_logs">应用日志</string>
-  <string name="ide_logs">IDE 日志</string>
-  <!-- LSP, Diagnostics & Completions -->
-  <string name="get_started">开始使用</string>
-  <string name="msg_cannot_perform_fix">无法执行快速修复</string>
-  <string name="msg_performing_actions">正在执行快速修复…</string>
-  <string name="msg_api_info_since">添加于 API %s</string>
-  <string name="msg_api_info_removed">已在 API %s 中移除</string>
-  <string name="msg_api_info_deprecated">已在 API %s 中弃用</string>
-  <string name="msg_finding_references">查找引用&#8230;</string>
-  <string name="msg_finding_definition">查找定义…</string>
-  <string name="msg_no_definition">没有找到定义</string>
-  <!-- Build Tools Installation -->
-  <string name="msg_no_references">没有找到引用</string>
-  <string name="view_diags">诊断信息</string>
-  <string name="title_installation_failed">安装失败</string>
-  <string name="msg_picked_isnt_dir">所选文件不是目录！</string>
-  <string name="please_wait">请稍等片刻…</string>
-  <!-- Project Builder -->
-  <string name="title_unsupported_device">不兼容的设备</string>
-  <string name="msg_unsupported_device">您正在仅 %2$s 的设备上使用 AndroidIDE 的 %1$s 变体。此配置不兼容，请安装 AndroidIDE 的 %2$s 变体。</string>
-  <string name="title_clear_output">清空输出</string>
-  <string name="build_output">构建输出</string>
-  <string name="quick_run_debug">快速运行</string>
-  <string name="msg_sync_needed">Gradle 文件已更改，请重构您的项目以同步依赖项和配置。</string>
-  <string name="preparing">准备中</string>
-  <string name="preparing_first">准备中，首次构建可能需要 10-15 分钟！</string>
-  <string name="msg_installing_gradlew">Gradle Wrapper 不可用！\n正在安装默认的包装器。如有需要，将下载 Gradle v7.4。</string>
-  <string name="run">运行</string>
-  <!-- Project -->
-  <string name="title_first_build">首次构建</string>
-  <string name="msg_first_build">这是安装 AndroidIDE 后的首次构建。首次构建通常需要一些时间，因为 Gradle 要下载所有依赖项和插件。此过程可能需要 10-15 分钟，不过这完全取决于您的网络。\n\n请耐心等待…</string>
-  <string name="create_project">创建项目</string>
-  <string name="minimum_sdk">最低 SDK 版本</string>
-  <string name="new_project">新项目</string>
-  <string name="package_name">软件包名称</string>
-  <string name="project_app_name">应用名称</string>
-  <string name="msg_create_new_project_greeting">开始创建你的惊人项目！</string>
-  <string name="title_confirm_open_project">打开上一次的项目？</string>
-  <string name="msg_confirm_open_project">您要打开上次打开的项目吗？打开的项目是：\n%s</string>
-  <string name="title_close_project">关闭当前项目</string>
-  <string name="msg_opened_project_does_not_exist">上次打开的项目不存在！</string>
-  <string name="msg_create_new_project">创建新项目</string>
-  <string name="msg_open_existing_project">打开现有项目</string>
-  <string name="title_confirm_project_close">关闭项目</string>
-  <!-- Templates -->
-  <string name="msg_confirm_project_close">您确定要关闭该项目吗？该项目关闭后，所有已启动的 Gradle 守护进程都将停止。</string>
-  <string name="template_basic">基本项目</string>
-  <string name="template_empty">空项目</string>
-  <string name="template_navigation_drawer">抽屉式导航栏项目</string>
-  <string name="template_navigation_tabs">底部导航栏 Activity</string>
-  <string name="template_tabs">选项卡 Activity</string>
-  <string name="template_no_activity">无 Activity</string>
-  <string name="template_no_AndroidX">无 AndroidX</string>
-  <!-- Files -->
-  <string name="save">保存</string>
-  <string name="menu_find">查找</string>
-  <string name="menu_find_file">在文件中查找</string>
-  <string name="menu_find_project">在项目中查找</string>
-  <string name="msg_search_modules">在模块中搜索</string>
-  <string name="msg_no_modules">未在项目中找到模块</string>
-  <string name="hint_find_project_filter">过滤文件扩展名（可选）</string>
-  <string name="msg_find_project_filter">用‘|’分隔</string>
-  <string name="msg_empty_search_query">请输入文本</string>
-  <string name="msg_select_search_modules">选择要搜索的模块</string>
-  <string name="msg_searching_project">正在项目中查找，请稍候…</string>
-  <string name="view_search_results">搜索结果</string>
-  <string name="project_created_successfully">项目创建成功！</string>
-  <string name="project_creation_failed">项目创建失败</string>
-  <string name="msg_folder_creation_failed">创建文件夹失败！</string>
-  <string name="msg_file_creation_failed">文件创建失败！</string>
-  <string name="msg_layout_file_creation_failed">布局文件创建失败！</string>
-  <string name="msg_folder_created">文件夹创建成功！</string>
-  <string name="msg_file_created">文件创建成功！</string>
-  <string name="msg_folder_exists">文件夹已存在！</string>
-  <string name="msg_file_exists">文件已存在！</string>
-  <string name="msg_layout_file_exists">布局文件已存在！</string>
-  <string name="msg_invalid_name">名称无效！</string>
-  <string name="text_create">创建</string>
-  <string name="msg_can_contain_slashes">如果路径包含文件分隔符（“/”），则将创建所需的（父）目录（如果它们不存在）。</string>
-  <string name="folder_name">文件夹名称</string>
-  <string name="file_name">文件名称</string>
-  <string name="new_name">新名称</string>
-  <string name="new_file">新文件</string>
-  <string name="create_auto_layout">创建布局文件</string>
-  <string name="new_java_class">新 Java 类</string>
-  <string name="new_xml_resource">新 XML 资源</string>
-  <string name="new_folder">新文件夹</string>
-  <string name="title_confirm_delete">确认删除</string>
-  <string name="msg_confirm_delete">您确定要删除：\n%s 吗？</string>
-  <string name="copied">复制成功！</string>
-  <string name="msg_rename_file">输入文件（夹）的新名称。</string>
-  <string name="renamed">重命名成功！</string>
-  <string name="rename_failed">无法重命名文件！</string>
-  <string name="deleted">删除成功！</string>
-  <string name="delete_failed">无法删除文件！</string>
-  <string name="copy_path">复制路径</string>
-  <string name="rename_file">重命名</string>
-  <string name="delete_file">删除</string>
-  <string name="action_closeAll">关闭全部</string>
-  <string name="action_closeOthers">关闭其他</string>
-  <string name="action_closeThis">关闭当前</string>
-  <string name="all_saved">所有文件已保存！</string>
-  <string name="save_failed">文件保存失败</string>
-  <string name="msg_newfile_dest">位于：%s/</string>
-  <string name="restype_drawable">可绘制资源</string>
-  <string name="restype_layout">布局</string>
-  <string name="restype_menu">菜单</string>
-  <string name="restype_other">其他</string>
-  <string name="classtype_class">类</string>
-  <string name="classtype_activity">活动</string>
-  <string name="title_interface">界面</string>
-  <string name="classtype_enum">枚举</string>
-  <string name="msg_failed_list_files">无法列出项目文件！</string>
-  <!-- Code Editor -->
-  <string name="open_with">打开为…</string>
-  <string name="undo">撤销</string>
-  <string name="redo">重做</string>
-  <!-- Preferences -->
-  <string name="title_change_text_size">编辑器字体大小</string>
-  <string name="idepref_about_title">关于 AndroidIDE</string>
-  <string name="idepref_build_clearCache_title">清除 Gradle 缓存</string>
-  <string name="idepref_build_clearCache_summary">清除 Gradle 缓存目录。这将删除 Gradle 下载的所有依赖项，所需的文件将在下一次构建中重新下载。</string>
-  <string name="idepref_build_customgradlecommands_title">Gradle 命令附加</string>
-  <string name="idepref_build_customgradlecommands_summary">选择执行每个任务时将添加的其他命令</string>
-  <string name="idepref_editor_fontsize_title">字体大小</string>
-  <string name="idepref_editor_fontsize_summary">编辑器的字体大小</string>
-  <string name="idepref_editor_paintingflags_title">绘制不可打印字符标志</string>
-  <string name="idepref_editor_paintingflags_summary">选择编辑器应绘制哪些不可打印字符</string>
-  <string name="idepref_editor_word_wrap_title">自动换行</string>
-  <string name="idepref_editor_word_wrap_summary">在编辑器中使用自动换行</string>
-  <string name="idepref_editor_use_magnifier_title">启用放大镜</string>
-  <string name="idepref_editor_use_magnifier_summary">在编辑器中选择文本时放大光标处的文本</string>
-  <string name="idepref_editor_title">编辑器</string>
-  <string name="idepref_build_title">构建 &amp; 运行</string>
-  <string name="title_open_projects">打开上一次的项目</string>
-  <string name="msg_open_projects">如果选中，IDE 将记住上次打开的项目，并在下次启动时重新打开。</string>
-  <string name="title_confirm_project_open">打开项目前确认</string>
-  <string name="msg_confirm_project_open">打开上次打开的项目前确认。</string>
-  <string name="title_default_shell">在终端中使用系统 Shell</string>
-  <string name="msg_default_shell">如果选中，将在终端中使用“/system/bin/sh”。</string>
-  <string name="title_general">常规</string>
-  <string name="title_tab_size">Tab 宽度</string>
-  <string name="msg_tab_size">指定制表符代表的空格数</string>
-  <string name="msg_preferences">首选项</string>
-  <string name="pref_changelog">变更日志</string>
-  <string name="msg_editor_font_size">请选择编辑器的默认字体大小：</string>
-  <string name="msg_clear_cache">这将删除 Gradle 创建的缓存目录。如果删除，下一次的构建可能需要更长的时间，因为 Gradle 将再次下载所需的文件。\n\n您确定要删除缓存吗？</string>
-  <!-- Error Messages used while Logging -->
-  <!-- Layout preview and designer -->
-  <string name="title_preview_layout">预览布局</string>
-  <string name="title_viewaction_delete">删除</string>
-  <string name="msg_yesno_def_title">请确认</string>
-  <string name="msg_yesno_def_message">您确定吗？</string>
-  <string name="msg_empty_ui_layout">尚未添加任何视图，单击以添加。</string>
-  <string name="msg_generate_xml_failed">XML 代码生成失败</string>
-  <string name="title_generating_xml">生成 XML 代码</string>
-  <string name="msg_swipe_up">上滑可查看构建输出、日志等。</string>
-  <string name="msg_ide_crashed">AndroidIDE 崩溃了</string>
-  <string name="msg_report_crash">请使用以下堆栈跟踪在 Github 上打开一个 issue：</string>
-  <string name="msg_crash_report_hint">单击下面的按钮以复制日志和打开 issues 页面。</string>
-  <string name="msg_copy_report_action">复制并报告</string>
-  <string name="title_translations">翻译</string>
-  <string name="action_expand_selection">扩选</string>
-  <string name="idepref_java_matchLower_title">代码补全匹配小写字母</string>
-  <string name="title_common">常规</string>
-  <string name="title_files_unsaved">未保存文件</string>
-  <string name="msg_files_unsaved">部分文件并未保存，是否在关闭项目之前保存？未保存的文件：\n%s</string>
-  <string name="idepref_editor_autoSave_title">关闭文件前自动保存</string>
-  <string name="idepref_editor_autoSave_summary">在关闭文件之前自动保存文件。这是一个实验性功能，您应该自己保存这些文件。</string>
-  <string name="idepref_java_matchLower_summary">若启用，输入大小写字母都将提示类名及其作用域成员</string>
-  <string name="idepref_editor_ligatures_title">连体字</string>
-  <string name="idepref_editor_ligatures_summary">启用或禁用连体字</string>
-  <string name="yes">是</string>
-  <string name="no">否</string>
-  <string name="msg_viewaction_add_attr">添加属性</string>
-  <string name="msg_file_tree">文件树</string>
-  <string name="hint_attr_value">属性值</string>
-  <string name="title_format_code">格式化代码</string>
-  <string name="idepref_java_useGoogleStyle_title">使用 Google Java 样式代码格式化</string>
-  <string name="idepref_java_useGoogleStyle_summary">使用 Google Java 样式代码格式化配置格式化 Java 源代码</string>
-  <string name="idepref_visiblePassword_title">明文密码标记</string>
-  <string name="idepref_visiblePassword_summary">编辑器中使用明文密码输入类型标记。这确保软键盘不会有字词建议。</string>
-  <string name="previous">上一个</string>
-  <string name="title_gradle_service_notification_ticker">Gradle 构建服务已启动</string>
-  <string name="title_gradle_service_notification">Gradle 构建服务</string>
-  <string name="title_cancel_build">取消构建</string>
-  <string name="msg_initializing_project">初始化项目</string>
-  <string name="msg_project_initialized">项目已初始化</string>
-  <string name="msg_project_initialization_failed">项目初始化失败</string>
-  <string name="msg_project_not_initialized">项目未初始化</string>
-  <string name="msg_replacement">替换</string>
-  <string name="title_sync_project">同步项目</string>
-  <string name="wizard_save_location">保存位置</string>
-  <string name="wizard_language">项目语言</string>
-  <string name="next">下一个</string>
-  <string name="exit">退出</string>
-  <string name="idepref_title_customGradleInstallation">自定义 Gradle 安装</string>
-  <string name="idepref_msg_customGradleInstallation">指定用于构建的自定义 Gradle 路径，这将会覆盖 gradle-wrapper.properties 中指定的版本</string>
-  <string name="msg_gradle_installation_path">Gradle 安装路径</string>
-  <string name="msg_gradle_installation_input_help">留空将使用 Gradle 包装器</string>
-  <string name="build_status_idle">没有正在进行的构建</string>
-  <string name="build_status_in_progress">构建正在进行中……</string>
-  <string name="build_status_failed">构建失败，请参阅构建输出以获取详情</string>
-  <string name="build_status_sucess">构建成功</string>
-  <string name="msg_output_text_extraction_failed">无法从编辑器获取文本</string>
-  <string name="err_invalid_data_by_intent">Intent 返回了无效数据</string>
-  <string name="msg_select_from_primary_storage">从内部存储中选择目录</string>
-  <string name="err_authority_not_allowed">权限“%s”不被允许</string>
-  <string name="idepref_useIcu_title">使用 ICU 库</string>
-  <string name="idepref_useIcu_summary">使用 ICU 库以检索字词边缘进行双击和长按字词的选择</string>
-  <!--The text sorrounded with '@@' is spanned as clickable.-->
-  <!--There must be exactly two '@@' sorrounding the text that should be clickable.-->
-  <string name="msg_swipe_for_output">上滑查看 @@构建输出@@</string>
-  <string name="idepref_editor_useSoftTabs_title">使用空格代替制表符</string>
-  <string name="idepref_editor_useSoftTabs_summary">设置是否使用多个空格代替制表符 (\\t)</string>
-  <string name="btn_donate">捐助</string>
-  <string name="btn_docs">文档</string>
-  <string name="btn_close">关闭</string>
-  <string name="msg_ignore_case">忽略大小写</string>
-  <string name="msg_use_regex">使用正则表达式</string>
-  <string name="idepref_buildnrun_summary">Gradle 构建配置。</string>
-  <string name="configure">配置</string>
-  <string name="about">关于</string>
-  <string name="idepref_github_summary">AndroidIDE 是开源的！</string>
-  <string name="idepref_channel_summary">订阅以获取最新更新</string>
-  <string name="idepref_group_summary">在这里讨论功能、错误和改进。</string>
-  <string name="idepref_changelog_summary">此版本有什么新内容?</string>
-  <string name="idepref_about_summary">有关 AndroidIDE 的更多信息。</string>
-  <string name="idepref_general_summary">常规 IDE 配置。</string>
-  <string name="idepref_editor_summary">配置编辑器。</string>
-  <string name="idepref_xml_trimFinalNewLine_title">删除末尾新行</string>
-  <string name="idepref_xml_insertFinalNewLine_title">插入末尾新行</string>
-  <string name="idepref_xml_trimFinalNewLine_summary">删除文件末尾多余的空行</string>
-  <string name="idepref_xml_insertFinalNewLine_summary">在文件末尾插入空行。</string>
-  <string name="idepref_xml_splitAttributes_title">拆分属性</string>
-  <string name="idepref_xml_splitAttributes_summary">安排属性到新行</string>
-  <string name="idepref_xml_joinCDataLines_title">加入 CDATA 行</string>
-  <string name="idepref_xml_joinCDataLines_summary">规范 CDATA 内容。</string>
-  <string name="idepref_xml_joinComment_title">加入注释行</string>
-  <string name="idepref_xml_joinComment_summary">规范注释内容。</string>
-  <string name="idepref_xml_joinContent_title">加入内容行</string>
-  <string name="idepref_xml_joinContent_summary">规范元素内容</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_title">闭合标签前空格</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_summary">在自闭合标签结束括号前插入空格。</string>
-  <string name="idepref_xml_preserveEmptyContent_title">保留空内容</string>
-  <string name="idepref_xml_preserveEmptyContent_summary">保留元素内的空内容（空格、换行符、制表符等）。</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_title">保留属性换行符</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_summary">保留属性之间的换行符。</string>
-  <string name="idepref_xml_closingBrackNewLine_title">新行右括号</string>
-  <string name="idepref_xml_closingBrackNewLine_summary">将右括号放在新的一行上。</string>
-  <string name="idepref_xml_trimTrailingWs_title">删除行末空格</string>
-  <string name="idepref_xml_trimTrailingWs_summary">删除每行末尾多余的空格</string>
-  <string name="idepref_maxLineWidth_title">最大行宽</string>
-  <string name="idepref_maxLineWidth_summary">每行字符数最高上限</string>
-  <string name="idepref_splitAttrIndentSize_title">拆分属性缩进大小</string>
-  <string name="idepref_splitAttrIndentSize_summary">分割属性缩进的空格数。</string>
-  <string name="idepref_preservedNewLines_title">保留新行</string>
-  <string name="idepref_preservedNewLines_summary">应保留的最大连续换行数。</string>
-  <string name="idepref_emptyElements_title">空元素行为</string>
-  <string name="idepref_emptyElements_summary">选择空元素的格式化行为</string>
-  <string name="xml_formatting_options">XML 格式化选项</string>
-  <string name="xml_formatting_options_summary">配置 XML 格式化程序</string>
-  <string name="idepref_customFont_title">使用自定义字体</string>
-  <string name="idepref_customFont_summary">如果启用，文件“/data/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf”将用作编辑器字体。</string>
-  <string name="msg_installing_apk">正在安装 APK …</string>
-  <string name="msg_action_open_application">您想打开该应用吗？</string>
-  <string name="title_gradle_service_notification_channel">AndroidIDE Gradle 构建服务</string>
-  <string name="msg_hex_color_code">十六进制颜色代码</string>
-  <string name="msg_color_picker_pick">选择</string>
-  <string name="msg_chmod_exec">正在设置可执行权限…</string>
-  <string name="msg_linking">正在将 %1$s 链接到 %2$s</string>
-  <string name="msg_extracting_hooks">正在提取钩子库…</string>
-  <string name="msg_empty_package">软件包名称为空</string>
-  <string name="msg_package_is_not_valid">软件包名称无效</string>
-  <string name="msg_package_is_to_long">软件包名称过长</string>
-  <string name="msg_package_not_valid_char_1">符号“_”不能是软件包名称中的首字符</string>
-  <string name="msg_package_not_use_digit_first">数字不能是软件包名称中的首字符</string>
-  <string name="msg_package_not_valid_char_2">Android 应用的软件包名称中不允许使用字符“%1$s”</string>
-  <string name="msg_package_mus_have_dot">软件包名称中必须至少有一个“.”分隔</string>
-  <string name="action_import_classes">导入类</string>
-  <string name="action_generate_setters_getters">生成 setter/getter</string>
-  <string name="action_add_throws">添加“throws”</string>
-  <string name="action_comment_line">注释此行</string>
-  <string name="action_create_missing_method">创建缺失方法</string>
-  <string name="action_convert_to_block">转为块</string>
-  <string name="action_generate_constructor">生成构造函数</string>
-  <string name="action_implement_abstract_methods">实现抽象方法</string>
-  <string name="action_remove_class">删除类</string>
-  <string name="action_remove_method">删除方法</string>
-  <string name="action_remove_unused_throws">删除未使用的 throws</string>
-  <string name="action_suppress_unchecked_warning">抑制“unchecked​​”警告</string>
-  <string name="action_uncomment_line">取消注释</string>
-  <string name="action_convert_to_statement">转为声明</string>
-  <string name="msg_select_fields">选择字段</string>
-  <string name="msg_no_fields_selected">未选择字段</string>
-  <string name="msg_no_fields_found">未找到字段</string>
-  <string name="action_override_superclass_methods">重写父类方法</string>
-  <string name="msg_no_methods_selected">未选择方法</string>
-  <string name="msg_cannot_override_methods">无法重写方法</string>
-  <string name="msg_cannot_generate_setters_getters">无法生成 setter 和 getter</string>
-  <string name="msg_select_methods">选择要重写的方法</string>
-  <string name="msg_no_overridable_methods">找不到任何可重写的方法</string>
-  <string name="action_goto_definition">转到定义</string>
-  <string name="action_find_references">查找引用</string>
-  <string name="action_generate_toString">生成 toString()</string>
-  <string name="action_remove_unused_imports">删除未使用的导入</string>
-  <string name="action_organize_imports">整理导入</string>
-  <string name="msg_cannot_generate_toString">无法生成 toString()</string>
-  <string name="msg_toString_overridden">toString() 已被重写</string>
-  <string name="action_generate_missing_constructor">生成缺失的构造函数</string>
-  <string name="msg_cannot_generate_constructor">无法生成构造函数</string>
-  <string name="msg_constructor_available">已存在相同参数类型的构造函数</string>
-  <string name="replace">替换</string>
-  <string name="replaceAll">全部替换</string>
-  <string name="title_run_tasks">运行任务</string>
-  <string name="hint_search_tasks">搜索任务…</string>
-  <string name="msg_err_select_tasks">请选择要运行的任务</string>
-  <string name="title_confirmation">确认</string>
-  <string name="msg_tasks_to_run">将按顺序运行以下任务，再次单击“运行”按钮进行确认。\n\n%1$s</string>
-  <string name="msg_loading_tasks">正在加载任务…</string>
-  <!-- GIT -->
-  <string name="git_clone">克隆</string>
-  <string name="git_clone_repo">克隆 git 仓库</string>
-  <string name="git_clone_repo_url">存储库 URL</string>
-  <string name="git_clone_in_progress">克隆存储库</string>
-  <string name="git_clone_success">git 克隆成功</string>
-  <string name="git_clone_failed">无法克隆 git 存储库</string>
-  <string name="msg_select_attr">从下面的列表中选择一个属性</string>
-  <string name="action_show_hierarchy">显示布局层次</string>
-  <string name="idepref_editor_colorScheme">配色方案</string>
-  <string name="idepref_editor_colorScheme_summary">选择要在编辑器中使用的配色方案</string>
-  <string name="idepref_general_uiMode">界面模式</string>
-  <string name="idepref_general_uiMode_summary">选择 IDE 的主题背景</string>
-  <string name="uiMode_light">浅色</string>
-  <string name="uiMode_dark">深色</string>
-  <string name="uiMode_system">跟随系统</string>
-  <string name="idepref_general_themeSelector_title">主题</string>
-  <string name="idepref_general_themeSelector_summary">选择 AndroidIDE 主题（需要重启）。</string>
-  <string name="idepref_general_projectConfig">项目配置</string>
-  <string name="msg_app_launch_failed">启动失败，请先安装应用。</string>
-  <string name="idepref_java_diagnosticEnabled_title">启用诊断</string>
-  <string name="idepref_java_diagnosticsEnabled_summary">（实验性）是否应该分析 Java 源文件的错误。</string>
-  <string name="title_reload_color_schemes">重载配色方案</string>
-  <string name="msg_dir_picker_failed">无法启动目录选取器：%1$s</string>
-  <string name="msg_tooling_server_unavailable">Tooling API 服务器不可用。检查构建输出和 IDE 日志是否有错误。</string>
-  <string name="idepref_deleteEmptyLines_title">退格键删除空行</string>
-  <string name="idepref_deleteEmptyLines_summary">编辑器是否应在单个退格键事件中删除空行。</string>
-  <string name="idepref_deleteTabs_title">退格键删除制表符</string>
-  <string name="idepref_deleteTabs_summary">启用后，编辑器将在按下退格键时删除等于制表符宽度的空格。</string>
-  <string name="btn_sync">同步</string>
-  <string name="btn_ignore_changes">忽略修改</string>
-  <string name="title_fix_imports">修复导入</string>
-  <string name="msg_no_unresolved_classes">找不到未解析的类名</string>
-  <string name="title_class_chooser">哪个 %1$s？</string>
-  <string name="permlab_bind_logger_service">绑定日志服务</string>
-  <string name="permdesc_bind_logger_service">允许该应用绑定到 AndroidIDE 的日志记录服务。 AndroidIDE 需要此权限才能读取该应用的日志。</string>
-  <string name="wizard_module_name">模块名称</string>
-  <string name="wizard_module_type">模块类型</string>
-  <string name="msg_invalid_module_name">无效的 Gradle 模块名称</string>
-  <string name="msg_value_empty">值为空</string>
-  <string name="msg_file_not_exist">文件不存在</string>
-  <string name="msg_path_must_be_file">必须是文件路径</string>
-  <string name="msg_classname_with_keywords">类名包含关键字</string>
-  <string name="msg_path_must_be_dir">必须是目录路径</string>
-  <string name="msg_invalid_layout_name">布局文件名无效</string>
-  <string name="msg_invalid_project_details">项目信息无效</string>
-  <string name="msg_use_kts">将 Kotlin 脚本 (.kts) 用于 Gradle build 文件</string>
-  <string name="title_privacy">隐私</string>
-  <string name="title_androidide_statistics">AndroidIDE 统计</string>
-  <string name="msg_androidide_statistics">通过提供匿名统计信息帮助我们改进 AndroidIDE。 我们收集有关您设备的基本信息仅用于用户群统计。 可以在首选项中查看共享的确切数据。 您的数据是安全的，不会与第三方服务共享。 您可以随时在首选项中选择退出。</string>
-  <string name="summary_anonymous_usage_stats">匿名使用统计</string>
-  <string name="idepref_stats_optIn_title">统计数据收集</string>
-  <string name="idepref_stats_optIn_summary">允许收集安装指标和设备统计信息（完全匿名）。</string>
-  <string name="title_unique_id">唯一身份</string>
-  <string name="title_device">设备</string>
-  <string name="title_app_version">应用版本</string>
-  <string name="title_country">国家</string>
-  <string name="title_cpu_arch">CPU 架构</string>
-  <string name="title_preview_data">预览数据</string>
-  <string name="title_android_version">Android 版本</string>
-  <string name="btn_opt_in">选择加入</string>
-  <string name="title_developer_options">开发者选项</string>
-  <string name="idepref_devOptions_summary">AndroidIDE 的实验和调试选项</string>
-  <string name="idepref_group_debugging">调试</string>
-  <string name="idepref_devOptions_dumpLogs_title">转储日志</string>
-  <string name="idepref_devOptions_dumpLogs_summary">将 AndroidIDE 日志转储到 $HOME/.androidide/logs</string>
-  <string name="msg_emptyview_applogs">运行应用的 debug 变体以在此处查看其日志。</string>
-  <string name="msg_logsender_disabled">LogSender 已禁用。您可以在首选项中启用它。</string>
-  <string name="msg_emptyview_idelogs">IDE 中的日志显示在这里。</string>
-  <string name="msg_emptyview_diagnostics">打开文件以显示其诊断结果</string>
-  <string name="msg_emptyview_buildoutput">"构建应用或运行任务以在此处查看其构建输出。"</string>
-  <string name="msg_codeaction_failed">无法执行代码操作</string>
-  <string name="idepref_devOptions_enableLogsender_title">启用 LogSender</string>
-  <string name="idepref_devOptions_enableLogsender_summary">禁用后，应用的日志将不会显示在 AndroidIDE 中</string>
-  <string name="title_build_variants">构建变体</string>
-  <string name="title_apply">应用</string>
-  <string name="title_discard">放弃</string>
-  <string name="msg_build_variants_fetch_failed">无法获取构建变体</string>
-  <string name="title_choose_application">选择应用项</string>
-  <string name="err_selected_variant_not_found">找不到选定的构建变体</string>
-  <string name="title_disconnect_log_senders">断开日志发送器</string>
-  <string name="title_begin_long_select">开始长选</string>
-  <string name="idepref_editor_stickScroll_title">粘滞滚动</string>
-  <string name="idepref_editor_stickyScroll_summary">滚动编辑器时在顶部显示当前范围。</string>
-  <string name="idepref_launchAppAfterInstall_title">安装后启动应用</string>
-  <string name="idepref_launchAppAfterInstall_summary">如果启用，IDE 安装应用程序后，将（不经确认）立即启动该应用程序。</string>
-  <string name="title_run_options">运行选项</string>
-  <string name="err_cannot_determine_package">无法确定软件包名称，不能运行应用。</string>
-  <string name="msg_launch_failure_no_app_module">项目中未找到应用模块，无法运行应用。</string>
-  <string name="title_launch_app">启动应用</string>
-  <string name="title_experiment_flavor">实验性功能</string>
-  <string name="msg_experimental_flavor">您正在 %2$s 的设备上使用 AndroidIDE 的 %1$s 变体。此配置可能有效，但会使性能降低并可能导致安全漏洞。请尽可能避免使用此配置。</string>
-  <string name="idepref_editor_pinLineNumbers_title">固定行号</string>
-  <string name="idepref_editor_pinLineNumbers_summary">编辑器是否应在水平滚动时固定行号栏。</string>
-  <string name="theme_blue_wave">蓝色波浪</string>
-  <string name="theme_sunny_glow">阳光熠熠</string>
-  <string name="theme_material_you">Material You</string>
-  <string name="idepref_general_localeSelector_title">语言</string>
-  <string name="idepref_general_localeSelector_summary">选择 AndroidIDE 的语言。</string>
-  <string name="locale_system_default">系统默认</string>
-  <string name="msg_project_dir_inaccessible">无法访问项目目录</string>
-  <string name="msg_file_is_not_dir">所选文件不是目录</string>
-  <string name="msg_project_dir_doesnt_exist">项目目录不存在</string>
-  <string name="msg_files_being_saved">文件保存操作已在进行中！</string>
-  <string name="title_install_tools">SDK 安装</string>
-  <string name="subtitle_install_tools">安装开发工具</string>
-  <string name="msg_install_tools">必须安装开发工具才能使 IDE 工作，单击完成按钮将打开终端来安装工具。若要安装，请按照<![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html">此处</a>的说明进行操作。<br/><br/>或者阅读<a href="https://docs.androidide.com/">文档</a>]]>。</string>
-  <string name="greeting_title">欢迎</string>
-  <string name="greeting_subtitle">学习、构建、启动，一切尽在您的 Android 设备上。</string>
-  <string name="title_grant">授权</string>
-  <string name="permission_title_storage">存储</string>
-  <string name="permission_desc_storage">需要访问项目文件。</string>
-  <string name="permission_desc_install_packages">允许 AndroidIDE 安装其构建的应用程序。</string>
-  <string name="permission_title_install_packages">安装软件包</string>
-  <string name="onboarding_title_permissions">权限</string>
-  <string name="onboarding_subtitle_permissions">AndroidIDE 需要以下权限</string>
-  <string name="msg_grant_permissions">请授予权限以继续。</string>
-  <string name="msg_no_internet">您似乎已离线，检查您的互联网连接。</string>
-  <string name="msg_connected_to_cellular">注意！您正在使用蜂窝移动数据。</string>
-  <string name="msg_connected_to_metered_connection">注意！您使用的是按流量计费的网络。</string>
-  <string name="msg_disable_background_data_restriction">禁用后台数据限制，以避免安装失败。</string>
-  <string name="msg_cannot_create_terminal_session">无法创建终端会话</string>
-  <string name="action_auto_install">自动安装</string>
-  <string name="action_manual_install">手动安装</string>
-  <string name="hint_android_sdk_version">Android SDK 版本</string>
-  <string name="hin_jdk_version">JDK 版本</string>
-  <string name="action_install_git">安装 Git</string>
-  <string name="action_install_openssh">安装 OpenSSH</string>
-  <string name="msg_terminal_new_sessions_disabled">无法创建会话，新会话被禁用！</string>
-  <string name="title_install_location_error">安装位置错误</string>
-  <string name="title_unsupported_user">不支持的用户</string>
-  <string name="title_socials">社交</string>
-  <string name="title_contributors">贡献者</string>
-  <string name="summary_contributors">顶级社区贡献者。</string>
-  <string name="title_github_contributors">GitHub 贡献者</string>
-  <string name="title_crowdin_translators">Crowdin 翻译员</string>
-  <string name="title_misc">杂项</string>
-  <string name="title_contribute">贡献</string>
-  <string name="summary_contribute">它不仅仅是一个 IDE，更是一个社区。为 AndroidIDE 贡献代码、想法和热情。</string>
-  <string name="msg_app_unavailable_for_intent">没有可用于处理意图的应用。</string>
-  <string name="title_open_source_licenses">开源许可</string>
-  <string name="summary_open_source_licenses">查看开放源代码许可。</string>
-  <string name="idepref_jdkVersion_title">JDK 版本</string>
-  <string name="idepref_jdkVersion_summary">当前选择：%1$s（更改需重启）</string>
+
+	<!-- App, about and community: titles -->
+	<string name="about_subtitle">简而言之，一个适用于 Android 的 IDE</string>
+	<string name="idepref_about_title">关于 AndroidIDE</string>
+	<string name="title_translations">翻译</string>
+	<string name="idepref_github_summary">AndroidIDE 是开源的！</string>
+	<string name="idepref_channel_summary">订阅以获取最新更新</string>
+	<string name="idepref_group_summary">在这里讨论功能、错误和改进。</string>
+	<string name="idepref_changelog_summary">此版本有什么新内容?</string>
+	<string name="idepref_about_summary">有关 AndroidIDE 的更多信息。</string>
+	<string name="title_socials">社交</string>
+	<string name="title_contributors">贡献者</string>
+	<string name="summary_contributors">顶级社区贡献者。</string>
+	<string name="title_github_contributors">GitHub 贡献者</string>
+	<string name="title_crowdin_translators">Crowdin 翻译员</string>
+	<string name="title_misc">杂项</string>
+	<string name="title_contribute">贡献</string>
+	<string name="summary_contribute">它不仅仅是一个 IDE，更是一个社区。为 AndroidIDE 贡献代码、想法和热情。</string>
+	<string name="title_open_source_licenses">开源许可</string>
+	<string name="summary_open_source_licenses">查看开放源代码许可。</string>
+
+	<!-- App, about and community: actions -->
+	<string name="need_help">需要帮助？</string>
+	<string name="btn_donate">捐助</string>
+	<string name="btn_docs">文档</string>
+
+	<!-- App, about and community: labels -->
+	<string name="about_option_email">发电子邮件</string>
+	<string name="about_option_website">网站</string>
+	<string name="about_footer">AndroidIDE %1$s (%2$s)</string>
+	<string name="discussions_on_telegram">在 Telegram 上讨论</string>
+	<string name="official_tg_channel">官方 Telegram 频道</string>
+	<string name="pref_changelog">变更日志</string>
+	<string name="about">关于</string>
+
+	<!-- App, about and community: messages -->
+	<string name="msg_get_package_failed">获取软件包名称失败！</string>
+	<string name="msg_need_help">如果您在使用 AndroidIDE 或构建 Android 应用时遇到问题，您可以加入 Telegram 群组寻求帮助。\n\n您也可以发送建议到我们的电子邮件地址。</string>
+
+	<!-- Common: titles -->
+	<string name="title_confirmation">确认</string>
+
+	<!-- Common: actions -->
+	<string name="reset">重置</string>
+	<string name="msg_ok">确定</string>
+	<string name="create">创建</string>
+	<string name="back">返回</string>
+	<string name="save">保存</string>
+	<string name="yes">是</string>
+	<string name="no">否</string>
+	<string name="exit">退出</string>
+	<string name="navigate_up">向上导航</string>
+	<string name="options">选项</string>
+	<string name="history">历史记录</string>
+	<string name="cancel">取消</string>
+	<string name="btn_close">关闭</string>
+	<string name="close">关闭</string>
+	<string name="retry">重试</string>
+	<string name="title_apply">应用</string>
+	<string name="title_discard">放弃</string>
+	<string name="dismiss">关闭</string>
+
+	<!-- Common: labels -->
+	<string name="unknown">未知</string>
+
+	<!-- Common: messages -->
+	<string name="msg_empty_view">没有数据</string>
+	<string name="warning">警告</string>
+	<string name="error">错误</string>
+	<string name="unknown_error">"发生未知错误。 "</string>
+	<string name="please_wait">请稍等片刻…</string>
+	<string name="msg_app_unavailable_for_intent">没有可用于处理意图的应用。</string>
+
+	<!-- Statistics and privacy: titles -->
+	<string name="title_privacy">隐私</string>
+	<string name="title_androidide_statistics">AndroidIDE 统计</string>
+	<string name="summary_anonymous_usage_stats">匿名使用统计</string>
+	<string name="idepref_stats_optIn_title">统计数据收集</string>
+	<string name="idepref_stats_optIn_summary">允许收集安装指标和设备统计信息（完全匿名）。</string>
+	<string name="title_unique_id">唯一身份</string>
+	<string name="title_device">设备</string>
+	<string name="title_app_version">应用版本</string>
+	<string name="title_country">国家</string>
+	<string name="title_cpu_arch">CPU 架构</string>
+	<string name="title_preview_data">预览数据</string>
+	<string name="title_android_version">Android 版本</string>
+
+	<!-- Statistics and privacy: actions -->
+	<string name="btn_opt_in">选择加入</string>
+
+	<!-- Statistics and privacy: messages -->
+	<string name="msg_androidide_statistics">通过提供匿名统计信息帮助我们改进 AndroidIDE。 我们收集有关您设备的基本信息仅用于用户群统计。 可以在首选项中查看共享的确切数据。 您的数据是安全的，不会与第三方服务共享。 您可以随时在首选项中选择退出。</string>
+
+	<!-- Device compatibility and crash reports: titles -->
+	<string name="no_ide_title">缺少 AndroidIDE 组件</string>
+	<string name="no_ide_summary">此应用似乎不完整或非官方版本，因为缺少必需的 AndroidIDE 构建系统。如需完整功能，请从可信来源安装官方 AndroidIDE。</string>
+	<string name="title_unsupported_device">不兼容的设备</string>
+	<string name="title_experiment_flavor">实验性功能</string>
+	<string name="title_install_location_error">安装位置错误</string>
+	<string name="title_unsupported_user">不支持的用户</string>
+
+	<!-- Device compatibility and crash reports: messages -->
+	<string name="msg_unsupported_device">您正在仅 %2$s 的设备上使用 AndroidIDE 的 %1$s 变体。此配置不兼容，请安装 AndroidIDE 的 %2$s 变体。</string>
+	<string name="msg_ide_crashed">AndroidIDE 崩溃了</string>
+	<string name="msg_report_crash">请使用以下堆栈跟踪在 Github 上打开一个 issue：</string>
+	<string name="msg_crash_report_hint">单击下面的按钮以复制日志和打开 issues 页面。</string>
+	<string name="msg_copy_report_action">复制并报告</string>
+	<string name="msg_experimental_flavor">您正在 %2$s 的设备上使用 AndroidIDE 的 %1$s 变体。此配置可能有效，但会使性能降低并可能导致安全漏洞。请尽可能避免使用此配置。</string>
+
+	<!-- Setup and permissions: titles -->
+	<string name="ide_install_title">AndroidIDE 构建系统</string>
+	<string name="title_installation_failed">安装失败</string>
+	<string name="title_install_tools">SDK 安装</string>
+	<string name="subtitle_install_tools">安装开发工具</string>
+	<string name="greeting_title">欢迎</string>
+	<string name="greeting_subtitle">学习、构建、启动，一切尽在您的 Android 设备上。</string>
+	<string name="permission_title_storage">存储</string>
+	<string name="permission_desc_storage">需要访问项目文件。</string>
+	<string name="permission_desc_install_packages">允许 AndroidIDE 安装其构建的应用程序。</string>
+	<string name="permission_title_install_packages">安装软件包</string>
+	<string name="onboarding_title_permissions">权限</string>
+	<string name="onboarding_subtitle_permissions">AndroidIDE 需要以下权限</string>
+	<string name="permission_title_overlay_window">悬浮窗口</string>
+	<string name="permission_desc_overlay_window">允许 AndroidIDE-Dev 在其他应用上层显示窗口。</string>
+	<string name="permission_overlay_restricted_dialog_title">启用受限设置</string>
+	<string name="permission_title_notifications">通知</string>
+	<string name="permission_desc_notifications">允许 AndroidIDE-Dev 显示通知。</string>
+
+	<!-- Setup and permissions: actions -->
+	<string name="btn_proceed_str">继续</string>
+	<string name="get_started">开始使用</string>
+	<string name="open_ide_cfg_msg">打开设置</string>
+	<string name="title_grant">授权</string>
+	<string name="action_auto_install">自动安装</string>
+	<string name="action_manual_install">手动安装</string>
+	<string name="action_install_git">安装 Git</string>
+	<string name="action_install_openssh">安装 OpenSSH</string>
+	<string name="permission_overlay_open_app_info">打开应用信息</string>
+
+	<!-- Setup and permissions: labels -->
+	<string name="cfg_installed_ndk_version">已安装的 NDK 版本：%s</string>
+	<string name="cfg_installed_cmake_version">已安装的 CMake 版本：%s</string>
+	<string name="permlab_bind_logger_service">绑定日志服务</string>
+	<string name="permdesc_bind_logger_service">允许该应用绑定到 AndroidIDE 的日志记录服务。 AndroidIDE 需要此权限才能读取该应用的日志。</string>
+	<string name="hint_android_sdk_version">Android SDK 版本</string>
+	<string name="hin_jdk_version">JDK 版本</string>
+
+	<!-- Setup and permissions: messages -->
+	<string name="no_internet">无网络连接</string>
+	<string name="ide_ask_install_message">确定要安装 %1$s 吗？</string>
+	<string name="preparing_first">准备中，首次构建可能需要 10-15 分钟！</string>
+	<string name="msg_chmod_exec">正在设置可执行权限…</string>
+	<string name="msg_linking">正在将 %1$s 链接到 %2$s</string>
+	<string name="msg_extracting_hooks">正在提取钩子库…</string>
+	<string name="msg_install_tools">必须安装开发工具才能使 IDE 工作，单击完成按钮将打开终端来安装工具。若要安装，请按照<![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html">此处</a>的说明进行操作。<br/><br/>或者阅读<a href="https://docs.androidide.com/">文档</a>]]>。</string>
+	<string name="msg_grant_permissions">请授予权限以继续。</string>
+	<string name="msg_no_internet">您似乎已离线，检查您的互联网连接。</string>
+	<string name="msg_connected_to_cellular">注意！您正在使用蜂窝移动数据。</string>
+	<string name="msg_connected_to_metered_connection">注意！您使用的是按流量计费的网络。</string>
+	<string name="msg_disable_background_data_restriction">禁用后台数据限制，以避免安装失败。</string>
+	<string name="err_no_activity_to_handle_action">没有可处理操作 %1$s 的 Activity</string>
+	<string name="permission_overlay_restricted_dialog_message">由于 AndroidIDE-Dev 不是从应用商店安装的，Android 关闭了“显示在其他应用的上层”选项。要启用它，请执行以下操作：</string>
+	<string name="permission_overlay_unsupported_hint">此设备不支持悬浮调试器。</string>
+	<string name="permission_overlay_restricted_settings_hint">如果无法启用此权限，请打开 AndroidIDE-Dev 的应用信息，点按三点菜单，然后启用受限设置。</string>
+
+	<!-- Setup and permissions: lists -->
+	<string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[在<b>应用信息</b>页面，点按上角的三点菜单 (⋮)。]]></item>
+		<item><![CDATA[点按<b>允许受限设置</b>。]]></item>
+		<item><![CDATA[打开<b>显示在其他应用的上层</b>，并为 AndroidIDE-Dev 启用。]]></item>
+	</string-array>
+
+	<!-- Terminal: titles -->
+	<string name="title_terminal">终端</string>
+
+	<!-- Terminal: actions -->
+	<string name="terminal_more">更多…</string>
+
+	<!-- Terminal: messages -->
+	<string name="msg_cannot_create_terminal_session">无法创建终端会话</string>
+	<string name="msg_terminal_new_sessions_disabled">无法创建会话，新会话被禁用！</string>
+
+	<!-- Asset Studio: titles -->
+	<string name="asset_studio_title">Asset Studio</string>
+	<string name="asset_studio_subtitle">Drawable 和图标生成器</string>
+
+	<!-- Asset Studio: actions -->
+	<string name="asset_studio_launch">启动 Studio</string>
+	<string name="asset_studio_create_drawable">创建 Drawable</string>
+	<string name="asset_studio_create_icon">创建图标</string>
+	<string name="asset_studio_import_image">导入图片</string>
+
+	<!-- Asset Studio: labels -->
+	<string name="asset_studio_recent_assets">最近的资源</string>
+	<string name="asset_studio_quick_actions">快捷操作</string>
+	<string name="asset_studio_launch_description">打开完整的 Asset Studio 界面</string>
+
+	<!-- Submodule maker: titles -->
+	<string name="sub_module_maker_title">子模块生成器</string>
+	<string name="sub_module_maker_subtitle">为项目创建新的子模块</string>
+	<string name="sub_module_info_title">关于子模块</string>
+
+	<!-- Submodule maker: actions -->
+	<string name="sub_module_create">创建模块</string>
+
+	<!-- Submodule maker: labels -->
+	<string name="sub_module_configuration">模块配置</string>
+	<string name="sub_module_language">编程语言</string>
+	<string name="sub_module_name_hint">输入模块名称（例如 feature、utils）</string>
+
+	<!-- Submodule maker: messages -->
+	<string name="sub_module_name_valid">模块名称有效</string>
+	<string name="sub_module_name_invalid">模块名称无效</string>
+	<string name="sub_module_created_success">模块 \'%1$s\' 创建成功！</string>
+	<string name="sub_module_created_error">创建模块失败：%1$s</string>
+	<string name="sub_module_info_description">子模块有助于将项目拆分为更小、更易管理的组件。每个模块都可以有自己的依赖项和构建配置。</string>
+
+	<!-- Dependency updater: titles -->
+	<string name="updates_available">%s 个依赖项更新</string>
+
+	<!-- Dependency updater: actions -->
+	<string name="skip_for_1_min">跳过 1 分钟</string>
+	<string name="update_all">全部更新</string>
+
+	<!-- Dependency updater: messages -->
+	<string name="you_have_new_dependency_update">有新的依赖项更新可用。</string>
+	<string name="updater_no_updates_available">没有可用更新</string>
+	<string name="updater_check_failed">检查更新失败</string>
+
+	<!-- Git: titles -->
+	<string name="diff_viewer">差异查看器</string>
+	<string name="git_create_branch_title">创建新分支</string>
+	<string name="git_checkout_conflict_title">检出冲突</string>
+	<string name="git_credentials_title">Git 凭据</string>
+	<string name="git_merge_failed_title">合并失败</string>
+	<string name="git_merge_conflict_title">合并冲突</string>
+	<string name="merge_dialog_title">合并分支？</string>
+	<string name="checkout_dialog_title">切换分支？</string>
+
+	<!-- Git: actions -->
+	<string name="git_clone">克隆</string>
+	<string name="git_clone_repo">克隆 git 仓库</string>
+	<string name="git_refresh">刷新</string>
+	<string name="use_authentication">使用身份验证</string>
+	<string name="clone_project">克隆项目</string>
+	<string name="clone_git_project">克隆项目</string>
+	<string name="commit">提交</string>
+	<string name="view_commit_history">查看提交历史</string>
+	<string name="cancel_clone">取消克隆</string>
+	<string name="initialize_repository">初始化仓库</string>
+	<string name="add_commit_watermark">在提交信息中添加署名标记</string>
+	<string name="git_create_branch">创建分支</string>
+	<string name="push">推送</string>
+	<string name="pull">拉取</string>
+	<string name="git_credentials_clear">清除凭据</string>
+	<string name="abort_merge">中止合并</string>
+	<string name="git_merge_branch">将 %1$s 合并到当前分支</string>
+	<string name="no_save_before_git_action">不保存并继续</string>
+	<string name="save_before_git_action">保存后继续</string>
+	<string name="mark_as_resolved">标记为已解决</string>
+	<string name="check_all">全部选中</string>
+	<string name="uncheck_all">全部取消选中</string>
+	<string name="proceed_with_git_action">继续</string>
+	<string name="initialize_git_repository">初始化 Git 仓库</string>
+
+	<!-- Git: labels -->
+	<string name="git_clone_repo_url">存储库 URL</string>
+	<string name="repository_url">存储库 URL</string>
+	<string name="local_path">本地路径</string>
+	<string name="username">用户名</string>
+	<string name="personal_access_token">个人访问令牌</string>
+	<string name="commit_summary">摘要（必填）</string>
+	<string name="commit_description_optional">说明</string>
+	<string name="git_commit_history">Git 提交历史</string>
+	<string name="git_committing_email">邮箱 - %1$s</string>
+	<string name="author_not_set">未设置</string>
+	<string name="current_branch_name">当前分支：%1$s</string>
+	<string name="current_branch">当前分支</string>
+	<string name="changed_files_count">更改的文件：%1$d</string>
+	<string name="git_branches">分支</string>
+	<string name="git_local_branches">本地</string>
+	<string name="git_remote_branches">远程</string>
+	<string name="git_branch_name_hint">分支名称</string>
+	<string name="git_search_branches">搜索分支…</string>
+	<string name="merge_conflicts">合并冲突</string>
+
+	<!-- Git: messages -->
+	<string name="git_clone_in_progress">克隆存储库</string>
+	<string name="git_clone_success">git 克隆成功</string>
+	<string name="git_clone_failed">无法克隆 git 存储库</string>
+	<string name="destination_directory_not_empty">目标目录不为空</string>
+	<string name="clone_successful">克隆成功！</string>
+	<string name="clone_failed">克隆失败：%1$s</string>
+	<string name="cloning_repo">正在克隆仓库…</string>
+	<string name="no_uncommitted_changes">没有未提交的更改</string>
+	<string name="unable_to_load_diff">无法加载差异</string>
+	<string name="diff_loading">正在加载 Git 差异…</string>
+	<string name="no_commit_history">没有提交历史</string>
+	<string name="commit_not_pushed">此提交尚未推送到远程仓库</string>
+	<string name="commit_pushed">此提交已推送到远程仓库</string>
+	<string name="no_internet_connection">无网络连接。请检查网络后重试。</string>
+	<string name="connection_lost">下载过程中连接中断。请检查网络连接后重试。</string>
+	<string name="initialising_clone">正在初始化克隆…</string>
+	<string name="cancelling_clone">正在取消克隆…</string>
+	<string name="checkout_conflict_message">检出冲突：拉取前请先提交或贮藏本地更改。冲突文件：\n%1$s</string>
+	<string name="git_init_failed">初始化 Git 仓库失败</string>
+	<string name="git_watermark_disabled_globally">已在偏好设置中全局停用</string>
+	<string name="git_watermark_save_failed">更新署名标记设置失败</string>
+	<string name="git_committing_as">以 %1$s 的身份提交</string>
+	<string name="git_update_config_in_preferences">可以在偏好设置中更新 Git 配置。</string>
+	<string name="not_a_git_repo">此项目不是 Git 仓库</string>
+	<string name="git_checkout_success">已切换到分支 \'%1$s\'</string>
+	<string name="git_checkout_failed">切换分支失败</string>
+	<string name="git_checkout_conflict_msg">无法切换分支，因为未提交的更改将被覆盖。切换前请先提交或贮藏更改。\n\n冲突文件：\n%1$s</string>
+	<string name="git_create_branch_invalid_name">请输入有效的分支名称</string>
+	<string name="git_branch_already_exists">名为 %1$s 的分支已存在</string>
+	<string name="git_branches_load_failed">无法加载分支</string>
+	<string name="pushing">正在推送…</string>
+	<string name="push_successful">推送成功！</string>
+	<string name="push_failed">推送失败</string>
+	<string name="push_rejected_nonfastforward">推送被拒绝：您的分支落后于远程分支。请先拉取并解决冲突，然后再推送。</string>
+	<string name="pulling">正在拉取…</string>
+	<string name="pull_successful">拉取成功！</string>
+	<string name="pull_failed">拉取失败</string>
+	<string name="git_credentials_message">输入凭据以便与远程仓库同步更改。</string>
+	<string name="repo_authorization_error">身份验证失败。请确保个人访问令牌具有 \'repo\' 权限，或清除凭据后重新输入。</string>
+	<string name="info_merge_conflicts">拉取完成，但存在冲突！\n请从列表中选择冲突文件，在编辑器中解决突出显示的问题并保存文件，然后提交更改。</string>
+	<string name="confirm_abort_merge">确定要中止当前合并吗？所有已解决的冲突都将丢弃。</string>
+	<string name="git_no_branches_found">未找到分支</string>
+	<string name="git_merge_success">已成功将 %1$s 合并到 %2$s</string>
+	<string name="git_merge_failed">合并 %1$s 失败</string>
+	<string name="git_merge_conflict_msg">将 %1$s 合并到 %2$s 时发生冲突。请解决冲突或中止合并。</string>
+	<string name="git_merge_local_changes">无法合并，因为未提交的更改将被覆盖。请先提交或放弃这些更改。\n\n受影响的文件：\n%1$s</string>
+	<string name="git_already_up_to_date">已是最新</string>
+	<string name="msg_save_before_git_action">有未保存的更改。要在继续之前保存吗？</string>
+	<string name="merge_dialog_message">即将把 \'%1$s\' 合并到 \'%2$s\'。确定要继续吗？</string>
+	<string name="checkout_dialog_message">即将切换到分支 \'%1$s\'。确定要继续吗？</string>
+
+	<!-- Git: content descriptions -->
+	<string name="desc_file_added">文件已添加</string>
+	<string name="desc_file_modified">文件已修改</string>
+	<string name="desc_file_deleted">文件已删除</string>
+	<string name="desc_file_untracked">文件未跟踪</string>
+	<string name="desc_file_renamed">文件已重命名</string>
+	<string name="desc_file_conflicted">文件有冲突</string>
+
+	<!-- Floating windows: actions -->
+	<string name="undock">取消停靠</string>
+
+	<!-- Floating windows: messages -->
+	<string name="msg_floating_window_open_failed">无法在悬浮窗口中打开“%1$s”。</string>
+	<string name="msg_undock_save_failed">无法保存“%1$s”。已中止取消停靠。</string>
+	<string name="msg_floating_close_save_failed">无法保存“%1$s”。未保存的更改已随项目一起丢弃。</string>
+
+	<!-- Floating windows: content descriptions -->
+	<string name="floating_window_action_minimize">最小化</string>
+	<string name="floating_window_action_restore">还原</string>
+	<string name="floating_window_action_maximize">最大化</string>
+	<string name="floating_window_action_dock">停靠到编辑器</string>
+	<string name="floating_window_action_close">关闭</string>
+
+	<!-- Metrics: titles -->
+	<string name="metrics_title_memory">内存使用</string>
+	<string name="metrics_title_network">网络流量</string>
+	<string name="metrics_carousel_window_title">指标</string>
+	<string name="metrics_sampling_rate_title">采样率</string>
+	<string name="metrics_title_power">温度和功率</string>
+
+	<!-- Metrics: actions -->
+	<string name="metrics_carousel_previous">上一个指标</string>
+	<string name="metrics_carousel_next">下一个指标</string>
+	<string name="metrics_carousel_snapshot">保存图表图片</string>
+	<string name="metrics_carousel_export">保存指标数据</string>
+
+	<!-- Metrics: labels -->
+	<string name="metrics_sampling_rate_entry">每 %1$s</string>
+	<string name="metrics_build_cores">构建核心：%1$d/%2$d</string>
+	<string name="metrics_annotation_build_started">构建已开始</string>
+	<string name="metrics_annotation_build_finished">构建已完成</string>
+	<string name="metrics_annotation_build_failed">构建失败</string>
+	<string name="metrics_annotation_build_cancelled">构建已取消</string>
+	<string name="metrics_power_temperature">电池温度</string>
+	<string name="metrics_power_draw">功率</string>
+	<string name="metrics_network_received">已接收</string>
+	<string name="metrics_network_transmitted">已发送</string>
+	<string name="metrics_axis_now">现在</string>
+	<string name="metrics_value_unavailable">无</string>
+
+	<!-- Metrics: messages -->
+	<string name="metrics_carousel_undocked">指标位于悬浮窗口中。\n点按一次即可将其移回。</string>
+	<string name="metrics_sampling_rate_unavailable">%1$s（需要 64 位设备）</string>
+	<string name="msg_metrics_snapshot_failed">无法保存图表图片。</string>
+	<string name="msg_metrics_export_failed">无法保存指标数据。</string>
+
+	<!-- Metrics: content descriptions -->
+	<string name="metrics_carousel_memory_chart">内存使用图表</string>
+	<string name="metrics_network_chart">网络流量图表</string>
+	<string name="metrics_power_chart">温度和功率图表</string>
+
+	<!-- Status line: messages -->
+	<string name="msg_unreadable_classpath_jars">部分依赖项无法读取，已跳过，因此代码补全可能不完整：%1$s。请同步项目以重新下载依赖项。</string>
+	<string name="msg_unreadable_classpath_jars_overflow">%1$s 以及另外 %2$d 个</string>
+	<string name="status_indexing_classes">正在为类建立索引 (%1$d/%2$d)</string>
+	<string name="status_indexing_percent">正在为类建立索引：%1$d%%</string>
+	<string name="status_indexing_percent_eta">正在为类建立索引：%1$d%%，%2$s</string>
+	<string name="status_indexing_less_than_minute">剩余不到一分钟</string>
+	<string name="status_generating_kotlin_stubs">正在生成 Kotlin 存根 (%1$d/%2$d)</string>
+	<string name="transform_progress_done">正在准备库：第 %1$s 步已完成</string>
+	<string name="transform_progress_of_total">正在准备库：第 %1$s 步，共约 %2$s 步</string>
+	<string name="transform_elapsed">已用时 %1$s</string>
+	<string name="transform_first_run">已用时 %1$s（首次运行）</string>
+	<string name="transform_almost_done">即将完成</string>
+	<string name="transform_status_line">%1$s，%2$s</string>
+	<string name="msg_transform_notice">本次更新后的首次构建会重新准备项目的库。在较慢的手机上需要几分钟。</string>
+
+	<!-- Status line: quantities -->
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="other">剩余约 %d 分钟</item>
+	</plurals>
+	<plurals name="transform_minutes_left">
+		<item quantity="other">剩余约 %1$d 分钟</item>
+	</plurals>
+
+	<!-- Logs and output: titles -->
+	<string name="app_logs">应用日志</string>
+	<string name="ide_logs">IDE 日志</string>
+	<string name="title_clear_output">清空输出</string>
+	<string name="build_output">构建输出</string>
+	<string name="title_disconnect_log_senders">断开日志发送器</string>
+
+	<!-- Logs and output: actions -->
+	<string name="view_diags">诊断信息</string>
+	<string name="log_action_filter">筛选</string>
+	<string name="log_action_search">搜索</string>
+	<string name="log_action_share">分享</string>
+	<string name="log_action_clear">清除</string>
+	<string name="log_filter_hide">隐藏筛选栏</string>
+
+	<!-- Logs and output: labels -->
+	<string name="log_filter_hint">筛选行</string>
+	<string name="log_filter_level_verbose">详细</string>
+	<string name="log_filter_level_debug">调试</string>
+	<string name="log_filter_level_info">信息</string>
+	<string name="log_filter_level_warning">警告</string>
+	<string name="log_filter_level_error">错误</string>
+	<string name="log_filter_line_numbers">行号</string>
+	<string name="log_filter_timestamps">时间戳</string>
+	<string name="log_filter_deltas">时间间隔</string>
+	<string name="tooltip_search_output">在输出中搜索</string>
+	<string name="tooltip_filter_output">筛选输出</string>
+
+	<!-- Logs and output: messages -->
+	<string name="msg_diagnostics_copied">诊断信息已复制到剪贴板</string>
+	<string name="msg_no_diagnostics_to_copy">没有可复制的诊断信息</string>
+	<string name="msg_no_filter_matches">未找到匹配的日志条目。</string>
+	<string name="msg_output_text_extraction_failed">无法从编辑器获取文本</string>
+	<string name="msg_swipe_for_output">上滑查看 @@构建输出@@</string>
+	<string name="msg_emptyview_applogs">运行应用的 debug 变体以在此处查看其日志。</string>
+	<string name="msg_logsender_disabled">LogSender 已禁用。您可以在首选项中启用它。</string>
+	<string name="msg_emptyview_idelogs">IDE 中的日志显示在这里。</string>
+	<string name="msg_emptyview_diagnostics">打开文件以显示其诊断结果</string>
+	<string name="msg_emptyview_buildoutput">"构建应用或运行任务以在此处查看其构建输出。"</string>
+	<string name="msg_stack_frame_source_not_found">未找到 %1$s 的项目源代码</string>
+	<string name="msg_stack_frame_open_failed">无法打开 %1$s 的源代码</string>
+
+	<!-- Logs and output: content descriptions -->
+	<string name="cd_enable_word_wrap">启用自动换行</string>
+	<string name="cd_disable_word_wrap">停用自动换行</string>
+	<string name="cd_output_view_options">视图选项</string>
+
+	<!-- Compose preview: titles -->
+	<string name="title_preview_compose">预览 Compose</string>
+	<string name="title_compose_preview">Compose 预览</string>
+	<string name="preview_empty_title">未找到 @Preview 可组合项</string>
+	<string name="preview_build_required_title">需要构建</string>
+	<string name="preview_error_title">预览错误</string>
+
+	<!-- Compose preview: actions -->
+	<string name="toggle_preview_mode">切换预览模式</string>
+	<string name="preview_build_project">构建项目</string>
+
+	<!-- Compose preview: labels -->
+	<string name="compose_preview_label">Compose 预览</string>
+
+	<!-- Compose preview: messages -->
+	<string name="preview_initializing">正在初始化 Compose 预览…</string>
+	<string name="preview_empty_message">为 @Composable 函数添加 @Preview 注解即可在此查看</string>
+	<string name="preview_building_project">正在构建项目…</string>
+	<string name="preview_build_required_message">构建项目以启用多文件预览</string>
+
+	<!-- Layout designer: titles -->
+	<string name="preview_render_error_title">预览不可用</string>
+	<string name="xml_validation_error_title">布局 XML 错误</string>
+	<string name="title_preview_layout">预览布局</string>
+	<string name="title_viewaction_delete">删除</string>
+	<string name="msg_yesno_def_title">请确认</string>
+	<string name="title_generating_xml">生成 XML 代码</string>
+
+	<!-- Layout designer: actions -->
+	<string name="action_show_hierarchy">显示布局层次</string>
+
+	<!-- Layout designer: labels -->
+	<string name="hint_attr_value">属性值</string>
+
+	<!-- Layout designer: messages -->
+	<string name="preview_render_error_message">无法创建根视图。XML 为空或没有有效的顶层元素。</string>
+	<string name="xml_validation_error_invalid_file">所选文件不是有效的 Android XML 布局。</string>
+	<string name="xml_error_parse">无法读取此布局 XML。%1$s</string>
+	<string name="xml_error_io">无法打开此布局 XML。%1$s</string>
+	<string name="xml_error_generic">无法打开此布局。%1$s</string>
+	<string name="xml_error_single_child_container">%1$s 只能有一个直接子视图。请将视图放入 LinearLayout 或 ConstraintLayout 等容器中。</string>
+	<string name="xml_error_add_child_failed">无法将 %1$s 放入 %2$s。请检查视图层级。</string>
+	<string name="xml_validation_error_generic">无法打开此布局。请修正 XML 后重试。</string>
+	<string name="msg_unsupported_color_format">不支持的颜色格式：%s</string>
+	<string name="msg_font_copy_failed">无法保存字体文件，请重试。</string>
+	<string name="msg_yesno_def_message">您确定吗？</string>
+	<string name="msg_empty_ui_layout">尚未添加任何视图，单击以添加。</string>
+	<string name="msg_generate_xml_failed">XML 代码生成失败</string>
+	<string name="msg_swipe_up">上滑可查看构建输出、日志等。</string>
+	<string name="msg_viewaction_add_attr">添加属性</string>
+	<string name="msg_hex_color_code">十六进制颜色代码</string>
+	<string name="msg_color_picker_pick">选择</string>
+	<string name="msg_select_attr">从下面的列表中选择一个属性</string>
+
+	<!-- Layout designer: content descriptions -->
+	<string name="cd_more_options">更多选项</string>
+	<string name="cd_add">添加</string>
+
+	<!-- Extract variable: titles -->
+	<string name="title_extract_variable">提取变量</string>
+
+	<!-- Extract variable: actions -->
+	<string name="action_extract_variable">提取变量</string>
+	<string name="action_extract">提取</string>
+
+	<!-- Extract variable: labels -->
+	<string name="label_extract_scope_method">方法 %1$s</string>
+	<string name="label_extract_scope_constructor">构造函数</string>
+	<string name="label_extract_scope_static_initializer">静态初始化块</string>
+	<string name="label_extract_scope_initializer">初始化块</string>
+	<string name="label_extract_scope_lambda">lambda</string>
+	<string name="label_extract_scope_if_block">if 代码块</string>
+	<string name="label_extract_scope_else_block">else 代码块</string>
+	<string name="label_extract_scope_for_loop">for 循环</string>
+	<string name="label_extract_scope_while_loop">while 循环</string>
+	<string name="label_extract_scope_do_while_loop">do-while 循环</string>
+	<string name="label_extract_scope_try_block">try 代码块</string>
+	<string name="label_extract_scope_finally_block">finally 代码块</string>
+	<string name="label_extract_scope_catch_block">catch 代码块</string>
+	<string name="label_extract_scope_synchronized_block">synchronized 代码块</string>
+	<string name="label_extract_scope_switch_rule">switch 规则</string>
+	<string name="label_extract_scope_switch_case">switch 分支</string>
+	<string name="label_extract_scope_block">代码块</string>
+	<string name="label_extract_scope_if_branch">if 分支</string>
+	<string name="label_extract_scope_else_branch">else 分支</string>
+	<string name="label_extract_scope_for_body">for 循环体</string>
+	<string name="label_extract_scope_while_body">while 循环体</string>
+	<string name="label_extract_scope_do_while_body">do-while 循环体</string>
+	<string name="label_extract_variable_expression">表达式</string>
+	<string name="label_extract_variable_name">名称</string>
+	<string name="label_extract_variable_scope">声明位置</string>
+
+	<!-- Extract variable: messages -->
+	<string name="msg_extract_variable_name_invalid_java">不是有效的 Java 名称</string>
+	<string name="msg_extract_variable_name_keyword_java">这是 Java 关键字</string>
+	<string name="msg_extract_variable_name_blank">输入名称</string>
+	<string name="msg_extract_variable_name_invalid">不是有效的 Kotlin 名称</string>
+	<string name="msg_extract_variable_name_keyword">这是 Kotlin 关键字</string>
+	<string name="msg_extract_variable_name_taken">该名称已被使用</string>
+	<string name="msg_extract_variable_nothing_to_extract">此处没有可提取的表达式</string>
+	<string name="msg_extract_variable_file_changed">文件已更改，请重新提取。</string>
+
+	<!-- Extract variable: quantities -->
+	<plurals name="label_extract_variable_replace_all">
+		<item quantity="other">替换全部 %1$d 处</item>
+	</plurals>
+
+	<!-- Extract method: titles -->
+	<string name="title_extract_method">提取方法</string>
+
+	<!-- Extract method: actions -->
+	<string name="action_extract_method">提取方法</string>
+
+	<!-- Extract method: labels -->
+	<string name="label_extract_method_signature">签名</string>
+
+	<!-- Extract method: messages -->
+	<string name="msg_extract_method_file_changed">文件已更改，请重新提取。</string>
+	<string name="msg_extract_method_not_single_region">请选择一个表达式，或同一代码块内的完整语句</string>
+	<string name="msg_extract_method_could_not_analyse">无法分析所选内容，请重试。</string>
+	<string name="msg_extract_method_multiple_outputs">所选内容产生多个值：%1$s</string>
+	<string name="msg_extract_method_output_not_returnable">所选内容产生 %1$s，无法作为返回值返回</string>
+	<string name="msg_extract_method_reassigns_outer_var">所选内容对在其外部声明的 %1$s 赋值</string>
+	<string name="msg_extract_method_exits_region">所选内容通过 return、break 或 continue 跳出自身</string>
+	<string name="msg_extract_method_anonymous_extension_function">所选内容位于匿名扩展函数内</string>
+	<string name="msg_extract_method_inner_implicit_receiver">所选内容使用了外层接收者 %1$s 的成员</string>
+	<string name="msg_extract_method_uses_type_parameter">所选内容使用了类型参数 %1$s</string>
+	<string name="msg_extract_method_unrenderable_type">所选内容中有无法写出的类型</string>
+	<string name="msg_extract_method_uses_backing_field">所选内容使用了属性的幕后字段，该字段仅存在于此访问器内</string>
+	<string name="msg_extract_method_smart_cast_parameter">所选内容在智能转换下使用 %1$s，而该转换在所选内容之外不成立</string>
+	<string name="msg_extract_method_captured_local_declaration">所选内容使用了 %1$s，移动后它将超出作用域</string>
+	<string name="msg_extract_method_reassigns_outer_var_value_used">所选内容对 %1$s 赋值，同时还产生一个值，而新函数只能返回一个</string>
+	<string name="msg_extract_method_reassigns_outer_var_closure">所选内容对 %1$s 赋值，而它也被可能在其他时间运行的 lambda 或局部函数使用</string>
+	<string name="msg_extract_method_reassigns_outer_var_try">所选内容在 try 代码块内对 %1$s 赋值，如果所选内容抛出异常，catch 将看到旧值</string>
+	<string name="msg_extract_method_reassigns_outer_var_catching_call">所选内容在 lambda 内对 %1$s 赋值，其内联函数可能捕获异常，如果所选内容抛出异常，后续代码将看到旧值</string>
+	<string name="msg_extract_method_reassigns_outer_var_smart_cast">所选内容对 %1$s 赋值，而它在智能转换下使用，移动后该转换将失效</string>
+	<string name="msg_extract_method_public_inline_function">所选内容位于公共内联函数内，无法调用新的私有函数</string>
+	<string name="msg_extract_method_smart_cast_lost">所选内容之后的代码在智能转换下使用 %1$s，该转换由所选内容产生，调用新函数无法保留它</string>
+	<string name="msg_extract_method_inlined_lambda_parameter">所选内容使用了 %1$s，它是此内联函数的 lambda 参数，只能在此处调用，不能传递给新函数</string>
+
+	<!-- Inline variable: titles -->
+	<string name="title_inline_variable">内联变量</string>
+
+	<!-- Inline variable: actions -->
+	<string name="action_inline_variable">内联变量</string>
+
+	<!-- Inline variable: labels -->
+	<string name="label_inline_variable_value">值</string>
+	<string name="label_inline_variable_this_reference">仅内联此引用</string>
+	<string name="label_inline_variable_all_and_delete">内联全部 %1$d 处引用并移除 %2$s</string>
+	<string name="label_inline_variable_all_keeping">内联全部 %1$d 处引用，保留 %2$s</string>
+	<string name="label_inline_variable_partial">内联 %1$d 处引用（共 %2$d 处），保留 %3$s</string>
+
+	<!-- Inline variable: messages -->
+	<string name="msg_inline_variable_not_a_variable">请将光标放在局部变量或其某处使用上</string>
+	<string name="msg_inline_variable_not_local">只能内联局部变量</string>
+	<string name="msg_inline_variable_no_initializer">%1$s 在声明处没有值</string>
+	<string name="msg_inline_variable_destructuring">无法内联解构声明</string>
+	<string name="msg_inline_variable_declared_type">%1$s 声明为 %2$s，其使用处需要该类型</string>
+	<string name="msg_inline_variable_never_used">%1$s 从未使用</string>
+	<string name="msg_inline_variable_nothing_inlinable">%1$s 的所有使用都无法安全内联</string>
+	<string name="msg_inline_variable_reference_not_inlinable">%1$s 的此处使用无法安全内联</string>
+	<string name="msg_inline_variable_could_not_analyse">无法分析文件，请重试。</string>
+	<string name="msg_inline_variable_file_changed">文件已更改，请重新内联。</string>
+	<string name="msg_inline_variable_inlined_partially">已内联 %3$s 的 %1$d 处引用（共 %2$d 处），保留声明</string>
+
+	<!-- Inline variable: quantities -->
+	<plurals name="msg_inline_variable_inlined_all">
+		<item quantity="other">已内联 %2$s 的 %1$d 处引用并移除声明</item>
+	</plurals>
+	<plurals name="msg_inline_variable_inlined_keeping">
+		<item quantity="other">已内联 %2$s 的 %1$d 处引用，保留声明</item>
+	</plurals>
+
+	<!-- Code actions: titles -->
+	<string name="title_fix_imports">修复导入</string>
+	<string name="title_class_chooser">哪个 %1$s？</string>
+
+	<!-- Code actions: actions -->
+	<string name="action_import_classes">导入类</string>
+	<string name="action_generate_setters_getters">生成 setter/getter</string>
+	<string name="action_add_throws">添加“throws”</string>
+	<string name="action_comment_line">注释此行</string>
+	<string name="action_create_missing_method">创建缺失方法</string>
+	<string name="action_convert_to_block">转为块</string>
+	<string name="action_generate_constructor">生成构造函数</string>
+	<string name="action_implement_abstract_methods">实现抽象方法</string>
+	<string name="action_remove_class">删除类</string>
+	<string name="action_remove_method">删除方法</string>
+	<string name="action_remove_unused_throws">删除未使用的 throws</string>
+	<string name="action_suppress_unchecked_warning">抑制“unchecked​​”警告</string>
+	<string name="action_uncomment_line">取消注释</string>
+	<string name="action_convert_to_statement">转为声明</string>
+	<string name="action_surround_with_try_catch">使用 try/catch 包围</string>
+	<string name="action_null_safety_fixes">空安全修复</string>
+	<string name="action_null_safety_assert">添加非空断言 (!!)</string>
+	<string name="action_null_safety_safe_call">改为安全调用 (?.)</string>
+	<string name="action_null_safety_elvis">添加 Elvis 运算符 (?:)</string>
+	<string name="action_implement_members">实现成员</string>
+	<string name="action_override_superclass_methods">重写父类方法</string>
+	<string name="action_generate_toString">生成 toString()</string>
+	<string name="action_remove_unused_imports">删除未使用的导入</string>
+	<string name="action_organize_imports">整理导入</string>
+	<string name="action_generate_missing_constructor">生成缺失的构造函数</string>
+
+	<!-- Code actions: messages -->
+	<string name="msg_cannot_perform_fix">无法执行快速修复</string>
+	<string name="msg_performing_actions">正在执行快速修复…</string>
+	<string name="msg_no_imports_found">未找到导入</string>
+	<string name="msg_select_fields">选择字段</string>
+	<string name="msg_no_fields_selected">未选择字段</string>
+	<string name="msg_no_fields_found">未找到字段</string>
+	<string name="msg_no_methods_selected">未选择方法</string>
+	<string name="msg_cannot_override_methods">无法重写方法</string>
+	<string name="msg_cannot_generate_setters_getters">无法生成 setter 和 getter</string>
+	<string name="msg_select_methods">选择要重写的方法</string>
+	<string name="msg_no_overridable_methods">找不到任何可重写的方法</string>
+	<string name="msg_cannot_generate_toString">无法生成 toString()</string>
+	<string name="msg_toString_overridden">toString() 已被重写</string>
+	<string name="msg_cannot_generate_constructor">无法生成构造函数</string>
+	<string name="msg_constructor_available">已存在相同参数类型的构造函数</string>
+	<string name="msg_import_file_changed">文件已更改，请重新导入</string>
+	<string name="msg_no_unresolved_classes">找不到未解析的类名</string>
+	<string name="msg_codeaction_failed">无法执行代码操作</string>
+	<string name="msg_no_importable_class">没有名为 \'%1$s\' 的可导入类。</string>
+	<string name="msg_no_importable_class_indexing">没有名为 \'%1$s\' 的可导入类。库仍在建立索引。</string>
+
+	<!-- Code navigation: titles -->
+	<string name="title_document_outline">大纲</string>
+
+	<!-- Code navigation: actions -->
+	<string name="action_goto_definition">转到定义</string>
+	<string name="action_find_references">查找引用</string>
+
+	<!-- Code navigation: messages -->
+	<string name="msg_api_info_since">添加于 API %s</string>
+	<string name="msg_api_info_removed">已在 API %s 中移除</string>
+	<string name="msg_api_info_deprecated">已在 API %s 中弃用</string>
+	<string name="msg_finding_references">查找引用&#8230;</string>
+	<string name="msg_finding_definition">查找定义…</string>
+	<string name="msg_no_definition">没有找到定义</string>
+	<string name="msg_no_references">没有找到引用</string>
+	<string name="outline_no_file_open">未打开文件</string>
+	<string name="outline_unsupported">没有 %1$s 的大纲</string>
+	<string name="outline_empty">此文件中未找到符号</string>
+	<string name="outline_loading">正在生成大纲...</string>
+
+	<!-- Code navigation: content descriptions -->
+	<string name="cd_outline_expand">展开</string>
+	<string name="cd_outline_collapse">折叠</string>
+	<string name="cd_outline_kind_class">类</string>
+	<string name="cd_outline_kind_interface">界面</string>
+	<string name="cd_outline_kind_enum">枚举</string>
+	<string name="cd_outline_kind_enum_member">枚举成员</string>
+	<string name="cd_outline_kind_record">记录类</string>
+	<string name="cd_outline_kind_annotation">注解</string>
+	<string name="cd_outline_kind_object">对象</string>
+	<string name="cd_outline_kind_companion">伴生对象</string>
+	<string name="cd_outline_kind_type_alias">类型别名</string>
+	<string name="cd_outline_kind_constructor">构造函数</string>
+	<string name="cd_outline_kind_method">方法</string>
+	<string name="cd_outline_kind_field">字段</string>
+	<string name="cd_outline_kind_property">属性</string>
+	<string name="cd_outline_kind_element">元素</string>
+
+	<!-- Search and replace: titles -->
+	<string name="title_replace_report">部分文件未更改</string>
+
+	<!-- Search and replace: actions -->
+	<string name="menu_find">查找</string>
+	<string name="menu_find_file">在文件中查找</string>
+	<string name="menu_find_project">在项目中查找</string>
+	<string name="view_search_results">搜索结果</string>
+	<string name="replace">替换</string>
+	<string name="replaceAll">全部替换</string>
+	<string name="menu_replace_project">在项目中替换</string>
+	<string name="btn_find_matches">查找匹配项</string>
+
+	<!-- Search and replace: labels -->
+	<string name="text_to_search">要搜索的文本</string>
+	<string name="hint_find_project_filter">过滤文件扩展名（可选）</string>
+	<string name="hint_replace_with">替换为</string>
+	<string name="label_match_case">区分大小写</string>
+	<string name="label_whole_word">全字匹配</string>
+	<string name="label_project_files">模块之外的项目文件</string>
+	<string name="hint_file_search">查找文件</string>
+
+	<!-- Search and replace: messages -->
+	<string name="msg_search_modules">在模块中搜索</string>
+	<string name="msg_no_modules">未在项目中找到模块</string>
+	<string name="msg_find_project_filter">用‘|’分隔</string>
+	<string name="msg_empty_search_query">请输入文本</string>
+	<string name="msg_select_search_modules">选择要搜索的模块</string>
+	<string name="msg_searching_project">正在项目中查找，请稍候…</string>
+	<string name="msg_replacement">替换</string>
+	<string name="msg_ignore_case">忽略大小写</string>
+	<string name="msg_use_regex">使用正则表达式</string>
+	<string name="msg_replace_done">已在 %2$d 个文件中替换 %1$d 处</string>
+	<string name="msg_replace_done_with_issues">已在 %2$d 个文件中替换 %1$d 处，跳过 %3$d 个，失败 %4$d 个</string>
+	<string name="msg_replace_undone">已还原 %1$d 个文件</string>
+	<string name="msg_replace_busy">替换仍在进行中</string>
+	<string name="reason_changed_since_search">搜索后已更改，请重新搜索</string>
+	<string name="reason_changed_since_replace">替换后已更改</string>
+	<string name="reason_tab_closed">标签页已关闭</string>
+	<string name="msg_file_search_enter_opens">按 Enter 键打开 %1$s</string>
+	<string name="msg_file_search_too_many">%1$d 个文件。Enter 键最多打开 %2$d 个，请缩小匹配范围。</string>
+	<string name="msg_file_search_no_matches">没有匹配的文件</string>
+	<string name="msg_file_search_invalid_pattern">无效的模式：%1$s</string>
+	<string name="msg_no_search_matches">未找到匹配项。</string>
+
+	<!-- Search and replace: quantities -->
+	<plurals name="msg_replace_n_matches">
+		<item quantity="other">替换 %2$d 个文件中的 %1$d 处匹配</item>
+	</plurals>
+	<plurals name="msg_file_search_enter_opens_all">
+		<item quantity="other">%1$d 个文件，按 Enter 键全部打开</item>
+	</plurals>
+
+	<!-- Search and replace: content descriptions -->
+	<string name="cd_toolbar_replace_in_project">在项目中替换</string>
+	<string name="cd_replace_match_checkbox">包含 %1$s 第 %2$d 行的匹配项</string>
+	<string name="cd_replace_file_checkbox">包含 %1$s 中的所有匹配项</string>
+
+	<!-- Editor: titles -->
+	<string name="title_files_unsaved">未保存文件</string>
+	<string name="title_format_code">格式化代码</string>
+	<string name="title_begin_long_select">开始长选</string>
+
+	<!-- Editor: actions -->
+	<string name="copy" tools:override="true">复制</string>
+	<string name="close_without_saving">关闭且不保存文件</string>
+	<string name="action_closeAll">关闭全部</string>
+	<string name="action_closeOthers">关闭其他</string>
+	<string name="action_closeThis">关闭当前</string>
+	<string name="open_with">打开为…</string>
+	<string name="undo">撤销</string>
+	<string name="redo">重做</string>
+	<string name="action_expand_selection">扩选</string>
+	<string name="previous">上一个</string>
+	<string name="next">下一个</string>
+	<string name="save_and_close">保存并关闭</string>
+
+	<!-- Editor: messages -->
+	<string name="msg_clipboard_copy_failed">复制到剪贴板失败</string>
+	<string name="copied">复制成功！</string>
+	<string name="all_saved">所有文件已保存！</string>
+	<string name="save_failed">文件保存失败</string>
+	<string name="msg_files_unsaved">部分文件并未保存，是否在关闭项目之前保存？未保存的文件：\n%s</string>
+	<string name="msg_drawer_for_files">打开左侧抽屉查看@@文件@@。</string>
+	<string name="msg_files_being_saved">文件保存操作已在进行中！</string>
+	<string name="msg_format_failed">无法格式化文件：%1$s</string>
+	<string name="msg_format_failed_unexpected">无法格式化文件。详情请查看 IDE 日志。</string>
+
+	<!-- Editor: content descriptions -->
+	<string name="info_icon_content_description">信息图标</string>
+
+	<!-- Templates and project wizard: titles -->
+	<string name="native_error_title">需要 NDK</string>
+
+	<!-- Templates and project wizard: actions -->
+	<string name="create_project">创建项目</string>
+	<string name="include_test_str">包含 Android 测试</string>
+	<string name="use_cmake">使用 CMake 构建系统</string>
+	<string name="browse">浏览</string>
+	<string name="use_gradle_kotlin_dsl">使用 Gradle Kotlin DSL (.kts)</string>
+
+	<!-- Templates and project wizard: labels -->
+	<string name="minimum_sdk">最低 SDK 版本</string>
+	<string name="package_name">软件包名称</string>
+	<string name="project_app_name">应用名称</string>
+	<string name="native_language">原生语言</string>
+	<string name="ndk_version_auto">NDK：自动</string>
+	<string name="choose_template">选择模板</string>
+	<string name="project_configuration">项目配置</string>
+	<string name="project_location">项目位置</string>
+	<string name="language">语言</string>
+	<string name="template_basic">基本项目</string>
+	<string name="template_empty">空项目</string>
+	<string name="template_navigation_drawer">抽屉式导航栏项目</string>
+	<string name="template_navigation_tabs">底部导航栏 Activity</string>
+	<string name="template_tabs">选项卡 Activity</string>
+	<string name="template_no_activity">无 Activity</string>
+	<string name="template_no_AndroidX">无 AndroidX</string>
+	<string name="wizard_save_location">保存位置</string>
+	<string name="wizard_language">项目语言</string>
+	<string name="wizard_module_name">模块名称</string>
+	<string name="wizard_module_type">模块类型</string>
+
+	<!-- Templates and project wizard: messages -->
+	<string name="error_ndk_not_found_or_incompatible">未找到 NDK 或版本不兼容。请在 IDE 设置中安装 NDK。</string>
+	<string name="project_created_successfully">项目创建成功！</string>
+	<string name="project_creation_failed">项目创建失败</string>
+	<string name="msg_cannnot_empty">此字段不能为空！</string>
+	<string name="msg_empty_package">软件包名称为空</string>
+	<string name="msg_package_is_not_valid">软件包名称无效</string>
+	<string name="msg_package_is_to_long">软件包名称过长</string>
+	<string name="msg_package_not_valid_char_1">符号“_”不能是软件包名称中的首字符</string>
+	<string name="msg_package_not_use_digit_first">数字不能是软件包名称中的首字符</string>
+	<string name="msg_package_not_valid_char_2">Android 应用的软件包名称中不允许使用字符“%1$s”</string>
+	<string name="msg_package_mus_have_dot">软件包名称中必须至少有一个“.”分隔</string>
+	<string name="msg_invalid_module_name">无效的 Gradle 模块名称</string>
+	<string name="msg_value_empty">值为空</string>
+	<string name="msg_file_not_exist">文件不存在</string>
+	<string name="msg_path_must_be_file">必须是文件路径</string>
+	<string name="msg_classname_with_keywords">类名包含关键字</string>
+	<string name="msg_path_must_be_dir">必须是目录路径</string>
+	<string name="msg_invalid_layout_name">布局文件名无效</string>
+	<string name="msg_invalid_project_details">项目信息无效</string>
+	<string name="msg_use_kts">将 Kotlin 脚本 (.kts) 用于 Gradle build 文件</string>
+
+	<!-- Files: titles -->
+	<string name="title_confirm_delete">确认删除</string>
+
+	<!-- Files: actions -->
+	<string name="delete">删除</string>
+	<string name="rename">重命名</string>
+	<string name="new_file">新文件</string>
+	<string name="create_auto_layout">创建布局文件</string>
+	<string name="new_java_class">新 Java 类</string>
+	<string name="new_xml_resource">新 XML 资源</string>
+	<string name="new_folder">新文件夹</string>
+	<string name="copy_path">复制路径</string>
+	<string name="rename_file">重命名</string>
+	<string name="delete_file">删除</string>
+	<string name="new_kotlin_class">新建 Kotlin 类</string>
+	<string name="pick_folder">选择文件夹</string>
+
+	<!-- Files: labels -->
+	<string name="text_create">创建</string>
+	<string name="folder_name">文件夹名称</string>
+	<string name="file_name">文件名称</string>
+	<string name="new_name">新名称</string>
+	<string name="restype_drawable">可绘制资源</string>
+	<string name="restype_layout">布局</string>
+	<string name="restype_menu">菜单</string>
+	<string name="restype_other">其他</string>
+	<string name="classtype_class">类</string>
+	<string name="classtype_activity">活动</string>
+	<string name="title_interface">界面</string>
+	<string name="classtype_enum">枚举</string>
+	<string name="filetype_source">源文件</string>
+	<string name="filetype_header">头文件</string>
+
+	<!-- Files: messages -->
+	<string name="file_name_too_long">文件名不能超过 40 个字符</string>
+	<string name="msg_folder_creation_failed">创建文件夹失败！</string>
+	<string name="msg_file_creation_failed">文件创建失败！</string>
+	<string name="msg_layout_file_creation_failed">布局文件创建失败！</string>
+	<string name="msg_folder_created">文件夹创建成功！</string>
+	<string name="msg_file_created">文件创建成功！</string>
+	<string name="msg_folder_exists">文件夹已存在！</string>
+	<string name="msg_file_exists">文件已存在！</string>
+	<string name="msg_layout_file_exists">布局文件已存在！</string>
+	<string name="msg_invalid_name">名称无效！</string>
+	<string name="msg_can_contain_slashes">如果路径包含文件分隔符（“/”），则将创建所需的（父）目录（如果它们不存在）。</string>
+	<string name="msg_confirm_delete">您确定要删除：\n%s 吗？</string>
+	<string name="msg_rename_file">输入文件（夹）的新名称。</string>
+	<string name="renamed">重命名成功！</string>
+	<string name="rename_failed">无法重命名文件！</string>
+	<string name="deleted">删除成功！</string>
+	<string name="delete_failed">无法删除文件！</string>
+	<string name="msg_newfile_dest">位于：%s/</string>
+	<string name="msg_failed_list_files">无法列出项目文件！</string>
+	<string name="msg_file_tree">文件树</string>
+	<string name="msg_no_subfolders">文件夹 %1$s 中没有子文件夹。</string>
+	<string name="err_invalid_data_by_intent">Intent 返回了无效数据</string>
+	<string name="msg_select_from_primary_storage">从内部存储中选择目录</string>
+	<string name="err_authority_not_allowed">权限“%s”不被允许</string>
+	<string name="storage_not_accessible">无法访问存储空间。请确保设备已解锁，然后重试。</string>
+
+	<!-- Files: content descriptions -->
+	<string name="cd_delete">删除</string>
+
+	<!-- Build and run: titles -->
+	<string name="title_first_build">首次构建</string>
+	<string name="title_gradle_service_notification_ticker">Gradle 构建服务已启动</string>
+	<string name="title_gradle_service_notification">Gradle 构建服务</string>
+	<string name="title_cancel_build">取消构建</string>
+	<string name="title_sync_project">同步项目</string>
+	<string name="title_gradle_service_notification_channel">AndroidIDE Gradle 构建服务</string>
+	<string name="title_run_tasks">运行任务</string>
+	<string name="title_build_variants">构建变体</string>
+	<string name="title_choose_application">选择应用项</string>
+	<string name="title_run_options">运行选项</string>
+	<string name="title_launch_app">启动应用</string>
+
+	<!-- Build and run: actions -->
+	<string name="quick_run_debug">快速运行</string>
+	<string name="run">运行</string>
+	<string name="btn_sync">同步</string>
+	<string name="btn_ignore_changes">忽略修改</string>
+
+	<!-- Build and run: labels -->
+	<string name="hint_search_tasks">搜索任务…</string>
+
+	<!-- Build and run: messages -->
+	<string name="build_in_progress_warning">构建正在进行中，已忽略新的请求。</string>
+	<string name="error_build_service_not_found">未找到构建服务。</string>
+	<string name="error_task_execution_failed">任务执行失败。</string>
+	<string name="error_no_output_listing_file">在项目模型中未找到输出列表文件。</string>
+	<string name="error_no_apk_in_output_listing">在输出列表文件中未找到 APK。</string>
+	<string name="error_apk_not_exist">指定的 APK 文件不存在：%1$s</string>
+	<string name="info_build_cancelled">用户已取消构建。</string>
+	<string name="error_quick_run_failed">快速运行失败。</string>
+	<string name="status_building">正在构建…</string>
+	<string name="msg_sync_needed">Gradle 文件已更改，请重构您的项目以同步依赖项和配置。</string>
+	<string name="preparing">准备中</string>
+	<string name="msg_installing_gradlew">Gradle Wrapper 不可用！\n正在安装默认的包装器。如有需要，将下载 Gradle v7.4。</string>
+	<string name="msg_first_build">这是安装 AndroidIDE 后的首次构建。首次构建通常需要一些时间，因为 Gradle 要下载所有依赖项和插件。此过程可能需要 10-15 分钟，不过这完全取决于您的网络。\n\n请耐心等待…</string>
+	<string name="msg_project_initialization_failed_with_name">项目 %1$s 初始化失败</string>
+	<string name="msg_initializing_project">初始化项目</string>
+	<string name="msg_project_initialized">项目已初始化</string>
+	<string name="msg_project_initialization_failed">项目初始化失败</string>
+	<string name="msg_project_not_initialized">项目未初始化</string>
+	<string name="msg_gradle_installation_path">Gradle 安装路径</string>
+	<string name="msg_gradle_installation_input_help">留空将使用 Gradle 包装器</string>
+	<string name="build_status_idle">没有正在进行的构建</string>
+	<string name="build_status_in_progress">构建正在进行中……</string>
+	<string name="build_status_failed">构建失败，请参阅构建输出以获取详情</string>
+	<string name="build_status_sucess">构建成功</string>
+	<string name="msg_installing_apk">正在安装 APK …</string>
+	<string name="msg_action_open_application">您想打开该应用吗？</string>
+	<string name="msg_err_select_tasks">请选择要运行的任务</string>
+	<string name="msg_tasks_to_run">将按顺序运行以下任务，再次单击“运行”按钮进行确认。\n\n%1$s</string>
+	<string name="msg_loading_tasks">正在加载任务…</string>
+	<string name="msg_app_launch_failed">启动失败，请先安装应用。</string>
+	<string name="msg_tooling_server_unavailable">Tooling API 服务器不可用。检查构建输出和 IDE 日志是否有错误。</string>
+	<string name="msg_build_variants_fetch_failed">无法获取构建变体</string>
+	<string name="err_selected_variant_not_found">找不到选定的构建变体</string>
+	<string name="err_cannot_determine_package">无法确定软件包名称，不能运行应用。</string>
+	<string name="msg_launch_failure_no_app_module">项目中未找到应用模块，无法运行应用。</string>
+	<string name="msg_build_cancel_failed">无法停止构建。</string>
+
+	<!-- Projects: titles -->
+	<string name="title_confirm_open_project">打开上一次的项目？</string>
+	<string name="title_close_project">关闭当前项目</string>
+	<string name="title_confirm_project_close">关闭项目</string>
+	<string name="project_info_title">项目基本信息</string>
+	<string name="project_info_general_title">常规</string>
+	<string name="project_info_structure_title">结构</string>
+	<string name="project_info_build_title">构建</string>
+	<string name="title_open_projects">打开上一次的项目</string>
+	<string name="title_confirm_project_open">打开项目前确认</string>
+
+	<!-- Projects: actions -->
+	<string name="new_project">新项目</string>
+	<string name="msg_create_new_project">创建新项目</string>
+	<string name="msg_open_existing_project">打开现有项目</string>
+	<string name="open_from_folder">从文件夹打开</string>
+	<string name="find_saved_project">查找已保存的项目</string>
+	<string name="reset_sorting">重置</string>
+	<string name="apply_sorting">排序</string>
+	<string name="filter_chip_remove_sort">移除排序</string>
+	<string name="filter_chip_remove_search">移除搜索筛选</string>
+	<string name="cancel_project_text">取消</string>
+	<string name="toggle_sorting">切换排序</string>
+	<string name="delete_project">删除项目</string>
+	<string name="rename_project">重命名项目</string>
+
+	<!-- Projects: labels -->
+	<string name="date_created_label">创建日期</string>
+	<string name="date_modified_label">修改日期</string>
+	<string name="search_projects_hint">按名称搜索项目…</string>
+	<string name="sort_projects_label">项目排序</string>
+	<string name="sort_by_hint">排序方式</string>
+	<string name="sort_by_name">名称</string>
+	<string name="sort_by_created">创建日期</string>
+	<string name="sort_by_modified">编辑日期</string>
+	<string name="filters_active">已启用筛选</string>
+	<string name="project_info">信息</string>
+	<string name="project_info_name">项目名称</string>
+	<string name="project_info_path">项目路径</string>
+	<string name="project_info_template">基础模板</string>
+	<string name="project_info_size">项目大小</string>
+	<string name="project_info_files_count">文件数量</string>
+	<string name="project_info_gradle_v">Gradle 版本</string>
+	<string name="project_info_kotlin_v">Kotlin 版本</string>
+	<string name="project_info_java_v">Java 版本</string>
+	<string name="project_name">项目名称</string>
+
+	<!-- Projects: messages -->
+	<string name="msg_picked_isnt_dir">所选文件不是目录！</string>
+	<string name="msg_create_new_project_greeting">开始创建你的惊人项目！</string>
+	<string name="msg_confirm_open_project">您要打开上次打开的项目吗？打开的项目是：\n%s</string>
+	<string name="msg_opened_project_does_not_exist">上次打开的项目不存在！</string>
+	<string name="msg_project_cache_read_failure">读取项目缓存失败</string>
+	<string name="msg_recent_projects">最近的项目</string>
+	<string name="msg_create_new_from_recent">点按“新建项目”按钮创建新项目，或\n@@从文件夹中打开@@</string>
+	<string name="msg_no_recent_projects">没有最近的项目</string>
+	<string name="loading_project">正在加载项目…</string>
+	<string name="msg_delete_selected_project">确定要删除所选项目吗？此操作无法撤消。</string>
+	<string name="msg_error_opening_project">打开项目时出错。</string>
+	<string name="msg_delete_existing_project">删除已保存的项目</string>
+	<string name="msg_delete_existing_project_failed">删除现有项目失败。</string>
+	<string name="msg_no_projects_to_delete">没有可删除的项目。</string>
+	<string name="msg_create_new_project_instruction">点按“新建项目”按钮创建新项目。</string>
+	<string name="msg_confirm_project_close">您确定要关闭该项目吗？该项目关闭后，所有已启动的 Gradle 守护进程都将停止。</string>
+	<string name="msg_open_projects">如果选中，IDE 将记住上次打开的项目，并在下次启动时重新打开。</string>
+	<string name="msg_confirm_project_open">打开上次打开的项目前确认。</string>
+	<string name="msg_new_project_name">输入新的项目名称</string>
+	<string name="msg_delete_project">确定要移除该项目吗？</string>
+	<string name="msg_current_name_unavailable">当前名称不可用！</string>
+	<string name="project_directory_invalid">%s 不是有效的 Android 项目文件夹。请打开其他文件夹。</string>
+	<string name="msg_cannot_access_folder">无法访问文件夹 %1$s。请检查存储权限。</string>
+	<string name="msg_no_valid_projects">在 %1$s 中未找到有效的 Android 项目</string>
+	<string name="msg_skipped_invalid_projects">部分文件夹不是有效的 Android 项目文件夹，已跳过。</string>
+	<string name="msg_dir_picker_failed">无法启动目录选取器：%1$s</string>
+	<string name="msg_project_dir_inaccessible">无法访问项目目录</string>
+	<string name="msg_file_is_not_dir">所选文件不是目录</string>
+	<string name="msg_project_dir_doesnt_exist">项目目录不存在</string>
+
+	<!-- Preferences: general -->
+	<string name="ide_preferences">IDE 首选项</string>
+	<string name="title_general">常规</string>
+	<string name="msg_preferences">首选项</string>
+	<string name="title_common">常规</string>
+	<string name="configure">配置</string>
+	<string name="idepref_general_summary">常规 IDE 配置。</string>
+	<string name="idepref_general_uiMode">界面模式</string>
+	<string name="idepref_general_uiMode_summary">选择 IDE 的主题背景</string>
+	<string name="uiMode_light">浅色</string>
+	<string name="uiMode_dark">深色</string>
+	<string name="uiMode_system">跟随系统</string>
+	<string name="idepref_general_themeSelector_title">主题</string>
+	<string name="idepref_general_themeSelector_summary">选择 AndroidIDE 主题（需要重启）。</string>
+	<string name="idepref_general_projectConfig">项目配置</string>
+	<string name="theme_blue_wave">蓝色波浪</string>
+	<string name="theme_sunny_glow">阳光熠熠</string>
+	<string name="theme_material_you">Material You</string>
+	<string name="idepref_general_localeSelector_title">语言</string>
+	<string name="idepref_general_localeSelector_summary">选择 AndroidIDE 的语言。</string>
+	<string name="locale_system_default">系统默认</string>
+
+	<!-- Preferences: editor -->
+	<string name="title_change_text_size">编辑器字体大小</string>
+	<string name="idepref_editor_fontsize_title">字体大小</string>
+	<string name="idepref_editor_fontsize_summary">编辑器的字体大小</string>
+	<string name="idepref_editor_paintingflags_title">绘制不可打印字符标志</string>
+	<string name="idepref_editor_paintingflags_summary">选择编辑器应绘制哪些不可打印字符</string>
+	<string name="idepref_editor_word_wrap_title">自动换行</string>
+	<string name="idepref_editor_word_wrap_summary">在编辑器中使用自动换行</string>
+	<string name="idepref_editor_use_magnifier_title">启用放大镜</string>
+	<string name="idepref_editor_use_magnifier_summary">在编辑器中选择文本时放大光标处的文本</string>
+	<string name="idepref_editor_title">编辑器</string>
+	<string name="idepref_editor_summary">配置编辑器。</string>
+	<string name="title_tab_size">Tab 宽度</string>
+	<string name="msg_tab_size">指定制表符代表的空格数</string>
+	<string name="msg_editor_font_size">请选择编辑器的默认字体大小：</string>
+	<string name="idepref_editor_autoSave_title">关闭文件前自动保存</string>
+	<string name="idepref_editor_autoSave_summary">在关闭文件之前自动保存文件。这是一个实验性功能，您应该自己保存这些文件。</string>
+	<string name="idepref_editor_ligatures_title">连体字</string>
+	<string name="idepref_editor_ligatures_summary">启用或禁用连体字</string>
+	<string name="idepref_visiblePassword_title">明文密码标记</string>
+	<string name="idepref_visiblePassword_summary">编辑器中使用明文密码输入类型标记。这确保软键盘不会有字词建议。</string>
+	<string name="idepref_useIcu_title">使用 ICU 库</string>
+	<string name="idepref_useIcu_summary">使用 ICU 库以检索字词边缘进行双击和长按字词的选择</string>
+	<string name="idepref_editor_useSoftTabs_title">使用空格代替制表符</string>
+	<string name="idepref_editor_useSoftTabs_summary">设置是否使用多个空格代替制表符 (\\t)</string>
+	<string name="idepref_customFont_title">使用自定义字体</string>
+	<string name="idepref_customFont_summary">如果启用，文件“/data/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf”将用作编辑器字体。</string>
+	<string name="idepref_editor_colorScheme">配色方案</string>
+	<string name="idepref_editor_colorScheme_summary">选择要在编辑器中使用的配色方案</string>
+	<string name="title_reload_color_schemes">重载配色方案</string>
+	<string name="idepref_deleteEmptyLines_title">退格键删除空行</string>
+	<string name="idepref_deleteEmptyLines_summary">编辑器是否应在单个退格键事件中删除空行。</string>
+	<string name="idepref_deleteTabs_title">退格键删除制表符</string>
+	<string name="idepref_deleteTabs_summary">启用后，编辑器将在按下退格键时删除等于制表符宽度的空格。</string>
+	<string name="idepref_editor_stickScroll_title">粘滞滚动</string>
+	<string name="idepref_editor_stickyScroll_summary">滚动编辑器时在顶部显示当前范围。</string>
+	<string name="idepref_editor_pinLineNumbers_title">固定行号</string>
+	<string name="idepref_editor_pinLineNumbers_summary">编辑器是否应在水平滚动时固定行号栏。</string>
+
+	<!-- Preferences: Java -->
+	<string name="idepref_java_matchLower_title">代码补全匹配小写字母</string>
+	<string name="idepref_java_matchLower_summary">若启用，输入大小写字母都将提示类名及其作用域成员</string>
+	<string name="idepref_java_useGoogleStyle_title">使用 Google Java 样式代码格式化</string>
+	<string name="idepref_java_useGoogleStyle_summary">使用 Google Java 样式代码格式化配置格式化 Java 源代码</string>
+	<string name="idepref_java_diagnosticEnabled_title">启用诊断</string>
+	<string name="idepref_java_diagnosticsEnabled_summary">（实验性）是否应该分析 Java 源文件的错误。</string>
+	<string name="idepref_java_previewfeaturesenabled_title">启用 Java 预览功能</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">（实验性）启用 Java 编译器的实验性功能</string>
+
+	<!-- Preferences: Kotlin -->
+	<string name="idepref_kotlin_lspEnabled_title">启用 Kotlin LSP</string>
+	<string name="idepref_kotlin_lspEnabled_summary">启用 Kotlin LSP 功能（补全、诊断、代码格式化）</string>
+
+	<!-- Preferences: XML formatting -->
+	<string name="idepref_xml_trimFinalNewLine_title">删除末尾新行</string>
+	<string name="idepref_xml_trimFinalNewLine_summary">删除文件末尾多余的空行</string>
+	<string name="idepref_xml_insertFinalNewLine_title">插入末尾新行</string>
+	<string name="idepref_xml_insertFinalNewLine_summary">在文件末尾插入空行。</string>
+	<string name="idepref_xml_splitAttributes_title">拆分属性</string>
+	<string name="idepref_xml_splitAttributes_summary">安排属性到新行</string>
+	<string name="idepref_xml_joinCDataLines_title">加入 CDATA 行</string>
+	<string name="idepref_xml_joinCDataLines_summary">规范 CDATA 内容。</string>
+	<string name="idepref_xml_joinComment_title">加入注释行</string>
+	<string name="idepref_xml_joinComment_summary">规范注释内容。</string>
+	<string name="idepref_xml_joinContent_title">加入内容行</string>
+	<string name="idepref_xml_joinContent_summary">规范元素内容</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_title">闭合标签前空格</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_summary">在自闭合标签结束括号前插入空格。</string>
+	<string name="idepref_xml_preserveEmptyContent_title">保留空内容</string>
+	<string name="idepref_xml_preserveEmptyContent_summary">保留元素内的空内容（空格、换行符、制表符等）。</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_title">保留属性换行符</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_summary">保留属性之间的换行符。</string>
+	<string name="idepref_xml_closingBrackNewLine_title">新行右括号</string>
+	<string name="idepref_xml_closingBrackNewLine_summary">将右括号放在新的一行上。</string>
+	<string name="idepref_xml_trimTrailingWs_title">删除行末空格</string>
+	<string name="idepref_xml_trimTrailingWs_summary">删除每行末尾多余的空格</string>
+	<string name="idepref_maxLineWidth_title">最大行宽</string>
+	<string name="idepref_maxLineWidth_summary">每行字符数最高上限</string>
+	<string name="idepref_splitAttrIndentSize_title">拆分属性缩进大小</string>
+	<string name="idepref_splitAttrIndentSize_summary">分割属性缩进的空格数。</string>
+	<string name="idepref_preservedNewLines_title">保留新行</string>
+	<string name="idepref_preservedNewLines_summary">应保留的最大连续换行数。</string>
+	<string name="idepref_emptyElements_title">空元素行为</string>
+	<string name="idepref_emptyElements_summary">选择空元素的格式化行为</string>
+	<string name="xml_formatting_options">XML 格式化选项</string>
+	<string name="xml_formatting_options_summary">配置 XML 格式化程序</string>
+
+	<!-- Preferences: build and run -->
+	<string name="pref_ide_configurations">IDE 配置</string>
+	<string name="idepref_ide_configurations_summary">设置和更新 IDE 配置</string>
+	<string name="idepref_build_clearCache_title">清除 Gradle 缓存</string>
+	<string name="idepref_build_clearCache_summary">清除 Gradle 缓存目录。这将删除 Gradle 下载的所有依赖项，所需的文件将在下一次构建中重新下载。</string>
+	<string name="idepref_build_customgradlecommands_title">Gradle 命令附加</string>
+	<string name="idepref_build_customgradlecommands_summary">选择执行每个任务时将添加的其他命令</string>
+	<string name="idepref_build_cpuCores_title">用于构建的 CPU 核心</string>
+	<string name="idepref_build_cpuCores_summary">如果手机在构建时过热或重启，请减少核心数。从下次构建起生效。</string>
+	<string name="build_cpu_cores_all">全部 %1$d 个核心</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="other">%1$d 个核心</item>
+	</plurals>
+	<string name="idepref_build_title">构建 &amp; 运行</string>
+	<string name="title_default_shell">在终端中使用系统 Shell</string>
+	<string name="msg_default_shell">如果选中，将在终端中使用“/system/bin/sh”。</string>
+	<string name="msg_clear_cache">这将删除 Gradle 创建的缓存目录。如果删除，下一次的构建可能需要更长的时间，因为 Gradle 将再次下载所需的文件。\n\n您确定要删除缓存吗？</string>
+	<string name="idepref_gradle_auto_tune_title">Gradle 自动调优</string>
+	<string name="idepref_gradle_auto_tune_summary">根据设备的硬件能力和当前温度状况自动调整 Gradle 构建设置。</string>
+	<string name="idepref_dependencies_updater_title">依赖项更新器</string>
+	<string name="idepref_dependencies_updater_summary">打开 build.gradle(.kts) 时显示更新对话框，自动更新已声明的依赖项。</string>
+	<string name="idepref_title_customGradleInstallation">自定义 Gradle 安装</string>
+	<string name="idepref_msg_customGradleInstallation">指定用于构建的自定义 Gradle 路径，这将会覆盖 gradle-wrapper.properties 中指定的版本</string>
+	<string name="idepref_buildnrun_summary">Gradle 构建配置。</string>
+	<string name="idepref_launchAppAfterInstall_title">安装后启动应用</string>
+	<string name="idepref_launchAppAfterInstall_summary">如果启用，IDE 安装应用程序后，将（不经确认）立即启动该应用程序。</string>
+	<string name="idepref_jdkVersion_title">JDK 版本</string>
+	<string name="idepref_jdkVersion_summary">当前选择：%1$s（更改需重启）</string>
+
+	<!-- Preferences: Git -->
+	<string name="idepref_git_summary">设置和更新 Git 配置</string>
+	<string name="idepref_git_author_title">作者身份</string>
+	<string name="idepref_git_author_summary">设置提交时使用的姓名和邮箱</string>
+	<string name="idepref_git_user_name_title">用户名</string>
+	<string name="idepref_git_user_name_summary">用作提交中的作者姓名</string>
+	<string name="idepref_git_user_email_title">用户邮箱</string>
+	<string name="idepref_git_user_email_summary">用作提交中的作者邮箱</string>
+	<string name="idepref_git_author_missing_warning">请在偏好设置中配置 Git 作者以启用提交。\n点按头像了解更多信息。</string>
+	<string name="idepref_git_add_commit_watermark">在提交中添加署名标记</string>
+	<string name="idepref_git_add_commit_watermark_summary">自动在 Git 提交中添加 AndroidIDE-dev 署名。可在 Git 标签页中针对单个项目停用。</string>
+	<string name="idepref_git_commit_watermark_title">提交署名标记</string>
+
+	<!-- Preferences: developer options -->
+	<string name="title_developer_options">开发者选项</string>
+	<string name="idepref_devOptions_summary">AndroidIDE 的实验和调试选项</string>
+	<string name="idepref_group_debugging">调试</string>
+	<string name="idepref_devOptions_dumpLogs_title">转储日志</string>
+	<string name="idepref_devOptions_dumpLogs_summary">将 AndroidIDE 日志转储到 $HOME/.androidide/logs</string>
+	<string name="idepref_devOptions_enableLogsender_title">启用 LogSender</string>
+	<string name="idepref_devOptions_enableLogsender_summary">禁用后，应用的日志将不会显示在 AndroidIDE 中</string>
+	<string name="idepref_devOptions_ideLogsDebugging_title">调试 IDE 日志</string>
+	<string name="idepref_devOptions_ideLogsDebugging_summary">在 IDE 日志中包含调试日志</string>
 </resources>

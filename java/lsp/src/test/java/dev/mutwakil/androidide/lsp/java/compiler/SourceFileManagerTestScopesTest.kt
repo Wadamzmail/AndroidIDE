@@ -33,6 +33,7 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.concurrent.thread
+import kotlin.concurrent.withLock
 
 /**
  * Java test sources compile in their own scope (ADFA-7115): a unit test sees main and its own
@@ -135,6 +136,34 @@ class SourceFileManagerTestScopesTest {
 		holder.join(5_000)
 
 		// The JAR file systems the manager reads are closed then, so it must be closed first.
+		assertThat(closedWhenRun.get(5, TimeUnit.SECONDS)).isTrue()
+	}
+
+	@Test
+	fun `a later clearCache waits for the managers an earlier one could not close yet`() {
+		val manager = SourceFileManager.forModule(module)
+		val held = CountDownLatch(1)
+		val release = CountDownLatch(1)
+		val holder =
+			thread(isDaemon = true) {
+				manager.compileLock().withLock {
+					held.countDown()
+					release.await(10, TimeUnit.SECONDS)
+				}
+			}
+		val closedWhenRun = CompletableFuture<Boolean>()
+		try {
+			assertThat(held.await(5, TimeUnit.SECONDS)).isTrue()
+			SourceFileManager.clearCache()
+
+			// As when a project closes right after its setup: this one closes every JAR file system.
+			SourceFileManager.clearCache { closedWhenRun.complete(manager.isClosed) }
+			assertThat(closedWhenRun.isDone).isFalse()
+		} finally {
+			release.countDown()
+		}
+		holder.join(5_000)
+
 		assertThat(closedWhenRun.get(5, TimeUnit.SECONDS)).isTrue()
 	}
 
