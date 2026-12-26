@@ -48,12 +48,15 @@ import java.util.concurrent.ConcurrentHashMap
  * @param scope Ends the coordinator when cancelled. Must run on background threads.
  * @param workspace The open project, or null while none is.
  * @param projectUpdates Emits whenever the Kotlin compiler is ready for a new or changed project.
+ * @param awaitIndexed Waits until the project's classes are indexed. Nothing is generated before, so
+ *   the two never compete for the CPU while a project opens.
  */
 class KotlinStubCoordinator(
 	private val scope: CoroutineScope,
 	private val generatorVersion: Int,
 	private val workspace: () -> Workspace?,
 	projectUpdates: Flow<*>,
+	private val awaitIndexed: suspend () -> Unit,
 	private val generate: suspend (File) -> KotlinJavaStubResult,
 	private val onStubsChanged: (Set<ModuleProject>) -> Unit,
 ) : KotlinStubWork {
@@ -146,6 +149,8 @@ class KotlinStubCoordinator(
 	/** Deletes the stubs that no longer apply and queues every source whose stubs are missing or outdated. */
 	private suspend fun reconcile() =
 		reconciling.withLock {
+			// Before deleting anything: stubs that are gone stay gone until the indexing ends.
+			awaitIndexed()
 			val outdated = LinkedHashSet<File>()
 			for (module in modules()) {
 				try {
@@ -207,6 +212,8 @@ class KotlinStubCoordinator(
 		change.regenerate.forEach { storeOf(module).invalidate(it) }
 		queue.submit(StubBatch(generate = change.regenerate.toSet()), KotlinStubGenerationQueue.Priority.BACKGROUND)
 	}
+
+	override suspend fun awaitReady() = awaitIndexed()
 
 	override suspend fun flush() {
 		val dirs = changedModuleDirs.toSet()

@@ -314,5 +314,6 @@ dependencies {
 	implementation(libs.koin.android)
 
 	testImplementation(projects.testing.unitTest)
+	testImplementation(libs.tests.kotlinx.coroutines)
 	androidTestImplementation(projects.testing.androidTest)
 }

@@ -28,10 +28,10 @@ Read this and [architecture.md](architecture.md) before changing the feature.
   it, so creating, deleting or externally changing a Kotlin file threw.
 - `javax.tools` is missing from `android.jar`, so generator tests run `javac` as a process.
 - `Stream.toList()` needs API 34; use `Collectors.toList()`.
+- `IndexingState.Idle` does not mean indexing is over; it may not have begun. Use `awaitIndexed()`.
 
 ## Next steps
 
-1. Show `KotlinStubService.progress` in the editor. The owner will point out the place in `BaseEditorActivity`.
-2. Try it on a device with a large project: time of the first open, and memory.
-3. Go to definition from Java to the Kotlin source. The light element's `kotlinOrigin` has the offset.
-4. Regenerate files whose inferred types depend on a changed file.
+1. Try it on a device with a large project: time of the first open, memory, and the status line.
+2. Go to definition from Java to the Kotlin source. The light element's `kotlinOrigin` has the offset.
+3. Regenerate files whose inferred types depend on a changed file.

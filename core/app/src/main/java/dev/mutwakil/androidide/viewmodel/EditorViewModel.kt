@@ -26,6 +26,7 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.GsonBuilder
+import dev.mutwakil.androidide.completion.kotlin.KotlinStubProgress
 import dev.mutwakil.androidide.indexing.service.IndexingState
 import dev.mutwakil.androidide.models.OpenedFilesCache
 import dev.mutwakil.androidide.models.SearchResult
@@ -289,10 +290,18 @@ class EditorViewModel : ViewModel() {
 	val isIndexing: Boolean
 		get() = indexingState is IndexingState.Indexing
 
-	/** The indexing text last written to the status slot, or null if none is shown. */
-	private var shownIndexingStatus: CharSequence? = null
+	/** The latest Kotlin stub generation progress the editor has observed. */
+	var stubProgress: KotlinStubProgress = KotlinStubProgress()
+		private set
 
-	/** The message the indexing text replaced in the status slot, restored when indexing ends. */
+	/** Whether background work that shows in the status slot is in flight. */
+	val isBackgroundWorkActive: Boolean
+		get() = isIndexing || stubProgress.isActive
+
+	/** The background work's text last written to the status slot, or null if none is shown. */
+	private var shownBackgroundStatus: CharSequence? = null
+
+	/** The message the background work's text replaced in the status slot, restored when the work ends. */
 	private var replacedStatus: CharSequence? = null
 
 	/** Records [state], as reported by the project's indexing service manager. */
@@ -300,28 +309,33 @@ class EditorViewModel : ViewModel() {
 		indexingState = state
 	}
 
+	/** Records [progress], as reported by `KotlinStubService`. */
+	internal fun onStubProgressChanged(progress: KotlinStubProgress) {
+		stubProgress = progress
+	}
+
 	/**
-	 * Updates the status slot for [indexingState], formatting its progress with [formatProgress].
+	 * Updates the status slot for [backgroundStatus], the text of the background work in flight, or null
+	 * when there is none.
 	 *
 	 * [isSlotOwnedElsewhere] is true while a build, project initialization or debugger start owns
-	 * the slot; see [resolveIndexingStatus].
+	 * the slot; see [resolveBackgroundStatus].
 	 */
-	fun updateIndexingStatus(
+	fun updateBackgroundStatus(
 		isSlotOwnedElsewhere: Boolean,
-		formatProgress: (done: Int, total: Int) -> CharSequence,
+		backgroundStatus: CharSequence?,
 	) {
-		val indexingStatus = (indexingState as? IndexingState.Indexing)?.let { formatProgress(it.done, it.total) }
 		val current = statusText
 		val next =
-			resolveIndexingStatus(isSlotOwnedElsewhere, indexingStatus, current, shownIndexingStatus, replacedStatus)
+			resolveBackgroundStatus(isSlotOwnedElsewhere, backgroundStatus, current, shownBackgroundStatus, replacedStatus)
 				?: return
-		if (indexingStatus != null && shownIndexingStatus?.contentEquals(current) != true) {
+		if (backgroundStatus != null && shownBackgroundStatus?.contentEquals(current) != true) {
 			replacedStatus = current
 		}
-		if (indexingStatus == null) {
+		if (backgroundStatus == null) {
 			replacedStatus = null
 		}
-		shownIndexingStatus = indexingStatus
+		shownBackgroundStatus = backgroundStatus
 		_statusText.value = next to CENTER
 	}
 
@@ -566,25 +580,24 @@ class EditorViewModel : ViewModel() {
 }
 
 /**
- * Decides what the status slot shows next for class indexing, or returns null to leave it alone.
+ * Decides what the status slot shows next for background work, or returns null to leave it alone.
  *
  * While [isSlotOwnedElsewhere] (a build, project initialization or debugger start is running) the
- * slot is left to that operation. Otherwise [indexingStatus], the progress text or null when
- * indexing is idle, takes it. When indexing ends the slot goes back to [replacedStatus], the message
- * the indexing text replaced (a build result, say), or is cleared if there was none. It does so
- * only if the slot still shows [shownIndexingStatus], the indexing text last written there, so a
- * newer message survives.
+ * slot is left to that operation. Otherwise [backgroundStatus], the progress text or null when no
+ * work is in flight, takes it. When the work ends the slot goes back to [replacedStatus], the message
+ * its text replaced (a build result, say), or is cleared if there was none. It does so only if the
+ * slot still shows [shownBackgroundStatus], the text last written there, so a newer message survives.
  */
-internal fun resolveIndexingStatus(
+internal fun resolveBackgroundStatus(
 	isSlotOwnedElsewhere: Boolean,
-	indexingStatus: CharSequence?,
+	backgroundStatus: CharSequence?,
 	currentStatus: CharSequence,
-	shownIndexingStatus: CharSequence?,
+	shownBackgroundStatus: CharSequence?,
 	replacedStatus: CharSequence? = null,
 ): CharSequence? =
 	when {
 		isSlotOwnedElsewhere -> null
-		indexingStatus != null -> indexingStatus.takeUnless { it.contentEquals(currentStatus) }
-		shownIndexingStatus?.contentEquals(currentStatus) == true -> replacedStatus ?: ""
+		backgroundStatus != null -> backgroundStatus.takeUnless { it.contentEquals(currentStatus) }
+		shownBackgroundStatus?.contentEquals(currentStatus) == true -> replacedStatus ?: ""
 		else -> null
 	}

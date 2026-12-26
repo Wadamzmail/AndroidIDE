@@ -9,6 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -22,6 +25,8 @@ class KotlinStubGenerationQueueTest {
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 	private val log = ArrayList<String>()
 	private val flushes = Channel<Unit>(Channel.UNLIMITED)
+
+	private val ready = MutableStateFlow(true)
 
 	/** What generating a file does; by default it succeeds. */
 	private val behaviour = HashMap<String, suspend (() -> Boolean) -> StubOutcome>()
@@ -42,6 +47,10 @@ class KotlinStubGenerationQueueTest {
 
 			override suspend fun flush() {
 				flushes.send(Unit)
+			}
+
+			override suspend fun awaitReady() {
+				ready.first { it }
 			}
 		}
 
@@ -155,6 +164,33 @@ class KotlinStubGenerationQueueTest {
 			queue.submit(StubBatch(generate = files("a")), USER)
 			withTimeout(5_000) { done.await() }
 			assertThat(attempts).isEqualTo(4)
+		}
+
+	@Test
+	fun `nothing runs or shows as running until the project is ready`() =
+		runBlocking<Unit> {
+			ready.value = false
+			queue.submit(StubBatch(generate = files("a")), USER)
+			delay(100)
+			assertThat(log).isEmpty()
+			assertThat(queue.progress.value.isActive).isFalse()
+			ready.value = true
+			awaitFlush()
+			assertThat(log).containsExactly("+a")
+		}
+
+	@Test
+	fun `a run pauses when the project stops being ready`() =
+		runBlocking<Unit> {
+			val release = holdWorker()
+			queue.submit(StubBatch(generate = files("a")), BACKGROUND)
+			ready.value = false
+			release()
+			delay(100)
+			assertThat(log).isEmpty()
+			ready.value = true
+			awaitFlush()
+			assertThat(log).containsExactly("+a")
 		}
 
 	@Test

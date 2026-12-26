@@ -18,6 +18,19 @@ before the servers go away. With the Kotlin server turned off in preferences, no
 
 Closing a document does nothing.
 
+## After indexing
+
+Generation starts when class indexing ("Indexing classes" in the status line) has ended, so the two do
+not compete for the CPU while a project opens. Reconciliation waits before it deletes anything, and the
+queue waits before each file. A build that starts indexing again therefore pauses a run half way, and a
+file saved during indexing is generated once it ends.
+
+`IndexingServiceManager.awaitIndexed()` is what they wait on. `state` would not do: it is `Idle` until a
+pass has submitted its first JAR, which is exactly when a project opens. So a pass is opened when it is
+requested, before its coroutine is launched, and `onProjectSynced` and `onBuildCompleted` hold one until
+the services they start have requested theirs. `GradleBuildService` calls `onBuildCompleted` before it
+posts `BuildCompletedEvent` for the same reason. Closing the project releases every waiter.
+
 ## Save-all is atomic
 
 `saveBatch` collects the files the save reports. Save events that arrive meanwhile join it, because the
@@ -58,4 +71,9 @@ open shows classes as they come instead of all at the end.
 ## Progress
 
 `KotlinStubService.progress` emits `KotlinStubProgress(current, completed, total)`, and an idle value
-between projects. It has no dependency on a view: `BaseEditorActivity` only needs to collect it.
+between projects. A run is reported only after 500 ms, or the status would flash on every save.
+
+`BaseEditorActivity` shows it the way it shows indexing: the same progress bar, and "Generating Kotlin
+stubs (4/20)" in the same status slot. A build, project setup or debugger start owns the slot first, then
+indexing, then stubs. `EditorViewModel.updateBackgroundStatus` puts back the message the text replaced,
+such as a build result, when the last of the two ends.

@@ -66,6 +66,7 @@ import dev.mutwakil.androidide.activities.MainActivity
 import dev.mutwakil.androidide.adapters.DiagnosticsAdapter
 import dev.mutwakil.androidide.adapters.SearchListAdapter
 import dev.mutwakil.androidide.app.EdgeToEdgeIDEActivity
+import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.databinding.ActivityEditorBinding
 import dev.mutwakil.androidide.databinding.ContentEditorBinding
 import dev.mutwakil.androidide.databinding.LayoutDiagnosticInfoBinding
@@ -1038,9 +1039,9 @@ abstract class BaseEditorActivity :
 
 	private fun onUpdateProgressBarVisibility() {
 		log.debug(
-			"onBuildStatusChanged: isInitializing: ${editorViewModel.isInitializing}, isBuildInProgress: ${editorViewModel.isBuildInProgress}, isIndexing: ${editorViewModel.isIndexing}",
+			"onBuildStatusChanged: isInitializing: ${editorViewModel.isInitializing}, isBuildInProgress: ${editorViewModel.isBuildInProgress}, isIndexing: ${editorViewModel.isIndexing}, isGeneratingStubs: ${editorViewModel.stubProgress.isActive}",
 		)
-		val visible = isStatusOwnedElsewhere || editorViewModel.isIndexing
+		val visible = isStatusOwnedElsewhere || editorViewModel.isBackgroundWorkActive
 		content.progressIndicator.visibility = if (visible) View.VISIBLE else View.GONE
 		invalidateOptionsMenu()
 	}
@@ -1053,38 +1054,48 @@ abstract class BaseEditorActivity :
 	private val isStatusOwnedElsewhere: Boolean
 		get() = editorViewModel.isBuildInProgress || editorViewModel.isInitializing
 
-	private fun onIndexingStateChanged(state: IndexingState) {
-		val wasIndexing = editorViewModel.isIndexing
-		editorViewModel.onIndexingStateChanged(state)
-		if (editorViewModel.isIndexing != wasIndexing) {
+	/** Runs [record], which stores a background progress in the view model, and shows the result. */
+	private fun onBackgroundProgress(record: EditorViewModel.() -> Unit) {
+		val wasActive = editorViewModel.isBackgroundWorkActive
+		editorViewModel.record()
+		if (editorViewModel.isBackgroundWorkActive != wasActive) {
 			onUpdateProgressBarVisibility()
 		}
-		onUpdateIndexingStatus()
+		onUpdateBackgroundStatus()
 	}
 
-	private fun onUpdateIndexingStatus() {
-		editorViewModel.updateIndexingStatus(isStatusOwnedElsewhere) { done, total ->
-			getString(string.status_indexing_classes, done, total)
+	private fun onUpdateBackgroundStatus() {
+		editorViewModel.updateBackgroundStatus(isStatusOwnedElsewhere, backgroundStatus())
+	}
+
+	/** Indexing comes first: stub generation waits for it, also when a build starts it again half way. */
+	private fun backgroundStatus(): CharSequence? {
+		val indexing = editorViewModel.indexingState
+		val stubs = editorViewModel.stubProgress
+		return when {
+			indexing is IndexingState.Indexing -> getString(string.status_indexing_classes, indexing.done, indexing.total)
+			stubs.isActive -> getString(string.status_generating_kotlin_stubs, stubs.completed, stubs.total)
+			else -> null
 		}
 	}
 
 	/*
 	 * Deferred to the next main-loop message: the callbacks that clear a slot-owning flag often
-	 * write their final status (e.g. "Build was cancelled") after clearing it, and the indexing
+	 * write their final status (e.g. "Build was cancelled") after clearing it, and the background
 	 * text must replace that write rather than be overwritten by it.
 	 */
-	private fun postIndexingStatusUpdate() {
-		lifecycleScope.launch(Dispatchers.Main) { onUpdateIndexingStatus() }
+	private fun postBackgroundStatusUpdate() {
+		lifecycleScope.launch(Dispatchers.Main) { onUpdateBackgroundStatus() }
 	}
 
 	private fun setupStateObservers() {
 		editorViewModel._isBuildInProgress.observe(this) {
 			onUpdateProgressBarVisibility()
-			postIndexingStatusUpdate()
+			postBackgroundStatusUpdate()
 		}
 		editorViewModel._isInitializing.observe(this) {
 			onUpdateProgressBarVisibility()
-			postIndexingStatusUpdate()
+			postBackgroundStatusUpdate()
 		}
 		editorViewModel._statusText.observe(this) {
 			content.bottomSheet.setStatus(
@@ -1104,7 +1115,10 @@ abstract class BaseEditorActivity :
 					ProjectManagerImpl
 						.getInstance()
 						.indexingServiceManager.state
-						.collect { state -> onIndexingStateChanged(state) }
+						.collect { state -> onBackgroundProgress { onIndexingStateChanged(state) } }
+				}
+				launch {
+					KotlinStubService.progress.collect { progress -> onBackgroundProgress { onStubProgressChanged(progress) } }
 				}
 			}
 		}

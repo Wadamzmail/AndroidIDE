@@ -17,18 +17,25 @@ package dev.mutwakil.androidide.completion.kotlin
 import dev.mutwakil.androidide.lsp.java.JavaLanguageServer
 import dev.mutwakil.androidide.lsp.kotlin.KotlinLanguageServer
 import dev.mutwakil.androidide.projects.IProjectManager
+import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import org.greenrobot.eventbus.EventBus
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Connects the [KotlinStubCoordinator] to the language servers of the open project, for as long as
@@ -41,12 +48,34 @@ object KotlinStubService {
 		val kotlinServer: KotlinLanguageServer,
 	)
 
+	private val SHOW_AFTER = 500.milliseconds
+
 	private val session = MutableStateFlow<Session?>(null)
 
-	/** The generation of the open project's stubs, whichever project that is. Collect it to show progress. */
+	/**
+	 * The progress to show for the open project's stubs, whichever project that is.
+	 *
+	 * A run shorter than [SHOW_AFTER] stays idle here: saving one file takes a moment, and the editor's
+	 * status would flash on every save.
+	 */
+	val progress: Flow<KotlinStubProgress> = progressOf(session.map { it?.coordinator?.progress })
+
 	@OptIn(ExperimentalCoroutinesApi::class)
-	val progress: Flow<KotlinStubProgress> =
-		session.flatMapLatest { it?.coordinator?.progress ?: flowOf(KotlinStubProgress()) }
+	internal fun progressOf(current: Flow<Flow<KotlinStubProgress>?>): Flow<KotlinStubProgress> =
+		current
+			.flatMapLatest { progress ->
+				val source = progress ?: flowOf(KotlinStubProgress())
+				source.map { it.isActive }.distinctUntilChanged().flatMapLatest { isActive ->
+					if (!isActive) {
+						flowOf(KotlinStubProgress())
+					} else {
+						flow {
+							delay(SHOW_AFTER)
+							emitAll(source)
+						}
+					}
+				}
+			}.distinctUntilChanged()
 
 	/** Does nothing when already running for [kotlinServer]. */
 	@Synchronized
@@ -63,6 +92,7 @@ object KotlinStubService {
 				generatorVersion = KotlinLanguageServer.JAVA_STUBS_VERSION,
 				workspace = { IProjectManager.getInstance().workspace },
 				projectUpdates = kotlinServer.projectUpdates.filter { it > 0 },
+				awaitIndexed = { ProjectManagerImpl.getInstance().currentIndexingServiceManager?.awaitIndexed() },
 				generate = { file -> kotlinServer.generateJavaStubs(file.toPath()) },
 				onStubsChanged = javaServer::onKotlinStubsChanged,
 			)

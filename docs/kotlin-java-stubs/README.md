@@ -23,7 +23,8 @@ server finds those on its source path.
 | Queue, save-all batches, priorities, retries | Done, tested |
 | Save, create, delete, rename, project open, build finished | Wired in `KotlinStubCoordinator`, tested with a fake generator |
 | Java source path, class names, imports, cache invalidation | Done, tested through a real Gradle project |
-| Progress in the editor | `KotlinStubService.progress` exists; nothing shows it yet |
+| Start after class indexing | Done, tested; `JarIndexingService.refresh` itself has no test |
+| Progress in the editor | Shown by `BaseEditorActivity` like indexing; the text logic is tested, the screen is not |
 | On a device | Not tried yet |
 
 Update this table with the code. A class that exists is not a feature that works.

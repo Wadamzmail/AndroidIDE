@@ -7,7 +7,7 @@ save / save-all / create / delete / rename        project ready / build finished
              KotlinStubCoordinator  <-------------  reconcile every module
                     |  one atomic batch
                     v
-          KotlinStubGenerationQueue     one worker, USER before BACKGROUND
+          KotlinStubGenerationQueue     one worker, USER before BACKGROUND, waits for indexing
                     |
                     v
    KotlinLanguageServer.generateJavaStubs(path)
@@ -70,3 +70,4 @@ as missing, so a module's first stubs would stay invisible until the project was
 5. Main code never sees a test's stubs.
 6. Java caches are dropped only when a stub file changed, and once per batch.
 7. One file's failure never stops the queue.
+8. Nothing is generated or deleted while classes are being indexed.

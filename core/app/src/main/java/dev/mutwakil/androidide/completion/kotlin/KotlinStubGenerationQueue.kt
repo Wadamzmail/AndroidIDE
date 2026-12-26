@@ -73,6 +73,9 @@ interface KotlinStubWork {
 
 	/** Runs whenever the queue empties, and now and then during a long run. */
 	suspend fun flush()
+
+	/** Waits until files may be processed. Runs before each one, so work can also pause half way. */
+	suspend fun awaitReady()
 }
 
 /**
@@ -145,6 +148,8 @@ class KotlinStubGenerationQueue(
 	private suspend fun drain() {
 		var lastFlush = System.nanoTime()
 		while (true) {
+			// Only with work waiting, so that an empty queue still reports itself idle.
+			if (hasRequests()) guarded("wait for the project") { work.awaitReady() }
 			val request = take() ?: break
 			val outcome =
 				guarded("process ${request.file}") {
@@ -162,6 +167,8 @@ class KotlinStubGenerationQueue(
 		}
 		guarded("flush") { work.flush() }
 	}
+
+	private fun hasRequests(): Boolean = synchronized(lock) { userRequests.isNotEmpty() || backgroundRequests.isNotEmpty() }
 
 	private fun take(): Request? =
 		synchronized(lock) {

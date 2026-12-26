@@ -17,6 +17,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -34,6 +36,7 @@ class KotlinStubCoordinatorTest {
 
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 	private val projectUpdates = MutableSharedFlow<Unit>(replay = 1)
+	private val indexed = MutableStateFlow(true)
 	private val notifications = Channel<Set<ModuleProject>>(Channel.UNLIMITED)
 	private val generated = Collections.synchronizedList(ArrayList<String>())
 
@@ -50,7 +53,7 @@ class KotlinStubCoordinatorTest {
 		every { workspace.findModuleForFile(any<File>(), any()) } answers {
 			listOf(app, lib).firstOrNull { firstArg<File>().startsWith(File(it.projectDirPath)) }
 		}
-		coordinator = KotlinStubCoordinator(scope, 1, { workspace }, projectUpdates, ::generate) { notifications.trySend(it) }
+		coordinator = KotlinStubCoordinator(scope, 1, { workspace }, projectUpdates, { indexed.first { it } }, ::generate) { notifications.trySend(it) }
 	}
 
 	@After
@@ -112,6 +115,30 @@ class KotlinStubCoordinatorTest {
 			awaitNotification()
 			while (File(lib.getJavaStubsSourceDir(ArtifactScope.Main), "B.java").takeIf(File::exists)?.readText() != "changed") delay(5)
 			assertThat(generated).containsExactly("B.kt")
+		}
+
+	@Test
+	fun `nothing is generated or deleted before the project is indexed`() =
+		runBlocking<Unit> {
+			val a = app.source("main/A.kt")
+			saved(a)
+			awaitNotification()
+			generated.clear()
+
+			indexed.value = false
+			app.source("main/A.kt", "changed")
+			projectUpdates.emit(Unit)
+			saved(app.source("main/B.kt"))
+			delay(200)
+			assertThat(generated).isEmpty()
+			assertThat(app.stubs()).containsExactly("A.java")
+
+			indexed.value = true
+			val stub = File(app.getJavaStubsSourceDir(ArtifactScope.Main), "A.java")
+			withTimeout(10_000) {
+				while ("B.java" !in app.stubs() || !stub.exists() || stub.readText() != "changed") delay(5)
+			}
+			assertThat(generated).containsExactly("A.kt", "B.kt")
 		}
 
 	@Test
