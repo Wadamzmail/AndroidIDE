@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
 import org.jetbrains.kotlin.analysis.utils.printer.PrettyPrinter
 import org.jetbrains.kotlin.com.intellij.psi.PsiClass
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
@@ -124,7 +125,7 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 
 	val classSymbol = classOrObject.symbol as? KaClassSymbol ?: return
 	val members =
-		overridableMembers(classSymbol) { name ->
+		overridableMembers(classSymbol, ctx.ktFile.packageFqName) { name ->
 			memoizedMatchLevel(ctx.matchLevelCache, name.asString(), ctx.partial) != MatchLevel.NO_MATCH
 		}
 	if (members.isEmpty()) return
@@ -216,7 +217,8 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 
 /**
  * The inherited functions and properties [classSymbol] can still override, whose names pass
- * [nameFilter].
+ * [nameFilter]. [filePackage] is the package of the class's file: a local class or an anonymous object
+ * has no class id to read it from.
  *
  * The scope is asked by name rather than filtered afterwards: in an Android class it holds the members
  * of the whole framework hierarchy, and every one it returns is materialized.
@@ -224,6 +226,7 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 @OptIn(KaExperimentalApi::class)
 internal fun KaSession.overridableMembers(
 	classSymbol: KaClassSymbol,
+	filePackage: FqName,
 	nameFilter: (Name) -> Boolean = { true },
 ): List<KaCallableSymbol> =
 	classSymbol.memberScope
@@ -234,7 +237,7 @@ internal fun KaSession.overridableMembers(
 				!member.isExtension &&
 				member.modality != KaSymbolModality.FINAL &&
 				member.origin != KaSymbolOrigin.DELEGATED &&
-				isDeclaredOutside(member, classSymbol)
+				isDeclaredOutside(member, classSymbol, filePackage)
 		}.sortedBy { it.name?.asString().orEmpty() }
 		.toList()
 
@@ -243,11 +246,12 @@ internal fun KaSession.overridableMembers(
 private fun KaSession.isDeclaredOutside(
 	member: KaCallableSymbol,
 	classSymbol: KaClassSymbol,
+	filePackage: FqName,
 ): Boolean {
 	val owner = member.fakeOverrideOriginal.containingSymbol
 	if (owner == classSymbol) return false
 	return member.visibility != KaSymbolVisibility.PACKAGE_PRIVATE ||
-		(owner as? KaClassSymbol)?.classId?.packageFqName == classSymbol.classId?.packageFqName
+		(owner as? KaClassSymbol)?.classId?.packageFqName == filePackage
 }
 
 @OptIn(KaExperimentalApi::class)

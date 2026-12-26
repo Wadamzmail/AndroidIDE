@@ -6,6 +6,8 @@ import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.activities.editor.EditorHandlerActivity
 import dev.mutwakil.androidide.app.BaseApplication
 import dev.mutwakil.androidide.handlers.transform.TransformProgress
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
+import dev.mutwakil.androidide.tooling.api.messages.result.BuildInfo
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
 import dev.mutwakil.androidide.tooling.events.internal.DefaultOperationDescriptor
 import dev.mutwakil.androidide.tooling.events.task.TaskOperationDescriptor
@@ -366,5 +368,22 @@ class EditorBuildEventListenerTransformTest {
 		}
 		assertThat(statusLines()).doesNotContain("Build successful")
 		assertThat(statusLines().last()).isEqualTo("BUILD SUCCESSFUL in 9m 1s")
+	}
+
+	@Test
+	fun `the result line of the last run does not hide the next run's counts`() {
+		stubStrings()
+		listener.onOutput("BUILD SUCCESSFUL in 9m 1s")
+		listener.onProgressEvent(count(3))
+		assertThat(statusLines().last()).isEqualTo("BUILD SUCCESSFUL in 9m 1s")
+
+		// Without an activity: a mocked one has no bottom sheet, which the rest of prepareBuild uses.
+		listener.release()
+		listener.prepareBuild(BuildInfo(BuildId.Unknown, emptyList()))
+		listener.setActivity(activity)
+		val before = statusLines().size
+		listener.onProgressEvent(count(5))
+
+		assertThat(statusLines()).hasSize(before + 1)
 	}
 }

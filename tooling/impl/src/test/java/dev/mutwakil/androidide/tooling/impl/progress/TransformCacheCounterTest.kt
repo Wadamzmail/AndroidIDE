@@ -110,4 +110,17 @@ class TransformCacheCounterTest {
 
 		assertThat(transformCacheEntryCount(t, linkCount = { 2L + 1_965 })).isEqualTo(1_965)
 	}
+
+	@Test
+	fun `entries the cache cleanup removes do not hide the ones added later`() {
+		val t = transforms("9.6.1")
+		t.addEntries(5, prefix = "old")
+		val counter = TransformCacheCounter(caches)
+
+		repeat(4) { File(t, "old$it").delete() }
+		counter.added()
+		t.addEntries(3)
+
+		assertThat(counter.added()).isEqualTo(3)
+	}
 }

@@ -72,6 +72,9 @@ internal fun insertImport(
 		return insertAfter(pkg, System.lineSeparator() + importText)
 	}
 
+	// File annotations must come before the imports.
+	ktFile.fileAnnotationList?.let { return insertAfter(it, System.lineSeparator() + importText) }
+
 	logger.info("insert {} at top", importText)
 	val start = Position(0, 0)
 	return listOf(

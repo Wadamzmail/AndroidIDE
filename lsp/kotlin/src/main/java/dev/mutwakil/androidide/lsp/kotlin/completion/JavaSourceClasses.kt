@@ -58,15 +58,25 @@ internal class JavaSourceClasses(
 				.sortedBy { it.name },
 		)
 
-	/** The simple names of the direct subpackages of [packageName] that hold a class, at any depth. */
+	/**
+	 * The simple names of the direct subpackages of [packageName] that hold a class [isVisible] accepts, at any
+	 * depth. Reads at most [JAVA_SOURCE_CLASS_LIMIT] files in all; a package it could not finish is kept.
+	 */
 	fun subpackages(
 		packageName: String,
 		prefix: String,
-	): List<String> =
-		childrenOf(packageName)
+		isVisible: (JvmSymbol) -> Boolean,
+	): List<String> {
+		var filesLeft = JAVA_SOURCE_CLASS_LIMIT
+		return childrenOf(packageName)
 			.filter { it !is SourceNode && it.name.startsWith(prefix, ignoreCase = true) }
-			.filter { sources(it) { true }.any() }
-			.map { it.name }
+			.filter { subpackage ->
+				sources(subpackage) { true }.any { source ->
+					abortIfCancelled()
+					filesLeft-- <= 0 || symbolOf(source)?.let(isVisible) == true
+				}
+			}.map { it.name }
+	}
 
 	private fun childrenOf(packageName: String): List<ClassTrie.Node> {
 		val node = if (packageName.isEmpty()) classes.root else classes.findNode(packageName)

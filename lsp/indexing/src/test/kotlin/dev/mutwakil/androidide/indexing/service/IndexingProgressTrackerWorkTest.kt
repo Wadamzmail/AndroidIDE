@@ -4,6 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.indexing.service.IndexingState.Idle
 import dev.mutwakil.androidide.indexing.service.IndexingState.Indexing
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -506,5 +508,32 @@ class IndexingProgressTrackerWorkTest {
 			val estimate = estimates.getValue(second)!!
 			assertThat(abs(estimate - trueRemaining) / trueRemaining).isLessThan(0.35)
 		}
+	}
+
+	@Test
+	fun `a reset while submitting settles at once and leaves later passes working`() {
+		val old = tracker.openPass()
+		old.track("a.jar", Job(), 10)
+
+		old.submitting {
+			tracker.reset()
+
+			assertThat(tracker.state.value).isEqualTo(Idle)
+			runBlocking { withTimeout(1_000) { tracker.awaitSettled() } }
+		}
+
+		tracker.openPass().track("b.jar", Job(), 10)
+		assertThat(indexing.total).isEqualTo(1)
+	}
+
+	@Test
+	fun `work done before the job was tracked counts, also when the job has finished`() {
+		val pass = tracker.openPass()
+		pass.submitting {
+			pass.track("rest.jar", Job(), 50)
+			pass.track("early.jar", Job().apply { complete() }, 50) { IndexingProgressTracker.WorkDone(50) }
+		}
+
+		assertThat(indexing.percent).isEqualTo(50)
 	}
 }

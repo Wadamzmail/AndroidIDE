@@ -10,14 +10,13 @@ import org.jetbrains.kotlin.com.intellij.openapi.vfs.VirtualFileManager
 import org.jetbrains.kotlin.com.intellij.psi.search.GlobalSearchScope
 import org.slf4j.LoggerFactory
 import java.io.IOException
-import java.nio.file.FileVisitResult
-import java.nio.file.Files
+import java.nio.file.DirectoryIteratorException
+import java.nio.file.LinkOption
 import java.nio.file.NotDirectoryException
 import java.nio.file.Path
-import java.nio.file.SimpleFileVisitor
-import java.nio.file.attribute.BasicFileAttributes
 import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
+import kotlin.io.path.listDirectoryEntries
 
 private val logger = LoggerFactory.getLogger(AbstractSourceModule::class.java)
 
@@ -25,46 +24,34 @@ private val logger = LoggerFactory.getLogger(AbstractSourceModule::class.java)
  * The `.kt` and `.java` files under [root], not following symlinked folders. A build or a delete can
  * remove a folder while it is being walked; `Path.walk` throws there, and the indexer's scope has no
  * exception handler, so this skips what cannot be read and goes on.
+ *
+ * Each folder is listed only when the sequence reaches it, so a cancelled scan stops the walk.
  */
-internal fun sourceFilesUnder(
-	root: Path,
-	onSourceFile: (Path) -> Unit = {},
-): List<Path> {
-	val files = mutableListOf<Path>()
-	Files.walkFileTree(
-		root,
-		object : SimpleFileVisitor<Path>() {
-			override fun visitFile(
-				file: Path,
-				attrs: BasicFileAttributes,
-			): FileVisitResult {
-				// A symlink to a folder arrives here too.
-				if ((file.extension == "kt" || file.extension == "java") && !file.isDirectory()) {
-					files.add(file)
-					onSourceFile(file)
-				}
-				return FileVisitResult.CONTINUE
+internal fun sourceFilesUnder(root: Path): Sequence<Path> =
+	sequence {
+		val pending = ArrayDeque(listOf(root))
+		while (pending.isNotEmpty()) {
+			val path = pending.removeLast()
+			if (if (path == root) path.isDirectory() else path.isDirectory(LinkOption.NOFOLLOW_LINKS)) {
+				pending.addAll(childrenOf(path).asReversed())
+			} else if ((path.extension == "kt" || path.extension == "java") && !path.isDirectory()) {
+				// A symlink to a folder is excluded here too.
+				yield(path)
 			}
+		}
+	}
 
-			override fun visitFileFailed(
-				file: Path,
-				exc: IOException,
-			): FileVisitResult {
-				skipped(file, exc)
-				return FileVisitResult.CONTINUE
-			}
-
-			override fun postVisitDirectory(
-				dir: Path,
-				exc: IOException?,
-			): FileVisitResult {
-				if (exc != null) skipped(dir, exc)
-				return FileVisitResult.CONTINUE
-			}
-		},
-	)
-	return files
-}
+/** What [folder] holds, by name; empty when it cannot be read. */
+private fun childrenOf(folder: Path): List<Path> =
+	try {
+		folder.listDirectoryEntries().sorted()
+	} catch (error: IOException) {
+		skipped(folder, error)
+		emptyList()
+	} catch (error: DirectoryIteratorException) {
+		skipped(folder, error.cause ?: IOException(error))
+		emptyList()
+	}
 
 private fun skipped(
 	path: Path,

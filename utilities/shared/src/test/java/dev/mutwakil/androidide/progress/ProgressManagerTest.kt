@@ -76,8 +76,13 @@ class ProgressManagerTest {
 		ProgressManager.instance.register(thread, checker)
 		ProgressManager.instance.unregister(thread)
 
-		ProgressManager.instance.cancel(thread)
+		try {
+			ProgressManager.instance.cancel(thread)
 
-		assertThat(checker.isCancelled()).isFalse()
+			assertThat(checker.isCancelled()).isFalse()
+		} finally {
+			// The cancel left a cancelled checker of its own on this thread, which later tests share.
+			ProgressManager.instance.unregister(thread)
+		}
 	}
 }

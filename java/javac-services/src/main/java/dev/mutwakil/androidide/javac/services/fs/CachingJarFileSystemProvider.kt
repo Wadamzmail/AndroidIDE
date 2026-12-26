@@ -41,8 +41,8 @@ import kotlin.io.path.pathString
  * Every open checks the JAR against [JarListingCache.SHARED]; when the JAR changed on disk, a new
  * file system is opened on the new listing. The superseded one is retired, not closed: javac's
  * archive containers keep the file system they opened until their file manager is closed, and a
- * closed one throws an unchecked `ClosedFileSystemException` from `Files.exists`. Retired file
- * systems are closed by [closeRetired] and [clearCache], once the file managers are gone.
+ * closed one throws an unchecked `ClosedFileSystemException` from `Files.exists`. [detach] hands over
+ * the retired file systems, to be closed once the file managers are gone.
  *
  * @author Akash Yadav
  */
@@ -131,47 +131,14 @@ object CachingJarFileSystemProvider : JarFileSystemProvider() {
 
 	fun newFileSystem(path: Path): FileSystem? = newFileSystem(path, mutableMapOf<String, Any>())
 
-	/** Closes every cached and retired file system. */
-	fun clearCache() {
-		cachedFs.values.forEach(this::closeFs)
-		cachedFs.clear()
-		closeRetired()
-	}
-
-	/** Closes the file systems superseded by a newer listing of their JAR; call only once no file manager holds them. */
-	fun closeRetired() {
-		while (true) {
-			closeFs(retired.poll() ?: return)
-		}
-	}
-
-	fun clearCaches(predicate: (Path) -> Boolean) = clearCachesForPaths { predicate(Paths.get(it)) }
-
-	fun clearCachesForPaths(predicate: (String) -> Boolean) {
-		val toRemove =
-			this.cachedFs.keys.mapNotNull {
-				return@mapNotNull if (predicate(it)) {
-					it
-				} else {
-					null
-				}
-			}
-
-		if (toRemove.isNotEmpty()) {
-			toRemove.forEach(this::clearCache)
-		}
-	}
-
-	fun clearCache(path: Path) {
-		clearCache(keyOf(path))
-	}
-
-	fun clearCache(path: String) {
-		val fs = cachedFs.remove(path)
-		if (fs != null) {
-			log.debug("Clearing cached JAR file system for path: {}", path)
-			closeFs(fs)
-		}
+	/**
+	 * Removes the cached file systems whose path [predicate] accepts, and every retired one, without closing them.
+	 * File managers may still read from them: run the returned function once those are closed, to close these.
+	 */
+	fun detach(predicate: (String) -> Boolean = { true }): () -> Unit {
+		val detached = cachedFs.keys.filter(predicate).mapNotNullTo(mutableListOf()) { cachedFs.remove(it) }
+		while (true) detached += retired.poll() ?: break
+		return { detached.forEach(this::closeFs) }
 	}
 
 	private fun closeFs(fs: CachedJarFileSystem) {

@@ -38,15 +38,30 @@ class SourceModuleWalkTest : KtLspTest() {
 		// The first file visited deletes the folder the walk has not reached yet.
 		var deleted = false
 		val files =
-			sourceFilesUnder(sourceRoot) { visited ->
-				if (!deleted) {
-					deleted = true
-					val other = folders.first { it != visited.parent }
-					assertThat(other.toFile().deleteRecursively()).isTrue()
-				}
-			}
+			sourceFilesUnder(sourceRoot)
+				.onEach { visited ->
+					if (!deleted) {
+						deleted = true
+						val other = folders.first { it != visited.parent }
+						assertThat(other.toFile().deleteRecursively()).isTrue()
+					}
+				}.toList()
 
 		assertThat(files).hasSize(1)
+	}
+
+	@Test
+	fun `the walk goes no further than its reader`() {
+		val folders = listOf("one", "two").map { sourceRoot.resolve(it).createDirectories() }
+		folders.forEach { it.resolve("${it.name}.kt").createFile() }
+
+		val files = sourceFilesUnder(sourceRoot).iterator()
+		val first = files.next()
+		val other = folders.first { it != first.parent }
+		val late = other.resolve("Late.kt").createFile()
+
+		// Added after the first file was read, so it is only seen if its folder had not been listed yet.
+		assertThat(files.asSequence().toList()).contains(late)
 	}
 
 	/**

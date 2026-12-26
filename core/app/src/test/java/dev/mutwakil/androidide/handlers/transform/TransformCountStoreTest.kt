@@ -119,6 +119,15 @@ class TransformCountStoreTest {
 	}
 
 	@Test
+	fun `a number that is no Int is ignored and the others are kept`() {
+		file.parentFile!!.mkdirs()
+		file.writeText("""{"sync":1e2147483648,"huge":4294967396,"$BUILD_KEY":871}""")
+		assertThat(store().expected("sync")).isNull()
+		assertThat(store().expected("huge")).isNull()
+		assertThat(store().expected(BUILD_KEY)?.total).isEqualTo(871)
+	}
+
+	@Test
 	fun `a failed write leaves the stored totals as they were`() {
 		assertThat(store().record(BUILD_KEY, 871, 1_000)).isTrue()
 		// A directory where the temp file goes makes the write fail before the stored file is touched.

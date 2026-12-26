@@ -350,30 +350,33 @@ abstract class JarIndexingService(
 			for ((i, entry) in toIndex.withIndex()) {
 				val (identity, jarPath, library) = entry
 				log.info("[{}] {} is {} as {}", id, jarPath, if (library != null) "imported" else "indexed", identity)
-				// Set once the job exists; until then (a job can start before indexSource returns) its
-				// reports are skipped, which costs nothing since counts are absolute.
+				// Set once the job exists. A job can start, and even finish, before indexSource returns: its
+				// reports are skipped until then, and track reads the counters below for what it did.
 				val ownJob = AtomicReference<Job?>()
+				val unitsDone = AtomicInteger()
+				val symbolsDone = AtomicInteger()
 				// Imports hold the write lock the scans share, so unreported they would read as a stalled
 				// rate and a time left of hours (ADFA-7443, seen on the J7 after the index was deleted).
 				val importer: (suspend (String) -> Int)? =
 					library?.let {
 						{
 							checkNotNull(prebuilt).importInto(index, identity) { rows ->
+								unitsDone.set(rows)
 								ownJob.get()?.let { pass.reportWork(identity, rows, job = it) }
 							}
 						}
 					}
 				val job =
 					index.indexSource(identity, skipIfExists = true, fingerprint = identity, importer = importer) { sourceId ->
-						val classFilesDone = AtomicInteger()
-						val symbolsDone = AtomicInteger()
 						scanTrackingUnreadable(jarPath, sourceId, identity, unreadableJars) {
-							val classes = classFilesDone.incrementAndGet()
+							val classes = unitsDone.incrementAndGet()
 							ownJob.get()?.let { pass.reportWork(identity, classes, symbolsDone.get(), it) }
 						}.onEach { symbolsDone.incrementAndGet() }
 					}
 				ownJob.set(job)
-				pass.track(identity, job, classFiles[i], symbolsPerUnit = library?.let { 1.0 })
+				pass.track(identity, job, classFiles[i], symbolsPerUnit = library?.let { 1.0 }) {
+					IndexingProgressTracker.WorkDone(unitsDone.get(), symbolsDone.get())
+				}
 				jobs += job
 			}
 		}

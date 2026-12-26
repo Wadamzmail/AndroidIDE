@@ -451,7 +451,10 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 			it.substringAfterLast(
 				'.',
 			)
-		} + javaSources?.subpackages(parentPath, partial).orEmpty()
+		} +
+			javaSources
+				?.subpackages(parentPath, partial) { visibility.isVisible(it, useSitePackage = currentPackage) }
+				.orEmpty()
 	).distinct()
 		.sorted()
 		.take(UNIMPORTED_SYMBOL_DISPLAY_LIMIT)

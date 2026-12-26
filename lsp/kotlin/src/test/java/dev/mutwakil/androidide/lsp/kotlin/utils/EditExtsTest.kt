@@ -115,4 +115,12 @@ class EditExtsTest : KtLspTest() {
 		assertEquals(9, edit.range.start.column)
 		assertEquals("${nl}import a.A", edit.newText)
 	}
+
+	@Test
+	fun `inserts after the annotations of a file that holds nothing else`() {
+		val edit = insert("@file:Suppress(\"unused\")", "a.A").single()
+		assertEquals(0, edit.range.start.line)
+		assertEquals(24, edit.range.start.column)
+		assertEquals("${nl}import a.A", edit.newText)
+	}
 }

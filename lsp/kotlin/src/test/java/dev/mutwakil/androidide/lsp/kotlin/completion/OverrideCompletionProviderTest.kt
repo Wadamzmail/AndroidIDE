@@ -736,6 +736,18 @@ class OverrideCompletionProviderTest : KtLspTest() {
 	}
 
 	@Test
+	fun `offers package-private Java members in local classes and objects of the same package only`() {
+		env.createFile("src", "lib/Base.java", "package lib; public class Base { void loadHidden() {} }")
+		val local = "fun f() { class Child : lib.Base() {\n\tloa\n} }"
+		val anonymous = "val child = object : lib.Base() {\n\tloa\n}"
+
+		for (body in listOf(local, anonymous)) {
+			assertEquals(listOf("loadHidden"), complete("package lib\n$body", "loa").map { it.ideLabel })
+			assertEquals(emptyList<String>(), complete("package app\n$body", "loa").map { it.ideLabel })
+		}
+	}
+
+	@Test
 	fun `keeps qualified signature types when a Java superclass has a colliding nested classifier`() {
 		env.createFile("src", "types/Payload.java", "package types; public class Payload {}")
 		env.createFile(

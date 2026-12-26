@@ -187,6 +187,8 @@ class EditorBuildEventListener(
 		annotatedBuild = false
 		stopTransformLine()
 		transformFormatter = null
+		// The last run's result line would keep this run's transform counts off the status line.
+		lastStatusLine = ""
 
 		val act = checkActivity("prepareBuild") ?: return
 

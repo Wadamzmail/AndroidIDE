@@ -27,6 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
@@ -107,6 +108,7 @@ class SourceFileManagerTestScopesTest {
 		val manager = SourceFileManager.forModule(module)
 		val held = CountDownLatch(1)
 		val release = CountDownLatch(1)
+		val closedWhenRun = CompletableFuture<Boolean>()
 		val holder =
 			thread(isDaemon = true) {
 				manager.compileLock().lock()
@@ -120,22 +122,20 @@ class SourceFileManagerTestScopesTest {
 		try {
 			assertThat(held.await(5, TimeUnit.SECONDS)).isTrue()
 			// Shutdown calls clearCache() and must not block (ILanguageServer.shutdown).
-			val clearer = thread(isDaemon = true) { SourceFileManager.clearCache() }
+			val clearer = thread(isDaemon = true) { SourceFileManager.clearCache { closedWhenRun.complete(manager.isClosed) } }
 			clearer.join(2_000)
 			assertThat(clearer.isAlive).isFalse()
 			// Not closed under a running compile (ADFA-7537); the next compile gets a new manager.
 			assertThat(manager.isClosed).isFalse()
+			assertThat(closedWhenRun.isDone).isFalse()
 			assertThat(SourceFileManager.forModule(module)).isNotSameInstanceAs(manager)
 		} finally {
 			release.countDown()
 		}
 		holder.join(5_000)
 
-		val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-		while (!manager.isClosed && System.nanoTime() < deadline) {
-			Thread.sleep(10)
-		}
-		assertThat(manager.isClosed).isTrue()
+		// The JAR file systems the manager reads are closed then, so it must be closed first.
+		assertThat(closedWhenRun.get(5, TimeUnit.SECONDS)).isTrue()
 	}
 
 	@Test

@@ -22,6 +22,7 @@ import dev.mutwakil.androidide.models.Position
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.FileManager
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
+import dev.mutwakil.androidide.projects.api.ModuleProject
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
@@ -105,7 +106,8 @@ class ProjectCompletionTest : KtLspTest() {
 		assertThat(widget.completionKind).isEqualTo(CompletionItemKind.CLASS)
 		assertThat(items.named("JavaWidgetListener").single().completionKind).isEqualTo(CompletionItemKind.INTERFACE)
 		assertThat(widget.additionalEditHandler).isInstanceOf(KotlinAutoImportEditHandler::class.java)
-		val edits = insertImport(env.ktFile(use), (widget.data as ClassCompletionData).className)
+		// A new file: the index worker may still hold the PSI of what `use` held before.
+		val edits = insertImport(createSourceFile("app/Unread.kt", "package app\n"), (widget.data as ClassCompletionData).className)
 		assertThat(edits.single().newText.trim()).isEqualTo("import widgets.JavaWidget")
 	}
 
@@ -157,5 +159,19 @@ class ProjectCompletionTest : KtLspTest() {
 		indexExtensions()
 		val text = "package app\n\nimport texts.shoutLoudly\n\nfun f(s: String?) = s?.shoutL|\n"
 		assertThat(complete(text).named("shoutLoudly")).hasSize(1)
+	}
+
+	@Test
+	fun `a package with no class the file can use is not offered in an import`() {
+		write("secret/JavaSecret.java", "package secret;\nclass JavaSecret { }")
+		write("secrets/open/JavaOpen.java", "package secrets.open;\npublic class JavaOpen { }")
+		ProjectManagerImpl
+			.getInstance()
+			.workspace!!
+			.subProjects
+			.filterIsInstance<ModuleProject>()
+			.forEach { it.indexSources() }
+
+		assertThat(complete("package app\n\nimport secre|\n").labels()).containsExactly("secrets")
 	}
 }

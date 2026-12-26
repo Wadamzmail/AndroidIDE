@@ -21,20 +21,17 @@
   android:layout_width="match_parent"
   android:layout_height="56dp">
 
-  <androidx.appcompat.widget.AppCompatTextView
+  <!-- Wraps, so that EditorBottomSheet can measure the block and grow the header for large fonts. -->
+  <TextView
     android:id="@+id/statusText"
     android:layout_width="0dp"
-    android:layout_height="0dp"
+    android:layout_height="wrap_content"
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
     android:gravity="center"
     android:ellipsize="end"
-    android:maxLines="2"
+    android:maxLines="3"
     android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-    app:autoSizeMaxTextSize="14sp"
-    app:autoSizeMinTextSize="10dp"
-    app:autoSizeTextType="uniform"
-    app:layout_constraintVertical_weight="2"
     app:layout_constraintBottom_toTopOf="@id/swipe_hint"
     app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintStart_toStartOf="parent"
@@ -44,7 +41,7 @@
   <TextView
     android:id="@+id/swipe_hint"
     android:layout_width="0dp"
-    android:layout_height="0dp"
+    android:layout_height="wrap_content"
     android:gravity="center"
     android:maxLines="1"
     android:text="@string/msg_swipe_up"
@@ -54,7 +51,6 @@
     app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toBottomOf="@id/statusText"
-    app:layout_constraintVertical_weight="1" />
+    app:layout_constraintTop_toBottomOf="@id/statusText" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

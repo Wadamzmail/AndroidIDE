@@ -1,6 +1,7 @@
 package dev.mutwakil.androidide.handlers
 
 import android.app.Application
+import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -14,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The status line has a fixed height, so its longest texts must shrink to fit it. */
+/** The header takes the height the status block measures at, with a floor, so its texts are never cut off or shrunk. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h700dp-xhdpi", application = Application::class)
@@ -35,18 +36,27 @@ class BuildStatusLineFitsTest {
 			)
 		val root = LayoutInflater.from(context).inflate(R.layout.layout_editor_build_status, null)
 		val status = root.findViewById<TextView>(R.id.statusText)
+		val hint = root.findViewById<TextView>(R.id.swipe_hint)
+		val fullSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, context.resources.displayMetrics)
 		val density = context.resources.displayMetrics.density
 
 		for (text in TEXTS) {
 			status.text = text
-			// The second pass lays the text out at the size chosen in the first.
-			repeat(2) {
-				root.measure(exactly(360 * density), exactly(56 * density))
-				root.layout(0, 0, root.measuredWidth, root.measuredHeight)
-			}
+			// As EditorBottomSheet measures it.
+			root.measure(exactly(360 * density), View.MeasureSpec.makeMeasureSpec((700 * density).toInt(), View.MeasureSpec.AT_MOST))
+			val floor = context.resources.getDimensionPixelSize(R.dimen.editor_sheet_collapsed_height)
+			val height = maxOf(floor, root.measuredHeight)
+			root.measure(exactly(360 * density), exactly(height.toFloat()))
+			root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+
 			val layout = status.layout
 			assertWithMessage(text).that(layout.getEllipsisCount(layout.lineCount - 1)).isEqualTo(0)
 			assertWithMessage(text).that(layout.height).isAtMost(status.height)
+			assertWithMessage(text).that(status.textSize).isEqualTo(fullSize)
+			assertWithMessage(text).that(status.top).isAtLeast(0)
+			assertWithMessage(text).that(hint.top).isAtLeast(status.bottom)
+			assertWithMessage(text).that(hint.bottom).isAtMost(height)
+			if (fontScale == 1f) assertWithMessage(text).that(height).isEqualTo(floor)
 		}
 	}
 

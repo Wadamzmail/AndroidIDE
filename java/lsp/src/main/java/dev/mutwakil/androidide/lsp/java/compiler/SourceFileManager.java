@@ -41,6 +41,7 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -48,6 +49,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Stream;
@@ -77,11 +79,33 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 	}
 
 	public static void clearCache() {
-		for (final SourceFileManager fileManager : cachedFileManagers.values()) {
-			fileManager.closeOnceFree();
+		clearCache(() -> {
+		});
+	}
+
+	/**
+	 * Forgets and closes every cached file manager, then runs {@code whenClosed}. Never waits: a file manager that a compile is using is closed once that compile lets go of it, and {@code whenClosed} then runs on another thread.
+	 */
+	public static void clearCache(@NonNull Runnable whenClosed) {
+		final List<SourceFileManager> fileManagers = new ArrayList<>();
+		for (final Key key : cachedFileManagers.keySet()) {
+			final SourceFileManager fileManager = cachedFileManagers.remove(key);
+			if (fileManager != null) {
+				fileManagers.add(fileManager);
+			}
 		}
 
-		cachedFileManagers.clear();
+		// One more than the file managers, so that none of them runs it before all have been asked to close.
+		final AtomicInteger open = new AtomicInteger(fileManagers.size() + 1);
+		final Runnable onClosed = () -> {
+			if (open.decrementAndGet() == 0) {
+				whenClosed.run();
+			}
+		};
+		for (final SourceFileManager fileManager : fileManagers) {
+			fileManager.closeOnceFree(onClosed);
+		}
+		onClosed.run();
 	}
 
 	public static SourceFileManager forModule(@NonNull ModuleProject project) {
@@ -307,22 +331,23 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 	/**
 	 * Closes this manager under its compile lock, so the close never overlaps a compile step (post, get or run) or a compiler's teardown on it; it can still land between a compile's post and its get. Never waits: clearCache() runs at shutdown, which must not block (ILanguageServer.shutdown), so while a compile holds the lock the close runs on a thread of its own once the lock is free.
 	 */
-	private void closeOnceFree() {
+	private void closeOnceFree(final Runnable onClosed) {
 		if (compileLock.tryLock()) {
 			try {
 				closeLogError();
 			} finally {
 				compileLock.unlock();
+				onClosed.run();
 			}
 			return;
 		}
 
-		final Thread deferred = new Thread(this::closeWhenLockFree, "SourceFileManagerClose");
+		final Thread deferred = new Thread(() -> closeWhenLockFree(onClosed), "SourceFileManagerClose");
 		deferred.setDaemon(true);
 		deferred.start();
 	}
 
-	private void closeWhenLockFree() {
+	private void closeWhenLockFree(final Runnable onClosed) {
 		compileLock.lock();
 		try {
 			closeLogError();
@@ -331,6 +356,7 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 			LOG.warn("Failed to close SourceFileManager", err);
 		} finally {
 			compileLock.unlock();
+			onClosed.run();
 		}
 	}
 

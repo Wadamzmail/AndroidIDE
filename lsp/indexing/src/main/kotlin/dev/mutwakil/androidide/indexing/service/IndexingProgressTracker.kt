@@ -96,7 +96,19 @@ class IndexingProgressTracker(
 			openPasses.clear()
 			pending.clear()
 			works.clear()
-			publish()
+			// Even inside [Pass.submitting]: a waiter in [awaitSettled] has nothing left to wait for.
+			heldPublish = false
+			publishNow()
+		}
+	}
+
+	/** Work a job has done: [units] of its work total, which yielded [symbols] symbols. */
+	data class WorkDone(
+		val units: Int,
+		val symbols: Int = 0,
+	) {
+		companion object {
+			val NONE = WorkDone(0)
 		}
 	}
 
@@ -122,12 +134,16 @@ class IndexingProgressTracker(
 		 * [symbolsPerUnit] fixes the weight of each unit of [workTotal] instead of measuring it, for work
 		 * not counted in class files: an import counts rows, one symbol each. Such a source stays out of
 		 * the average that weighs sources not yet measured.
+		 *
+		 * [workDone] reads what [job] has already done. A job can report, or even finish, before it is
+		 * tracked; those reports are ignored, so the work is read here, before its completion counts.
 		 */
 		fun track(
 			sourceId: String,
 			job: Job,
 			workTotal: Int = 0,
 			symbolsPerUnit: Double? = null,
+			workDone: () -> WorkDone = { WorkDone.NONE },
 		) {
 			synchronized(lock) {
 				if (this !in openPasses) return
@@ -140,7 +156,12 @@ class IndexingProgressTracker(
 				// A resubmit folded into the running job (BackgroundIndexer returns it) keeps that
 				// job's progress; resetting it would drop the source to its first class file's worth.
 				if (previous !== job || sourceId !in works) {
-					works[sourceId] = SourceWork(workTotal, symbolsPerUnit)
+					val early = workDone()
+					works[sourceId] =
+						SourceWork(workTotal, symbolsPerUnit).apply {
+							classesDone = early.units.coerceIn(0, workTotal)
+							symbolsDone = early.symbols
+						}
 					modelChanged = true
 				}
 				publish()
@@ -242,10 +263,10 @@ class IndexingProgressTracker(
 	}
 
 	private fun publish() {
-		if (holdDepth > 0) {
-			heldPublish = true
-			return
-		}
+		if (holdDepth > 0) heldPublish = true else publishNow()
+	}
+
+	private fun publishNow() {
 		if (pending.isNotEmpty() || openPasses.any { it.hasTracked }) {
 			var workTotal = finishedWork
 			var workDone = finishedWork

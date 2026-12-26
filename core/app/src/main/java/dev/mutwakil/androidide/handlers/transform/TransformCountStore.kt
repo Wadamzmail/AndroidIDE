@@ -80,7 +80,9 @@ class TransformCountStore(
 		return json
 			.entrySet()
 			.mapNotNull { (key, value) ->
-				if (value is JsonPrimitive && value.isNumber && value.asInt > 0) key to value.asInt else null
+				// Not asInt, which throws on a number such as 1e2147483648 and wraps one over Int's range.
+				val count = (value as? JsonPrimitive)?.takeIf { it.isNumber }?.asString?.toIntOrNull()
+				if (count != null && count > 0) key to count else null
 			}.toMap()
 	}
 

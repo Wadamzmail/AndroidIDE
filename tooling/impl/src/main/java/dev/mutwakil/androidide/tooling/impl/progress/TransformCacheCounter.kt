@@ -18,15 +18,29 @@ import java.nio.file.Path
  * its transforms to this count, to the progress shown and to the total the app saves afterwards.
  * The app can't tell such a build apart: the daemons it is told about (`onGradleDaemonStarted`)
  * are only the ones the Tooling API started, never a terminal build's.
+ *
+ * Two more follow from counting entries without listing their names, about 3,000 of them twice a second. A
+ * running transform can count before it finishes, since Gradle creates its `<hash>-<uuid>` folder first and
+ * renames it when done, so the count can be ahead by the transforms then running. And entries removed and
+ * added between the same two calls cancel out.
  */
 internal class TransformCacheCounter(
 	private val cachesDir: File,
 	private val entryCount: (File) -> Long = ::transformCacheEntryCount,
 ) {
-	private val baseline = total()
+	private var lastTotal = total()
+	private var added = 0L
 
-	/** Never below zero: Gradle's cache cleanup can remove old entries while a run adds new ones. */
-	fun added(): Int = (total() - baseline).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+	/**
+	 * Entries added so far. Adds up the rises between calls, so entries that Gradle's cache cleanup removes do not
+	 * hide the ones added after them. Not thread-safe.
+	 */
+	fun added(): Int {
+		val total = total()
+		added += (total - lastTotal).coerceAtLeast(0L)
+		lastTotal = total
+		return added.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+	}
 
 	// Every version's cache: a project's wrapper can select a Gradle other than the bundled one.
 	// Every build sharing this Gradle user home adds to it, not only this run (see the class KDoc).
