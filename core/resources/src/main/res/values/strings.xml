@@ -931,6 +931,15 @@
 	<string name="msg_no_importable_class_indexing">No importable class named \'%1$s\'. Libraries are still being indexed.</string>
 	<!-- Editor status line while library JARs are indexed for code completion. %1$d is the number of JARs finished, %2$d the number queued so far. -->
 	<string name="status_indexing_classes">Indexing classes (%1$d/%2$d)</string>
+	<!-- Editor status line once indexing progress is known. %1$d is the percent of class files indexed. -->
+	<string name="status_indexing_percent">Indexing classes: %1$d%%</string>
+	<!-- %1$d is the percent done, %2$s the time left, e.g. "less than a minute left" or "about 2 min left". -->
+	<string name="status_indexing_percent_eta">Indexing classes: %1$d%%, %2$s</string>
+	<string name="status_indexing_less_than_minute">less than a minute left</string>
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="one">about %d min left</item>
+		<item quantity="other">about %d min left</item>
+	</plurals>
 	<!-- Editor status line, after indexing, while Java stubs are generated so Java code can use Kotlin classes. %1$d is the number of Kotlin files finished, %2$d the number queued so far. -->
 	<string name="status_generating_kotlin_stubs">Generating Kotlin stubs (%1$d/%2$d)</string>
 	<!-- Status line, left part, when the total is unknown. %1$s is the number of preparation steps (Gradle transforms) finished so far; one library can take several, so the line says steps, not libraries. -->
