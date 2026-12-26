@@ -830,6 +830,11 @@ open class IDEEditor @JvmOverloads constructor(
 		colorScheme = SchemeAndroidIDE.newInstance(context)
 		inputType = createInputTypeFlags()
 
+		// Off, because sora-editor also takes phones and emulators that report a wrong keyboard
+		// configuration for having a hardware keyboard. The system hides the soft keyboard itself
+		// when a real one is connected, as the user set it.
+		isDisableSoftKbdIfHardKbdAvailable = false
+
 		val window = EditorCompletionWindow(this)
 		window.setAdapter(CompletionListAdapter())
 		replaceComponent(EditorAutoCompletion::class.java, window)
