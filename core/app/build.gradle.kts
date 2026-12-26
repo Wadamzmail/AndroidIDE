@@ -140,7 +140,9 @@ android {
 		}
 
 		jniLibs {
-			useLegacyPackaging = false
+			// Compress the native libraries in the APK; the installer extracts them. AGP 9 rejects
+			// android:extractNativeLibs="true" in the manifest, which did this before.
+			useLegacyPackaging = true
 		}
 	}
 
