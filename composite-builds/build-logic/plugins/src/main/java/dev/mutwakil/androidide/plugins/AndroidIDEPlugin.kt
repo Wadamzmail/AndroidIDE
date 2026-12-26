@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.plugins
 
+import com.android.build.api.dsl.TestedExtension
 import com.android.build.api.dsl.ApplicationExtension
 import dev.mutwakil.androidide.build.config.isFDroidBuild
 import dev.mutwakil.androidide.plugins.util.isAndroidModule
@@ -55,7 +56,11 @@ class AndroidIDEPlugin : Plugin<Project> {
     }
 
     val taskName = when {
-      isAndroidModule -> "testDebugUnitTest"
+      // AGP 9 makes unit tests for the test build type only, and testing:benchmarks tests release.
+      isAndroidModule -> {
+        val testBuildType = extensions.getByType(TestedExtension::class.java).testBuildType
+        "test${testBuildType.replaceFirstChar { it.uppercase() }}UnitTest"
+      }
       else -> "test"
     }
 
