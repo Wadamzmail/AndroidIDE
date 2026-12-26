@@ -25,6 +25,7 @@ import dev.mutwakil.androidide.build.config.MVN_GROUP_ID
 import dev.mutwakil.androidide.build.config.ProjectConfig
 import dev.mutwakil.androidide.build.config.VersionUtils
 import dev.mutwakil.androidide.build.config.downloadVersion
+import dev.mutwakil.androidide.build.config.fullVersionName
 import dev.mutwakil.androidide.build.config.publishingVersion
 import dev.mutwakil.androidide.build.config.replaceContents
 import dev.mutwakil.androidide.build.config.simpleVersionName
@@ -62,7 +63,7 @@ tasks.create("generateBuildInfo") {
         "PACKAGE_NAME" to BuildConfig.PACKAGE_NAME,
         "MVN_GROUP_ID" to MVN_GROUP_ID,
 
-        "VERSION_NAME" to rootProject.version.toString(),
+        "VERSION_NAME" to rootProject.fullVersionName,
         "VERSION_NAME_SIMPLE" to rootProject.simpleVersionName,
         "VERSION_NAME_PUBLISHING" to rootProject.publishingVersion,
         "VERSION_NAME_DOWNLOAD" to rootProject.downloadVersion,

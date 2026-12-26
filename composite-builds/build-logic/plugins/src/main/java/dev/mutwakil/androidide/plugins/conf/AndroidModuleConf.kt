@@ -25,6 +25,7 @@ import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.FilterConfiguration
 import dev.mutwakil.androidide.build.config.BuildConfig
 import dev.mutwakil.androidide.build.config.FDroidConfig
+import dev.mutwakil.androidide.build.config.fullVersionName
 import dev.mutwakil.androidide.build.config.isFDroidBuild
 import dev.mutwakil.androidide.build.config.projectVersionCode
 import dev.mutwakil.androidide.plugins.util.SdkUtils.getAndroidJar
@@ -159,7 +160,7 @@ private fun Project.configureApplicationDefaults(android: ApplicationExtension) 
   android.defaultConfig.apply {
     targetSdk = BuildConfig.TARGET_SDK
     versionCode = projectVersionCode
-    versionName = rootProject.version.toString()
+    versionName = fullVersionName
 
     // required
     multiDexEnabled = true
