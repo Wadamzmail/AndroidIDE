@@ -96,7 +96,11 @@ buildscript {
 		mavenCentral()
 	}
 	dependencies {
-		classpath("com.mooltiverse.oss.nyx:gradle:3.1.4")
+		classpath("com.mooltiverse.oss.nyx:gradle:3.1.4") {
+			// Every plugin sees this classpath first. Nashorn brings ASM 7, which is too old for the
+			// Android Gradle Plugin, and Nyx needs it only to run JavaScript in templates.
+			exclude(group = "org.openjdk.nashorn")
+		}
 	}
 }
 
