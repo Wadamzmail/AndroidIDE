@@ -35,121 +35,121 @@ import java.util.Objects;
 
 public class SymbolInputAdapter extends RecyclerView.Adapter<SymbolInputAdapter.VH> {
 
-  private static final List<Character> pairs;
+	private static final List<Character> pairs;
 
-  static {
-    pairs = new ArrayList<>();
-    pairs.add('}');
-    pairs.add(')');
-    pairs.add(']');
-    pairs.add('"');
-    pairs.add('\'');
-    pairs.add('>');
-  }
+	static {
+		pairs = new ArrayList<>();
+		pairs.add('}');
+		pairs.add(')');
+		pairs.add(']');
+		pairs.add('"');
+		pairs.add('\'');
+		pairs.add('>');
+	}
 
-  private IDEEditor editor;
-  private final List<Symbol> symbols;
+	private IDEEditor editor;
+	private final List<Symbol> symbols;
 
-  public SymbolInputAdapter(IDEEditor editor) {
-    this(editor, null);
-  }
+	public SymbolInputAdapter(IDEEditor editor) {
+		this(editor, null);
+	}
 
-  public SymbolInputAdapter(IDEEditor editor, List<Symbol> symbols) {
-    this.editor = editor;
-    this.symbols = new ArrayList<>();
-    this.updateItems(symbols);
-  }
+	public SymbolInputAdapter(IDEEditor editor, List<Symbol> symbols) {
+		this.editor = editor;
+		this.symbols = new ArrayList<>();
+		this.updateItems(symbols);
+	}
 
-  private void updateItems(List<Symbol> symbols) {
-    if (symbols == null) {
-      return;
-    }
+	@Override
+	public int getItemCount() {
+		return symbols.size();
+	}
 
-    this.symbols.clear();
-    this.symbols.addAll(symbols);
-    this.symbols.removeIf(Objects::isNull);
-  }
+	@Override
+	public void onBindViewHolder(@NonNull VH holder, int position) {
+		final Symbol symbol = symbols.get(position);
+		holder.binding.symbol.setText(symbol.getLabel());
+		holder.binding.symbol.setTextColor(
+				resolveAttr(holder.binding.symbol.getContext(), R.attr.colorOnSurface));
+		holder.binding.symbol.setOnClickListener(
+				__ -> insertSymbol(symbol.getCommit(), symbol.getOffset()));
+	}
 
-  @SuppressLint("NotifyDataSetChanged")
-  public void refresh(IDEEditor editor, List<Symbol> newSymbols) {
-    this.editor = Objects.requireNonNull(editor);
+	@NonNull
+	@Override
+	public VH onCreateViewHolder(@NonNull ViewGroup parent, int itemType) {
+		return new VH(
+				LayoutSymbolItemBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+	}
 
-    if (this.symbols.equals(newSymbols)) {
-      // no need to update symbols
-      return;
-    }
+	@SuppressLint("NotifyDataSetChanged")
+	public void refresh(IDEEditor editor, List<Symbol> newSymbols) {
+		this.editor = Objects.requireNonNull(editor);
 
-    updateItems(newSymbols);
-    notifyDataSetChanged();
-  }
+		if (this.symbols.equals(newSymbols)) {
+			// no need to update symbols
+			return;
+		}
 
-  @NonNull
-  @Override
-  public VH onCreateViewHolder(@NonNull ViewGroup parent, int itemType) {
-    return new VH(
-        LayoutSymbolItemBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
-  }
+		updateItems(newSymbols);
+		notifyDataSetChanged();
+	}
 
-  @Override
-  public void onBindViewHolder(@NonNull VH holder, int position) {
-    final Symbol symbol = symbols.get(position);
-    holder.binding.symbol.setText(symbol.getLabel());
-    holder.binding.symbol.setTextColor(
-        resolveAttr(holder.binding.symbol.getContext(), R.attr.colorOnSurface));
-    holder.binding.symbol.setOnClickListener(
-        __ -> insertSymbol(symbol.getCommit(), symbol.getOffset()));
-  }
+	void insertSymbol(String text, int selectionOffset) {
+		if (selectionOffset < 0 || selectionOffset > text.length()) {
+			return;
+		}
 
-  @Override
-  public int getItemCount() {
-    return symbols.size();
-  }
+		final var controller = editor.getSnippetController();
+		if ("\t".equals(text) && controller.isInSnippet()) {
+			controller.shiftToNextTabStop();
+			return;
+		}
 
-  void insertSymbol(String text, int selectionOffset) {
-    if (selectionOffset < 0 || selectionOffset > text.length()) {
-      return;
-    }
+		if ("\t".equals(text)) {
+			editor.indentOrCommitTab();
+			return;
+		}
 
-    final var controller = editor.getSnippetController();
-    if ("\t".equals(text) && controller.isInSnippet()) {
-      controller.shiftToNextTabStop();
-      return;
-    }
+		var cur = editor.getText().getCursor();
+		if (cur.isSelected()) {
+			editor
+					.getText()
+					.delete(cur.getLeftLine(), cur.getLeftColumn(), cur.getRightLine(), cur.getRightColumn());
+			editor.notifyIMEExternalCursorChange();
+		}
 
-    if ("\t".equals(text)) {
-      editor.indentOrCommitTab();
-      return;
-    }
+		if (cur.getLeftColumn() < editor.getText().getColumnCount(cur.getLeftLine())
+				&& text.length() == 1
+				&& text.charAt(0) == editor.getText().charAt(cur.getLeftLine(), cur.getLeftColumn())
+				&& pairs.contains(text.charAt(0))) {
+			editor.moveSelection(SelectionMovement.RIGHT);
+		} else {
+			editor.commitText(text);
+			if (selectionOffset != text.length()) {
+				editor.setSelection(
+						cur.getRightLine(), cur.getRightColumn() - (text.length() - selectionOffset));
+			}
+		}
+	}
 
-    var cur = editor.getText().getCursor();
-    if (cur.isSelected()) {
-      editor
-          .getText()
-          .delete(cur.getLeftLine(), cur.getLeftColumn(), cur.getRightLine(), cur.getRightColumn());
-      editor.notifyIMEExternalCursorChange();
-    }
+	private void updateItems(List<Symbol> symbols) {
+		if (symbols == null) {
+			return;
+		}
 
-    if (cur.getLeftColumn() < editor.getText().getColumnCount(cur.getLeftLine())
-        && text.length() == 1
-        && text.charAt(0) == editor.getText().charAt(cur.getLeftLine(), cur.getLeftColumn())
-        && pairs.contains(text.charAt(0))) {
-      editor.moveSelection(SelectionMovement.RIGHT);
-    } else {
-      editor.commitText(text);
-      if (selectionOffset != text.length()) {
-        editor.setSelection(
-            cur.getRightLine(), cur.getRightColumn() - (text.length() - selectionOffset));
-      }
-    }
-  }
+		this.symbols.clear();
+		this.symbols.addAll(symbols);
+		this.symbols.removeIf(Objects::isNull);
+	}
 
-  public static class VH extends RecyclerView.ViewHolder {
+	public static class VH extends RecyclerView.ViewHolder {
 
-    LayoutSymbolItemBinding binding;
+		LayoutSymbolItemBinding binding;
 
-    public VH(LayoutSymbolItemBinding binding) {
-      super(binding.getRoot());
-      this.binding = binding;
-    }
-  }
+		public VH(LayoutSymbolItemBinding binding) {
+			super(binding.getRoot());
+			this.binding = binding;
+		}
+	}
 }
