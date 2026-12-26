@@ -92,7 +92,13 @@ tasks.create("generateBuildInfo") {
 }
 
 tasks.withType<JavaCompile> { dependsOn("generateBuildInfo") }
-tasks.withType<Jar> { dependsOn("generateBuildInfo") }
+tasks.withType<Jar> {
+  dependsOn("generateBuildInfo")
+
+  // Same sources, same bytes, so what hashes this jar's contents does not re-run for nothing.
+  isPreserveFileTimestamps = false
+  isReproducibleFileOrder = true
+}
 
 afterEvaluate {
   extensions.configure<PublishingExtension>("publishing") {
