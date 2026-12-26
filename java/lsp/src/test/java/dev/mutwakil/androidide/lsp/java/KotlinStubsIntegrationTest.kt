@@ -96,6 +96,21 @@ class KotlinStubsIntegrationTest {
 	}
 
 	@Test
+	fun `a request that has compiled but not read the result survives a stub change`() {
+		val file =
+			app.compileJavaSourceClasses
+				.allSources()
+				.first()
+				.file
+		val source = SourceFileObject(file, "package com.itsaky.test.app;\nclass UsesKotlin { }", Instant.now())
+		val compiler = JavaCompilerProvider.get(app)
+		val compiled = compiler.compile(listOf(source))
+		app.writeStub("Added", "")
+		assertThat(compiled.get { it.task.context }).isNotNull()
+		assertThat(JavaCompilerProvider.get(app)).isNotSameInstanceAs(compiler)
+	}
+
+	@Test
 	fun `a stubbed class is offered by name for completion and import`() {
 		app.writeStub("ZebraFromKotlin", "")
 		val compiler = JavaCompilerProvider.get(app)

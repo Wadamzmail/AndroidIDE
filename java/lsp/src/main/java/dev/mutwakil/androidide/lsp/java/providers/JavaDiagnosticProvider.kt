@@ -27,8 +27,6 @@ import dev.mutwakil.androidide.projects.FileManager
 import dev.mutwakil.androidide.projects.IProjectManager
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
-import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -37,8 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @author Akash Yadav
  */
 class JavaDiagnosticProvider {
-	private val analyzeTimestamps = ConcurrentHashMap<Path, Instant>()
-	private var cachedDiagnostics = DiagnosticResult.NO_UPDATE
+	private val cache = DiagnosticCache()
 	private var analyzing = AtomicBoolean(false)
 	private var analyzingThread: AnalyzingThread? = null
 
@@ -59,11 +56,9 @@ class JavaDiagnosticProvider {
 		log.debug("Analyzing: {}", file)
 
 		val modifiedAt = FileManager.getLastModified(file)
-		val analyzedAt = analyzeTimestamps[file]
-
-		if (analyzedAt?.isAfter(modifiedAt) == true) {
+		cache.get(file, modifiedAt)?.let { cached ->
 			log.debug("Using cached analyze results...")
-			return cachedDiagnostics
+			return cached
 		}
 
 		analyzingThread?.let { analyzingThread ->
@@ -95,12 +90,12 @@ class JavaDiagnosticProvider {
 	}
 
 	fun clearTimestamp(file: Path) {
-		analyzeTimestamps.remove(file)
+		cache.forget(file)
 	}
 
 	/** Makes the next request for any file analyze it, whether or not it changed. */
 	fun clearTimestamps() {
-		analyzeTimestamps.clear()
+		cache.invalidate()
 	}
 
 	private fun doAnalyze(
@@ -113,7 +108,7 @@ class JavaDiagnosticProvider {
 				// The returned list is accessed and the list returned by Collections.emptyList()
 				// throws exception when trying to access.
 				log.info("Using cached diagnostics")
-				cachedDiagnostics
+				cache.latest
 			} else {
 				DiagnosticResult(
 					file,
@@ -143,6 +138,7 @@ class JavaDiagnosticProvider {
 		}
 
 		override fun run() {
+			val generation = cache.generation
 			result =
 				try {
 					compiler.compile(file).get { task -> doAnalyze(file, task) }
@@ -157,8 +153,7 @@ class JavaDiagnosticProvider {
 					compiler.destroy()
 					analyzing.set(false)
 				}.also {
-					cachedDiagnostics = it
-					analyzeTimestamps[file] = Instant.now()
+					cache.put(file, it, generation)
 				}
 		}
 	}

@@ -25,13 +25,18 @@ class KotlinStubSourcePath(
 ) {
 	private val roots = roots.map { it.toAbsolutePath().normalize() }
 
-	@Volatile
 	private var classes: ClassTrie? = null
 
 	/** The top-level classes that have a stub. */
+	@Synchronized
 	fun classes(): ClassTrie = classes ?: readClasses().also { classes = it }
 
-	/** Makes [classes] read the directories again. Call it whenever a stub is added or removed. */
+	/**
+	 * Makes [classes] read the directories again. Call it whenever a stub is added or removed.
+	 *
+	 * Waits for a read in progress, which would otherwise put back the classes from before the change.
+	 */
+	@Synchronized
 	fun invalidate() {
 		classes = null
 	}

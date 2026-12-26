@@ -6,6 +6,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 class KotlinStubSourcePathTest {
 	@get:Rule
@@ -52,6 +54,24 @@ class KotlinStubSourcePathTest {
 		assertThat(stubs.classes().allClassNames()).containsExactly("a.One")
 		stubs.invalidate()
 		assertThat(stubs.classes().allClassNames()).containsExactly("a.One", "Default")
+	}
+
+	@Test
+	fun `a read in progress cannot undo an invalidation`() {
+		repeat(50) { app.stub("p$it/Existing.java") }
+		val isDone = AtomicBoolean()
+		val reader = thread { while (!isDone.get()) stubs.classes() }
+		try {
+			repeat(300) {
+				app.stub("a/Added$it.java")
+				stubs.invalidate()
+				Thread.sleep(1)
+				assertThat(stubs.classes().allClassNames()).contains("a.Added$it")
+			}
+		} finally {
+			isDone.set(true)
+			reader.join()
+		}
 	}
 
 	@Test

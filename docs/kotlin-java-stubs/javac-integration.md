@@ -26,12 +26,14 @@ stub classes too. Without this a Kotlin class would resolve once written but nev
 
 1. makes the stub paths list their classes again;
 2. drops every compiler whose module changed or compiles against one that did. Marking it stale is not
-   enough, because a `ReusableContext` keeps the classes it has read across compiles;
+   enough, because a `ReusableContext` keeps the classes it has read across compiles. They are not
+   destroyed: a request may be between `compile` and `get`, and destroying would clear its result;
 3. resets the completion cache;
-4. forgets diagnostic timestamps. They compare the Java file's own time, which a Kotlin change leaves alone;
+4. forgets diagnostic timestamps. They compare the Java file's own time, which a Kotlin change leaves
+   alone. An analysis already running does not store its result (`DiagnosticCache.generation`);
 5. analyzes the open file again.
 
-It waits for a compile in progress, so call it from a background thread.
+It waits for a class listing in progress, so call it from a background thread.
 
 ## Go to definition
 
