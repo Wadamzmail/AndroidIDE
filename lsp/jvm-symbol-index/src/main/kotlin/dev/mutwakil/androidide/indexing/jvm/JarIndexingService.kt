@@ -1,6 +1,18 @@
 package dev.mutwakil.androidide.indexing.jvm
 
 import android.content.Context
+import dev.mutwakil.androidide.indexing.IndexSessionLifetime
+import dev.mutwakil.androidide.indexing.api.PathLink
+import dev.mutwakil.androidide.indexing.api.PathRecord
+import dev.mutwakil.androidide.indexing.service.IndexKey
+import dev.mutwakil.androidide.indexing.service.IndexRegistry
+import dev.mutwakil.androidide.indexing.service.IndexingProgressTracker
+import dev.mutwakil.androidide.indexing.service.IndexingService
+import dev.mutwakil.androidide.projects.ProjectManagerImpl
+import dev.mutwakil.androidide.projects.api.Workspace
+import dev.mutwakil.androidide.projects.reportUnreadableClasspathJars
+import dev.mutwakil.androidide.sqlite.CoGoSQLite
+import dev.mutwakil.androidide.tasks.cancelIfActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -16,18 +28,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-import dev.mutwakil.androidide.indexing.IndexSessionLifetime
-import dev.mutwakil.androidide.indexing.api.PathLink
-import dev.mutwakil.androidide.indexing.api.PathRecord
-import dev.mutwakil.androidide.indexing.service.IndexKey
-import dev.mutwakil.androidide.indexing.service.IndexRegistry
-import dev.mutwakil.androidide.indexing.service.IndexingProgressTracker
-import dev.mutwakil.androidide.indexing.service.IndexingService
-import dev.mutwakil.androidide.projects.ProjectManagerImpl
-import dev.mutwakil.androidide.projects.api.Workspace
-import dev.mutwakil.androidide.projects.reportUnreadableClasspathJars
-import dev.mutwakil.androidide.sqlite.CoGoSQLite
-import dev.mutwakil.androidide.tasks.cancelIfActive
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.Path

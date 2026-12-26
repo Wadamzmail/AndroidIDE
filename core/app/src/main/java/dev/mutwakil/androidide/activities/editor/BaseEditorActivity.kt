@@ -77,6 +77,7 @@ import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.fragments.sidebar.FileTreeFragment
 import dev.mutwakil.androidide.handlers.EditorActivityLifecyclerObserver
 import dev.mutwakil.androidide.handlers.LspHandler.registerLanguageServers
+import dev.mutwakil.androidide.indexing.service.IndexingState
 import dev.mutwakil.androidide.interfaces.DiagnosticClickListener
 import dev.mutwakil.androidide.lookup.Lookup
 import dev.mutwakil.androidide.lsp.models.DiagnosticItem
@@ -125,7 +126,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.mutwakil.androidide.indexing.service.IndexingState
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode.MAIN
 import org.slf4j.Logger
