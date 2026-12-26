@@ -61,6 +61,8 @@ An event that arrives after the batch ended costs one hash comparison: the file 
   treating it as the end.
 - `RETRY` puts a file back after 250 ms, doubling up to 10 s, at most 8 times. After that the file waits
   for its next save or reconciliation.
+- A closed file whose PSI another request has pinned, such as find usages, cannot be reloaded yet and is
+  retried. An open file is not: its next save generates it.
 - Stopping drops the queue. Reopening the project finds what is missing.
 
 ## Telling Java

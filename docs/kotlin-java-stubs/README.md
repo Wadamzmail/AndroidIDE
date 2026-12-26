@@ -31,8 +31,9 @@ Update this table with the code. A class that exists is not a feature that works
 
 ## Known limits
 
-- **Inferred types across files.** `fun make() = Other().value` takes its type from another file.
-  Changing only that file does not regenerate this one until it is saved or its record is outdated.
+- **Types that depend on another file.** `fun make() = Other().value` infers its type from another file,
+  and `val id: Alias` expands a `typealias`. Changing only that file does not regenerate this one, not
+  even after a build or sync, until it is saved with a change.
 - **Go to definition** from Java to a Kotlin declaration does nothing, as before this feature. It must
   not open the stub; mapping it to the Kotlin source is future work.
 - **Unsaved edits** are not visible to Java, by design: stubs describe what is on disk.

@@ -154,9 +154,7 @@ class KotlinStubCoordinator(
 			val outdated = LinkedHashSet<File>()
 			for (module in modules()) {
 				try {
-					val result = storeOf(module).reconcile(kotlinSourcesOf(module))
-					if (result.changed) markChanged(module)
-					outdated += result.outdated
+					outdated += storeOf(module).reconcile { kotlinSourcesOf(module) }
 				} catch (e: IOException) {
 					log.error("Failed to reconcile the Kotlin stubs of {}", module.path, e)
 				}
@@ -191,8 +189,7 @@ class KotlinStubCoordinator(
 			is KotlinJavaStubResult.Generated -> {
 				if (isSuperseded()) return StubOutcome.DONE
 				val stubs = GeneratedStubs(result.sourceHash, result.stubs, result.hasUnresolvedTypes)
-				val change = store.update(source, target.scope, stubs) ?: return StubOutcome.RETRY
-				apply(change, target.module)
+				regenerate(store.update(source, target.scope, stubs) ?: return StubOutcome.RETRY)
 				StubOutcome.DONE
 			}
 		}
@@ -200,18 +197,11 @@ class KotlinStubCoordinator(
 
 	override suspend fun remove(source: File) {
 		val module = workspace()?.findModuleForFile(source) ?: return
-		apply(storeOf(module).remove(source), module)
+		regenerate(storeOf(module).remove(source))
 	}
 
-	private suspend fun apply(
-		change: StubChange,
-		module: ModuleProject,
-	) {
-		if (change.changed) markChanged(module)
-		// Their own content has not changed, so they would pass for current.
-		change.regenerate.forEach { storeOf(module).invalidate(it) }
-		queue.submit(StubBatch(generate = change.regenerate.toSet()), KotlinStubGenerationQueue.Priority.BACKGROUND)
-	}
+	private fun regenerate(sources: List<File>) =
+		queue.submit(StubBatch(generate = sources.toSet()), KotlinStubGenerationQueue.Priority.BACKGROUND)
 
 	override suspend fun awaitReady() = awaitIndexed()
 
@@ -222,15 +212,11 @@ class KotlinStubCoordinator(
 		onStubsChanged(modules().filterTo(HashSet()) { it.projectDirPath in dirs })
 	}
 
-	private fun markChanged(module: ModuleProject) {
-		changedModuleDirs += module.projectDirPath
-	}
-
 	private fun modules(): List<ModuleProject> = workspace()?.subProjects.orEmpty().filterIsInstance<ModuleProject>()
 
 	private fun storeOf(module: ModuleProject): KotlinStubStore =
 		stores.computeIfAbsent(module.projectDirPath) { dir ->
-			KotlinStubStore(File(dir), module::getJavaStubsSourceDir, generatorVersion)
+			KotlinStubStore(File(dir), module::getJavaStubsSourceDir, generatorVersion) { changedModuleDirs += dir }
 		}
 
 	private fun targetOf(source: File): Target? {

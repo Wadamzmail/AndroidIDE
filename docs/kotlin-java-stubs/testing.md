@@ -8,13 +8,14 @@
 
 | Suite | Covers |
 |---|---|
-| `KotlinStubStoreTest` | Updates, removals, shared stubs, reconciliation, interrupted writes, scopes, versions, path escapes, damaged records |
+| `KotlinStubStoreTest` | Updates, removals, shared stubs, reconciliation, interrupted writes, scopes, versions, path escapes, links, damaged records, two stores at once |
 | `KotlinStubGenerationQueueTest` | Atomic batches, coalescing, newest wins, user before background, superseding, errors, preemption, retries, progress, waiting for indexing |
 | `KotlinStubCoordinatorTest` | Project open, save-all across modules, a failed save-all, unchanged saves, directory delete, rename, files outside the variant |
 | `KotlinJavaStubGeneratorTest` | Real Analysis API. Java code that uses the Kotlin declarations is compiled against the stubs with the JDK's javac |
 | `KotlinStubServiceTest` | Short runs stay hidden, long ones show, closing the project ends them |
 | `BackgroundStatusTest` | Indexing handing over to stubs, the replaced message, a build owning the slot |
 | `IndexingSettledTest` (`:lsp:indexing`) | Waiting for requested passes, running jobs, a sync, a closed session |
+| `DiagnosticCacheTest` | An analysis that overlaps a stub change is not kept |
 | `KotlinStubSourcePathTest` | Directories created later, packages, class names, invalidation |
 | `KotlinStubsIntegrationTest` | A real Gradle project: stubs added, changed, deleted, seen across modules, hidden from main, offered by name |
 

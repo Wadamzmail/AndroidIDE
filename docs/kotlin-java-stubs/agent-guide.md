@@ -33,5 +33,6 @@ Read this and [architecture.md](architecture.md) before changing the feature.
 ## Next steps
 
 1. Try it on a device with a large project: time of the first open, memory, and the status line.
-2. Go to definition from Java to the Kotlin source. The light element's `kotlinOrigin` has the offset.
-3. Regenerate files whose inferred types depend on a changed file.
+2. Regenerate files whose types depend on a changed file. A source hash cannot tell: the dependency has to
+   be recorded, and saving a method body must stay free.
+3. Go to definition from Java to the Kotlin source. The light element's `kotlinOrigin` has the offset.

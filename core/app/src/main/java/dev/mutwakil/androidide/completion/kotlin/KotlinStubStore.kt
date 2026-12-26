@@ -18,17 +18,23 @@ import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import dev.mutwakil.androidide.projects.models.ArtifactScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 /** Stubs generated from the source whose bytes hash to [sourceHash]; see `KotlinJavaStubResult`. */
 data class GeneratedStubs(
@@ -38,49 +44,37 @@ data class GeneratedStubs(
 )
 
 /**
- * What a write did to the stubs.
- *
- * @property changed Whether any stub file was added, rewritten or deleted, so Java caches are stale.
- * @property regenerate Sources that share a stub the write left behind and must render it again
- *   without the member that went away.
- */
-data class StubChange(
-	val changed: Boolean,
-	val regenerate: List<File> = emptyList(),
-)
-
-/** What [KotlinStubStore.reconcile] found. */
-data class StubReconciliation(
-	val changed: Boolean,
-	val outdated: List<File>,
-)
-
-/**
  * The stub files of one module and the records of which Kotlin source each came from.
  *
  * A source owns its stubs through its record, never through file names: one file yields several
  * classes, and the files of a multifile facade share one stub.
  *
  * The record is deleted before a source's stubs change and written after, so an interruption at any
- * point leaves files no record claims, which [reconcile] deletes and generates again.
+ * point leaves files no record claims, which [reconcile] deletes and generates again. The records of
+ * sources that share a stub with it are outdated on disk before that, for the same reason.
+ *
+ * Methods that return sources return those to generate again.
  *
  * @param moduleDir The module directory; sources are recorded relative to it.
  * @param stubDirOf The stub directory of a scope.
  * @param generatorVersion Records written under another version count as outdated.
+ * @param onChanged Called after each stub file that is added, rewritten or deleted. Not a return value,
+ *   because a call that fails half way has changed files all the same.
  */
 class KotlinStubStore(
 	moduleDir: File,
 	private val stubDirOf: (ArtifactScope) -> File,
 	private val generatorVersion: Int,
+	private val onChanged: () -> Unit,
 ) {
 	private val moduleDir = normalize(moduleDir)
 	private val completionDir = this.moduleDir.resolve(COMPLETION_DIR)
 	private val recordsDir = completionDir.resolve("metadata/kotlin")
 	private val gson = Gson()
 
-	private val mutex = Mutex()
+	private val mutex = locks.computeIfAbsent(this.moduleDir) { Mutex() }
 
-	/** By source path relative to the module. Read from disk once; this store is the only writer. */
+	/** By source path relative to the module. Read from disk once; see [locked] for other writers. */
 	private var records: MutableMap<String, StubRecord>? = null
 
 	/** Whether the stubs of [source] are complete and match its saved content. */
@@ -101,20 +95,17 @@ class KotlinStubStore(
 		source: File,
 		scope: ArtifactScope,
 		generated: GeneratedStubs,
-	): StubChange? =
+	): List<File>? =
 		locked { records ->
 			val key = requireNotNull(keyOf(source)) { "$source is outside $moduleDir" }
-			val stubDir = normalize(stubDirOf(scope))
+			val stubDir = stubDir(scope)
 			val targets = generated.stubs.mapKeys { (path, _) -> stubPath(stubDir, path) }
 			if (hashOf(source) != generated.sourceHash) return@locked null
 
-			val previous = records[key]
-			forget(key, records)
-
-			var changed = false
-			targets.forEach { (target, content) -> if (writeIfDifferent(target, content)) changed = true }
-			val dropped = previous?.files().orEmpty() - targets.keys
-			val change = deleteUnowned(dropped, records)
+			val dropped = records[key]?.files().orEmpty() - targets.keys
+			val sharers = release(key, dropped, records)
+			targets.forEach { (target, content) -> writeIfDifferent(target, content) }
+			deleteUnowned(dropped, records)
 
 			val record =
 				StubRecord(
@@ -126,19 +117,12 @@ class KotlinStubStore(
 					generatedStubs = generated.stubs.keys.sorted(),
 				)
 			hideFromVersionControl()
-			writeAtomically(recordFile(key), gson.toJson(record))
-			records[key] = record
-			change.copy(changed = changed || change.changed)
+			write(record, records)
+			sharers
 		}
 
 	/** Deletes the stubs of [source], which may be gone already. */
-	suspend fun remove(source: File): StubChange =
-		locked { records -> keyOf(source)?.let { removeRecord(it, records) } ?: StubChange(changed = false) }
-
-	/** Makes [source] outdated while keeping its stubs. */
-	suspend fun invalidate(source: File) {
-		locked { records -> keyOf(source)?.let { key -> records[key]?.let { records[key] = it.copy(sourceHash = "") } } }
-	}
+	suspend fun remove(source: File): List<File> = locked { records -> keyOf(source)?.let { removeRecord(it, records) }.orEmpty() }
 
 	/** The recorded sources at or under [path], which may be a deleted directory. */
 	suspend fun sourcesUnder(path: File): List<File> =
@@ -155,79 +139,86 @@ class KotlinStubStore(
 	 *
 	 * Stubs of a source that is gone or has changed are deleted at once, since they may describe
 	 * declarations that no longer exist, and so is every file no record claims.
+	 *
+	 * @param sources Lists the files while no stub can be stored. Listed earlier, a source created
+	 *   meanwhile would be missing and its new stubs would be deleted.
 	 */
-	suspend fun reconcile(sources: Map<File, ArtifactScope>): StubReconciliation =
+	suspend fun reconcile(sources: () -> Map<File, ArtifactScope>): List<File> =
 		locked { records ->
-			var changed = false
-			val current = sources.mapNotNull { (file, scope) -> keyOf(file)?.let { it to (file to scope) } }.toMap()
+			deleteLinks()
+			val current = sources().mapNotNull { (file, scope) -> keyOf(file)?.let { it to (file to scope) } }.toMap()
 			val incomplete = HashSet<String>()
 			for ((key, record) in records.toList()) {
 				val (file, scope) = current[key] ?: (null to null)
 				if (file == null || scope == null || !record.matches(scope, hashOf(file))) {
-					val change = removeRecord(key, records)
-					changed = change.changed || changed
-					change.regenerate.mapNotNullTo(incomplete, ::keyOf)
+					removeRecord(key, records).mapNotNullTo(incomplete, ::keyOf)
 				} else if (record.hasUnresolvedTypes) {
 					incomplete += key
 				}
 			}
-			changed = deleteOrphans(records) || changed
-			val outdated = current.filterKeys { it !in records || it in incomplete }.values.map { (file, _) -> file }
-			StubReconciliation(changed, outdated)
+			val owned = records.values.flatMapTo(HashSet()) { it.files() }
+			stubDirs().flatMap(::filesUnder).filterNot(owned::contains).forEach(::delete)
+			current.filterKeys { it !in records || it in incomplete }.values.map { (file, _) -> file }
 		}
 
+	/**
+	 * Runs [block] while no other store of this module does.
+	 *
+	 * Reopening a project makes a new store while the last write of the old one may still run. The new
+	 * one waits for it before reading the records, and the cancelled old one gets no further turn.
+	 */
 	private suspend fun <R> locked(block: (MutableMap<String, StubRecord>) -> R): R =
 		withContext(Dispatchers.IO) {
-			mutex.withLock { block(records ?: readRecords().also { records = it }) }
+			mutex.withLock {
+				ensureActive()
+				block(records ?: readRecords().also { records = it })
+			}
 		}
 
 	private fun removeRecord(
 		key: String,
 		records: MutableMap<String, StubRecord>,
-	): StubChange {
-		val record = records[key] ?: return StubChange(changed = false)
-		forget(key, records)
-		return deleteUnowned(record.files(), records)
+	): List<File> {
+		val files = records[key]?.files() ?: return emptyList()
+		return release(key, files, records).also { deleteUnowned(files, records) }
 	}
 
-	private fun forget(
+	/**
+	 * Deletes the record of [key], which gives up [files]. The other owners of those are outdated first,
+	 * on disk too: their own content has not changed, so nothing else would tell that they must be
+	 * generated without the members that went away. Returns them.
+	 */
+	private fun release(
 		key: String,
+		files: Set<Path>,
 		records: MutableMap<String, StubRecord>,
-	) {
+	): List<File> {
+		val sharers = records.values.filter { it.sourcePath != key && it.files().any(files::contains) }
+		sharers.forEach { write(it.copy(sourceHash = ""), records) }
 		Files.deleteIfExists(recordFile(key))
 		records.remove(key)
+		return sharers.map { moduleDir.resolve(it.sourcePath).toFile() }
+	}
+
+	private fun write(
+		record: StubRecord,
+		records: MutableMap<String, StubRecord>,
+	) {
+		writeAtomically(recordFile(record.sourcePath), gson.toJson(record))
+		records[record.sourcePath] = record
 	}
 
 	private fun deleteUnowned(
 		files: Set<Path>,
 		records: Map<String, StubRecord>,
-	): StubChange {
-		if (files.isEmpty()) return StubChange(changed = false)
-		var changed = false
-		val shared = HashSet<Path>()
-		val sharers = LinkedHashSet<File>()
-		records.values.forEach { record ->
-			val common = record.files().intersect(files)
-			if (common.isNotEmpty()) {
-				shared += common
-				sharers += moduleDir.resolve(record.sourcePath).toFile()
-			}
-		}
-		(files - shared).forEach { if (Files.deleteIfExists(it)) changed = true }
-		return StubChange(changed, sharers.toList())
+	) {
+		if (files.isEmpty()) return
+		val owned = records.values.flatMapTo(HashSet()) { it.files() }
+		(files - owned).forEach(::delete)
 	}
 
-	private fun deleteOrphans(records: Map<String, StubRecord>): Boolean {
-		val owned = records.values.flatMapTo(HashSet()) { it.files() }
-		var changed = false
-		stubDirs().forEach { dir ->
-			dir
-				.toFile()
-				.walkBottomUp()
-				.filter { it.isFile && it.toPath() !in owned }
-				.forEach { if (it.delete()) changed = true }
-		}
-		return changed
+	private fun delete(stub: Path) {
+		if (Files.deleteIfExists(stub)) onChanged()
 	}
 
 	/** Every stub directory on disk, including those of scopes the selected variant no longer has. */
@@ -238,9 +229,35 @@ class KotlinStubStore(
 			.orEmpty()
 			.map(File::toPath)
 
+	/**
+	 * Deletes every symbolic link in the completion directory. A project can come with one, and through
+	 * it the paths checked here would lead to files outside, which a cleanup would delete.
+	 */
+	private fun deleteLinks() = filesUnder(completionDir).filter(Files::isSymbolicLink).forEach(::delete)
+
+	/** Everything under [dir] but directories. Links are listed, not followed, [dir] included. */
+	private fun filesUnder(dir: Path): List<Path> {
+		if (!Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) return emptyList()
+		val files = ArrayList<Path>()
+		Files.walkFileTree(
+			dir,
+			object : SimpleFileVisitor<Path>() {
+				override fun visitFile(
+					file: Path,
+					attrs: BasicFileAttributes,
+				): FileVisitResult {
+					files.add(file)
+					return FileVisitResult.CONTINUE
+				}
+			},
+		)
+		return files
+	}
+
 	private fun readRecords(): MutableMap<String, StubRecord> {
+		deleteLinks()
 		val result = LinkedHashMap<String, StubRecord>()
-		recordsDir.toFile().listFiles().orEmpty().forEach { file ->
+		recordsDir.toFile().listFiles(File::isFile).orEmpty().forEach { file ->
 			val record = readRecord(file)
 			if (record == null) {
 				// Its files become orphans, which reconcile deletes.
@@ -277,11 +294,19 @@ class KotlinStubStore(
 	private fun StubRecord.matches(
 		scope: ArtifactScope,
 		hash: String?,
-	) = sourceHash == hash && this.scope == scope.key && generatorVersion == this@KotlinStubStore.generatorVersion
+	) = sourceHash == hash && this.scope == scope.key && generatorVersion == this@KotlinStubStore.generatorVersion &&
+		files().all(Files::isRegularFile)
 
 	private fun StubRecord.files(): Set<Path> {
-		val stubDir = normalize(stubDirOf(requireNotNull(ArtifactScope.fromKey(scope)) { "Unknown scope $scope" }))
+		val stubDir = stubDir(requireNotNull(ArtifactScope.fromKey(scope)) { "Unknown scope $scope" })
 		return generatedStubs.mapTo(HashSet()) { stubPath(stubDir, it) }
+	}
+
+	/** A record names its scope, and with it the directory its stub paths are checked against. */
+	private fun stubDir(scope: ArtifactScope): Path {
+		val dir = normalize(stubDirOf(scope))
+		require(dir.parent == completionDir && dir.fileName.toString().startsWith(STUB_DIR_PREFIX)) { "Not a stub directory: $dir" }
+		return dir
 	}
 
 	private fun stubPath(
@@ -308,11 +333,11 @@ class KotlinStubStore(
 	private fun writeIfDifferent(
 		target: Path,
 		content: String,
-	): Boolean {
+	) {
 		val file = target.toFile()
-		if (file.isFile && file.readText() == content) return false
+		if (file.isFile && file.readText() == content) return
 		writeAtomically(target, content)
-		return true
+		onChanged()
 	}
 
 	/** A module's `.idea` is not covered by the usual `/.idea` ignore rule of the root project. */
@@ -359,6 +384,9 @@ class KotlinStubStore(
 
 		const val COMPLETION_DIR = ".idea/completion"
 		const val STUB_DIR_PREFIX = "kotlin-stubs"
+
+		/** By module directory, across stores; see [locked]. */
+		val locks = ConcurrentHashMap<Path, Mutex>()
 
 		fun normalize(file: File): Path = file.toPath().toAbsolutePath().normalize()
 
