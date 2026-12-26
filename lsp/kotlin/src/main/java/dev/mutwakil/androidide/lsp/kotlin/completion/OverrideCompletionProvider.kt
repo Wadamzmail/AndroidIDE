@@ -3,6 +3,7 @@ package dev.mutwakil.androidide.lsp.kotlin.completion
 import dev.mutwakil.androidide.lsp.api.describeSnippet
 import dev.mutwakil.androidide.lsp.kotlin.utils.AnalysisContext
 import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
+import dev.mutwakil.androidide.lsp.kotlin.utils.wrapLongStub
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.InsertTextFormat
@@ -271,7 +272,18 @@ internal fun KaSession.renderOverrideCompletionStub(
 			else -> return null
 		}
 	val typeParameterNames = (member as? KaNamedFunctionSymbol)?.typeParameters?.map { it.name.asString() }.orEmpty()
-	return shortenQualifiedTypes(text, typeNames, typeParameterNames)
+	val shortened = shortenQualifiedTypes(text, typeNames, typeParameterNames)
+	// What the user has typed already, so the formatter sees a whole declaration.
+	val typedPrefix =
+		when {
+			includeDeclarationPrefix -> ""
+			member is KaPropertySymbol -> if (member.isVal && !existingPropertyIsVar) "override val " else "override var "
+			else -> "override fun "
+		}
+	return RenderedOverrideStub(
+		wrapLongStub(shortened.text, indent, unit, typedPrefix, SNIPPET_TAB_STOP),
+		shortened.imports,
+	)
 }
 
 @OptIn(KaExperimentalApi::class)
@@ -495,7 +507,7 @@ internal fun renderIdentifier(name: String): String {
 	return if (isPlainIdentifier) name else "`$name`"
 }
 
-private const val SNIPPET_TAB_STOP = "\u0000OVERRIDE_TAB_STOP\u0000"
+private const val SNIPPET_TAB_STOP = "/*__override_tab_stop__*/"
 
 private fun escapeSnippetText(text: String): String =
 	text
