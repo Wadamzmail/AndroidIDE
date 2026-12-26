@@ -35,6 +35,8 @@ import java.util.Objects;
 import jdkx.lang.model.AnnotatedConstruct;
 import jdkx.lang.model.element.*;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.listOf;
+
 
 /**
  * Utility methods for operating on program elements.
@@ -584,7 +586,7 @@ public interface Elements {
                 // Conceptual instanceof TypeElement check. If the
                 // argument is a type element, put it into a
                 // one-element list, otherwise an empty list.
-                List<TypeElement> possibleTypeElement = ElementFilter.typesIn(List.of(enclosing));
+                List<TypeElement> possibleTypeElement = ElementFilter.typesIn(listOf(enclosing));
                 if (!possibleTypeElement.isEmpty()) {
                     TypeElement typeElement = possibleTypeElement.get(0);
                     if (typeElement.getNestingKind() == NestingKind.TOP_LEVEL) {

@@ -26,8 +26,6 @@
 package openjdk.tools.javap;
 
 import java.io.PrintWriter;
-import java.util.Optional;
-import java.util.spi.ToolProvider;
 
 /**
  *  Main entry point.
@@ -59,20 +57,5 @@ public class Main {
         JavapTask t = new JavapTask();
         t.setLog(out);
         return t.run(args);
-    }
-
-    public static class JavapToolProvider implements ToolProvider {
-        public String name() {
-            return "javap";
-        }
-
-        public Optional<String> description() {
-            JavapTask t = new JavapTask();
-            return Optional.of(t.getMessage("javap.description"));
-        }
-
-        public int run(PrintWriter out, PrintWriter err, String... args) {
-            return Main.run(args, out);
-        }
     }
 }

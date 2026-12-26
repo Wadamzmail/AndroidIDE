@@ -24,6 +24,7 @@
  */
 package openjdk.tools.javac.file;
 
+import java.nio.Buffer;
 import dev.mutwakil.androidide.zipfs2.JarPackageProvider;
 import java.io.File;
 import java.io.IOException;
@@ -102,7 +103,7 @@ public class JavacFileManager extends BaseFileManager implements StandardJavaFil
     @SuppressWarnings("cast")
     public static char[] toArray(CharBuffer buffer) {
         if (buffer.hasArray()) {
-            return ((CharBuffer) buffer.compact().flip()).array();
+            return ((CharBuffer) ((Buffer) buffer.compact()).flip()).array();
         } else {
             return buffer.toString().toCharArray();
         }

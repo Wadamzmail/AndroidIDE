@@ -28,6 +28,8 @@ package openjdk.source.tree;
 import java.util.List;
 import jdkx.lang.model.element.Name;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.listOf;
+
 /**
  * A tree node for a class, interface, enum, record, or annotation
  * type declaration.
@@ -95,7 +97,7 @@ public interface ClassTree extends StatementTree {
      * @since 17
      */
     default List<? extends Tree> getPermitsClause() {
-        return List.of();
+        return listOf();
     }
 
     /**

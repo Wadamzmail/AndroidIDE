@@ -114,5 +114,5 @@ public interface VariableElement extends Element {
      * @since 21
      */
     @PreviewFeature(feature=PreviewFeature.Feature.UNNAMED, reflective = true)
-    default boolean isUnnamed() { return getSimpleName().isEmpty(); }
+    default boolean isUnnamed() { return getSimpleName().length() == 0; }
 }

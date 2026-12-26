@@ -29,6 +29,7 @@ import static openjdk.tools.jdeps.JdepsFilter.DEFAULT_FILTER;
 import static openjdk.tools.jdeps.Module.trace;
 import static openjdk.tools.jdeps.Graph.*;
 
+import dev.mutwakil.androidide.compat.Java8Compat;
 import java.lang.module.ModuleDescriptor.Requires;
 import java.io.IOException;
 import java.util.Collections;
@@ -37,7 +38,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -80,7 +80,7 @@ public class InverseDepsAnalyzer extends DepsAnalyzer {
             } else {
                 filter.requiresFilter().stream()
                       .map(configuration::findModule)
-                      .flatMap(Optional::stream)
+                      .flatMap(Java8Compat::stream)
                       .forEach(targets::add);
             }
 

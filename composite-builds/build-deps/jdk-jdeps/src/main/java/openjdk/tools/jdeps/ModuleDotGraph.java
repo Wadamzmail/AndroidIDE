@@ -26,6 +26,7 @@ package openjdk.tools.jdeps;
 
 import static java.lang.module.ModuleDescriptor.Requires.Modifier.*;
 import static java.util.stream.Collectors.*;
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -65,7 +66,7 @@ public class ModuleDotGraph {
         this(config,
              config.rootModules().stream()
                    .map(Module::name)
-                   .collect(toMap(Function.identity(), mn -> config.resolve(Set.of(mn)))),
+                   .collect(toMap(Function.identity(), mn -> config.resolve(setOf(mn)))),
              apiOnly);
     }
 
@@ -121,7 +122,7 @@ public class ModuleDotGraph {
     {
         // transitive reduction
         Graph<String> graph = apiOnly
-                ? requiresTransitiveGraph(configuration, Set.of(name))
+                ? requiresTransitiveGraph(configuration, setOf(name))
                 : gengraph(configuration);
 
         DotGraphBuilder builder = new DotGraphBuilder(name, graph, attributes);
@@ -292,7 +293,7 @@ public class ModuleDotGraph {
                 return Stream.concat(Stream.of(root),
                                      Configuration.empty().resolve(system,
                                                                    ModuleFinder.of(),
-                                                                   Set.of(root))
+                                                                   setOf(root))
                                                   .findModule(root).get()
                                                   .reads().stream()
                                                   .map(ResolvedModule::name))

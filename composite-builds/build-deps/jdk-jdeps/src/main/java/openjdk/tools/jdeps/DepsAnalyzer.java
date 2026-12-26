@@ -25,6 +25,7 @@
 
 package openjdk.tools.jdeps;
 
+import dev.mutwakil.androidide.compat.Java8Compat;
 import openjdk.tools.classfile.Dependency.Location;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -33,7 +34,6 @@ import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.stream.Collectors;
@@ -197,7 +197,7 @@ public class DepsAnalyzer {
         return locations.filter(l -> !finder.isParsed(l))
                         .distinct()
                         .map(configuration::findClass)
-                        .flatMap(Optional::stream)
+                        .flatMap(Java8Compat::stream)
                         .collect(toSet());
     }
 
