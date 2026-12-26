@@ -154,6 +154,9 @@ internal fun importIdentifierEnd(
 
 internal fun ImportPathAtCaret.importPrefixAtCaret(): String = currentSegment.substringBefore(KT_COMPLETION_PLACEHOLDER).removePrefix("`")
 
+internal fun importEditHandler(inImportDirective: Boolean): BaseKotlinEditHandler =
+	if (inImportDirective) ImportCompletionEditHandler() else BaseKotlinEditHandler()
+
 private class ImportCompletionEditHandler : BaseKotlinEditHandler() {
 	override fun getIdentifierStart(
 		text: CharSequence,
@@ -181,17 +184,24 @@ internal fun KaSession.collectImportCompletions(
 ) {
 	for (candidate in importCandidates(directive)) {
 		abortIfCancelled()
-		to += importCandidateToCompletionItem(candidate) ?: continue
+		to += importCandidateToCompletionItem(candidate, inImportDirective = true) ?: continue
 	}
 }
 
+/**
+ * @param inImportDirective only there may the whole token around the cursor be replaced: in code, a
+ *   backtick or a quote on the line need not have anything to do with the name.
+ */
 context(ctx: AnalysisContext)
-internal fun KaSession.importCandidateToCompletionItem(candidate: ImportCandidate): CompletionItem? {
+internal fun KaSession.importCandidateToCompletionItem(
+	candidate: ImportCandidate,
+	inImportDirective: Boolean,
+): CompletionItem? {
 	val symbol = candidate.symbol
 	if (!candidate.isPackage && symbol == null) return null
 
 	val item =
-		KotlinCompletionItem(editHandler = ImportCompletionEditHandler()).apply {
+		KotlinCompletionItem(editHandler = importEditHandler(inImportDirective)).apply {
 			ideLabel = candidate.name
 			insertText = candidate.name.toKotlinIdentifier(preserveBackticks = candidate.isQuoted)
 			completionKind =
@@ -627,6 +637,6 @@ internal fun KaSession.collectQualifiedNameCompletions(
 		abortIfCancelled()
 		val kind = candidate.symbol?.kind
 		if (use == QualifiedNameUse.TYPE && kind != null && !kind.isClassifier) continue
-		to += importCandidateToCompletionItem(candidate) ?: continue
+		to += importCandidateToCompletionItem(candidate, inImportDirective = false) ?: continue
 	}
 }

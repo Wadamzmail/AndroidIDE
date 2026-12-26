@@ -78,7 +78,7 @@ class MemberSelectCompletionProvider(
 		val type = trees.getTypeMirror(exprPath)
 		// javac has no members to list for a package, and an unknown one comes out as an error type.
 		if (trees.getElement(exprPath) is PackageElement || type == null || type.kind == TypeKind.ERROR) {
-			val members = completePackageMembers(select.expression.toString(), partial)
+			val members = completePackageMembers(task, scope, select.expression.toString(), partial)
 			if (members.isNotEmpty()) {
 				return CompletionResult(members)
 			}
@@ -105,6 +105,8 @@ class MemberSelectCompletionProvider(
 
 	/** The packages and classes below [packageName], inserted by name as the code qualifies them. */
 	private fun completePackageMembers(
+		task: CompileTask,
+		scope: Scope,
 		packageName: String,
 		partial: String,
 	): List<CompletionItem> {
@@ -121,10 +123,21 @@ class MemberSelectCompletionProvider(
 			val level = if (partial.isEmpty()) CASE_SENSITIVE_EQUAL else matchLevel(child.name, partial)
 			when {
 				level == NO_MATCH -> null
+				child.isClass && !isAccessibleClass(task, scope, child.qualifiedName) -> null
 				child.isClass -> classItem(child.qualifiedName, level)
 				else -> packageItem(child.qualifiedName, level)
 			}
 		}
+	}
+
+	/** Whether the code at [scope] may name the class. A class javac cannot load is offered anyway. */
+	private fun isAccessibleClass(
+		task: CompileTask,
+		scope: Scope,
+		qualifiedName: String,
+	): Boolean {
+		val type = task.task.elements.getTypeElement(qualifiedName) ?: return true
+		return Trees.instance(task.task).isAccessible(scope, type)
 	}
 
 	private fun completeArrayMemberSelect(

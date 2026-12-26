@@ -477,7 +477,7 @@ private fun KaSession.collectQualifiedTypeCompletions(to: MutableList<Completion
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 private fun KaSession.collectRootPackages(to: MutableList<CompletionItem>) {
 	for (candidate in qualifiedCandidates(parentPath = "", partial = ctx.partial)) {
-		if (candidate.isPackage) to += importCandidateToCompletionItem(candidate) ?: continue
+		if (candidate.isPackage) to += importCandidateToCompletionItem(candidate, inImportDirective = false) ?: continue
 	}
 }
 
@@ -712,8 +712,11 @@ private fun KaSession.buildUnimportedSymbolItem(
 		)
 
 	item.overrideTypeText = symbol.returnTypeDisplay
+	// Only a top-level declaration of the file's own package goes by its bare name; a member of an
+	// object there still has to be imported.
 	val needsImport =
-		symbol.packageName != ctx.ktFile.packageFqName.asString() && !isUsableThroughStarImport(symbol)
+		(symbol.packageName != ctx.ktFile.packageFqName.asString() || !symbol.isTopLevel) &&
+			!isUsableThroughStarImport(symbol)
 	if (needsImport) {
 		// setClassCompletionData swaps in an equivalent handler.
 		item.additionalEditHandler =

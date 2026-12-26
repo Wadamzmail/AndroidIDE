@@ -69,4 +69,17 @@ class BraceIndentTest {
 		assertThat(newLineIndent("    /**|")).isEqualTo(5)
 		assertThat(newLineIndent("    /**\n     * a {|")).isEqualTo(5)
 	}
+
+	@Test
+	fun `a condition spread over lines indents its body`() {
+		assertThat(newLineIndent("    if (ready &&\n        enabled)|")).isEqualTo(8)
+		assertThat(newLineIndent("    if (ready &&\n        enabled)\n        go();|")).isEqualTo(4)
+		assertThat(newLineIndent("    if (ready &&\n        enabled) return;|")).isEqualTo(4)
+	}
+
+	@Test
+	fun `the spaces inside a multiline string or comment are not the unit`() {
+		assertThat(newLineIndent("val a = \"\"\"\n  text\n\"\"\"\nclass A {\n    fun f() {|}\n}")).isEqualTo(8)
+		assertThat(newLineIndent("/*\n  text\n*/\nclass A {\n    fun f() {|")).isEqualTo(8)
+	}
 }

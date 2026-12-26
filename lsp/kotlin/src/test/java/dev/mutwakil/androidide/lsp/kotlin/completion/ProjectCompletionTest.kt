@@ -3,6 +3,7 @@ package dev.mutwakil.androidide.lsp.kotlin.completion
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentCloseEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentOpenEvent
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
 import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
 import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
@@ -48,6 +49,7 @@ class ProjectCompletionTest : KtLspTest() {
 		write("app/JavaNeighbor.java", "package app;\npublic class JavaNeighbor { }")
 		write("app/JavaNeighborPrivate.java", "package app;\nclass JavaNeighborPrivate { }")
 		write("texts/Texts.kt", "package texts\nfun String.shoutLoudly() = this\nfun String?.shoutMaybe() = this\n")
+		write("app/Extensions.kt", "package app\nobject Extensions { fun String.shoutObject() = this }\n")
 		return variantLayout(baseDir, listOf("debug"), selected = "debug")
 	}
 
@@ -166,6 +168,41 @@ class ProjectCompletionTest : KtLspTest() {
 		indexExtensions()
 		assertThat(complete("package app\n\nfun f(s: String) = s.shout|\n").labels()).containsExactly("shoutLoudly", "shoutMaybe")
 		assertThat(complete("package app\n\nfun f(s: Int) = s.shout|\n").labels()).isEmpty()
+	}
+
+	@Test
+	fun `an object member of the same package is offered with its import`() {
+		runBlocking {
+			env.ktSymbolIndex.sourceIndex.insert(
+				JvmSymbol(
+					key = "app/Extensions",
+					sourceId = root.resolve("app/Extensions.kt").pathString,
+					name = "app/Extensions",
+					shortName = "Extensions",
+					packageName = "app",
+					kind = JvmSymbolKind.OBJECT,
+					language = JvmSourceLanguage.KOTLIN,
+					data = JvmClassInfo(),
+				),
+			)
+			env.ktSymbolIndex.sourceIndex.insert(
+				extension("shoutObject", "String").copy(
+					key = "shoutObject@app.Extensions",
+					sourceId = root.resolve("app/Extensions.kt").pathString,
+					name = "app/Extensions.shoutObject",
+					packageName = "app",
+					data =
+						JvmFunctionInfo(
+							containingClassName = "app/Extensions",
+							kotlin = KotlinFunctionInfo(receiverTypeName = "kotlin/String", receiverTypeDisplayName = "String"),
+						),
+				),
+			)
+		}
+
+		val item = complete("package app\n\nfun f(s: String) = s.shoutObj|\n").named("shoutObject").single()
+
+		assertThat(item.additionalEditHandler).isInstanceOf(KotlinAutoImportEditHandler::class.java)
 	}
 
 	@Test

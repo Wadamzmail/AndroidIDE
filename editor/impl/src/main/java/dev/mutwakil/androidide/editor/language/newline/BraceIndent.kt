@@ -23,15 +23,13 @@ object BraceIndent {
 	): Int {
 		val scanner = Scanner()
 		val code = ArrayList<String>(line + 1)
-		// Line of the opening bracket of every bracket that is closed on the current line.
-		var closedFrom = -1
+		// For each line, the earliest line whose bracket it closes.
+		val closes = IntArray(line + 1) { it }
 		for (index in 0..line) {
 			val text = lineAt(index).let { if (index == line) it.subSequence(0, column) else it }
 			code +=
 				scanner.scan(text, index) { openedAt ->
-					if (index == line && openedAt < line) {
-						closedFrom = if (closedFrom < 0) openedAt else minOf(closedFrom, openedAt)
-					}
+					closes[index] = minOf(closes[index], openedAt)
 				}
 		}
 
@@ -53,8 +51,15 @@ object BraceIndent {
 		if (isBracelessHeader(trimmed)) {
 			return unit
 		}
-		if (closedFrom >= 0) {
-			return columns(lineAt(closedFrom), tabSize) - currentIndent
+
+		// The code from the line which opened what [end] closes, up to [end].
+		fun statement(end: Int) = (closes[end]..end).joinToString(" ") { code[it].trim() }
+
+		val closedFrom = closes[line]
+		if (closedFrom < line) {
+			// A condition which ends here still has its body to come.
+			val body = if (isBracelessHeader(statement(line))) unit else 0
+			return columns(lineAt(closedFrom), tabSize) + body - currentIndent
 		}
 
 		// The single statement of a braceless block, or the end of a chain of calls, returns to
@@ -64,8 +69,8 @@ object BraceIndent {
 			while (start > 0 && code[start].trim().startsWith(".")) start--
 		}
 		val previous = (start - 1 downTo 0).firstOrNull { code[it].isNotBlank() }
-		if (previous != null && isBracelessHeader(code[previous].trim())) {
-			start = previous
+		if (previous != null && isBracelessHeader(statement(previous))) {
+			start = closes[previous]
 		}
 		return columns(lineAt(start), tabSize) - currentIndent
 	}
@@ -96,13 +101,17 @@ object BraceIndent {
 		tabSize: Int,
 	): Int {
 		var smallest = Int.MAX_VALUE
+		val scanner = Scanner()
 		for (index in 0 until lineCount) {
 			val text = lineAt(index)
+			// The spaces in a multiline string or a comment are not the file's indentation.
+			val inLiteral = scanner.inRawString || scanner.inBlockComment
+			scanner.scan(text, index) {}
+			if (inLiteral) continue
 			if (text.startsWith('\t')) return tabSize
 			var spaces = 0
 			while (spaces < text.length && text[spaces] == ' ') spaces++
-			// Continuation lines of a block comment are one column off.
-			if (spaces == text.length || text[spaces] == '*') continue
+			if (spaces == text.length) continue
 			if (spaces in 2 until smallest) smallest = spaces
 		}
 		return if (smallest == Int.MAX_VALUE) tabSize else smallest
