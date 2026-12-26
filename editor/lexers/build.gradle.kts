@@ -21,7 +21,7 @@ import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
   id("java-library")
-  kotlin("jvm")
+  alias(libs.plugins.kotlin.jvm)
 }
 
 apply {

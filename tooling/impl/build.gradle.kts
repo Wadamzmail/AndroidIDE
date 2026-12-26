@@ -20,10 +20,10 @@ import dev.mutwakil.androidide.build.config.BuildConfig
 
 @Suppress("JavaPluginLanguageLevel")
 plugins {
-  id("com.gradleup.shadow") version "9.6.1"
+  alias(libs.plugins.shadow)
   id("java-library")
-  id("kotlin-kapt")
-  id("org.jetbrains.kotlin.jvm")
+  alias(libs.plugins.kotlin.kapt)
+  alias(libs.plugins.kotlin.jvm)
 }
 
 

@@ -23,10 +23,10 @@ import dev.mutwakil.androidide.plugins.AndroidIDEAssetsPlugin
 
 plugins {
 	id("dev.mutwakil.androidide.core-app")
-	id("com.android.application")
+	alias(libs.plugins.android.application)
 	alias(libs.plugins.android.legacy.kapt)
-	id("kotlin-parcelize")
-	id("androidx.navigation.safeargs.kotlin")
+	alias(libs.plugins.kotlin.parcelize)
+	alias(libs.plugins.androidx.navigation.safeargs)
 	id("dev.mutwakil.androidide.desugaring")
 	alias(libs.plugins.kotlin.compose)
 }

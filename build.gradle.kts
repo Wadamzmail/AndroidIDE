@@ -35,19 +35,15 @@ plugins {
 	alias(libs.plugins.android.application) apply false
 	alias(libs.plugins.android.library) apply false
 	alias(libs.plugins.kotlin.jvm) apply false
+	alias(libs.plugins.kotlin.kapt) apply false
+	alias(libs.plugins.kotlin.parcelize) apply false
+	alias(libs.plugins.androidx.navigation.safeargs) apply false
 	alias(libs.plugins.android.legacy.kapt) apply false
 	alias(libs.plugins.maven.publish) apply false
 	alias(libs.plugins.gradle.publish) apply false
 	alias(libs.plugins.protobuf) apply false
 	alias(libs.plugins.benchmark) apply false
 	alias(libs.plugins.spotless)
-}
-
-buildscript {
-	dependencies {
-		classpath(libs.kotlin.gradle.plugin)
-		classpath(libs.nav.safe.args.gradle.plugin)
-	}
 }
 
 // Root project has 'dev.mutwakil.androidide' as the group ID

@@ -1,7 +1,7 @@
 import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
-	id("com.android.library")
+	alias(libs.plugins.android.library)
 }
 
 android {
@@ -29,5 +29,5 @@ dependencies {
 	implementation(projects.logging.logger)
 	implementation(projects.subprojects.projects)
 	implementation(projects.tooling.api)
-	implementation("androidx.webkit:webkit:1.9.0")
+	implementation(libs.androidx.webkit)
 }

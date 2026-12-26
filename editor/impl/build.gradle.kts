@@ -19,9 +19,9 @@ import dev.mutwakil.androidide.build.config.BuildConfig
 
 
 plugins {
-    id("com.android.library")
+    alias(libs.plugins.android.library)
     alias(libs.plugins.android.legacy.kapt)
-    id("com.google.devtools.ksp") version libs.versions.ksp
+    alias(libs.plugins.ksp)
 }
 
 

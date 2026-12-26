@@ -3,7 +3,7 @@ import java.util.zip.ZipFile
 import javax.inject.Inject
 
 plugins {
-    id("com.android.library")
+    alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -294,7 +294,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.common.kotlin.coroutines.android)
     implementation(libs.compose.lifecycle.runtime)
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     
     implementation(projects.subprojects.commonCompose)
 

@@ -2,7 +2,7 @@ import dev.mutwakil.androidide.build.config.BuildConfig
 import dev.mutwakil.androidide.plugins.extension.AssetSource
 
 plugins {
-    id("com.android.library")
+    alias(libs.plugins.android.library)
     id("dev.mutwakil.androidide.build.external-assets")
 }
 
