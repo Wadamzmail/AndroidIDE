@@ -28,6 +28,7 @@ import dev.mutwakil.androidide.build.config.FDroidConfig
 import dev.mutwakil.androidide.build.config.fullVersionName
 import dev.mutwakil.androidide.build.config.isFDroidBuild
 import dev.mutwakil.androidide.build.config.projectVersionCode
+import dev.mutwakil.androidide.plugins.tasks.GenerateAppBuildConfigTask
 import dev.mutwakil.androidide.plugins.util.SdkUtils.getAndroidJar
 import org.gradle.api.Project
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
@@ -153,7 +154,8 @@ fun Project.configureAndroidModule(
   }
 
   android.buildFeatures.viewBinding = true
-  android.buildFeatures.buildConfig = true
+  // core:app gets its own, without the version. See registerAppBuildConfig.
+  android.buildFeatures.buildConfig = project.path != ":core:app"
 }
 
 private fun Project.configureApplicationDefaults(android: ApplicationExtension) {
@@ -199,6 +201,28 @@ private fun Project.configureCoreApp(android: ApplicationExtension) {
 
       output.versionCode.set(100 * projectVersionCode + verCodeIncr)
     }
+  }
+
+  registerAppBuildConfig()
+}
+
+/**
+ * Replaces AGP's BuildConfig in core:app with one that leaves out the version, so that a new commit
+ * does not compile core:app again. AGP rejects `buildConfigField` while its own is off, so new
+ * fields go in [GenerateAppBuildConfigTask].
+ */
+private fun Project.registerAppBuildConfig() {
+  extensions.getByType(ApplicationAndroidComponentsExtension::class.java).onVariants { variant ->
+    val task = tasks.register(
+      "generate${variant.name.replaceFirstChar { it.uppercase() }}AppBuildConfig",
+      GenerateAppBuildConfigTask::class.java
+    ) {
+      packageName.set(variant.namespace)
+      debuggable.set(variant.debuggable)
+      applicationId.set(variant.applicationId)
+      buildTypeName.set(variant.buildType)
+    }
+    variant.sources.java?.addGeneratedSourceDirectory(task, GenerateAppBuildConfigTask::outputDir)
   }
 }
 
