@@ -130,7 +130,6 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 		}
 	if (members.isEmpty()) return
 
-	val indent = leadingIndentAt(ctx.ktFile.text, offset)
 	val unit = detectIndentUnit(ctx.ktFile.text, indentationUnit())
 	val typeNames = FileTypeNames(ctx.ktFile, classOrObject)
 	val items = mutableListOf<CompletionItem>()
@@ -159,7 +158,8 @@ internal fun KaSession.collectOverrideCompletions(to: MutableList<CompletionItem
 				renderOverrideCompletionStub(
 					member = member,
 					typeNames = typeNames,
-					indent = indent,
+					// The editor starts every line of a snippet with the indentation of the line it is typed on.
+					indent = "",
 					unit = unit,
 					includeDeclarationPrefix = !omitDeclarationPrefix,
 					existingTypeParameters = hasExistingTypeParameters,
@@ -513,14 +513,6 @@ private fun PsiElement.isWithin(ancestor: PsiElement): Boolean {
 	return false
 }
 
-private fun leadingIndentAt(
-	text: String,
-	offset: Int,
-): String {
-	val lineStart = text.lastIndexOf('\n', (offset - 1).coerceAtLeast(0)) + 1
-	return text.substring(lineStart, offset.coerceAtMost(text.length)).takeWhile { it == ' ' || it == '\t' }
-}
-
 private fun detectIndentUnit(
 	text: String,
 	fallback: String,
@@ -531,7 +523,9 @@ private fun detectIndentUnit(
 		if (line[0] == '\t') return "\t"
 		if (line[0] != ' ') continue
 		val spaces = line.takeWhile { it == ' ' }.length
-		if (spaces in 1 until minSpaces) minSpaces = spaces
+		// A KDoc or block comment line is aligned one space past the code, which is not an indent.
+		if (line.getOrNull(spaces) == '*') continue
+		if (spaces in 2 until minSpaces) minSpaces = spaces
 	}
 	return if (minSpaces == Int.MAX_VALUE) fallback else " ".repeat(minSpaces)
 }
