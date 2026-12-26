@@ -2,6 +2,11 @@
 
 package dev.mutwakil.androidide.lsp.kotlin.completion
 
+import org.jetbrains.kotlin.idea.references.mainReference
+import org.jetbrains.kotlin.analysis.api.symbols.KaPackageSymbol
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtUserType
 import dev.mutwakil.androidide.indexing.api.indexQuery
 import dev.mutwakil.androidide.indexing.jvm.CompletionCandidate
 import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
@@ -262,6 +267,8 @@ internal fun doComplete(params: CompletionParams): CompletionResult {
 						val importDirective = ctx.psiElement.getParentOfType<KtImportDirective>(strict = false)
 						if (importDirective != null) {
 							collectImportCompletions(importDirective, items)
+						} else if (ctx.psiElement.getParentOfType<KtUserType>(strict = false)?.qualifier != null) {
+							collectQualifiedTypeCompletions(to = items)
 						} else {
 							val completionContext = determineCompletionContext(ctx.psiElement)
 							collectNamedArgumentCompletions(offset = completionOffset, to = items)
@@ -310,6 +317,12 @@ private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) 
 
 	val receiver = qualifiedExpr.receiverExpression
 	abortIfCancelled()
+	packageQualifier(receiver)?.let { packageName ->
+		collectQualifiedNameCompletions(packageName, QualifiedNameUse.EXPRESSION, to)
+		// Nothing below it: the name may still be a value whose type has members.
+		if (to.isNotEmpty()) return
+	}
+
 	val symbols =
 		memberCompletionSymbols(receiver, isSafeCall = qualifiedExpr is KtSafeQualifiedExpression) { name ->
 			matchesFilter(name)
@@ -430,6 +443,44 @@ private fun KaSession.collectUnimportedExtensions(
 	}
 }
 
+/** [receiver] as the package name it spells, or null if it names something else. */
+private fun KaSession.packageQualifier(receiver: KtExpression): String? {
+	val segments = receiver.importPathSegments()
+	if (segments.isEmpty()) return null
+	val last = if (receiver is KtQualifiedExpression) receiver.selectorExpression else receiver
+	val symbol = (last as? KtNameReferenceExpression)?.mainReference?.resolveToSymbol()
+	return segments.joinToString(".").takeIf { symbol == null || symbol is KaPackageSymbol }
+}
+
+/** Completes the last name of a qualified type, such as `java.util.Li` or `Map.Ent`. */
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+private fun KaSession.collectQualifiedTypeCompletions(to: MutableList<CompletionItem>) {
+	val qualifier = ctx.psiElement.getParentOfType<KtUserType>(strict = false)?.qualifier ?: return
+	val classSymbol = qualifier.referenceExpression?.mainReference?.resolveToSymbol() as? KaClassSymbol
+	if (classSymbol != null) {
+		to +=
+			classSymbol.staticMemberScope
+				.classifiers { name -> matchesFilter(name) }
+				.mapNotNull { classifierSymbolToCompletionItem(it) }
+		return
+	}
+
+	val packageName =
+		generateSequence(qualifier) { it.qualifier }
+			.toList()
+			.asReversed()
+			.joinToString(".") { it.referencedName.orEmpty() }
+	collectQualifiedNameCompletions(packageName, QualifiedNameUse.TYPE, to)
+}
+
+/** Adds the top-level packages, with which a fully qualified name starts. */
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+private fun KaSession.collectRootPackages(to: MutableList<CompletionItem>) {
+	for (candidate in qualifiedCandidates(parentPath = "", partial = ctx.partial)) {
+		if (candidate.isPackage) to += importCandidateToCompletionItem(candidate) ?: continue
+	}
+}
+
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 private fun KaSession.collectScopeCompletions(to: MutableList<CompletionItem>) {
 	if (ctx.partial.isBlank()) {
@@ -472,6 +523,7 @@ private fun KaSession.collectScopeCompletions(to: MutableList<CompletionItem>) {
 	to += scopeClassifierItems(classifiers)
 
 	keepingOthers("unimported symbols") { collectUnimportedSymbols(to, importableNamesOf(callables + classifiers)) }
+	keepingOthers("root packages") { collectRootPackages(to) }
 	collectSnippetCompletions(to)
 	collectKeywordCompletions(to)
 	keepingOthers("overrides") { collectOverrideCompletions(to) }

@@ -229,4 +229,23 @@ class ProjectCompletionTest : KtLspTest() {
 		val needImport = own.associate { (it.data as ClassCompletionData).className to (it.additionalEditHandler is KotlinAutoImportEditHandler) }
 		assertThat(needImport).containsExactly("app.JavaWidget", false, "widgets.JavaWidget", true)
 	}
+
+	@Test
+	fun `a package name written in code is completed`() {
+		assertThat(complete("package app\n\nfun f() { widg| }\n").labels()).contains("widgets")
+		val inPackage = complete("package app\n\nfun f() { widgets.| }\n").labels()
+		assertThat(inPackage).containsAtLeast("deep", "JavaWidget", "JavaWidgetListener")
+		assertThat(inPackage).doesNotContain("JavaWidgetHidden")
+		val nested = complete("package app\n\nfun f() { widgets.deep.Ja| }\n").named("JavaDeep")
+		assertThat(nested.single().additionalEditHandler).isNotInstanceOf(KotlinAutoImportEditHandler::class.java)
+	}
+
+	@Test
+	fun `a qualified type is completed`() {
+		assertThat(complete("package app\n\nval a: widgets.JavaW| = TODO()\n").labels())
+			.containsAtLeast("JavaWidget", "JavaWidgetListener")
+		assertThat(complete("package app\n\nfun f(a: widgets.de|) {}\n").labels()).contains("deep")
+		assertThat(complete("package app\n\nclass Outer { class Inner }\n\nfun f(a: Outer.Inn|) {}\n").labels())
+			.containsExactly("Inner")
+	}
 }

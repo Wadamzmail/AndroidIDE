@@ -345,13 +345,25 @@ internal fun KaSession.importCandidates(directive: KtImportDirective): List<Impo
 
 	val reference = directive.importedReference ?: return emptyList()
 	val pathAtCaret = reference.importPathSegments().importPathAtPlaceholder() ?: return emptyList()
-	val parentPath = pathAtCaret.parentPath
-	val partial = pathAtCaret.importPrefixAtCaret()
 	val preserveBackticks =
 		reference.text
 			.substringAfterLast('.')
 			.trimStart()
 			.startsWith(96.toChar())
+
+	return qualifiedCandidates(pathAtCaret.parentPath, pathAtCaret.importPrefixAtCaret(), preserveBackticks)
+}
+
+/**
+ * The packages and declarations below [parentPath] whose names start with [partial]: what a
+ * qualified name can continue with, in an import or in code.
+ */
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+internal fun KaSession.qualifiedCandidates(
+	parentPath: String,
+	partial: String,
+	preserveBackticks: Boolean = false,
+): List<ImportCandidate> {
 	val currentPackage =
 		ctx.ktElement.containingKtFile.packageDirective
 			?.fqName
@@ -597,3 +609,24 @@ internal fun KtExpression.importPathSegments(): List<String> =
 			emptyList()
 		}
 	}
+
+/** What a place in code, unlike an import, can use a qualified name for. */
+internal enum class QualifiedNameUse { EXPRESSION, TYPE }
+
+/**
+ * Adds what continues the package name [packageName] written in code. The names are inserted as they
+ * are: the code already qualifies them, so nothing is imported.
+ */
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+internal fun KaSession.collectQualifiedNameCompletions(
+	packageName: String,
+	use: QualifiedNameUse,
+	to: MutableList<CompletionItem>,
+) {
+	for (candidate in qualifiedCandidates(packageName, ctx.partial)) {
+		abortIfCancelled()
+		val kind = candidate.symbol?.kind
+		if (use == QualifiedNameUse.TYPE && kind != null && !kind.isClassifier) continue
+		to += importCandidateToCompletionItem(candidate) ?: continue
+	}
+}
