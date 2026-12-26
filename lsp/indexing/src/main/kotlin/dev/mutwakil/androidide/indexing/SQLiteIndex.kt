@@ -10,15 +10,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.SupportSQLiteStatement
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import dev.mutwakil.androidide.indexing.api.CompositeIndex
 import dev.mutwakil.androidide.indexing.api.ContentAddressedSources
 import dev.mutwakil.androidide.indexing.api.Index
@@ -33,6 +24,15 @@ import dev.mutwakil.androidide.indexing.api.packageWithAncestors
 import dev.mutwakil.androidide.indexing.api.parentPackage
 import dev.mutwakil.androidide.indexing.api.requireDeclaredFields
 import dev.mutwakil.androidide.sqlite.CoGoSQLite
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
 import kotlin.collections.iterator
@@ -615,11 +615,12 @@ class SQLiteIndex<T : Indexable>(
 					val (where, whereArgs) = buildWhereClause(query, chunk)
 					val remainder = "substr($col, length(?) + 1)"
 					val projection = "substr($remainder, 1, instr($remainder || '.', '.') - 1)"
-					val sql = buildString {
-						append("SELECT DISTINCT $projection FROM $tableName WHERE $col IS NOT NULL")
-						if (where.isNotEmpty()) append(" AND ").append(where)
-						if (limit != Int.MAX_VALUE) append(" LIMIT ").append(limit)
-					}
+					val sql =
+						buildString {
+							append("SELECT DISTINCT $projection FROM $tableName WHERE $col IS NOT NULL")
+							if (where.isNotEmpty()) append(" AND ").append(where)
+							if (limit != Int.MAX_VALUE) append(" LIMIT ").append(limit)
+						}
 					val args = listOf(parentPrefix, parentPrefix) + whereArgs
 					db.query(sql, args.toTypedArray()).use { cursor ->
 						while (cursor.moveToNext() && values.size < limit) {

@@ -3,9 +3,9 @@ package dev.mutwakil.androidide.indexing.jvm
 import android.content.Context
 import com.aayushatharva.brotli4j.Brotli4jLoader
 import com.aayushatharva.brotli4j.decoder.BrotliInputStream
+import dev.mutwakil.androidide.indexing.SQLiteIndex
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import dev.mutwakil.androidide.indexing.SQLiteIndex
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.FileNotFoundException

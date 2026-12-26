@@ -1,8 +1,8 @@
 package dev.mutwakil.androidide.indexing.jvm
 
+import dev.mutwakil.androidide.indexing.util.SourceChangedException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import dev.mutwakil.androidide.indexing.util.SourceChangedException
 import org.jetbrains.kotlin.analysis.api.KaImplementationDetail
 import org.jetbrains.kotlin.analysis.api.impl.base.util.LibraryUtils
 import org.jetbrains.kotlin.com.intellij.openapi.vfs.VfsUtilCore
