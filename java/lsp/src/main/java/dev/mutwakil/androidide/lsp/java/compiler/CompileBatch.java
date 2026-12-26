@@ -46,6 +46,7 @@ import dev.mutwakil.androidide.app.BaseApplication;
 import dev.mutwakil.androidide.javac.services.compiler.ReusableBorrow;
 import dev.mutwakil.androidide.javac.services.partial.DiagnosticListenerImpl;
 import dev.mutwakil.androidide.lsp.java.models.CompilationRequest;
+import dev.mutwakil.androidide.lsp.java.models.DiagnosticCode;
 import dev.mutwakil.androidide.lsp.java.visitors.MethodRangeScanner;
 import dev.mutwakil.androidide.models.Range;
 import dev.mutwakil.androidide.preferences.internal.JavaPreferences;
@@ -231,7 +232,7 @@ public class CompileBatch implements AutoCloseable {
         // Check for "class not found errors" that refer to package private classes
         Set<Path> addFiles = new HashSet<>();
         for (Diagnostic<? extends JavaFileObject> err : parent.diagnostics) {
-            if (!err.getCode().equals("compiler.err.cant.resolve.location")) {
+            if (!DiagnosticCode.NOT_IMPORTED.getId().equals(err.getCode())) {
                 continue;
             }
             if (!isValidFileRange(err)) {
@@ -280,8 +281,23 @@ public class CompileBatch implements AutoCloseable {
 
         @Override
         public void report(final Diagnostic<? extends JavaFileObject> diagnostic) {
+            if (isUnresolvedNameWithoutRange(diagnostic)) {
+                return;
+            }
             consumer.accept(diagnostic);
             super.report(diagnostic);
+        }
+
+        /**
+         * Whether this is an unresolved name whose range is not valid. In a lambda that is still being typed, as in
+         * {@code call(x -> { new Foo}, javac reports the name from a copy of the tree. The copy has no entry in the
+         * end position table, so its end position is -1.
+         */
+        private static boolean isUnresolvedNameWithoutRange(
+                final Diagnostic<? extends JavaFileObject> diagnostic) {
+            return DiagnosticCode.NOT_IMPORTED.getId().equals(diagnostic.getCode())
+                    && (diagnostic.getStartPosition() < 0
+                    || diagnostic.getEndPosition() < diagnostic.getStartPosition());
         }
     }
 }

@@ -95,6 +95,20 @@ class AddImportTest {
 	}
 
 	@Test
+	fun `autofix imports only the simple names of an unfinished file`() {
+		JavaLSPTest.apply {
+			openFile("actions/AutoFixImportsUnfinished")
+			val diagnostic = unresolvedLocationDiagnostic()
+			val data = createActionData(diagnostic, file!!.toFile(), file!!, server)
+
+			val result = runBlocking { AutoFixImportsAction().execAction(data) } as Result
+
+			// `java.lang.Collectors` is written in full, so an import of another Collectors would not fix it.
+			assertThat(result.classes.keys).containsExactly("Stream")
+		}
+	}
+
+	@Test
 	fun `execAction returns None when nothing is importable`() {
 		JavaLSPTest.apply {
 			openFile("actions/AddImportActionNone")

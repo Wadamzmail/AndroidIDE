@@ -23,6 +23,7 @@ import android.widget.ListView
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.requireContext
 import dev.mutwakil.androidide.actions.requirePath
+import dev.mutwakil.androidide.javac.services.util.JavaDiagnosticUtils
 import dev.mutwakil.androidide.lsp.java.R
 import dev.mutwakil.androidide.lsp.java.actions.BaseJavaCodeAction
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
@@ -36,6 +37,7 @@ import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.projects.util.StringSearch
 import dev.mutwakil.androidide.utils.DialogUtils
 import dev.mutwakil.androidide.utils.flashInfo
+import openjdk.source.tree.IdentifierTree
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 
@@ -179,56 +181,20 @@ class AutoFixImportsAction : BaseJavaCodeAction() {
 	}
 
 	/**
-	 * Walks through the diagnostics of the compilation task, looks for [DiagnosticCode.NOT_IMPORTED]
-	 * errors and returns a list of simple names of all not imported classes.
+	 * Returns the simple names in [file] that javac could not resolve. Names in a qualified reference, such as
+	 * `Foo` in `a.b.Foo`, are left out: an import does not resolve them.
+	 *
+	 * The names come from the diagnostics, not from the text at their positions, because the document may have
+	 * been edited since it was compiled.
 	 */
 	private fun unresolvedNames(
 		file: Path,
 		task: CompileTask,
-	): List<String> {
-		val names = mutableListOf<String>()
-		var docContents: CharSequence? = null
-
-		val diagnostics =
-			task.diagnostics.filter {
-				it.code == DiagnosticCode.NOT_IMPORTED.id &&
-					it.source?.toUri() == file.toUri()
-			}
-
-		for (diagnostic in diagnostics) {
-			val content =
-				try {
-					docContents ?: diagnostic.source!!.getCharContent(true).also {
-						docContents = it
-					}
-				} catch (e: Exception) {
-					log.error("Failed to get contents of file {}", file, e)
-					continue
-				}
-
-			val start = diagnostic.startPosition
-			val end = diagnostic.endPosition
-
-			if (start < 0 || end < start || end > content.length) {
-				log.warn(
-					"Ignoring invalid diagnostic range: start={}, end={}, length={}, file={}",
-					start,
-					end,
-					content.length,
-					file,
-				)
-				continue
-			}
-
-			val name = content.subSequence(start.toInt(), end.toInt()).toString()
-
-			if (name.isNotBlank()) {
-				names.add(name)
-			}
-		}
-
-		return names
-	}
+	): List<String> =
+		task.diagnostics
+			.filter { it.code == DiagnosticCode.NOT_IMPORTED.id && it.source?.toUri() == file.toUri() }
+			.mapNotNull { JavaDiagnosticUtils.asJCDiagnostic(it) }
+			.mapNotNull { (it.tree as? IdentifierTree)?.name?.toString() }
 
 	private fun getFileImports(
 		task: CompileTask,

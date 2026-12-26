@@ -494,6 +494,14 @@ public class JavaCompilerService implements CompilerProvider {
 		cacheFileImports.load(file, null, list);
 	}
 
+	private static Map<JavaFileObject, Long> modificationTimes(final CompilationRequest request) {
+		final Map<JavaFileObject, Long> times = new HashMap<>();
+		for (JavaFileObject f : request.sources) {
+			times.put(f, f.getLastModified());
+		}
+		return times;
+	}
+
 	private boolean needsCompilation(Collection<? extends JavaFileObject> sources) {
 		if (cachedModified.size() != sources.size()) {
 			return true;
@@ -567,7 +575,10 @@ public class JavaCompilerService implements CompilerProvider {
 				this.cachedCompile = null;
 				cachedModified.clear();
 			}
+			// Read before compiling: an edit made during the compile must make the next request recompile.
+			final Map<JavaFileObject, Long> modified = modificationTimes(request);
 			this.cachedCompile = performCompilation(request);
+			cachedModified.putAll(modified);
 		} catch (Throwable e) {
 			// The failed compile may still hold the compiler's borrow, and an abort (a cancel) can leave javac's
 			// context half-updated, as can closing a batch an abort interrupted: start the next compile on a
@@ -576,7 +587,6 @@ public class JavaCompilerService implements CompilerProvider {
 			throw e;
 		}
 		this.changeDelta = 0;
-		updateModificationCache(request);
 	}
 
 	private synchronized void reparseOrRecompile(CompilationRequest request) {
@@ -670,8 +680,6 @@ public class JavaCompilerService implements CompilerProvider {
 
 	private void updateModificationCache(final CompilationRequest request) {
 		cachedModified.clear();
-		for (JavaFileObject f : request.sources) {
-			cachedModified.put(f, f.getLastModified());
-		}
+		cachedModified.putAll(modificationTimes(request));
 	}
 }
