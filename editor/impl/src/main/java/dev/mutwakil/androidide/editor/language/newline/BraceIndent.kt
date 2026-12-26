@@ -78,6 +78,7 @@ object BraceIndent {
 		for (index in keyword.range.last + 1 until code.length) {
 			when (code[index]) {
 				'(' -> depth++
+
 				// The header ends where its condition does; anything after it is the body.
 				')' -> if (--depth == 0) return index == code.lastIndex
 			}

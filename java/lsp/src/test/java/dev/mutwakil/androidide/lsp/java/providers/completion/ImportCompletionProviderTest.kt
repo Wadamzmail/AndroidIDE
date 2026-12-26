@@ -1,12 +1,6 @@
 package dev.mutwakil.androidide.lsp.java.providers.completion
 
 import com.google.common.truth.Truth.assertThat
-import io.mockk.every
-import io.mockk.mockk
-import openjdk.source.util.TreePath
-import openjdk.tools.javac.api.JavacTaskImpl
-import openjdk.source.util.TreePathScanner
-import openjdk.source.tree.MemberSelectTree
 import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 import dev.mutwakil.androidide.lsp.java.compiler.ClasspathClassNames
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
@@ -21,6 +15,12 @@ import dev.mutwakil.androidide.projects.api.JavaModule
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.projects.util.BootClasspathProvider
 import dev.mutwakil.androidide.utils.Environment
+import io.mockk.every
+import io.mockk.mockk
+import openjdk.source.tree.MemberSelectTree
+import openjdk.source.util.TreePath
+import openjdk.source.util.TreePathScanner
+import openjdk.tools.javac.api.JavacTaskImpl
 import org.junit.After
 import org.junit.BeforeClass
 import org.junit.Test
@@ -90,7 +90,10 @@ class ImportCompletionProviderTest {
 			}.scan(code.root, Unit)
 			val task = mockk<CompileTask> { every { root(any<Path>()) } returns code.root }
 			// `task` is a field of a Java class, which a mock cannot stub.
-			CompileTask::class.java.getField("task").apply { isAccessible = true }.set(task, code.task)
+			CompileTask::class.java
+				.getField("task")
+				.apply { isAccessible = true }
+				.set(task, code.task)
 			val compiler = compilerWithClasspath(module(), FakeClasspathPackages(listOf("com.indexed.Widget")), emptySet())
 			val provider = MemberSelectCompletionProvider(Paths.get("Fixture.java"), 0, compiler, DefaultServerSettings())
 

@@ -17,17 +17,17 @@
 
 package dev.mutwakil.androidide.editor.language.treesitter
 
-import dev.mutwakil.androidide.editor.language.newline.BraceIndent
-import io.github.rosemoe.sora.text.ContentReference
 import android.content.Context
+import com.itsaky.androidide.treesitter.kotlin.TSLanguageKotlin
+import dev.mutwakil.androidide.editor.language.newline.BraceIndent
 import dev.mutwakil.androidide.editor.language.newline.TSBracketsHandler
 import dev.mutwakil.androidide.editor.language.newline.TSCStyleBracketsHandler
 import dev.mutwakil.androidide.editor.language.utils.CommonSymbolPairs
 import dev.mutwakil.androidide.lsp.api.ILanguageServer
 import dev.mutwakil.androidide.lsp.api.ILanguageServerRegistry
 import dev.mutwakil.androidide.lsp.kotlin.KotlinLanguageServer
-import com.itsaky.androidide.treesitter.kotlin.TSLanguageKotlin
 import io.github.rosemoe.sora.lang.Language.INTERRUPTION_LEVEL_STRONG
+import io.github.rosemoe.sora.text.ContentReference
 import io.github.rosemoe.sora.util.MyCharacter
 import io.github.rosemoe.sora.widget.SymbolPairMatch
 
@@ -36,46 +36,37 @@ import io.github.rosemoe.sora.widget.SymbolPairMatch
  *
  * @author Akash Yadav
  */
-open class KotlinLanguage(context: Context) :
-  TreeSitterLanguage(context, TSLanguageKotlin.getInstance(), TS_TYPE_KT) {
+open class KotlinLanguage(
+	context: Context,
+) : TreeSitterLanguage(context, TSLanguageKotlin.getInstance(), TS_TYPE_KT) {
+	companion object {
+		val FACTORY = Factory { KotlinLanguage(it) }
+		const val TS_TYPE_KT = "kt"
+		const val TS_TYPE_KTS = "kts"
+	}
 
-  companion object {
+	override val languageServer: ILanguageServer?
+		get() = ILanguageServerRegistry.default.getServer(KotlinLanguageServer.SERVER_ID)
 
-    val FACTORY = Factory { KotlinLanguage(it) }
-    const val TS_TYPE_KT = "kt"
-    const val TS_TYPE_KTS = "kts"
-  }
+	override fun checkIsCompletionChar(c: Char): Boolean = MyCharacter.isJavaIdentifierPart(c) || c == '.'
 
-  override val languageServer: ILanguageServer?
-    get() = ILanguageServerRegistry.default.getServer(KotlinLanguageServer.SERVER_ID)
+	override fun getInterruptionLevel(): Int = INTERRUPTION_LEVEL_STRONG
 
-  override fun checkIsCompletionChar(c: Char): Boolean {
-    return MyCharacter.isJavaIdentifierPart(c) || c == '.'
-  }
+	override fun getSymbolPairs(): SymbolPairMatch = KotlinSymbolPairs()
 
-  override fun getInterruptionLevel(): Int {
-    return INTERRUPTION_LEVEL_STRONG
-  }
+	override fun getIndentAdvance(
+		content: ContentReference,
+		line: Int,
+		column: Int,
+		spaceCountOnLine: Int,
+		tabCountOnLine: Int,
+	): Int = BraceIndent.advance({ content.reference.getLine(it) }, line, column, getTabSize())
 
-  override fun getSymbolPairs(): SymbolPairMatch {
-    return KotlinSymbolPairs()
-  }
+	override fun createNewlineHandlers(): Array<TSBracketsHandler> = arrayOf(TSCStyleBracketsHandler(this))
 
-  override fun getIndentAdvance(
-    content: ContentReference,
-    line: Int,
-    column: Int,
-    spaceCountOnLine: Int,
-    tabCountOnLine: Int
-  ): Int = BraceIndent.advance({ content.reference.getLine(it) }, line, column, getTabSize())
-
-  override fun createNewlineHandlers(): Array<TSBracketsHandler> {
-    return arrayOf(TSCStyleBracketsHandler(this))
-  }
-
-  internal open class KotlinSymbolPairs : CommonSymbolPairs() {
-    init {
-      super.putPair('<', SymbolPair("<", ">"))
-    }
-  }
+	internal open class KotlinSymbolPairs : CommonSymbolPairs() {
+		init {
+			super.putPair('<', SymbolPair("<", ">"))
+		}
+	}
 }
