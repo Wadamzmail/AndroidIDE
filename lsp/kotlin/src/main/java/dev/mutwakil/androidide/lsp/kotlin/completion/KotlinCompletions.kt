@@ -6,6 +6,7 @@ import dev.mutwakil.androidide.indexing.api.indexQuery
 import dev.mutwakil.androidide.indexing.jvm.CompletionCandidate
 import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
 import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
@@ -491,7 +492,8 @@ private fun KaSession.collectUnimportedSymbols(
 	fun addCompletionItem(symbol: JvmSymbol): Boolean {
 		abortIfCancelled()
 
-		if (symbol.packageName == currentPackage || symbol.fqName in available) return false
+		if (symbol.fqName in available) return false
+		if (symbol.packageName == currentPackage && !isMissingFromPackageScope(symbol)) return false
 		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) return false
 
 		val item = buildUnimportedSymbolItem(symbol) ?: return false
@@ -503,6 +505,7 @@ private fun KaSession.collectUnimportedSymbols(
 		indexes = env.unimportedSymbolIndexes,
 		javaSources = JavaSourceClasses.visibleFrom(env, ctx.file),
 		partial = ctx.partial,
+		currentPackage = currentPackage,
 		limit = UNIMPORTED_SYMBOL_DISPLAY_LIMIT,
 		fetchBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET,
 		accept = ::addCompletionItem,
@@ -531,6 +534,7 @@ private fun KaSession.collectUnimportedSymbols(
  * Each stage asks for [CompletionCandidate.ANYWHERE] and then [CompletionCandidate.TOP_LEVEL] rows.
  *
  * [javaSources], which no index holds, come first in each stage, like the project's own Kotlin sources.
+ * Those of [currentPackage] come before all, so that the query limits do not leave them out.
  */
 internal fun collectUnimportedSymbolMatches(
 	indexes: List<JvmSymbolIndex>,
@@ -538,6 +542,7 @@ internal fun collectUnimportedSymbolMatches(
 	limit: Int,
 	fetchBudget: Int,
 	javaSources: JavaSourceClasses? = null,
+	currentPackage: String? = null,
 	accept: (JvmSymbol) -> Boolean,
 ): Int {
 	val seen = mutableSetOf<String>()
@@ -576,12 +581,13 @@ internal fun collectUnimportedSymbolMatches(
 	val exactSources = indexes.map { index -> { exactMatches(index) } }
 	val prefixSources = indexes.map { index -> { prefixMatches(index) } }
 
+	val ownJavaSources = listOfNotNull(javaSources?.let { java -> currentPackage?.let { { java.inPackage(it, partial) } } })
 	val exactJavaSources = listOfNotNull(javaSources?.let { { it.named(partial) } })
 	val prefixJavaSources = listOfNotNull(javaSources?.let { { it.startingWith(partial) } })
 
 	return collectUpToLimit(
 		limit = limit,
-		sources = exactJavaSources + exactSources + prefixJavaSources + prefixSources,
+		sources = ownJavaSources + exactJavaSources + exactSources + prefixJavaSources + prefixSources,
 		accept = ::acceptFirstOccurrence,
 	)
 }
@@ -654,7 +660,8 @@ private fun KaSession.buildUnimportedSymbolItem(
 		)
 
 	item.overrideTypeText = symbol.returnTypeDisplay
-	val needsImport = !isUsableThroughStarImport(symbol)
+	val needsImport =
+		symbol.packageName != ctx.ktFile.packageFqName.asString() && !isUsableThroughStarImport(symbol)
 	if (needsImport) {
 		// setClassCompletionData swaps in an equivalent handler.
 		item.additionalEditHandler =
@@ -699,6 +706,19 @@ private fun KaSession.buildUnimportedSymbolItem(
 
 	return item
 }
+
+/**
+ * Whether [symbol], of the file's own package, is one the scope does not list although its bare name means it:
+ * a Java source class. An import of the same name by another class would win over it.
+ */
+context(ctx: AnalysisContext)
+private fun isMissingFromPackageScope(symbol: JvmSymbol): Boolean =
+	symbol.language == JvmSourceLanguage.JAVA &&
+		symbol.kind in JvmSymbolKind.CLASSIFIER_KINDS &&
+		symbol.isTopLevel &&
+		ctx.ktFile.importDirectives.none {
+			!it.isAllUnder && it.aliasName == null && it.importedFqName?.shortName()?.asString() == symbol.shortName
+		}
 
 /**
  * Whether [symbol] is a class that a star import brings in and no other class in scope takes the name of.

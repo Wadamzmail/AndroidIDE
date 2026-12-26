@@ -45,6 +45,8 @@ class ProjectCompletionTest : KtLspTest() {
 		write("widgets/JavaWidgetListener.java", "package widgets;\npublic interface JavaWidgetListener { }")
 		write("widgets/JavaWidgetHidden.java", "package widgets;\nclass JavaWidgetHidden { }")
 		write("widgets/deep/JavaDeep.java", "package widgets.deep;\npublic enum JavaDeep { A }")
+		write("app/JavaNeighbor.java", "package app;\npublic class JavaNeighbor { }")
+		write("app/JavaNeighborPrivate.java", "package app;\nclass JavaNeighborPrivate { }")
 		write("texts/Texts.kt", "package texts\nfun String.shoutLoudly() = this\nfun String?.shoutMaybe() = this\n")
 		return variantLayout(baseDir, listOf("debug"), selected = "debug")
 	}
@@ -109,6 +111,25 @@ class ProjectCompletionTest : KtLspTest() {
 		// A new file: the index worker may still hold the PSI of what `use` held before.
 		val edits = insertImport(createSourceFile("app/Unread.kt", "package app\n"), (widget.data as ClassCompletionData).className)
 		assertThat(edits.single().newText.trim()).isEqualTo("import widgets.JavaWidget")
+	}
+
+	@Test
+	fun `a Java source class of the same package is offered once and without an import`() {
+		val items = complete("package app\n\nfun f() { JavaNeigh| }\n")
+
+		for (name in listOf("JavaNeighbor", "JavaNeighborPrivate")) {
+			assertThat(items.named(name).single().additionalEditHandler).isNotInstanceOf(KotlinAutoImportEditHandler::class.java)
+		}
+	}
+
+	@Test
+	fun `a Java class of the same package is not offered when an import takes its name`() {
+		write("other/JavaNeighbor.java", "package other;\npublic class JavaNeighbor { }")
+		ProjectManagerImpl.getInstance().workspace!!.subProjects.filterIsInstance<ModuleProject>().forEach { it.indexSources() }
+
+		val items = complete("package app\n\nimport other.JavaNeighbor\n\nfun f() { JavaNeigh| }\n").named("JavaNeighbor")
+
+		assertThat(items.map { (it.data as ClassCompletionData).className }).containsExactly("other.JavaNeighbor")
 	}
 
 	@Test
