@@ -35,6 +35,10 @@ import dev.mutwakil.androidide.layouteditor.adapters.AppliedAttributesAdapter
 import dev.mutwakil.androidide.layouteditor.adapters.AvailableAttributesAdapter
 import dev.mutwakil.androidide.layouteditor.databinding.DialogAvailableAttributesBinding
 import dev.mutwakil.androidide.layouteditor.databinding.ShowAttributesDialogBinding
+import dev.mutwakil.androidide.layouteditor.editor.custom.CustomViewHost
+import dev.mutwakil.androidide.layouteditor.editor.custom.designChildren
+import dev.mutwakil.androidide.layouteditor.editor.custom.designClassName
+import dev.mutwakil.androidide.layouteditor.editor.custom.sourceTag
 import dev.mutwakil.androidide.layouteditor.editor.dialogs.AttributeDialog
 import dev.mutwakil.androidide.layouteditor.editor.dialogs.BooleanDialog
 import dev.mutwakil.androidide.layouteditor.editor.dialogs.ColorDialog
@@ -93,6 +97,7 @@ class DesignEditor : LinearLayout {
 	private lateinit var preferencesManager: PreferencesManager
 	private var parser: XmlLayoutParser? = null
 	private var currentBasePath: String? = null
+	private var currentLayoutName: String? = null
 	private val attrTranslationX = "android:translationX"
 	private val attrTranslationY = "android:translationY"
 	private val widgetIdOverrides = mapOf(
@@ -249,27 +254,19 @@ class DesignEditor : LinearLayout {
 	}
 
 	private fun toggleStrokeWidgets() {
-		try {
-			for (view in viewAttributeMap.keys) {
-				val cls = view.javaClass
-				val method = cls.getMethod("setStrokeEnabled", Boolean::class.javaPrimitiveType)
-				method.invoke(view, preferencesManager.isShowStroke)
-			}
-		} catch (e: Exception) {
-			e.printStackTrace()
-		}
+		viewAttributeMap.keys.forEach { it.setFlag("setStrokeEnabled", preferencesManager.isShowStroke) }
+	}
+
+	/** Only the editor's own views have these setters; those of a library, for one, do not. */
+	private fun View.setFlag(
+		setter: String,
+		value: Boolean,
+	) {
+		runCatching { javaClass.getMethod(setter, Boolean::class.javaPrimitiveType).invoke(this, value) }
 	}
 
 	private fun setBlueprintOnChildren() {
-		try {
-			for (view in viewAttributeMap.keys) {
-				val cls = view.javaClass
-				val method = cls.getMethod("setBlueprint", Boolean::class.javaPrimitiveType)
-				method.invoke(view, isBlueprint)
-			}
-		} catch (e: Exception) {
-			e.printStackTrace()
-		}
+		viewAttributeMap.keys.forEach { it.setFlag("setBlueprint", isBlueprint) }
 	}
 
 	private fun setDragListener(group: ViewGroup) {
@@ -321,7 +318,8 @@ class DesignEditor : LinearLayout {
 									runCatching { parent.addView(shadow, newIndex) }
 								}
 							} else {
-								if (shadow.parent !== parent) addWidget(shadow, parent, event)
+								val container = (parent as? CustomViewHost)?.content ?: parent
+								if (shadow.parent !== container) addWidget(shadow, parent, event)
 							}
 						}
 
@@ -468,8 +466,9 @@ class DesignEditor : LinearLayout {
 
 	private fun sanitizeIdName(base: String): String = widgetIdOverrides[base] ?: base
 
-	fun loadLayoutFromParser(xml: String, basePath: String? = null) {
+	fun loadLayoutFromParser(xml: String, basePath: String? = null, layoutName: String? = null) {
 		clearAll()
+		if (layoutName != null) currentLayoutName = layoutName
 		if (xml.isEmpty()) return
 
 		// Store basePath for undo/redo operations
@@ -477,7 +476,7 @@ class DesignEditor : LinearLayout {
 			currentBasePath = basePath
 		}
 
-		val parser = XmlLayoutParser(context, currentBasePath)
+		val parser = XmlLayoutParser(context, currentBasePath, layoutName = currentLayoutName)
 		this.parser = parser
 
 		parser.processXml(xml, context)
@@ -504,6 +503,10 @@ class DesignEditor : LinearLayout {
 
 		initAttributeInitializer()
 	}
+
+	/** Whether the layout has a custom view that shows only its name. */
+	fun hasUnavailableViews(): Boolean =
+		viewAttributeMap.keys.any { it is CustomViewHost && it.content == null && '.' in it.className }
 
 	private fun ensureConstraintsApplied() {
 		if (childCount > 0) {
@@ -731,8 +734,8 @@ class DesignEditor : LinearLayout {
 			layoutManager = LinearLayoutManager(context, RecyclerView.VERTICAL, false)
 		}
 
-		binding.viewName.text = target.javaClass.superclass.simpleName
-		binding.viewFullName.text = target.javaClass.superclass.name
+		binding.viewName.text = target.designClassName.substringAfterLast('.')
+		binding.viewFullName.text = target.designClassName
 
 		binding.btnAdd.setOnClickListener {
 			showAvailableAttributes(target)
@@ -942,9 +945,7 @@ class DesignEditor : LinearLayout {
 	private fun removeViewAttributes(view: View) {
 		viewAttributeMap.remove(view)
 		if (view is ViewGroup) {
-			for (i in 0 until view.childCount) {
-				removeViewAttributes(view.getChildAt(i))
-			}
+			view.designChildren.forEach(::removeViewAttributes)
 		}
 	}
 
@@ -992,17 +993,18 @@ class DesignEditor : LinearLayout {
 
 		val childs: MutableList<View> = ArrayList()
 		if (target is ViewGroup) {
-			val group = target
-			if (group.childCount > 0) {
-				for (i in 0 until group.childCount) {
-					childs.add(group.getChildAt(i))
-				}
-			}
-			group.removeAllViews()
+			childs.addAll(target.designChildren)
+			childs.forEach(target::removeView)
 		}
 
 		if (name != null) removeId(target, false)
-		target = InvokeUtil.createView(target.javaClass.name, context) as View
+		val sourceTag = target.sourceTag
+		target =
+			when (val old = target) {
+				is CustomViewHost -> old.recreate()
+				else -> InvokeUtil.createView(old.javaClass.name, context) as View
+			}
+		target.sourceTag = sourceTag
 		rearrangeListeners(target)
 
 		if (target is ViewGroup) {

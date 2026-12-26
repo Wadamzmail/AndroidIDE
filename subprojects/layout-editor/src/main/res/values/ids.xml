@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- The tag a view had in the user's layout. See DesignTree.kt. -->
+	<item name="layout_editor_source_tag" type="id" />
+</resources>

@@ -10,6 +10,11 @@ import android.widget.ScrollView
 import androidx.constraintlayout.widget.ConstraintLayout
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import dev.mutwakil.androidide.layouteditor.editor.custom.CustomViewHost
+import dev.mutwakil.androidide.layouteditor.editor.custom.ProjectViews
+import dev.mutwakil.androidide.layouteditor.editor.custom.isDesignClass
+import dev.mutwakil.androidide.layouteditor.editor.custom.isViewTag
+import dev.mutwakil.androidide.layouteditor.editor.custom.sourceTag
 import dev.mutwakil.androidide.layouteditor.editor.initializer.AttributeInitializer
 import dev.mutwakil.androidide.layouteditor.editor.initializer.AttributeMap
 import dev.mutwakil.androidide.layouteditor.editor.positioning.restorePositionsAfterLoad
@@ -20,7 +25,7 @@ import dev.mutwakil.androidide.layouteditor.utils.Constants
 import dev.mutwakil.androidide.layouteditor.utils.Constants.ATTR_INITIAL_POS
 import dev.mutwakil.androidide.layouteditor.utils.FileUtil
 import dev.mutwakil.androidide.layouteditor.editor.convert.ConvertImportedXml
-import dev.mutwakil.androidide.layouteditor.utils.InvokeUtil.createView
+import dev.mutwakil.androidide.layouteditor.utils.InvokeUtil.createViewForTag
 import dev.mutwakil.androidide.layouteditor.utils.InvokeUtil.invokeMethod
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
@@ -42,7 +47,8 @@ sealed class ValidationResult {
 class XmlLayoutParser(
 	context: Context,
   private val basePath: String? = null,
-  private val isRoot: Boolean = true
+  private val isRoot: Boolean = true,
+  private val layoutName: String? = null,
 ) {
 	val viewAttributeMap: HashMap<View, AttributeMap> = HashMap()
 	private val validationErrors = mutableListOf<String>()
@@ -50,11 +56,15 @@ class XmlLayoutParser(
 	private val initializer: AttributeInitializer
 	private val listViews: MutableList<View> = ArrayList()
 
+	/** How many views of each custom class were created. */
+	private val customViewCounts = HashMap<String, Int>()
+
 	companion object {
     const val MARKER_IS_INCLUDE = "tools:is_xml_include"
     const val MARKER_IS_FRAGMENT = "tools:is_xml_fragment"
     const val MARKER_IS_MERGE = "tools:is_xml_merge"
     const val TAG = "XmlLayoutParser"
+    private const val VIEW_TAG = "view"
 	}
 
 	enum class CustomAttrs(val key: String) {
@@ -87,6 +97,7 @@ class XmlLayoutParser(
 		listViews.clear()
 		viewAttributeMap.clear()
 		validationErrors.clear()
+		customViewCounts.clear()
 		if (isRoot) clear()
 
 		return try {
@@ -222,21 +233,15 @@ class XmlLayoutParser(
                         }
 
                         else -> {
-							val result = createView(tagName, context)
-							if (result is Exception) {
-								throw result
-							} else {
-								view = result as? View
-								view?.let {
-									if (listViews.isEmpty()) {
-										it.layoutParams = ViewGroup.LayoutParams(
-											ViewGroup.LayoutParams.WRAP_CONTENT,
-											ViewGroup.LayoutParams.WRAP_CONTENT,
-										)
-									}
-									listViews.add(it)
-								}
+							view = createViewForTag(tagName, context) ?: createCustomView(parser, context)
+							if (!isDesignClass(tagName)) view.sourceTag = tagName
+							if (listViews.isEmpty()) {
+								view.layoutParams = ViewGroup.LayoutParams(
+									ViewGroup.LayoutParams.WRAP_CONTENT,
+									ViewGroup.LayoutParams.WRAP_CONTENT,
+								)
 							}
+							listViews.add(view)
 						}
 					}
 
@@ -277,10 +282,14 @@ class XmlLayoutParser(
 					val depth = parser.depth
 					if (depth < 2 || listViews.size < 2) return@run
 
-					val parent = listViews.getOrNull(depth - 2) as? ViewGroup ?: return@run
+					val parent = listViews.getOrNull(depth - 2) ?: return@run
 					val child = listViews.getOrNull(depth - 1) ?: return@run
 
-					parent.tryAddChild(child)
+					if (parent !is ViewGroup || !isViewTag(child.sourceTag ?: VIEW_TAG)) {
+						viewAttributeMap[parent]?.hiddenElements?.add(child)
+					} else {
+						parent.tryAddChild(child)
+					}
 					listViews.removeAt(depth - 1)
 				}
 			}
@@ -290,6 +299,22 @@ class XmlLayoutParser(
 		root?.let {
 			restorePositionsAfterLoad(it, viewAttributeMap)
 		}
+	}
+
+	/** Creates a view that the IDE does not have, from the project's last build if it can. */
+	private fun createCustomView(
+		parser: XmlPullParser,
+		context: Context,
+	): View {
+		val tagName = parser.name
+		val className =
+			if (tagName == VIEW_TAG) XmlParserUtils.getAttribute(parser, "class") ?: tagName else tagName
+		val index = customViewCounts[className] ?: 0
+		customViewCounts[className] = index + 1
+
+		val id = XmlParserUtils.getAttribute(parser, "android:id")?.substringAfter('/')
+		val position = ProjectViews.Position(layoutName, id, index)
+		return CustomViewHost(context, className) { ProjectViews.create(context, className, position) }
 	}
 
 	private fun ViewGroup.tryAddChild(child: View) {
@@ -377,7 +402,8 @@ class XmlLayoutParser(
 			val value = attributeMap.getValue(key)
 
 			Log.d(TAG, "Applying attribute $key to view $target with value $value")
-			invokeMethod(methodName, className, target, value, target.context)
+			val receiver = (target as? CustomViewHost)?.targetOf(key) ?: target
+			invokeMethod(methodName, className, receiver, value, receiver.context)
 		}
 	}
 
@@ -467,7 +493,7 @@ class XmlLayoutParser(
 
             val converted = ConvertImportedXml(xml).getXmlConverted(context) ?: xml
 
-            val parser = XmlLayoutParser(context, basePath, false)
+            val parser = XmlLayoutParser(context, basePath, false, layoutName)
 
             val result = parser.processXml(converted, context)
 						if (result is ValidationResult.Error) {

@@ -22,7 +22,8 @@ class PreviewLayoutActivity : BaseActivity() {
         @Suppress("DEPRECATION")
         val layoutFile = intent.extras?.getParcelable<LayoutFile>(Constants.EXTRA_KEY_LAYOUT)
         val basePath = layoutFile?.path?.let { java.io.File(it).parent }
-        val parser = XmlLayoutParser(this, basePath)
+        val layoutName = layoutFile?.name?.removeSuffix(".xml")
+        val parser = XmlLayoutParser(this, basePath, layoutName = layoutName)
         layoutFile?.readDesignFile()?.let { parser.processXml(it, this) }
 
         val previewContainer = binding.root.findViewById<ViewGroup>(R.id.preview_container)

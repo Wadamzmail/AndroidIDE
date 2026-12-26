@@ -13,6 +13,7 @@ import com.google.android.material.tabs.TabLayout;
 
 import org.apache.commons.text.StringEscapeUtils;
 import dev.mutwakil.androidide.layouteditor.editor.DesignEditor;
+import dev.mutwakil.androidide.layouteditor.editor.custom.DesignTree;
 import dev.mutwakil.androidide.layouteditor.editor.initializer.AttributeMap;
 
 import java.util.ArrayList;
@@ -26,17 +27,21 @@ public class XmlLayoutGenerator {
   boolean useSuperclasses;
 
   public String generate(@NonNull DesignEditor editor, boolean useSuperclasses) {
+    if (editor.getChildCount() == 0) {
+      return "";
+    }
+    return generate(editor.getChildAt(0), editor.getViewAttributeMap(), useSuperclasses);
+  }
+
+  String generate(
+      View root, HashMap<View, AttributeMap> attributeMap, boolean useSuperclasses) {
     this.useSuperclasses = useSuperclasses;
 
     // Clear builder to avoid accumulating content from previous calls
     builder.setLength(0);
-
-    if (editor.getChildCount() == 0) {
-      return "";
-    }
     builder.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
 
-    peek(editor.getChildAt(0), editor.getViewAttributeMap(), 0);
+    peek(root, attributeMap, 0);
     return builder.toString().trim();
   }
 
@@ -75,13 +80,15 @@ public class XmlLayoutGenerator {
         builder.deleteCharAt(builder.length() - 1);
     }
 
-    if (!(view instanceof ViewGroup group)
-            || group instanceof CalendarView
-            || group instanceof SearchView
-            || group instanceof NavigationView
-            || group instanceof BottomNavigationView
-            || group instanceof TabLayout
-            || group.getChildCount() == 0) {
+    List<View> children = new ArrayList<>(Objects.requireNonNull(attributeMap.get(view)).getHiddenElements());
+    if (!(view instanceof CalendarView
+            || view instanceof SearchView
+            || view instanceof NavigationView
+            || view instanceof BottomNavigationView
+            || view instanceof TabLayout)) {
+      children.addAll(DesignTree.getDesignChildren(view));
+    }
+    if (children.isEmpty()) {
       builder.append(" />\n\n");
       return;
     }
@@ -89,8 +96,8 @@ public class XmlLayoutGenerator {
     builder.append(">\n\n");
     int beforeLen = builder.length();
 
-    for (int i = 0; i < group.getChildCount(); i++) {
-      peek(group.getChildAt(i), attributeMap, depth + 1);
+    for (View child : children) {
+      peek(child, attributeMap, depth + 1);
     }
 
     if (builder.length() == beforeLen) {
@@ -103,16 +110,17 @@ public class XmlLayoutGenerator {
 
   @NonNull
   private String getClassName(View view, String indent) {
-    String className =
-            useSuperclasses ? view.getClass().getSuperclass().getName() : view.getClass().getName();
+    String className = DesignTree.getSourceTag(view);
+    if (className == null) {
+      className = useSuperclasses ? DesignTree.getDesignClassName(view) : view.getClass().getName();
+    }
 
     if (useSuperclasses) {
       if (className.equals("android.widget.Toolbar")) {
         className = "androidx.appcompat.widget.Toolbar";
       }
-      if (className.startsWith("android.widget.")) {
-        className = className.replace("android.widget.", "");
-      }
+      // LayoutInflater looks in these packages for a tag without one.
+      className = className.replaceFirst("^android\\.(widget|view|webkit)\\.(?=\\w+$)", "");
     }
 
     builder.append(indent).append("<").append(className).append("\n");

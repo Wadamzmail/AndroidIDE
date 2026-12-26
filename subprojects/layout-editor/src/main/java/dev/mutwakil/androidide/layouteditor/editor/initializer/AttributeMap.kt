@@ -1,7 +1,12 @@
 package dev.mutwakil.androidide.layouteditor.editor.initializer
 
+import android.view.View
+
 class AttributeMap {
   private val attrs: MutableList<Attribute> = ArrayList()
+
+  /** Elements inside the view that are not its children on screen, such as `requestFocus`. */
+  val hiddenElements: MutableList<View> = ArrayList()
 
   /**
    * Puts a key-value pair into the AttributeMap

@@ -66,6 +66,8 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.textfield.TextInputEditText
 import dev.mutwakil.androidide.layouteditor.R
 import dev.mutwakil.androidide.layouteditor.databinding.LayoutStructureViewItemBinding
+import dev.mutwakil.androidide.layouteditor.editor.custom.designChildren
+import dev.mutwakil.androidide.layouteditor.editor.custom.designClassName
 import dev.mutwakil.androidide.layouteditor.managers.IdManager.idMap
 
 class StructureView(
@@ -153,7 +155,7 @@ class StructureView(
 			icon.setImageResource(imgResId)
 			viewName.text = String.format("%s (%s)", LinearLayout::class.java.simpleName, orientation)
 		} else {
-			val viewSimpleName = view.javaClass.superclass.simpleName
+			val viewSimpleName = view.designClassName.substringAfterLast('.')
 			var imageResource = imgMap[viewSimpleName]
 			if (imageResource == null) {
 				imageResource = imgMap["_unknown"]
@@ -185,10 +187,7 @@ class StructureView(
 			) {
 				nextDepth++
 
-				for (i in 0 until group.childCount) {
-					val child = group.getChildAt(i)
-					peek(child, nextDepth)
-				}
+				group.designChildren.forEach { peek(it, nextDepth) }
 			} else if (group is TextInputLayout) {
 				nextDepth++
 				val editText = group.editText
@@ -249,7 +248,7 @@ class StructureView(
                 )
             }
 
-            if (view !is ViewGroup || view.childCount <= 0) {
+            if (view !is ViewGroup || view.designChildren.isEmpty()) {
                 drawCircle()
                 continue
             }
@@ -273,8 +272,7 @@ class StructureView(
                 else -> {
                     drawRectangle()
 
-                    for (i in 0 until view.childCount) {
-                        val child = view.getChildAt(i)
+                    for (child in view.designChildren) {
                         val current = viewTextMap[child] ?: continue
                         val currentParent = (current.parent?.parent as? ViewGroup) ?: continue
 

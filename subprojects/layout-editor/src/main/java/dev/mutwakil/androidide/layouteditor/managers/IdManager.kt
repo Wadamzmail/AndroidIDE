@@ -2,6 +2,7 @@ package dev.mutwakil.androidide.layouteditor.managers
 
 import android.view.View
 import android.view.ViewGroup
+import dev.mutwakil.androidide.layouteditor.editor.custom.designChildren
 import org.jetbrains.annotations.Contract
 
 /** This is IdManager class which is used for managing ids  */
@@ -47,9 +48,7 @@ object IdManager {
   fun removeId(view: View, removeChilds: Boolean) {
     idMap.remove(view)
     if (removeChilds && view is ViewGroup) {
-      for (i in 0 until view.childCount) {
-        removeId(view.getChildAt(i), true)
-      }
+      view.designChildren.forEach { removeId(it, true) }
     }
   }
 
