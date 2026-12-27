@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">Не удалось установить плагин: установленная версия %1$s не выгрузилась. Перезапустите AndroidIDE и повторите попытку.</string>
 	<string name="msg_plugin_installed">Плагин успешно установлен</string>
 	<string name="msg_plugin_invalid_file">Недопустимый или повреждённый файл плагина. Не удаётся прочитать его метаданные.</string>
+	<string name="msg_plugin_incomplete_file">Файл плагина неполный или повреждён. Скачайте его ещё раз.</string>
+	<string name="msg_plugin_needs_newer_android">Для этого плагина нужен Android API %1$d или новее. На этом устройстве API %2$d.</string>
 	<string name="msg_plugin_load_failed">Не удалось загрузить плагины: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">Не удалось запустить менеджер плагинов: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">«%1$s» v%2$s уже установлен. Заменить на v%3$s?</string>
