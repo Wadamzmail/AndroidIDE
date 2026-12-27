@@ -169,3 +169,21 @@
 -keepclassmembers class dev.mutwakil.androidide.utils.StopWatch** { *; }
 
 -dontshrink
+
+## Plugins load parent-first through DexClassLoader, so they link against the app's copy of the
+## libraries they share with it. R8 cannot see those call sites.
+-keep class kotlin.** { *; }
+-keep class kotlinx.coroutines.** { *; }
+-keep class androidx.fragment.app.** { *; }
+-keep class androidx.appcompat.** { *; }
+-keep class androidx.core.** { *; }
+-keep class androidx.recyclerview.widget.** { *; }
+-keep class androidx.constraintlayout.** { *; }
+-keep class androidx.cardview.** { *; }
+-keep class androidx.viewpager.widget.** { *; }
+-keep class com.google.android.material.** { *; }
+-keep class com.google.gson.** { *; }
+-keep class org.snakeyaml.engine.** { *; }
+-keep class io.noties.markwon.** { *; }
+-keep class io.github.rosemoe.sora.** { *; }
+-keep class io.pebbletemplates.pebble.** { *; }
