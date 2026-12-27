@@ -29,28 +29,31 @@ import io.github.rosemoe.sora.text.TextUtils
  *
  * @author Akash Yadav
  */
-abstract class TSBracketsHandler(private val language: TreeSitterLanguage) : BaseNewlineHandler() {
+abstract class TSBracketsHandler(
+	private val language: TreeSitterLanguage,
+) : BaseNewlineHandler() {
+	private val maxIndentColumns = 500
 
-  private val maxIndentColumns = 500
-
-  override fun handleNewline(
-    text: Content,
-    position: CharPosition,
-    style: Styles?,
-    tabSize: Int
-  ): NewlineHandleResult {
-    val lineText = text.getLine(position.line)
-    val count = TextUtils.countLeadingSpaceCount(lineText, tabSize)
-    val safeCount = count.coerceIn(0, maxIndentColumns)
-    val indentPlusTab = (safeCount + tabSize).coerceIn(0, maxIndentColumns)
-    var txt: String
-    val sb = StringBuilder(indentPlusTab + safeCount + 4)
-      .append("\n")
-      .append(TextUtils.createIndent(indentPlusTab, tabSize, language.useTab()))
-      .append("\n")
-      .append(
-        TextUtils.createIndent(safeCount, tabSize, language.useTab()).also { txt = it }
-      )
-    return NewlineHandleResult(sb, txt.length + 1)
-  }
+	override fun handleNewline(
+		text: Content,
+		position: CharPosition,
+		style: Styles?,
+		tabSize: Int,
+	): NewlineHandleResult {
+		val lineText = text.getLine(position.line)
+		val count = TextUtils.countLeadingSpaceCount(lineText, tabSize)
+		val safeCount = count.coerceIn(0, maxIndentColumns)
+		val unit = BraceIndent.indentUnit({ text.getLine(it) }, position.line + 1, tabSize)
+		val indentPlusTab = (safeCount + unit).coerceIn(0, maxIndentColumns)
+		var txt: String
+		val sb =
+			StringBuilder(indentPlusTab + safeCount + 4)
+				.append("\n")
+				.append(TextUtils.createIndent(indentPlusTab, tabSize, language.useTab()))
+				.append("\n")
+				.append(
+					TextUtils.createIndent(safeCount, tabSize, language.useTab()).also { txt = it },
+				)
+		return NewlineHandleResult(sb, txt.length + 1)
+	}
 }

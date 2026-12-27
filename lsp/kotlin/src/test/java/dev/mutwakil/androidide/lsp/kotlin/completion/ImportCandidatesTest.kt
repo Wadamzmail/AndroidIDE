@@ -22,7 +22,11 @@ internal class ImportCandidatesTest : KtLspTest() {
 			""".trimIndent()
 		val file = createSourceFile("ImportCandidates.kt", source)
 
-		val segments = file.importDirectives.single().importedReference!!.importPathSegments()
+		val segments =
+			file.importDirectives
+				.single()
+				.importedReference!!
+				.importPathSegments()
 
 		assertThat(segments).containsExactly("org", "example", "ba${KT_COMPLETION_PLACEHOLDER}", "nested").inOrder()
 	}
@@ -36,7 +40,11 @@ internal class ImportCandidatesTest : KtLspTest() {
 			""".trimIndent()
 		val file = createSourceFile("ImportCandidates.kt", source)
 
-		val segments = file.importDirectives.single().importedReference!!.importPathSegments()
+		val segments =
+			file.importDirectives
+				.single()
+				.importedReference!!
+				.importPathSegments()
 
 		assertThat(segments).containsExactly("org", "example", "ba${KT_COMPLETION_PLACEHOLDER}").inOrder()
 	}
@@ -67,7 +75,11 @@ internal class ImportCandidatesTest : KtLspTest() {
 			import org.example.`foo-ba${KT_COMPLETION_PLACEHOLDER}r`
 			""".trimIndent()
 		val file = createSourceFile("ImportCandidates.kt", source)
-		val segments = file.importDirectives.single().importedReference!!.importPathSegments()
+		val segments =
+			file.importDirectives
+				.single()
+				.importedReference!!
+				.importPathSegments()
 
 		assertThat(segments.importPathAtPlaceholder()!!.importPrefixAtCaret()).isEqualTo("foo-ba")
 	}
@@ -202,6 +214,7 @@ internal class ImportCandidatesTest : KtLspTest() {
 				context(ctx) {
 					importCandidateToCompletionItem(
 						ImportCandidate(name = "subpackage", isPackage = true),
+						inImportDirective = true,
 					) ?: error("Package candidate did not produce a completion item")
 				}
 			}
@@ -235,6 +248,7 @@ internal class ImportCandidatesTest : KtLspTest() {
 				context(ctx) {
 					importCandidateToCompletionItem(
 						ImportCandidate(name = "when", isPackage = true),
+						inImportDirective = true,
 					) ?: error("Package candidate did not produce a completion item")
 				}
 			}
@@ -267,6 +281,7 @@ internal class ImportCandidatesTest : KtLspTest() {
 				context(ctx) {
 					importCandidateToCompletionItem(
 						ImportCandidate(name = "subpackage", isPackage = true, isQuoted = true),
+						inImportDirective = true,
 					) ?: error("Package candidate did not produce a completion item")
 				}
 			}
@@ -297,7 +312,7 @@ internal class ImportCandidatesTest : KtLspTest() {
 						partial = "ba",
 					) ?: error("Could not resolve import completion context")
 				context(ctx) {
-					importCandidateToCompletionItem(ImportCandidate(name = "MissingSymbol"))
+					importCandidateToCompletionItem(ImportCandidate(name = "MissingSymbol"), inImportDirective = true)
 				}
 			}
 
