@@ -176,6 +176,13 @@ class CustomViewHostTest {
 	}
 
 	@Test
+	fun `views are counted by class`() {
+		val parser = Xml.newPullParser().apply { setInput(StringReader("""<a.Row><a.Badge /><view class="a.Badge" /></a.Row>""")) }
+
+		assertThat(ProjectViews.countViews(parser)).containsExactly("a.Row", 1, "a.Badge", 2)
+	}
+
+	@Test
 	fun `a view element has the name of its class`() {
 		fun nameOf(xml: String): String {
 			val parser = Xml.newPullParser().apply { setInput(StringReader(xml)) }

@@ -73,6 +73,18 @@ class BuildOutputTest {
 	}
 
 	@Test
+	fun `the selected variant of the app is used before a newer debug build`() {
+		val expected = file("app/build/intermediates/dex/release/mergeDexRelease/classes.dex", 2_000)
+		file("app/build/outputs/apk/debug/app-debug.apk", 9_000)
+		file("other/build/outputs/apk/debug/other-debug.apk", 9_500)
+		val library = file("ui/src/main/res/layout/row.xml")
+		val buildDir = File(project.root, "app/build")
+
+		assertThat(BuildOutput.find(library, BuildTarget(buildDir, "release"))!!.code).containsExactly(expected)
+		assertThat(BuildOutput.find(library, BuildTarget(buildDir, "staging"))!!.isApk).isTrue()
+	}
+
+	@Test
 	fun `ids match until a resource moves them`() {
 		fun ids(vararg names: String): (Int) -> String? = { id -> if (id ushr 16 == 0x7f01) names.getOrNull(id and 0xffff) else null }
 

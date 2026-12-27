@@ -741,10 +741,19 @@ class EditorActivity : BaseActivity() {
 		val isOutdated = withContext(Dispatchers.IO) { classNames.any(ProjectViews::isOutdated) }
 		if (isOutdated) {
 			if (!isFinishing) askToBuild(file, build)
-		} else if (ProjectViews.hasOldAttributes(file) && build.linkResources() == PreviewBuild.Result.SUCCESS) {
-			withContext(Dispatchers.IO) { ProjectViews.prepare(this@EditorActivity, file, afterBuild = true) }
-			val isShown = openedLayout?.path == layoutFile.path
-			if (isShown && !binding.editorLayout.isLayoutModified()) binding.editorLayout.reload()
+		} else if (ProjectViews.hasOldAttributes(file)) {
+			// Runs what saving a layout in the IDE runs.
+			val linked = build.linkResources() as? PreviewBuild.Result.Success ?: return
+			val doesNotFit = withContext(Dispatchers.IO) {
+				ProjectViews.prepare(this@EditorActivity, file, linked)
+				classNames.any(ProjectViews::isOutdated)
+			}
+			if (isFinishing || openedLayout?.path != layoutFile.path) return
+			if (doesNotFit) {
+				askToBuild(file, build)
+			} else if (!binding.editorLayout.isLayoutModified()) {
+				binding.editorLayout.reload()
+			}
 		}
 	}
 
@@ -768,22 +777,22 @@ class EditorActivity : BaseActivity() {
 		val result =
 			try {
 				val result = build.buildViews()
-				if (result == PreviewBuild.Result.SUCCESS) {
-					withContext(Dispatchers.IO) { ProjectViews.prepare(this@EditorActivity, layoutFile, afterBuild = true) }
+				if (result is PreviewBuild.Result.Success) {
+					withContext(Dispatchers.IO) { ProjectViews.prepare(this@EditorActivity, layoutFile, result) }
 				}
 				result
 			} finally {
 				progress.dismiss()
 			}
 
-		// After a failure the views keep their default look.
+		// After a failure the views stay as they are: the default, or the last build.
 		when (result) {
-			PreviewBuild.Result.SUCCESS -> {
+			is PreviewBuild.Result.Success -> {
 				binding.editorLayout.reload()
 				if (binding.editorLayout.hasUnavailableViews()) flashInfo(getString(string.layout_editor_views_not_created))
 			}
-			PreviewBuild.Result.FAILED -> flashError(getString(string.layout_editor_build_failed))
-			PreviewBuild.Result.CANCELLED -> Unit
+			PreviewBuild.Result.Failed -> flashError(getString(string.layout_editor_build_failed))
+			PreviewBuild.Result.Cancelled -> Unit
 		}
 	}
 

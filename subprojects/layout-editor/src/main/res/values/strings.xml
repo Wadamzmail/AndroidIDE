@@ -177,8 +177,8 @@
     <string name="api_key_saved_securely">API Key saved securely.</string>
     <string name="obfuscated_api_key">••••••••••••••••••••</string>
     <string name="layout_editor_build_title">Build the custom views?</string>
-    <string name="layout_editor_build_message">This layout uses views from the project that are not built, or were changed since the last build. Build the module to see them? No APK is made.</string>
+    <string name="layout_editor_build_message">This layout uses views from the project that are not built, or were changed since the last build. Build the module to see them?</string>
     <string name="layout_editor_building">Waiting for the build to finish…</string>
-    <string name="layout_editor_build_failed">The build failed. The custom views are shown with their default look.</string>
+    <string name="layout_editor_build_failed">The build failed. The preview was not updated.</string>
     <string name="layout_editor_views_not_created">Some custom views could not be created. They are shown with their default look.</string>
 </resources>

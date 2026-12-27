@@ -53,6 +53,17 @@ class SourceViewsTest {
 	}
 
 	@Test
+	fun `a Kotlin file may leave out the start of its package or all of it`() {
+		source("ui/Views.kt", "package a.b.ui\nimport android.widget.LinearLayout\nclass Short : LinearLayout(null)")
+		source("Root.kt", "package a.b\nimport android.widget.LinearLayout\nclass Root : LinearLayout(null)")
+		source("b/Root.kt", "package other.b\nclass Root")
+
+		assertThat(views.superclassOf("a.b.ui.Short")).isEqualTo(LinearLayout::class.java)
+		assertThat(views.superclassOf("a.b.Root")).isEqualTo(LinearLayout::class.java)
+		assertThat(views.fileOf("c.b.Root")).isNull()
+	}
+
+	@Test
 	fun `a view that only draws has no default`() {
 		source("a/Dial.kt", "package a\nimport android.view.View\nclass Dial(c: Context) : View(c)\nclass Other : Loop()")
 		source("a/Loop.kt", "package a\nopen class Loop : Loop()")

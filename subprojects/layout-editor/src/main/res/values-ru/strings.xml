@@ -174,8 +174,8 @@
     <string name="api_key_cannot_be_empty">Ключ API не может быть пустым.</string>
     <string name="api_key_saved_securely">Ключ API надёжно сохранён.</string>
     <string name="layout_editor_build_title">Собрать собственные представления?</string>
-    <string name="layout_editor_build_message">В этом макете есть представления проекта, которые не собраны или изменились после последней сборки. Собрать модуль, чтобы увидеть их? APK не создаётся.</string>
+    <string name="layout_editor_build_message">В этом макете есть представления проекта, которые не собраны или изменились после последней сборки. Собрать модуль, чтобы увидеть их?</string>
     <string name="layout_editor_building">Ожидание завершения сборки…</string>
-    <string name="layout_editor_build_failed">Сборка не удалась. Собственные представления показаны в виде по умолчанию.</string>
+    <string name="layout_editor_build_failed">Сборка не удалась. Предпросмотр не обновлён.</string>
     <string name="layout_editor_views_not_created">Некоторые собственные представления не удалось создать. Они показаны в виде по умолчанию.</string>
 </resources>

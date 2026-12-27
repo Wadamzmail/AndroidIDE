@@ -37,15 +37,19 @@ internal class SourceViews(
 		sources.getOrPut(className) {
 			val simpleName = className.substringAfterLast('.')
 			val declaration = Regex("\\bclass\\s+${Regex.escape(simpleName)}\\b")
-			val path = className.substringBeforeLast('.', "").replace('.', '/')
-			roots
-				.asSequence()
-				.flatMap { File(it, path).listFiles().orEmpty().asSequence() }
-				.filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
-				// A Kotlin file can have another name than its classes.
-				.sortedByDescending { it.nameWithoutExtension == simpleName }
-				.map { Source(it, it.readText().replace(COMMENT, " ")) }
-				.firstOrNull { declaration.containsMatchIn(it.text) }
+			val packageName = className.substringBeforeLast('.', "")
+			// Kotlin directories may leave out the start of the package, and files are not named after classes.
+			generateSequence(packageName) { if (it.isEmpty()) null else it.substringAfter('.', "") }
+				.flatMap { path -> roots.asSequence().map { File(it, path.replace('.', '/')) } }
+				.flatMap { dir ->
+					dir
+						.listFiles()
+						.orEmpty()
+						.filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
+						.sortedByDescending { it.nameWithoutExtension == simpleName }
+						.asSequence()
+				}.map { Source(it, it.readText().replace(COMMENT, " ")) }
+				.firstOrNull { declaration.containsMatchIn(it.text) && packageOf(it.text) == packageName }
 		}
 
 	private fun candidates(
@@ -62,9 +66,12 @@ internal class SourceViews(
 
 	internal companion object {
 		private val COMMENT = Regex("/\\*.*?\\*/|//[^\\n]*", RegexOption.DOT_MATCHES_ALL)
+		private val PACKAGE = Regex("^\\s*package\\s+([\\w.]+)", RegexOption.MULTILINE)
 		private val IMPORT = Regex("^\\s*import\\s+([\\w.]*\\w(?:\\.\\*)?)(?:\\s+as\\s+(\\w+))?", RegexOption.MULTILINE)
 		private val TYPE = Regex("\\s*([\\w.]+)")
 		private val EXTENDS = Regex("\\bextends\\s+([\\w.]+)")
+
+		private fun packageOf(text: String): String = PACKAGE.find(text)?.groupValues?.get(1).orEmpty()
 
 		/** The names after `extends` in Java, or after the colon in Kotlin, where interfaces are among them. */
 		fun supertypesOf(

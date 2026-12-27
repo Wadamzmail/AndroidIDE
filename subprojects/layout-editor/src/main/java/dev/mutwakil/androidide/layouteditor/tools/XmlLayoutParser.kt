@@ -61,6 +61,9 @@ class XmlLayoutParser(
 	/** How many views of each custom class were created. */
 	private val customViewCounts = HashMap<String, Int>()
 
+	/** How many views of each class the whole layout has. */
+	private var viewCounts: Map<String, Int> = emptyMap()
+
 	companion object {
     const val MARKER_IS_INCLUDE = "tools:is_xml_include"
     const val MARKER_IS_FRAGMENT = "tools:is_xml_fragment"
@@ -106,6 +109,8 @@ class XmlLayoutParser(
 			val factory = XmlPullParserFactory.newInstance()
 			val parser = factory.newPullParser()
 			parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+			parser.setInput(StringReader(xml))
+			viewCounts = ProjectViews.countViews(parser)
 			parser.setInput(StringReader(xml))
 			parseFromXml(parser, context)
 
@@ -297,7 +302,8 @@ class XmlLayoutParser(
 		context: Context,
 	): View {
 		val tagName = parser.name
-		// The project's own version of a library view has its attributes and theme.
+		// The project's own version of a library view has its attributes and theme. Those that the editor has a
+		// design class for keep it, because the editor sets their attributes and positions through its class.
 		val isLibraryView = '.' in tagName && !isDesignClass(tagName) && !tagName.startsWith("android.")
 		if (isLibraryView && ProjectViews.has(tagName)) return createCustomView(parser, context)
 		return createViewForTag(tagName, context) ?: createCustomView(parser, context)
@@ -315,7 +321,7 @@ class XmlLayoutParser(
 		customViewCounts[className] = index + 1
 
 		val id = XmlParserUtils.getAttribute(parser, "android:id")?.substringAfter('/')
-		val position = ProjectViews.Position(layoutName, id, index)
+		val position = ProjectViews.Position(layoutName, id, index, viewCounts[className] ?: 0)
 		return CustomViewHost(
 			context,
 			className,

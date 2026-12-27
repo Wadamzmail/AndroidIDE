@@ -24,6 +24,8 @@ object ProjectViews {
 	private const val TAG = "ProjectViews"
 
 	private const val APP_PACKAGE = 0x7f000000
+	private const val ORIGINAL_RESOURCES = "resources.apk"
+	private const val KEPT_BUILDS = 3
 
 	@Volatile
 	private var loaded: LoadedBuild? = null
@@ -47,33 +49,35 @@ object ProjectViews {
 	class Position(
 		val layoutName: String?,
 		val id: String?,
-		/** How many views with the same tag come before it. */
+		/** How many views of the same class come before it. */
 		val index: Int,
+		/** How many views of the class the layout has. */
+		val count: Int,
 	)
 
 	/**
 	 * Loads the last build of the project that has [layoutFile], if there is one. Until then, and if it
 	 * cannot be loaded, [create] returns `null`.
 	 *
-	 * @param afterBuild Whether the code and the resources come from one build that has just finished.
+	 * @param built The build that has just finished, if there was one.
 	 */
 	@WorkerThread
 	@Synchronized
-	fun prepare(
+	internal fun prepare(
 		context: Context,
 		layoutFile: File,
-		afterBuild: Boolean = false,
+		built: PreviewBuild.Result.Success? = null,
 	) {
 		sources = SourceViews(sourceRoots(layoutFile))
-		val build = BuildOutput.find(layoutFile)
+		val build = BuildOutput.find(layoutFile, PreviewBuild.targetOf(layoutFile))
 		if (build == null) {
 			loaded = null
 			return
 		}
 		val key = "${keyOf(build.code)}-${build.linkedResources?.lastModified()}"
-		if (loaded?.key == key) return
+		if (built == null && loaded?.key == key) return
 		loaded =
-			runCatching { load(context.applicationContext, build, key, afterBuild) }
+			runCatching { load(context.applicationContext, build, key, built) }
 				.onFailure { Log.w(TAG, "Cannot load ${build.code}", it) }
 				.getOrNull()
 	}
@@ -96,20 +100,20 @@ object ProjectViews {
 		context: Context,
 		build: BuildOutput,
 		key: String,
-		afterBuild: Boolean,
+		built: PreviewBuild.Result.Success?,
 	): LoadedBuild? {
 		// Copies, because the next build writes over the files while they are mapped.
 		val cache = File(context.cacheDir, "layout-editor")
 		val dir = File(cache, keyOf(build.code)).apply { mkdirs() }
-		cache.listFiles()?.filter { it != dir }?.forEach { it.deleteRecursively() }
+		deleteOthers(cache, dir)
 		val code = build.code.mapIndexed { i, file -> copy(file, File(dir, "$i.${file.extension}")) }
 
 		// The ids in the code are those of the resources it was built with. Of dex files, those are known
-		// if they were linked before, or in a build that has just finished.
+		// if they were linked before it, or in the same build.
 		val linked = build.linkedResources
-		val original = if (build.isApk) code.single() else File(dir, "resources.apk")
+		val original = if (build.isApk) code.single() else File(dir, ORIGINAL_RESOURCES)
 		if (!original.exists()) {
-			if (linked == null || !afterBuild && linked.lastModified() > build.modified) return null
+			if (linked == null || built?.hasCode != true && linked.lastModified() > build.modified) return null
 			copy(linked, original)
 		}
 		val base = resourcesOf(context, original) ?: return null
@@ -131,7 +135,43 @@ object ProjectViews {
 				View::class.java.classLoader,
 			)
 		val resourcesModified = if (latest == null) original.lastModified() else linked.lastModified()
-		return LoadedBuild(key, classLoader, resources, info, build.modified, resourcesModified, isOutdated = !fitsCode)
+		return LoadedBuild(
+			key,
+			classLoader,
+			resources,
+			info,
+			codeModified = maxOf(build.modified, checkedAt(File(dir, "code.time"), built?.takeIf { it.hasCode })),
+			resourcesModified = maxOf(resourcesModified, checkedAt(File(dir, "resources.time"), built)),
+			isOutdated = !fitsCode,
+		)
+	}
+
+	/** When Gradle last found the files up to date. It does not write them again after, say, a changed comment. */
+	private fun checkedAt(
+		marker: File,
+		built: PreviewBuild.Result.Success?,
+	): Long {
+		if (built != null) {
+			marker.createNewFile()
+			marker.setLastModified(built.startedAt)
+		}
+		return marker.lastModified()
+	}
+
+	/** Frees the space of other builds, but keeps the resources that the last ones were compiled with. */
+	private fun deleteOthers(
+		cache: File,
+		dir: File,
+	) {
+		val others = cache.listFiles().orEmpty().filter { it != dir }.sortedByDescending { it.lastModified() }
+		for ((i, other) in others.withIndex()) {
+			val files = other.listFiles().orEmpty()
+			if (i >= KEPT_BUILDS || files.none { it.name == ORIGINAL_RESOURCES }) {
+				other.deleteRecursively()
+			} else {
+				files.filter { it.name != ORIGINAL_RESOURCES }.forEach { it.delete() }
+			}
+		}
 	}
 
 	/** Copies [file] with its time to [target], unless that was done before. */
@@ -312,6 +352,9 @@ object ProjectViews {
 		val layout = resources.getIdentifier(name, "layout", build.info.packageName)
 		if (layout == 0) return none
 
+		// Without an id only the order tells which view it is, and that is lost when one is added or removed.
+		if (position.id == null && resources.getLayout(layout).use { countViews(it)[className] } != position.count) return none
+
 		val parser = resources.getLayout(layout)
 		var index = 0
 		while (parser.next() != XmlPullParser.END_DOCUMENT) {
@@ -328,6 +371,15 @@ object ProjectViews {
 		}
 		parser.close()
 		return none
+	}
+
+	/** How many elements of each class are left in [parser]. */
+	internal fun countViews(parser: XmlPullParser): Map<String, Int> {
+		val counts = HashMap<String, Int>()
+		while (parser.next() != XmlPullParser.END_DOCUMENT) {
+			if (parser.eventType == XmlPullParser.START_TAG) counts.merge(parser.viewClassName, 1, Int::plus)
+		}
+		return counts
 	}
 
 	/** The class of the element's view, which `<view class="...">` has in an attribute. */

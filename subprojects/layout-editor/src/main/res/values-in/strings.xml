@@ -177,8 +177,8 @@
     <string name="api_key_saved_securely">Kunci API telah disimpan dengan aman.</string>
     <string name="obfuscated_api_key">••••••••••••••••••••</string>
     <string name="layout_editor_build_title">Build custom view?</string>
-    <string name="layout_editor_build_message">Layout ini memakai view dari proyek yang belum di-build atau berubah sejak build terakhir. Build modul untuk melihatnya? APK tidak dibuat.</string>
+    <string name="layout_editor_build_message">Layout ini memakai view dari proyek yang belum di-build atau berubah sejak build terakhir. Build modul untuk melihatnya?</string>
     <string name="layout_editor_building">Menunggu build selesai…</string>
-    <string name="layout_editor_build_failed">Build gagal. Custom view ditampilkan dengan tampilan default.</string>
+    <string name="layout_editor_build_failed">Build gagal. Pratinjau tidak diperbarui.</string>
     <string name="layout_editor_views_not_created">Beberapa custom view tidak dapat dibuat. View tersebut ditampilkan dengan tampilan default.</string>
 </resources>
