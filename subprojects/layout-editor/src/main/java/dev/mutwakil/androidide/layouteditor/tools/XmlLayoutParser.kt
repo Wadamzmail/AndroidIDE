@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import androidx.constraintlayout.widget.ConstraintLayout
+import com.google.android.material.tabs.TabLayout
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dev.mutwakil.androidide.layouteditor.editor.custom.CustomViewHost
@@ -150,16 +151,6 @@ class XmlLayoutParser(
 			when (parser.eventType) {
 				XmlPullParser.START_TAG -> {
 					val tagName = parser.name
-
-					// Skip NavigationView to avoid invalid parent crash
-					if (tagName == "com.google.android.material.navigation.NavigationView") {
-						Log.w(
-							TAG,
-							"Skipping NavigationView tag to avoid drawer hierarchy crash",
-						)
-						parser.next()
-						continue
-					}
 
 					var view: View? = null
 
@@ -331,6 +322,8 @@ class XmlLayoutParser(
 
 		runCatching {
 			addView(child)
+			// A TabLayout makes a tab of its TabItem and does not keep it.
+			if (child.parent == null) viewAttributeMap[this]?.hiddenElements?.add(child)
 		}.onFailure { e ->
 			val errorMsg = context.getString(
 				R.string.xml_error_add_child_failed,
@@ -344,7 +337,8 @@ class XmlLayoutParser(
 	}
 
 	private fun ViewGroup.isSingleChildContainer(): Boolean {
-		return this is ScrollView || this is HorizontalScrollView || this is NestedScrollView
+		// A TabLayout scrolls too, but takes any number of TabItems.
+		return this is ScrollView || (this is HorizontalScrollView && this !is TabLayout) || this is NestedScrollView
 	}
 
 	private fun applyInitialPosition(target: View, attrs: AttributeMap) {

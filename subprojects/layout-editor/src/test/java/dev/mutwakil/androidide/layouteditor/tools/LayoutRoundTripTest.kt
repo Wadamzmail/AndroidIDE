@@ -158,6 +158,50 @@ class LayoutRoundTripTest {
 	}
 
 	@Test
+	fun `a drawer keeps what is in it`() {
+		assertUnchanged(drawer("""android:layout_gravity="start" app:menu="@menu/main"""", "<TextView $size />"))
+	}
+
+	@Test
+	fun `a navigation view that is not converted is kept`() {
+		val xml = drawer("""android:layout_gravity="start"""", "")
+		val parser = XmlLayoutParser(context)
+		parser.processXml(xml, context)
+
+		assertThat(outline(save(parser))).isEqualTo(outline(xml))
+	}
+
+	@Test
+	fun `tab items are kept`() {
+		val tabs = "com.google.android.material.tabs"
+		assertUnchanged(
+			layout(
+				"""
+				<$tabs.TabLayout $size>
+					<$tabs.TabItem $size android:text="a" />
+					<$tabs.TabItem $size android:text="b" />
+				</$tabs.TabLayout>
+				<TextView $size android:text="after" />
+				""",
+			),
+		)
+	}
+
+	private fun drawer(
+		attributes: String,
+		body: String,
+	) = """
+		<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+			xmlns:app="http://schemas.android.com/apk/res-auto"
+			android:layout_width="match_parent" android:layout_height="match_parent">
+			<LinearLayout $size />
+			<com.google.android.material.navigation.NavigationView $size $attributes>
+				$body
+			</com.google.android.material.navigation.NavigationView>
+		</androidx.drawerlayout.widget.DrawerLayout>
+		""".trimIndent()
+
+	@Test
 	fun `a custom view that is not built is shown by a host with its name`() {
 		val root = parse(layout("""<dev.mutwakil.ui.MyView $size />""")).root!!
 		val host = root.designChildren.single() as CustomViewHost
