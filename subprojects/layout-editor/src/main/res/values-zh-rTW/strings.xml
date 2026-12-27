@@ -138,8 +138,8 @@
     <string name="msg_font_add_invalid">新增字型失敗。檔案為空或已損壞。</string>
     <string name="msg_error_load_failed">載入檔案列表失敗。</string>
     <string name="error_invalid_xml_file">所選檔案不是 Android XML 佈局檔案</string>
-    <string name="error_failed_to_load_palette">載入元件面板失敗</string>
-    <string name="error_failed_to_initialize_palette">初始化元件面板失敗</string>
+    <string name="error_failed_to_load_palette">載入調色盤失敗</string>
+    <string name="error_failed_to_initialize_palette">初始化調色盤失敗</string>
     <string name="error_failed_to_load_layouts">載入佈局失敗</string>
     <string name="error_cannot_delete_main_layout">無法刪除主佈局。</string>
     <string name="success_imported">已匯入！</string>

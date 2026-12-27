@@ -34,6 +34,7 @@ import android.widget.RatingBar
 import android.widget.RelativeLayout
 import android.widget.ScrollView
 import android.widget.SearchView
+import androidx.appcompat.widget.SearchView as AppCompatSearchView
 import android.widget.SeekBar
 import android.widget.Space
 import android.widget.Spinner
@@ -180,6 +181,7 @@ class StructureView(
 			val group = view
 			if (group !is CalendarView &&
 				group !is SearchView &&
+				group !is AppCompatSearchView &&
 				group !is NavigationView &&
 				group !is BottomNavigationView &&
 				group !is TabLayout &&
@@ -256,6 +258,7 @@ class StructureView(
             when (view) {
                 is CalendarView,
                 is SearchView,
+                is AppCompatSearchView,
                 is NavigationView,
                 is BottomNavigationView,
                 is TabLayout -> { drawCircle() }

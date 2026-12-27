@@ -1029,7 +1029,7 @@
 	<string name="title_confirm_project_open">Confirmer l\'ouverture du projet</string>
 
 	<!-- Projects: actions -->
-	<string name="new_project">Nouveau project</string>
+	<string name="new_project">Nouveau projet</string>
 	<string name="msg_create_new_project">Créer un nouveau projet</string>
 	<string name="msg_open_existing_project">Ouvrir un projet existant</string>
 	<string name="open_from_folder">Ouvrir depuis un dossier</string>

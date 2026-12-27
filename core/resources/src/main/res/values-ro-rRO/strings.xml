@@ -45,7 +45,7 @@
 	<!-- Common: actions -->
 	<string name="reset">Resetare</string>
 	<string name="msg_ok">OK</string>
-	<string name="create">crează</string>
+	<string name="create">Creează</string>
 	<string name="back">Înapoi</string>
 	<string name="save">salvare</string>
 	<string name="yes">Da</string>
@@ -912,7 +912,7 @@
 	<string name="pick_folder">Alege dosarul</string>
 
 	<!-- Files: labels -->
-	<string name="text_create">crează</string>
+	<string name="text_create">Creează</string>
 	<string name="folder_name">Numele dosarului</string>
 	<string name="file_name">Nume de fișier</string>
 	<string name="new_name">Nume nou</string>

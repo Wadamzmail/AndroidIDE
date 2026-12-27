@@ -5,7 +5,7 @@
     <string name="navigation_drawer_open">Ouvrir le panneau de navigation</string>
     <string name="navigation_drawer_close">Fermer le panneau de navigation</string>
     <string name="project_saved">Projet enregistré.</string>
-    <string name="new_project">Nouveau project</string>
+    <string name="new_project">Nouveau projet</string>
     <string name="layout_saved">Mise en page enregistrée</string>
     <string name="failed_to_save_layout">Échec de l\'enregistrement de la mise en page</string>
     <string name="new_layout">Nouvelle mise en page</string>

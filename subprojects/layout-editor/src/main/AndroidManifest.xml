@@ -11,24 +11,24 @@
   <application>
     <activity
       android:name=".activities.EditorActivity"
-      android:exported="true" />
+      android:exported="false" />
     <activity
       android:name=".activities.ShowXMLActivity"
       android:configChanges="orientation|keyboardHidden|screenSize"
-      android:exported="true"
+      android:exported="false"
       android:windowSoftInputMode="adjustResize"
       android:parentActivityName=".activities.EditorActivity" />
     <activity
       android:name=".activities.PreviewLayoutActivity"
-      android:exported="true"
+      android:exported="false"
       android:parentActivityName=".activities.EditorActivity" />
     <activity
       android:name=".activities.ResourceManagerActivity"
-      android:exported="true"
+      android:exported="false"
       android:parentActivityName=".activities.EditorActivity" />
     <activity
       android:name=".activities.PreviewDrawableActivity"
-      android:exported="true"
+      android:exported="false"
       android:parentActivityName=".activities.ResourceManagerActivity" />
   </application>
 

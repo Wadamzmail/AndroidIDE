@@ -2,6 +2,7 @@ package dev.mutwakil.androidide.layouteditor.tools
 
 import android.content.Context
 import androidx.appcompat.view.ContextThemeWrapper
+import com.google.android.material.tabs.TabLayout
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dev.mutwakil.androidide.layouteditor.editor.convert.ConvertImportedXml
@@ -155,6 +156,16 @@ class LayoutRoundTripTest {
 		)
 	}
 
+	@Test
+	fun `tabs show the text of their items`() {
+		val tabs = "com.google.android.material.tabs"
+		val items = listOf("a", "b").joinToString("") { """<$tabs.TabItem $size android:text="$it" />""" }
+		val tabLayout =
+			parse(layout("<$tabs.TabLayout $size>$items</$tabs.TabLayout>")).root!!.designChildren.single() as TabLayout
+
+		assertThat(List(tabLayout.tabCount) { tabLayout.getTabAt(it)!!.text }).containsExactly("a", "b").inOrder()
+	}
+
 	private fun drawer(
 		attributes: String,
 		body: String,
@@ -199,6 +210,11 @@ class LayoutRoundTripTest {
 			</layout>
 			""".trimIndent(),
 		)
+	}
+
+	@Test
+	fun `an include that cannot be found keeps its layout`() {
+		assertUnchanged(layout("""<include layout="@layout/missing" android:id="@+id/bar" />"""))
 	}
 
 	@Test

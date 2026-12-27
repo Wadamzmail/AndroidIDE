@@ -37,6 +37,8 @@ import dev.mutwakil.androidide.layouteditor.databinding.DialogAvailableAttribute
 import dev.mutwakil.androidide.layouteditor.databinding.ShowAttributesDialogBinding
 import dev.mutwakil.androidide.layouteditor.editor.custom.CustomViewHost
 import dev.mutwakil.androidide.layouteditor.editor.custom.designChildren
+import dev.mutwakil.androidide.layouteditor.editor.custom.designContainer
+import dev.mutwakil.androidide.layouteditor.editor.custom.designParent
 import dev.mutwakil.androidide.layouteditor.editor.custom.designClassName
 import dev.mutwakil.androidide.layouteditor.editor.custom.sourceTag
 import dev.mutwakil.androidide.layouteditor.editor.dialogs.AttributeDialog
@@ -295,9 +297,7 @@ class DesignEditor : LinearLayout {
 
 					DragEvent.ACTION_DRAG_ENDED ->
 						if (!event.result && draggedView != null) {
-							removeId(draggedView, draggedView is ViewGroup)
-							removeViewAttributes(draggedView)
-							viewAttributeMap.remove(draggedView)
+							forgetView(draggedView)
 							updateStructure()
 						}
 
@@ -309,17 +309,17 @@ class DesignEditor : LinearLayout {
 								event,
 							)
 						} else {
-							if (parent is LinearLayout) {
-								val index = parent.indexOfChild(shadow)
-								val newIndex = getIndexForNewChildOfLinear(parent, event)
+							val container = parent.designContainer
+							if (container is LinearLayout) {
+								val index = parent.designChildren.indexOf(shadow)
+								val newIndex = getIndexForNewChildOfLinear(container, parent.designChildren, event)
 
 								if (index != newIndex) {
-									parent.removeView(shadow)
+									removeWidget(shadow)
 									runCatching { parent.addView(shadow, newIndex) }
 								}
-							} else {
-								val container = (parent as? CustomViewHost)?.content ?: parent
-								if (shadow.parent !== container) addWidget(shadow, parent, event)
+							} else if (shadow.parent !== container) {
+								addWidget(shadow, parent, event)
 							}
 						}
 
@@ -532,12 +532,18 @@ class DesignEditor : LinearLayout {
 
 	fun undo() {
 		if (undoRedoManager == null) return
-		if (undoRedoManager!!.isUndoEnabled) loadLayoutFromParser(undoRedoManager!!.undo())
+		if (undoRedoManager!!.isUndoEnabled) showFromHistory(undoRedoManager!!.undo())
 	}
 
 	fun redo() {
 		if (undoRedoManager == null) return
-		if (undoRedoManager!!.isRedoEnabled) loadLayoutFromParser(undoRedoManager!!.redo())
+		if (undoRedoManager!!.isRedoEnabled) showFromHistory(undoRedoManager!!.redo())
+	}
+
+	/** The history has no mark for the saved state, so what comes from it counts as a change. */
+	private fun showFromHistory(xml: String) {
+		loadLayoutFromParser(xml)
+		markAsModified()
 	}
 
 	private fun clearAll() {
@@ -563,6 +569,7 @@ class DesignEditor : LinearLayout {
 	}
 
 	fun updateUndoRedoHistory() {
+		markAsModified()
 		if (undoRedoManager == null) return
 		val result = XmlLayoutGenerator().generate(this, false)
 
@@ -570,7 +577,6 @@ class DesignEditor : LinearLayout {
 		if (result.isEmpty()) return
 
 		undoRedoManager!!.addToHistory(result)
-		markAsModified()
 	}
 
 	fun markAsModified() {
@@ -644,12 +650,13 @@ class DesignEditor : LinearLayout {
 		event: DragEvent,
 	) {
 		removeWidget(view)
-		if (newParent is LinearLayout) {
-			val index = getIndexForNewChildOfLinear(newParent, event)
+		val container = newParent.designContainer
+		if (container is LinearLayout) {
+			val index = getIndexForNewChildOfLinear(container, newParent.designChildren, event)
 			newParent.addView(view, index)
 		} else {
 			try {
-				newParent.addView(view, newParent.childCount)
+				newParent.addView(view, newParent.designChildren.size)
 			} catch (e: Exception) {
 				e.printStackTrace()
 			}
@@ -662,13 +669,13 @@ class DesignEditor : LinearLayout {
 
 	private fun getIndexForNewChildOfLinear(
 		layout: LinearLayout,
+		children: List<View>,
 		event: DragEvent,
 	): Int {
 		val orientation = layout.orientation
 		if (orientation == HORIZONTAL) {
 			var index = 0
-			for (i in 0 until layout.childCount) {
-				val child = layout.getChildAt(i)
+			for (child in children) {
 				if (child === shadow) continue
 				if (child.right < event.x) index++
 			}
@@ -676,8 +683,7 @@ class DesignEditor : LinearLayout {
 		}
 		if (orientation == VERTICAL) {
 			var index = 0
-			for (i in 0 until layout.childCount) {
-				val child = layout.getChildAt(i)
+			for (child in children) {
 				if (child === shadow) continue
 				if (child.bottom < event.y) index++
 			}
@@ -795,8 +801,7 @@ class DesignEditor : LinearLayout {
 				d.dismiss()
 			}
 			.setPositiveButton(R.string.yes) { _, _ ->
-				removeId(target, target is ViewGroup)
-				removeViewAttributes(target)
+				forgetView(target)
 				removeWidget(target)
 				updateStructure()
 				updateUndoRedoHistory()
@@ -942,11 +947,11 @@ class DesignEditor : LinearLayout {
 		dialog.show()
 	}
 
-	private fun removeViewAttributes(view: View) {
-		viewAttributeMap.remove(view)
-		if (view is ViewGroup) {
-			view.designChildren.forEach(::removeViewAttributes)
-		}
+	/** Releases the ids and attributes of a deleted view and of everything in it. */
+	private fun forgetView(view: View) {
+		removeId(view)
+		viewAttributeMap.remove(view)?.hiddenElements?.forEach(::forgetView)
+		view.designChildren.forEach(::forgetView)
 	}
 
 	private fun removeAttribute(
@@ -969,7 +974,7 @@ class DesignEditor : LinearLayout {
 		attributeMap.removeValue(attributeKey)
 
 		if (attributeKey == "android:id") {
-			removeId(target, false)
+			removeId(target)
 			target.id = -1
 			target.requestLayout()
 
@@ -983,12 +988,13 @@ class DesignEditor : LinearLayout {
 				}
 			}
 			updateStructure()
+			updateUndoRedoHistory()
 			return target
 		}
 
 		viewAttributeMap.remove(target)
-		val parent = target.parent as ViewGroup
-		val indexOfView = parent.indexOfChild(target)
+		val parent = target.designParent!!
+		val indexOfView = parent.designChildren.indexOf(target)
 		parent.removeView(target)
 
 		val childs: MutableList<View> = ArrayList()
@@ -997,7 +1003,7 @@ class DesignEditor : LinearLayout {
 			childs.forEach(target::removeView)
 		}
 
-		if (name != null) removeId(target, false)
+		if (name != null) removeId(target)
 		val sourceTag = target.sourceTag
 		target =
 			when (val old = target) {

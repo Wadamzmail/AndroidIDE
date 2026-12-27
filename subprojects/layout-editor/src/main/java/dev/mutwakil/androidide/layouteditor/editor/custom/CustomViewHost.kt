@@ -12,6 +12,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import dev.mutwakil.androidide.layouteditor.R
 import dev.mutwakil.androidide.layouteditor.utils.Constants
 import dev.mutwakil.androidide.layouteditor.utils.Utils
 
@@ -33,6 +34,9 @@ class CustomViewHost(
 	/** What the user's layout puts in this view. The content's own children are not in it. */
 	private val added = mutableListOf<View>()
 
+	/** Children that a dropped content would not let go of. They are not shown, but stay in the layout. */
+	private val stranded = mutableListOf<View>()
+
 	private val container: ViewGroup?
 		get() = content as? ViewGroup
 
@@ -51,11 +55,13 @@ class CustomViewHost(
 	val layoutChildren: List<View>
 		get() {
 			val parent = container ?: this
-			added.retainAll { it.parent === parent }
-			return added.sortedBy { parent.indexOfChild(it) }
+			added.retainAll { it.parent === parent || it in stranded }
+			return if (stranded.isEmpty()) added.sortedBy { parent.indexOfChild(it) } else added.toList()
 		}
 
 	init {
+		// Its parent does not tell, because it is added only once this view is attached.
+		content?.setTag(R.id.layout_editor_custom_view_host, this)
 		descendantFocusability = FOCUS_BLOCK_DESCENDANTS
 		addOnAttachStateChangeListener(
 			object : OnAttachStateChangeListener {
@@ -131,6 +137,7 @@ class CustomViewHost(
 		val parent = container
 		if (parent != null && view.parent === parent) parent.removeView(view) else super.removeView(view)
 		added -= view
+		stranded -= view
 	}
 
 	/** Runs the user's code. Returns `false`, and stops showing the content, if it threw. */
@@ -151,12 +158,19 @@ class CustomViewHost(
 	private fun dropContent() {
 		val view = content ?: return
 		val kept = layoutChildren
-		runCatching { container?.let { parent -> kept.forEach(parent::removeView) } }
+		container?.let { parent -> kept.forEach { runCatching { parent.removeView(it) } } }
 		content = null
 		added.clear()
 		runCatching { super.removeView(view) }
 		isBroken = false
-		kept.filter { it.parent == null }.forEach { super.addView(it, -1) }
+		for (child in kept) {
+			if (child.parent == null) {
+				super.addView(child, -1)
+			} else {
+				stranded += child
+				added += child
+			}
+		}
 		requestLayout()
 		invalidate()
 	}

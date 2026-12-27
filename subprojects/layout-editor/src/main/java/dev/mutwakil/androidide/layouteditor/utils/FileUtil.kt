@@ -264,7 +264,7 @@ object FileUtil {
    * @param str String to write in the file.
    */
   @JvmStatic
-  fun writeFile(path: String, str: String?) {
+  fun writeFile(path: String, str: String?): Boolean {
     val filePath = Paths.get(path)
 
     try {
@@ -273,8 +273,10 @@ object FileUtil {
       FileWriter(filePath.toFile(), false).use { writer ->
         writer.write(str ?: "")
       }
+      return true
     } catch (e: IOException) {
       e.printStackTrace()
+      return false
     }
   }
 

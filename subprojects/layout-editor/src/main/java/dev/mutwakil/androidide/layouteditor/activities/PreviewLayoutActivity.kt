@@ -4,14 +4,20 @@ import android.os.Bundle
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
 import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
 import dev.mutwakil.androidide.layouteditor.BaseActivity
 import dev.mutwakil.androidide.layouteditor.LayoutFile
 import dev.mutwakil.androidide.layouteditor.R
 import dev.mutwakil.androidide.resources.R.string
 import dev.mutwakil.androidide.layouteditor.databinding.ActivityPreviewLayoutBinding
+import dev.mutwakil.androidide.layouteditor.editor.custom.ProjectViews
 import dev.mutwakil.androidide.layouteditor.tools.XmlLayoutParser
 import dev.mutwakil.androidide.layouteditor.utils.Constants
 import dev.mutwakil.androidide.ui.themes.IThemeManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 class PreviewLayoutActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,10 +27,21 @@ class PreviewLayoutActivity : BaseActivity() {
         IThemeManager.getInstance().applyTheme(this)
         @Suppress("DEPRECATION")
         val layoutFile = intent.extras?.getParcelable<LayoutFile>(Constants.EXTRA_KEY_LAYOUT)
-        val basePath = layoutFile?.path?.let { java.io.File(it).parent }
+        lifecycleScope.launch {
+            val design = withContext(Dispatchers.IO) {
+                // This may be a new process, where the editor has not loaded the project's views.
+                layoutFile?.let { ProjectViews.prepare(this@PreviewLayoutActivity, File(it.path)) }
+                layoutFile?.readDesignFile()
+            }
+            show(binding, layoutFile, design)
+        }
+    }
+
+    private fun show(binding: ActivityPreviewLayoutBinding, layoutFile: LayoutFile?, design: String?) {
+        val basePath = layoutFile?.path?.let { File(it).parent }
         val layoutName = layoutFile?.name?.removeSuffix(".xml")
         val parser = XmlLayoutParser(this, basePath, layoutName = layoutName)
-        layoutFile?.readDesignFile()?.let { parser.processXml(it, this) }
+        design?.let { parser.processXml(it, this) }
 
         val previewContainer = binding.root.findViewById<ViewGroup>(R.id.preview_container)
 

@@ -17,6 +17,7 @@ import dev.mutwakil.androidide.layouteditor.editor.custom.isDesignClass
 import dev.mutwakil.androidide.layouteditor.editor.custom.isViewTag
 import dev.mutwakil.androidide.layouteditor.editor.custom.sourceTag
 import dev.mutwakil.androidide.layouteditor.editor.initializer.AttributeInitializer
+import dev.mutwakil.androidide.layouteditor.editor.palette.containers.TabItemDesign
 import dev.mutwakil.androidide.layouteditor.editor.initializer.AttributeMap
 import dev.mutwakil.androidide.layouteditor.editor.positioning.restorePositionsAfterLoad
 import dev.mutwakil.androidide.layouteditor.managers.IdManager.addNewId
@@ -200,8 +201,7 @@ class XmlLayoutParser(
                                 parser = parser,
                                 target = view,
                                 attributeMap = viewAttributeMap,
-                                marker = MARKER_IS_INCLUDE,
-                                skip = if (includedView != null) null else "layout"
+                                marker = MARKER_IS_INCLUDE
                             )
 
                             parser.next()
@@ -323,7 +323,10 @@ class XmlLayoutParser(
 		runCatching {
 			addView(child)
 			// A TabLayout makes a tab of its TabItem and does not keep it.
-			if (child.parent == null) viewAttributeMap[this]?.hiddenElements?.add(child)
+			if (child.parent == null) {
+				viewAttributeMap[this]?.hiddenElements?.add(child)
+				if (this is TabLayout && child is TabItemDesign) child.tab = getTabAt(tabCount - 1)
+			}
 		}.onFailure { e ->
 			val errorMsg = context.getString(
 				R.string.xml_error_add_child_failed,

@@ -12,7 +12,7 @@
     <string name="layout_empty">লেআউট খালি! সংরক্ষণের আগে একটি ভিউ যোগ করুন…</string>
     <string name="add_new">নতুন যোগ করুন</string>
     <string name="delete">ডিলিট</string>
-    <string name="copy">অনুকরন</string>
+    <string name="copy">কপি করুন</string>
     <string name="drawable_manager">ড্রয়েবল ম্যানেজার</string>
     <string name="xml_preview">XML প্রিভিউ</string>
     <string name="msg_create_new">নতুন প্রজেক্ট তৈরি করতে + আইকনে ক্লিক করুন।</string>
