@@ -446,6 +446,7 @@ open class IDEEditor @JvmOverloads constructor(
 			val initialRange = cursorLSPRange
 			// Else the server could answer for the text before the last edit, whose positions differ.
 			lastDocumentChange?.join()
+			eventDispatcher.awaitDispatched()
 			val result = safeGet("expand selection request") {
 				val params = ExpandSelectionParams(file.toPath(), initialRange)
 				languageServer.expandSelection(params)
