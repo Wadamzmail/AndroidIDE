@@ -1,7 +1,7 @@
 package dev.mutwakil.androidide.plugins.manager.services
 
-import kotlinx.coroutines.runBlocking
 import dev.mutwakil.androidide.plugins.PluginPermission
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

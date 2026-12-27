@@ -2,13 +2,13 @@ package dev.mutwakil.androidide.api
 
 import android.os.Looper
 import androidx.annotation.VisibleForTesting
+import dev.mutwakil.androidide.app.IDEApplication
+import dev.mutwakil.androidide.ui.EditorBottomSheet
+import dev.mutwakil.androidide.viewmodel.BuildOutputViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import dev.mutwakil.androidide.app.IDEApplication
-import dev.mutwakil.androidide.ui.EditorBottomSheet
-import dev.mutwakil.androidide.viewmodel.BuildOutputViewModel
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.lang.ref.WeakReference

@@ -24,35 +24,33 @@ import dev.mutwakil.androidide.templates.plugin.CgtTemplate
  */
 
 object TemplateRegistry {
-  private val templates = mutableListOf<Template>()
+	private val templates = mutableListOf<Template>()
 
-  init {
-    // Register all templates here
-    register(NoActivity())
-    register(BasicActivity())
-    register(EmptyActivity())
-    register(ComposeEmptyActivity())
-    register(BottomNavigationActivity())
-    register(NavigationDrawerActivity())
-    register(ResponsiveActivity())
-    register(GameActivity())
-    register(NativeCpp())
-    // register(FullscreenActivity())
-    // register(TabbedActivity())
-    // register(ScrollingActivity())
-    // register(EmptyComposeActivity())
-    // register(BlankFragment())
-    // register(ListFragment())
-    // register(CppProject())
-  }
+	init {
+		// Register all templates here
+		register(NoActivity())
+		register(BasicActivity())
+		register(EmptyActivity())
+		register(ComposeEmptyActivity())
+		register(BottomNavigationActivity())
+		register(NavigationDrawerActivity())
+		register(ResponsiveActivity())
+		register(GameActivity())
+		register(NativeCpp())
+		// register(FullscreenActivity())
+		// register(TabbedActivity())
+		// register(ScrollingActivity())
+		// register(EmptyComposeActivity())
+		// register(BlankFragment())
+		// register(ListFragment())
+		// register(CppProject())
+	}
 
-  private fun register(template: Template) {
-    templates.add(template)
-  }
+	private fun register(template: Template) {
+		templates.add(template)
+	}
 
-  fun getAllTemplates(): List<Template> = templates + CgtTemplate.installed()
+	fun getAllTemplates(): List<Template> = templates + CgtTemplate.installed()
 
-  fun getTemplateByName(displayName: String): Template? {
-    return getAllTemplates().find { it.displayName == displayName }
-  }
+	fun getTemplateByName(displayName: String): Template? = getAllTemplates().find { it.displayName == displayName }
 }

@@ -1,14 +1,14 @@
 package dev.mutwakil.androidide.plugins.manager.services
 
 import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.plugins.PluginPermission
+import dev.mutwakil.androidide.plugins.services.TerminalCommandResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
-import dev.mutwakil.androidide.plugins.PluginPermission
-import dev.mutwakil.androidide.plugins.services.TerminalCommandResult
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder

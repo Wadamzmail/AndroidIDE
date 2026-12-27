@@ -3,10 +3,6 @@ package dev.mutwakil.androidide.app
 import android.app.Activity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import dev.mutwakil.androidide.activities.editor.ProjectHandlerActivity
 import dev.mutwakil.androidide.interfaces.IEditorHandler
 import dev.mutwakil.androidide.plugins.services.BuildAndLaunchCallback
@@ -14,6 +10,10 @@ import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.isPluginProject
 import dev.mutwakil.androidide.viewmodel.BuildState
 import dev.mutwakil.androidide.viewmodel.BuildViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicBoolean
 

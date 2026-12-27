@@ -17,13 +17,6 @@
 
 package dev.mutwakil.androidide.activities.editor
 
-import dev.mutwakil.androidide.viewmodel.IDELogsViewModel
-import dev.mutwakil.androidide.handlers.SnippetHandler.refreshPluginSnippets
-import dev.mutwakil.androidide.handlers.SnippetHandler.loadPluginSnippets
-import dev.mutwakil.androidide.app.IDEApplication
-import dev.mutwakil.androidide.api.LogsProvider
-import dev.mutwakil.androidide.api.BuildOutputProvider
-import android.view.Menu
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -34,6 +27,7 @@ import android.text.Spanned
 import android.text.TextUtils
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver.OnGlobalLayoutListener
@@ -72,7 +66,10 @@ import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TABS
 import dev.mutwakil.androidide.activities.MainActivity
 import dev.mutwakil.androidide.adapters.DiagnosticsAdapter
 import dev.mutwakil.androidide.adapters.SearchListAdapter
+import dev.mutwakil.androidide.api.BuildOutputProvider
+import dev.mutwakil.androidide.api.LogsProvider
 import dev.mutwakil.androidide.app.EdgeToEdgeIDEActivity
+import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.databinding.ActivityEditorBinding
 import dev.mutwakil.androidide.databinding.ContentEditorBinding
@@ -85,6 +82,8 @@ import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.fragments.sidebar.FileTreeFragment
 import dev.mutwakil.androidide.handlers.EditorActivityLifecyclerObserver
 import dev.mutwakil.androidide.handlers.LspHandler.registerLanguageServers
+import dev.mutwakil.androidide.handlers.SnippetHandler.loadPluginSnippets
+import dev.mutwakil.androidide.handlers.SnippetHandler.refreshPluginSnippets
 import dev.mutwakil.androidide.indexing.service.IndexingState
 import dev.mutwakil.androidide.interfaces.DiagnosticClickListener
 import dev.mutwakil.androidide.lookup.Lookup
@@ -124,6 +123,7 @@ import dev.mutwakil.androidide.viewmodel.BottomSheetViewModel
 import dev.mutwakil.androidide.viewmodel.EditorViewModel
 import dev.mutwakil.androidide.viewmodel.FileManagerViewModel
 import dev.mutwakil.androidide.viewmodel.FileOpResult
+import dev.mutwakil.androidide.viewmodel.IDELogsViewModel
 import dev.mutwakil.androidide.viewmodel.IndexingStatusFormatter
 import dev.mutwakil.androidide.viewmodel.MetricsViewModel
 import dev.mutwakil.androidide.viewmodel.RecentProjectsViewModel

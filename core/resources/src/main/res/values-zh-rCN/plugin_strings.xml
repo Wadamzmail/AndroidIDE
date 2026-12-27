@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<resources
+	xmlns:tools="http://schemas.android.com/tools"
+	xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 	<string name="action_discover_addons">发现插件和模板</string>
 	<string name="addons_manager_summary">管理 IDE 插件和扩展</string>
 	<string name="addons_manager_title">插件管理器</string>

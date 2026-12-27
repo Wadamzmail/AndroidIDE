@@ -223,7 +223,7 @@ include(
 	":subprojects:markdown-previewer",
 	":subprojects:floating-window",
 	":subprojects:pebble",
-	//":subprojects:sqlite-android",
+	// ":subprojects:sqlite-android",
 )
 
 object FDroidConfig {

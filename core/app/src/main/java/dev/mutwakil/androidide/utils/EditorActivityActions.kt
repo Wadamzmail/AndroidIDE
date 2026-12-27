@@ -16,19 +16,14 @@
  */
 package dev.mutwakil.androidide.utils
 
-import org.slf4j.LoggerFactory
-import dev.mutwakil.androidide.plugins.manager.core.PluginManager
-import dev.mutwakil.androidide.plugins.manager.build.PluginBuildActionManager
-import dev.mutwakil.androidide.plugins.extensions.UIExtension
-import dev.mutwakil.androidide.plugins.IPlugin
-import dev.mutwakil.androidide.actions.build.PluginBuildActionItem
-import dev.mutwakil.androidide.actions.PluginToolbarActionItem
-import dev.mutwakil.androidide.actions.PluginActionItem
 import android.content.Context
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TABS
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TREE
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_TOOLBAR
 import dev.mutwakil.androidide.actions.ActionsRegistry
+import dev.mutwakil.androidide.actions.PluginActionItem
+import dev.mutwakil.androidide.actions.PluginToolbarActionItem
+import dev.mutwakil.androidide.actions.build.PluginBuildActionItem
 import dev.mutwakil.androidide.actions.build.ProjectSyncAction
 import dev.mutwakil.androidide.actions.build.QuickRunAction
 import dev.mutwakil.androidide.actions.build.RunTasksAction
@@ -59,6 +54,11 @@ import dev.mutwakil.androidide.actions.filetree.OpenWithAction
 import dev.mutwakil.androidide.actions.filetree.RenameAction
 import dev.mutwakil.androidide.actions.text.RedoAction
 import dev.mutwakil.androidide.actions.text.UndoAction
+import dev.mutwakil.androidide.plugins.IPlugin
+import dev.mutwakil.androidide.plugins.extensions.UIExtension
+import dev.mutwakil.androidide.plugins.manager.build.PluginBuildActionManager
+import dev.mutwakil.androidide.plugins.manager.core.PluginManager
+import org.slf4j.LoggerFactory
 
 /**
  * Takes care of registering actions to the actions registry for the editor activity.
@@ -66,107 +66,105 @@ import dev.mutwakil.androidide.actions.text.UndoAction
  * @author Akash Yadav
  */
 class EditorActivityActions {
+	companion object {
+		private val log = LoggerFactory.getLogger(EditorActivityActions::class.java)
 
-  companion object {
+		@JvmStatic
+		fun register(context: Context) {
+			clear()
+			val registry = ActionsRegistry.getInstance()
+			var order = 0
 
-    private val log = LoggerFactory.getLogger(EditorActivityActions::class.java)
+			// Toolbar actions
+			registry.registerAction(UndoAction(context, order++))
+			registry.registerAction(RedoAction(context, order++))
+			registry.registerAction(QuickRunAction(context, order++))
+			registry.registerAction(RunTasksAction(context, order++))
+			registry.registerAction(SaveFileAction(context, order++))
+			registry.registerAction(PreviewLayoutAction(context, order++))
+			registry.registerAction(FindActionMenu(context, order++))
+			registry.registerAction(FindInFileAction(context, order++))
+			registry.registerAction(FindInProjectAction(context, order++))
+			registry.registerAction(ReplaceInProjectAction(context, order++))
+			registry.registerAction(ProjectSyncAction(context, order++))
+			registry.registerAction(ReloadColorSchemesAction(context, order++))
+			registry.registerAction(DisconnectLogSendersAction(context, order++))
+			registry.registerAction(LaunchAppAction(context, order++))
 
-    @JvmStatic
-    fun register(context: Context) {
-      clear()
-      val registry = ActionsRegistry.getInstance()
-      var order = 0
+			// editor text actions
+			registry.registerAction(ExpandSelectionAction(context, order++))
+			registry.registerAction(SelectAllAction(context, order++))
+			registry.registerAction(LongSelectAction(context, order++))
+			registry.registerAction(CutAction(context, order++))
+			registry.registerAction(CopyAction(context, order++))
+			registry.registerAction(PasteAction(context, order++))
+			registry.registerAction(FormatCodeAction(context, order++))
 
-      // Toolbar actions
-      registry.registerAction(UndoAction(context, order++))
-      registry.registerAction(RedoAction(context, order++))
-      registry.registerAction(QuickRunAction(context, order++))
-      registry.registerAction(RunTasksAction(context, order++))
-      registry.registerAction(SaveFileAction(context, order++))
-      registry.registerAction(PreviewLayoutAction(context, order++))
-      registry.registerAction(FindActionMenu(context, order++))
-      registry.registerAction(FindInFileAction(context, order++))
-      registry.registerAction(FindInProjectAction(context, order++))
-      registry.registerAction(ReplaceInProjectAction(context, order++))
-      registry.registerAction(ProjectSyncAction(context, order++))
-      registry.registerAction(ReloadColorSchemesAction(context, order++))
-      registry.registerAction(DisconnectLogSendersAction(context, order++))
-      registry.registerAction(LaunchAppAction(context, order++))
+			// file tab actions
+			registry.registerAction(CloseFileAction(context, order++))
+			registry.registerAction(CloseOtherFilesAction(context, order++))
+			registry.registerAction(CloseAllFilesAction(context, order++))
 
-      // editor text actions
-      registry.registerAction(ExpandSelectionAction(context, order++))
-      registry.registerAction(SelectAllAction(context, order++))
-      registry.registerAction(LongSelectAction(context, order++))
-      registry.registerAction(CutAction(context, order++))
-      registry.registerAction(CopyAction(context, order++))
-      registry.registerAction(PasteAction(context, order++))
-      registry.registerAction(FormatCodeAction(context, order++))
+			// file tree actions
+			registry.registerAction(CopyPathAction(context, order++))
+			registry.registerAction(DeleteAction(context, order++))
+			registry.registerAction(NewFileAction(context, order++))
+			registry.registerAction(NewFolderAction(context, order++))
+			registry.registerAction(OpenWithAction(context, order++))
+			registry.registerAction(RenameAction(context, order++))
 
-      // file tab actions
-      registry.registerAction(CloseFileAction(context, order++))
-      registry.registerAction(CloseOtherFilesAction(context, order++))
-      registry.registerAction(CloseAllFilesAction(context, order++))
+			// plugin contributions
+			order = registerPluginActions(context, registry, order)
+			registerPluginBuildActions(context, registry, order)
+		}
 
-      // file tree actions
-      registry.registerAction(CopyPathAction(context, order++))
-      registry.registerAction(DeleteAction(context, order++))
-      registry.registerAction(NewFileAction(context, order++))
-      registry.registerAction(NewFolderAction(context, order++))
-      registry.registerAction(OpenWithAction(context, order++))
-      registry.registerAction(RenameAction(context, order++))
+		private fun registerPluginActions(
+			context: Context,
+			registry: ActionsRegistry,
+			startOrder: Int,
+		): Int {
+			var order = startOrder
+			val pluginManager = PluginManager.getInstance() ?: return order
+			pluginManager
+				.getAllPluginInstances()
+				.filterIsInstance<UIExtension>()
+				.forEach { plugin ->
+					try {
+						val pluginId = pluginManager.getPluginIdForInstance(plugin as IPlugin) ?: ""
+						plugin.getMainMenuItems().forEach { menuItem ->
+							registry.registerAction(PluginActionItem(context, menuItem, order++, pluginId))
+						}
+						// Toolbar actions carry their own order, so they do not consume the counter.
+						plugin.getToolbarActions().forEach { toolbarAction ->
+							registry.registerAction(PluginToolbarActionItem(context, toolbarAction, pluginId))
+						}
+					} catch (e: Exception) {
+						log.warn("Failed to register the actions of plugin {}", plugin.javaClass.name, e)
+					}
+				}
+			return order
+		}
 
-      // plugin contributions
-      order = registerPluginActions(context, registry, order)
-      registerPluginBuildActions(context, registry, order)
-    }
+		private fun registerPluginBuildActions(
+			context: Context,
+			registry: ActionsRegistry,
+			startOrder: Int,
+		) {
+			var order = startOrder
+			PluginBuildActionManager.getInstance().getAllBuildActions().forEach { registered ->
+				runCatching {
+					registry.registerAction(PluginBuildActionItem(context, registered, order++))
+				}.onFailure { log.warn("Failed to register build action {}", registered.action.id, it) }
+			}
+		}
 
-    private fun registerPluginActions(
-      context: Context,
-      registry: ActionsRegistry,
-      startOrder: Int,
-    ): Int {
-      var order = startOrder
-      val pluginManager = PluginManager.getInstance() ?: return order
-      pluginManager
-        .getAllPluginInstances()
-        .filterIsInstance<UIExtension>()
-        .forEach { plugin ->
-          try {
-            val pluginId = pluginManager.getPluginIdForInstance(plugin as IPlugin) ?: ""
-            plugin.getMainMenuItems().forEach { menuItem ->
-              registry.registerAction(PluginActionItem(context, menuItem, order++, pluginId))
-            }
-            // Toolbar actions carry their own order, so they do not consume the counter.
-            plugin.getToolbarActions().forEach { toolbarAction ->
-              registry.registerAction(PluginToolbarActionItem(context, toolbarAction, pluginId))
-            }
-          } catch (e: Exception) {
-            log.warn("Failed to register the actions of plugin {}", plugin.javaClass.name, e)
-          }
-        }
-      return order
-    }
-
-    private fun registerPluginBuildActions(
-      context: Context,
-      registry: ActionsRegistry,
-      startOrder: Int,
-    ) {
-      var order = startOrder
-      PluginBuildActionManager.getInstance().getAllBuildActions().forEach { registered ->
-        runCatching {
-          registry.registerAction(PluginBuildActionItem(context, registered, order++))
-        }.onFailure { log.warn("Failed to register build action {}", registered.action.id, it) }
-      }
-    }
-
-    @JvmStatic
-    fun clear() {
-      // EDITOR_TEXT_ACTIONS should not be cleared as the language servers register actions there as
-      // well
-      val locations = arrayOf(EDITOR_TOOLBAR, EDITOR_FILE_TABS, EDITOR_FILE_TREE)
-      val registry = ActionsRegistry.getInstance()
-      locations.forEach(registry::clearActions)
-    }
-  }
+		@JvmStatic
+		fun clear() {
+			// EDITOR_TEXT_ACTIONS should not be cleared as the language servers register actions there as
+			// well
+			val locations = arrayOf(EDITOR_TOOLBAR, EDITOR_FILE_TABS, EDITOR_FILE_TREE)
+			val registry = ActionsRegistry.getInstance()
+			locations.forEach(registry::clearActions)
+		}
+	}
 }

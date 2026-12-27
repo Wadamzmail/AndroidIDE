@@ -1,10 +1,10 @@
 package dev.mutwakil.androidide.plugins.ai.prompt
 
-import kotlinx.coroutines.runBlocking
 import dev.mutwakil.androidide.plugins.ai.prompt.PromptConfigFixture.files
 import dev.mutwakil.androidide.plugins.ai.prompt.PromptConfigFixture.load
 import dev.mutwakil.androidide.plugins.ai.prompt.PromptConfigFixture.loadWith
 import dev.mutwakil.androidide.plugins.ai.prompt.PromptConfigFixture.parser
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

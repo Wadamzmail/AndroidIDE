@@ -2,8 +2,6 @@
 
 package dev.mutwakil.androidide.plugins.manager.services
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import dev.mutwakil.androidide.plugins.PluginPermission
 import dev.mutwakil.androidide.plugins.services.CursorPosition
 import dev.mutwakil.androidide.plugins.services.EditorContentChangeListener
@@ -12,6 +10,8 @@ import dev.mutwakil.androidide.plugins.services.FileSaveListener
 import dev.mutwakil.androidide.plugins.services.IdeEditorService
 import dev.mutwakil.androidide.plugins.services.SelectionRange
 import dev.mutwakil.androidide.utils.Environment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList

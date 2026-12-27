@@ -1,36 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-  <!--  other colors-->
-  <color name="primaryColor">#121212</color>
-  <color name="primaryIconColor">#ffffff</color>
-  <color name="rippleHighlightColor">#85121212</color>
+	<!-- other colors -->
+	<color name="primaryColor">#121212</color>
+	<color name="primaryIconColor">#ffffff</color>
+	<color name="rippleHighlightColor">#85121212</color>
 
-  <color name="color_success">@color/green_500</color>
-  <color name="color_warning">#ff9800</color>
-  <color name="color_error">#f44336</color>
+	<color name="color_success">@color/green_500</color>
+	<color name="color_warning">#ff9800</color>
+	<color name="color_error">#f44336</color>
 
-  <color name="diagnostic_error">@color/color_error</color>
-  <color name="diagnostic_warning">@color/color_warning</color>
+	<color name="diagnostic_error">@color/color_error</color>
+	<color name="diagnostic_warning">@color/color_warning</color>
 
-  <color name="green_500">#4caf50</color>
+	<color name="green_500">#4caf50</color>
 
-  <color name="color_picker_default_color">#f44336</color>
+	<color name="color_picker_default_color">#f44336</color>
 
-  <color name="splash_bg">@android:color/white</color>
-  <color name="splash_icon_tint">@android:color/black</color>
-  <color name="teal_200">#FF03DAC5</color>
-  
-  <!-- Git Diff Colors -->
-  <color name="git_diff_add_text">#1B5E20</color>
-  <color name="git_diff_add_bg">#E8F5E9</color>
-  <color name="git_diff_del_text">#B71C1C</color>
-  <color name="git_diff_del_bg">#FFEBEE</color>
-  <color name="git_diff_header_text">#0277BD</color>
-  
-  <!-- Sub-Module Maker Colors -->
-  <color name="success">#4CAF50</color>
-  <color name="error">#F44336</color>
-  <color name="warning">#FF9800</color>
-    
+	<color name="splash_bg">@android:color/white</color>
+	<color name="splash_icon_tint">@android:color/black</color>
+	<color name="teal_200">#FF03DAC5</color>
+
+	<!-- Git Diff Colors -->
+	<color name="git_diff_add_text">#1B5E20</color>
+	<color name="git_diff_add_bg">#E8F5E9</color>
+	<color name="git_diff_del_text">#B71C1C</color>
+	<color name="git_diff_del_bg">#FFEBEE</color>
+	<color name="git_diff_header_text">#0277BD</color>
+
+	<!-- Sub-Module Maker Colors -->
+	<color name="success">#4CAF50</color>
+	<color name="error">#F44336</color>
+	<color name="warning">#FF9800</color>
+
 </resources>

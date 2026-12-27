@@ -1,5 +1,9 @@
 package dev.mutwakil.androidide.plugins.manager.services
 
+import dev.mutwakil.androidide.plugins.extensions.CommandOutput
+import dev.mutwakil.androidide.plugins.extensions.CommandResult
+import dev.mutwakil.androidide.plugins.extensions.CommandSpec
+import dev.mutwakil.androidide.plugins.services.GradleTaskResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -10,10 +14,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import dev.mutwakil.androidide.plugins.extensions.CommandOutput
-import dev.mutwakil.androidide.plugins.extensions.CommandResult
-import dev.mutwakil.androidide.plugins.extensions.CommandSpec
-import dev.mutwakil.androidide.plugins.services.GradleTaskResult
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**

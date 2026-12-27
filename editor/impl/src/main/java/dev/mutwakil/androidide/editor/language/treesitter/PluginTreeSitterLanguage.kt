@@ -4,13 +4,13 @@ import android.content.Context
 import android.content.res.AssetManager
 import com.itsaky.androidide.treesitter.TSLanguage
 import com.itsaky.androidide.treesitter.TSLanguageCache
-import io.github.rosemoe.sora.util.MyCharacter
 import dev.mutwakil.androidide.editor.language.newline.TSBracketsHandler
 import dev.mutwakil.androidide.editor.language.newline.TSCStyleBracketsHandler
 import dev.mutwakil.androidide.editor.schemes.LanguageSpecProvider
 import dev.mutwakil.androidide.editor.schemes.LocalCaptureSpecProvider.newLocalCaptureSpec
 import dev.mutwakil.androidide.lsp.api.ILanguageServer
 import dev.mutwakil.androidide.lsp.api.ILanguageServerRegistry
+import io.github.rosemoe.sora.util.MyCharacter
 import java.io.File
 import java.util.IdentityHashMap
 

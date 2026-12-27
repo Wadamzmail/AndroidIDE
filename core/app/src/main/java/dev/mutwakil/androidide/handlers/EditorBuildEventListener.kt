@@ -17,7 +17,6 @@
 
 package dev.mutwakil.androidide.handlers
 
-import dev.mutwakil.androidide.plugins.manager.services.IdeBuildServiceImpl
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -32,6 +31,7 @@ import dev.mutwakil.androidide.handlers.transform.TransformProgress
 import dev.mutwakil.androidide.handlers.transform.TransformRunKind
 import dev.mutwakil.androidide.handlers.transform.TransformStatusFormatter
 import dev.mutwakil.androidide.lookup.Lookup
+import dev.mutwakil.androidide.plugins.manager.services.IdeBuildServiceImpl
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.builder.BuildResult

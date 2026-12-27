@@ -18,8 +18,6 @@
 
 package dev.mutwakil.androidide.app
 
-import dev.mutwakil.androidide.plugins.manager.core.PluginManager
-import android.os.Bundle
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.BroadcastReceiver
@@ -27,6 +25,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.os.Bundle
 import androidx.lifecycle.Observer
 import androidx.work.Configuration
 import androidx.work.Constraints
@@ -41,6 +40,7 @@ import dev.mutwakil.androidide.BuildConfig
 import dev.mutwakil.androidide.buildinfo.BuildInfo
 import dev.mutwakil.androidide.di.coreModule
 import dev.mutwakil.androidide.di.pluginModule
+import dev.mutwakil.androidide.plugins.manager.core.PluginManager
 import dev.mutwakil.androidide.preferences.internal.StatPreferences
 import dev.mutwakil.androidide.stats.AndroidIDEStats
 import dev.mutwakil.androidide.stats.StatUploadWorker

@@ -1,9 +1,5 @@
 package dev.mutwakil.androidide.viewmodel
 
-import java.io.File
-import dev.mutwakil.androidide.utils.PLUGIN_ARCHIVE_EXTENSION
-import dev.mutwakil.androidide.projects.api.Workspace
-import dev.mutwakil.androidide.projects.isPluginProject
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.mutwakil.androidide.app.BaseApplication
@@ -12,10 +8,13 @@ import dev.mutwakil.androidide.models.ApkMetadata
 import dev.mutwakil.androidide.project.AndroidModels
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.api.AndroidModule
+import dev.mutwakil.androidide.projects.api.Workspace
 import dev.mutwakil.androidide.projects.builder.BuildService
+import dev.mutwakil.androidide.projects.isPluginProject
 import dev.mutwakil.androidide.projects.models.assembleTaskOutputListingFile
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
+import dev.mutwakil.androidide.utils.PLUGIN_ARCHIVE_EXTENSION
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +22,7 @@ import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
+import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 
 class BuildViewModel(
@@ -154,7 +154,10 @@ class BuildViewModel(
 }
 
 /** The newest `.cgp` of the built variant under the root project's `build/plugin`. */
-internal fun findPluginCgpFile(workspace: Workspace?, variantName: String): File? {
+internal fun findPluginCgpFile(
+	workspace: Workspace?,
+	variantName: String,
+): File? {
 	val pluginDir = File(workspace?.rootProject?.buildDirPath ?: return null, "plugin")
 	val isDebug = variantName.contains("debug", ignoreCase = true)
 	return pluginDir
@@ -162,4 +165,3 @@ internal fun findPluginCgpFile(workspace: Workspace?, variantName: String): File
 		?.filter { it.name.contains("-debug") == isDebug }
 		?.maxByOrNull { it.lastModified() }
 }
-

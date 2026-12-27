@@ -33,7 +33,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.parcelize.Parcelize
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.plugins.PluginMetadata
 import dev.mutwakil.androidide.ui.models.PluginInstallSource
@@ -41,9 +40,9 @@ import dev.mutwakil.androidide.ui.models.PluginManagerUiEffect
 import dev.mutwakil.androidide.ui.models.PluginManagerUiEvent
 import dev.mutwakil.androidide.utils.DialogUtils
 import dev.mutwakil.androidide.utils.flashError
-import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashSuccess
 import dev.mutwakil.androidide.viewmodels.PluginManagerViewModel
+import kotlinx.parcelize.Parcelize
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger("PluginManagerContent")

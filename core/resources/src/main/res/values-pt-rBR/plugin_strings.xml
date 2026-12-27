@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<resources
+	xmlns:tools="http://schemas.android.com/tools"
+	xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 	<string name="action_discover_addons">Descobrir complementos</string>
 	<string name="btn_install">Instalar</string>
 	<string name="btn_later">Mais tarde</string>
@@ -40,11 +42,13 @@
 	<string name="msg_plugin_load_failed">Falha ao carregar os plugins: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">Falha ao inicializar o Gerenciador de plugins: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">\'%1$s\' v%2$s já está instalado. Substituir por v%3$s?</string>
-	<string name="msg_plugin_signature_mismatch">\'%1$s\' foi instalado de uma variante de compilação diferente. Desinstale-o antes de instalar esta versão.</string>
+	<string name="msg_plugin_signature_mismatch">\'%1$s\' foi instalado de uma variante de compilação diferente. Desinstale-o antes de instalar
+		esta versão.</string>
 	<string name="msg_plugin_uninstall_error">Erro ao desinstalar o plugin: %1$s</string>
 	<string name="msg_plugin_uninstall_failed">Falha ao desinstalar o plugin</string>
 	<string name="msg_plugin_uninstalled">Plugin desinstalado com sucesso</string>
-	<string name="msg_restart_for_plugin_changes">As alterações do plugin entrarão em vigor após a reinicialização do aplicativo. Deseja reiniciar agora?</string>
+	<string name="msg_restart_for_plugin_changes">As alterações do plugin entrarão em vigor após a reinicialização do aplicativo. Deseja reiniciar
+		agora?</string>
 	<string name="msg_source_delete_failed">Não foi possível excluir o arquivo de instalação</string>
 	<string name="msg_uninstall_plugin_confirm">Tem certeza de que deseja desinstalar \'%1$s\'?</string>
 	<string name="msg_unsupported_extension_file">Tipo de arquivo incompatível. Selecione um plugin .cgp ou um arquivo de template .cgt</string>

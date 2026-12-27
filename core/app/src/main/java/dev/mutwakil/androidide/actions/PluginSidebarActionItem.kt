@@ -6,11 +6,11 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.plugins.extensions.NavigationItem
 import dev.mutwakil.androidide.plugins.manager.ui.PluginDrawableResolver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.reflect.KClass
 
 class PluginSidebarActionItem(
@@ -41,6 +41,7 @@ class PluginSidebarActionItem(
 				ContextCompat.getDrawable(context, R.drawable.ic_extension)
 			}
 	}
+
 	override suspend fun execAction(data: ActionData): Boolean =
 		try {
 			// Plugin actions might need UI thread access for dialogs/UI operations

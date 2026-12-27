@@ -17,45 +17,34 @@
 
 package dev.mutwakil.androidide.activities.editor
 
-import dev.mutwakil.androidide.R
-import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
-import dev.mutwakil.androidide.utils.EditorSidebarActions
-import dev.mutwakil.androidide.utils.EditorActivityActions
-import dev.mutwakil.androidide.plugins.manager.ui.PluginUiActionManager
-import dev.mutwakil.androidide.plugins.manager.ui.PluginToolbarHost
-import dev.mutwakil.androidide.plugins.manager.ui.PluginEditorTabManager
-import dev.mutwakil.androidide.plugins.manager.fragment.PluginFragmentFactory
-import dev.mutwakil.androidide.plugins.manager.build.PluginBuildActionManager
-import dev.mutwakil.androidide.lsp.PluginLanguageSupport
-import dev.mutwakil.androidide.events.PluginLanguagesChangedEvent
-import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
-import dev.mutwakil.androidide.app.IDEApplication
-import dev.mutwakil.androidide.app.EditorProviderImpl
-import dev.mutwakil.androidide.app.EditorEvents
-import dev.mutwakil.androidide.activities.PluginManagerActivity
-import androidx.appcompat.widget.PopupMenu
-import android.view.View
-import android.content.Intent
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import android.view.ViewGroup.LayoutParams
 import androidx.annotation.DrawableRes
 import androidx.appcompat.view.menu.MenuBuilder
+import androidx.appcompat.widget.PopupMenu
 import androidx.collection.MutableIntObjectMap
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.GravityCompat
 import androidx.lifecycle.lifecycleScope
 import com.blankj.utilcode.util.ImageUtils
+import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.R.string
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_TOOLBAR
 import dev.mutwakil.androidide.actions.ActionsRegistry.Companion.getInstance
 import dev.mutwakil.androidide.actions.FillMenuParams
+import dev.mutwakil.androidide.activities.PluginManagerActivity
 import dev.mutwakil.androidide.api.ActionContextProvider
+import dev.mutwakil.androidide.app.EditorEvents
+import dev.mutwakil.androidide.app.EditorProviderImpl
+import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.di.APPLICATION_SCOPE
 import dev.mutwakil.androidide.editor.floating.MetricsCarouselDockableContent
@@ -69,13 +58,22 @@ import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
 import dev.mutwakil.androidide.editor.ui.IDEEditor
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentChangeEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileRenameEvent
+import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
+import dev.mutwakil.androidide.events.PluginLanguagesChangedEvent
 import dev.mutwakil.androidide.floating.model.DockingManager
+import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.interfaces.IEditorHandler
+import dev.mutwakil.androidide.lsp.PluginLanguageSupport
 import dev.mutwakil.androidide.models.FileExtension
 import dev.mutwakil.androidide.models.OpenedFile
 import dev.mutwakil.androidide.models.OpenedFilesCache
 import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.models.SaveResult
+import dev.mutwakil.androidide.plugins.manager.build.PluginBuildActionManager
+import dev.mutwakil.androidide.plugins.manager.fragment.PluginFragmentFactory
+import dev.mutwakil.androidide.plugins.manager.ui.PluginEditorTabManager
+import dev.mutwakil.androidide.plugins.manager.ui.PluginToolbarHost
+import dev.mutwakil.androidide.plugins.manager.ui.PluginUiActionManager
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.builder.BuildResult
@@ -84,6 +82,8 @@ import dev.mutwakil.androidide.ui.ARCHIVE_EXTENSIONS
 import dev.mutwakil.androidide.ui.CodeEditorView
 import dev.mutwakil.androidide.utils.DialogUtils.newMaterialDialogBuilder
 import dev.mutwakil.androidide.utils.DialogUtils.newYesNoDialog
+import dev.mutwakil.androidide.utils.EditorActivityActions
+import dev.mutwakil.androidide.utils.EditorSidebarActions
 import dev.mutwakil.androidide.utils.IntentUtils.openImage
 import dev.mutwakil.androidide.utils.UniqueNameBuilder
 import dev.mutwakil.androidide.utils.flashError
@@ -159,9 +159,17 @@ open class EditorHandlerActivity :
 		invalidateOptionsMenu()
 	}
 
-	override fun showPluginTabMenu(anchor: View, position: Int) {
+	override fun showPluginTabMenu(
+		anchor: View,
+		position: Int,
+	) {
 		val tabId = pluginTabs.idAt(position) ?: return
-		val title = content.tabs.getTabAt(position)?.text?.toString().orEmpty()
+		val title =
+			content.tabs
+				.getTabAt(position)
+				?.text
+				?.toString()
+				.orEmpty()
 		PopupMenu(this, anchor).apply {
 			if (PluginEditorTabManager.getInstance().canCloseTab(tabId)) {
 				menu.add(0, MENU_CLOSE_PLUGIN_TAB, 0, string.action_closeThis)
@@ -582,8 +590,14 @@ open class EditorHandlerActivity :
 				val index = findIndexOfEditorByFile(file)
 				val view = if (index < 0) null else getEditorAtIndex(index)
 				when {
-					view == null -> outcome.set(FileSaveOutcome.NOT_OPEN)
-					!view.isModified && file.exists() -> outcome.set(FileSaveOutcome.ALREADY_CLEAN)
+					view == null -> {
+						outcome.set(FileSaveOutcome.NOT_OPEN)
+					}
+
+					!view.isModified && file.exists() -> {
+						outcome.set(FileSaveOutcome.ALREADY_CLEAN)
+					}
+
 					else -> {
 						val result = SaveResult()
 						performFileSave { saveResultInternal(index, result) }

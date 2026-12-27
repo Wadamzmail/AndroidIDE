@@ -17,26 +17,26 @@
 
 package dev.mutwakil.androidide.handlers
 
-import dev.mutwakil.androidide.plugins.extensions.FileTabMenuItem
-import dev.mutwakil.androidide.app.IDEApplication
 import android.content.Context
 import androidx.core.view.GravityCompat
+import com.unnamed.b.atv.model.TreeNode
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TREE
 import dev.mutwakil.androidide.actions.ActionMenu
 import dev.mutwakil.androidide.actions.ActionsRegistry
 import dev.mutwakil.androidide.actions.internal.DefaultActionsRegistry
 import dev.mutwakil.androidide.activities.editor.EditorHandlerActivity
+import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.eventbus.events.filetree.FileClickEvent
 import dev.mutwakil.androidide.eventbus.events.filetree.FileLongClickEvent
-import dev.mutwakil.androidide.fragments.sheets.OptionsListFragment
-import dev.mutwakil.androidide.models.SheetOption
-import dev.mutwakil.androidide.utils.flashError
-import com.unnamed.b.atv.model.TreeNode
 import dev.mutwakil.androidide.events.CollapseTreeNodeRequestEvent
 import dev.mutwakil.androidide.events.ExpandTreeNodeRequestEvent
 import dev.mutwakil.androidide.events.FileContextMenuItemClickEvent
 import dev.mutwakil.androidide.events.ListProjectFilesRequestEvent
+import dev.mutwakil.androidide.fragments.sheets.OptionsListFragment
+import dev.mutwakil.androidide.models.SheetOption
+import dev.mutwakil.androidide.plugins.extensions.FileTabMenuItem
+import dev.mutwakil.androidide.utils.flashError
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode.MAIN
@@ -49,140 +49,140 @@ import java.io.File
  */
 @Suppress("unused")
 class FileTreeActionHandler : BaseEventHandler() {
+	private var lastHeld: TreeNode? = null
 
-  private var lastHeld: TreeNode? = null
+	companion object {
+		const val TAG_FILE_OPTIONS_FRAGMENT = "file_options_fragment"
+		const val MB_10: Long = 10 * 1024 * 1024
+	}
 
-  companion object {
+	@Subscribe(threadMode = MAIN)
+	fun onFileClicked(event: FileClickEvent) {
+		if (!checkIsEditorActivity(event)) {
+			logCannotHandle(event)
+			return
+		}
 
-    const val TAG_FILE_OPTIONS_FRAGMENT = "file_options_fragment"
-    const val MB_10: Long = 10 * 1024 * 1024
-  }
+		if (event.file.isDirectory) {
+			return
+		}
 
-  @Subscribe(threadMode = MAIN)
-  fun onFileClicked(event: FileClickEvent) {
-    if (!checkIsEditorActivity(event)) {
-      logCannotHandle(event)
-      return
-    }
+		val context = event[Context::class.java]!! as EditorHandlerActivity
+		context.binding.root.closeDrawer(GravityCompat.START)
+		if (event.file.name.endsWith(".apk")) {
+			context.apkInstallationViewModel.installApk(
+				context = context,
+				apk = event.file,
+				launchInDebugMode = false,
+			)
+			return
+		}
 
-    if (event.file.isDirectory) {
-      return
-    }
+		if (MB_10 < event.file.length()) {
+			flashError("File is too big!")
+			log.warn("Cannot open {} as it is too big. File size: {} bytes", event.file, event.file.length())
+			return
+		}
 
-    val context = event[Context::class.java]!! as EditorHandlerActivity
-    context.binding.root.closeDrawer(GravityCompat.START)
-    if (event.file.name.endsWith(".apk")) {
-      context.apkInstallationViewModel.installApk(
-        context = context,
-        apk = event.file,
-        launchInDebugMode = false
-      )
-      return
-    }
+		context.openFile(event.file)
+	}
 
-    if (MB_10 < event.file.length()) {
-      flashError("File is too big!")
-      log.warn(
-        "Cannot open {} as it is too big. File size: {} bytes", event.file, event.file.length())
-      return
-    }
+	@Subscribe(threadMode = MAIN)
+	fun onFileLongClicked(event: FileLongClickEvent) {
+		if (!checkIsEditorActivity(event)) {
+			logCannotHandle(event)
+			return
+		}
 
-    context.openFile(event.file)
-  }
+		this.lastHeld = event[TreeNode::class.java]
+		val context = event[Context::class.java]!! as EditorHandlerActivity
+		createFileOptionsFragment(context, event.file)
+			.show(context.supportFragmentManager, TAG_FILE_OPTIONS_FRAGMENT)
+	}
 
-  @Subscribe(threadMode = MAIN)
-  fun onFileLongClicked(event: FileLongClickEvent) {
-    if (!checkIsEditorActivity(event)) {
-      logCannotHandle(event)
-      return
-    }
+	private fun createFileOptionsFragment(
+		context: EditorHandlerActivity,
+		file: File,
+	): OptionsListFragment {
+		val fragment = OptionsListFragment()
+		val registry = ActionsRegistry.getInstance()
+		val actions = registry.getActions(EDITOR_FILE_TREE)
+		val data = ActionData()
+		data.apply {
+			put(Context::class.java, context)
+			put(File::class.java, file)
+			put(TreeNode::class.java, lastHeld)
+		}
 
-    this.lastHeld = event[TreeNode::class.java]
-    val context = event[Context::class.java]!! as EditorHandlerActivity
-    createFileOptionsFragment(context, event.file)
-      .show(context.supportFragmentManager, TAG_FILE_OPTIONS_FRAGMENT)
-  }
+		for (action in actions.values) {
+			check(action !is ActionMenu) { "File tree actions do not support action menus" }
 
-  private fun createFileOptionsFragment(
-    context: EditorHandlerActivity,
-    file: File
-  ): OptionsListFragment {
-    val fragment = OptionsListFragment()
-    val registry = ActionsRegistry.getInstance()
-    val actions = registry.getActions(EDITOR_FILE_TREE)
-    val data = ActionData()
-    data.apply {
-      put(Context::class.java, context)
-      put(File::class.java, file)
-      put(TreeNode::class.java, lastHeld)
-    }
+			action.prepare(data)
+			if (!action.enabled || !action.visible) {
+				continue
+			}
 
-    for (action in actions.values) {
+			fragment.addOption(
+				SheetOption(action.id, action.icon, action.label, file).apply { this.extra = data },
+			)
+		}
 
-      check(action !is ActionMenu) { "File tree actions do not support action menus" }
+		IDEApplication
+			.getPluginManager()
+			?.getFileTabMenuItems(file)
+			?.filter { it.isEnabled && it.isVisible }
+			?.forEach { item ->
+				fragment.addOption(
+					SheetOption("plugin.file.${item.id}", null, item.title, file).apply { this.extra = item },
+				)
+			}
 
-      action.prepare(data)
-      if (!action.enabled || !action.visible) {
-        continue
-      }
+		return fragment
+	}
 
-      fragment.addOption(
-        SheetOption(action.id, action.icon, action.label, file).apply { this.extra = data }
-      )
-    }
+	@Subscribe(threadMode = MAIN)
+	internal fun onFileOptionClicked(event: FileContextMenuItemClickEvent) {
+		val option = event.option
+		val extra = option.extra
+		if (extra is FileTabMenuItem) {
+			runCatching { extra.action() }.onFailure { log.error("Plugin file menu action failed", it) }
+			return
+		}
+		if (option.extra !is ActionData) {
+			return
+		}
 
-    IDEApplication.getPluginManager()
-      ?.getFileTabMenuItems(file)
-      ?.filter { it.isEnabled && it.isVisible }
-      ?.forEach { item ->
-        fragment.addOption(
-          SheetOption("plugin.file.${item.id}", null, item.title, file).apply { this.extra = item }
-        )
-      }
+		val data = option.extra!! as ActionData
+		val registry = ActionsRegistry.getInstance() as DefaultActionsRegistry
+		val action = registry.findAction(EDITOR_FILE_TREE, option.id)
 
-    return fragment
-  }
+		checkNotNull(action) {
+			"Invalid FileContextMenuItemClickEvent received. No action item registered with id '${option.id}'"
+		}
 
-  @Subscribe(threadMode = MAIN)
-  internal fun onFileOptionClicked(event: FileContextMenuItemClickEvent) {
-    val option = event.option
-    val extra = option.extra
-    if (extra is FileTabMenuItem) {
-      runCatching { extra.action() }.onFailure { log.error("Plugin file menu action failed", it) }
-      return
-    }
-    if (option.extra !is ActionData) {
-      return
-    }
+		registry.executeAction(action, data)
+	}
 
-    val data = option.extra!! as ActionData
-    val registry = ActionsRegistry.getInstance() as DefaultActionsRegistry
-    val action = registry.findAction(EDITOR_FILE_TREE, option.id)
+	private fun requestFileListing() {
+		EventBus.getDefault().post(ListProjectFilesRequestEvent())
+	}
 
-    checkNotNull(action) {
-      "Invalid FileContextMenuItemClickEvent received. No action item registered with id '${option.id}'"
-    }
+	private fun requestExpandHeldNode() {
+		requestExpandNode(lastHeld!!)
+	}
 
-    registry.executeAction(action, data)
-  }
+	private fun requestCollapseHeldNode() {
+		requestCollapseNode(lastHeld!!, true)
+	}
 
-  private fun requestFileListing() {
-    EventBus.getDefault().post(ListProjectFilesRequestEvent())
-  }
+	private fun requestExpandNode(node: TreeNode) {
+		EventBus.getDefault().post(ExpandTreeNodeRequestEvent(node))
+	}
 
-  private fun requestExpandHeldNode() {
-    requestExpandNode(lastHeld!!)
-  }
-
-  private fun requestCollapseHeldNode() {
-    requestCollapseNode(lastHeld!!, true)
-  }
-
-  private fun requestExpandNode(node: TreeNode) {
-    EventBus.getDefault().post(ExpandTreeNodeRequestEvent(node))
-  }
-
-  private fun requestCollapseNode(node: TreeNode, includeSubnodes: Boolean) {
-    EventBus.getDefault().post(CollapseTreeNodeRequestEvent(node, includeSubnodes))
-  }
+	private fun requestCollapseNode(
+		node: TreeNode,
+		includeSubnodes: Boolean,
+	) {
+		EventBus.getDefault().post(CollapseTreeNodeRequestEvent(node, includeSubnodes))
+	}
 }

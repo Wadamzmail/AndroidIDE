@@ -6,19 +6,6 @@ import android.provider.DocumentsContract
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import dev.mutwakil.androidide.utils.PLUGIN_ARCHIVE_EXTENSION
 import dev.mutwakil.androidide.plugins.PluginInfo
 import dev.mutwakil.androidide.repositories.PluginRepository
 import dev.mutwakil.androidide.repositories.PluginStillLoadedException
@@ -32,8 +19,21 @@ import dev.mutwakil.androidide.utils.ConnectivityObserver
 import dev.mutwakil.androidide.utils.EditorDecorationBridge
 import dev.mutwakil.androidide.utils.InstallTempFiles
 import dev.mutwakil.androidide.utils.LastValueGate
+import dev.mutwakil.androidide.utils.PLUGIN_ARCHIVE_EXTENSION
 import dev.mutwakil.androidide.utils.UriFileImporter
 import dev.mutwakil.androidide.utils.getFileName
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**

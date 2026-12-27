@@ -17,8 +17,8 @@
 
 package dev.mutwakil.androidide.handlers
 
-import dev.mutwakil.androidide.lsp.PluginLanguageSupport
 import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
+import dev.mutwakil.androidide.lsp.PluginLanguageSupport
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.api.ILanguageServerRegistry
 import dev.mutwakil.androidide.lsp.java.JavaLanguageServer

@@ -3,10 +3,6 @@ package dev.mutwakil.androidide.app
 import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.lifecycleScope
-import io.github.rosemoe.sora.text.Content
-import io.github.rosemoe.sora.widget.CodeEditor
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import dev.mutwakil.androidide.activities.editor.EditorHandlerActivity
 import dev.mutwakil.androidide.activities.editor.FileSaveOutcome
 import dev.mutwakil.androidide.activities.editor.PeerCursorOverlayManager
@@ -18,6 +14,10 @@ import dev.mutwakil.androidide.models.SaveResult
 import dev.mutwakil.androidide.plugins.manager.services.IdeEditorServiceImpl
 import dev.mutwakil.androidide.plugins.services.CursorPosition
 import dev.mutwakil.androidide.plugins.services.SelectionRange
+import io.github.rosemoe.sora.text.Content
+import io.github.rosemoe.sora.widget.CodeEditor
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode

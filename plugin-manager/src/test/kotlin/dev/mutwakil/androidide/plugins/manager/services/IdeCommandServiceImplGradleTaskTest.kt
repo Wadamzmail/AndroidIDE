@@ -1,14 +1,14 @@
 package dev.mutwakil.androidide.plugins.manager.services
 
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import dev.mutwakil.androidide.plugins.PluginPermission
 import dev.mutwakil.androidide.plugins.extensions.CommandOutput
 import dev.mutwakil.androidide.plugins.extensions.CommandResult
 import dev.mutwakil.androidide.plugins.extensions.CommandSpec
 import dev.mutwakil.androidide.plugins.services.GradleTaskResult
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import java.io.File
 import java.util.concurrent.CompletableFuture

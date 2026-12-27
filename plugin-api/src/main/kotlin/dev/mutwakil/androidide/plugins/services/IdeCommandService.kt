@@ -1,9 +1,9 @@
 package dev.mutwakil.androidide.plugins.services
 
-import kotlinx.coroutines.flow.Flow
 import dev.mutwakil.androidide.plugins.extensions.CommandOutput
 import dev.mutwakil.androidide.plugins.extensions.CommandResult
 import dev.mutwakil.androidide.plugins.extensions.CommandSpec
+import kotlinx.coroutines.flow.Flow
 
 interface IdeCommandService {
 	fun executeCommand(

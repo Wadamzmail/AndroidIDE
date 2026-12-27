@@ -8,10 +8,6 @@ import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.ActionItem
 import dev.mutwakil.androidide.actions.BaseBuildAction
@@ -28,6 +24,10 @@ import dev.mutwakil.androidide.plugins.services.IdeCommandService
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.utils.resolveAttr
 import dev.mutwakil.androidide.viewmodel.BottomSheetViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class PluginBuildActionItem(
 	context: Context,

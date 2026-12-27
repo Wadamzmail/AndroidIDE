@@ -68,7 +68,10 @@ class CgtTemplateRenderer(
 			val engine = builder.build()
 
 			val prefix = "${template.basePath}/"
-			val hasLanguageChoice = template.meta.parameters?.optional?.language != null
+			val hasLanguageChoice =
+				template.meta.parameters
+					?.optional
+					?.language != null
 			for (entry in zip.entries()) {
 				if (!entry.name.startsWith(prefix) || entry.name == prefix) continue
 				if (entry.name.startsWith("$prefix${CgtFormat.META_FOLDER}/")) continue
@@ -126,14 +129,46 @@ class CgtTemplateRenderer(
 		val system = template.meta.system
 		val compileSdk = COMPILE_SDK_VERSION.api.toString()
 		return buildMap {
-			put(parameters?.required?.appName?.identifier.orDefault(CgtFormat.KEY_APP_NAME), config.projectName)
-			put(parameters?.required?.packageName?.identifier.orDefault(CgtFormat.KEY_PACKAGE_NAME), config.packageName)
 			put(
-				parameters?.required?.saveLocation?.identifier.orDefault(CgtFormat.KEY_SAVE_LOCATION),
+				parameters
+					?.required
+					?.appName
+					?.identifier
+					.orDefault(CgtFormat.KEY_APP_NAME),
+				config.projectName,
+			)
+			put(
+				parameters
+					?.required
+					?.packageName
+					?.identifier
+					.orDefault(CgtFormat.KEY_PACKAGE_NAME),
+				config.packageName,
+			)
+			put(
+				parameters
+					?.required
+					?.saveLocation
+					?.identifier
+					.orDefault(CgtFormat.KEY_SAVE_LOCATION),
 				config.projectDir.toString(),
 			)
-			put(parameters?.optional?.language?.identifier.orDefault(CgtFormat.KEY_LANGUAGE), config.language)
-			put(parameters?.optional?.minsdk?.identifier.orDefault(CgtFormat.KEY_MIN_SDK), config.minSdk.toString())
+			put(
+				parameters
+					?.optional
+					?.language
+					?.identifier
+					.orDefault(CgtFormat.KEY_LANGUAGE),
+				config.language,
+			)
+			put(
+				parameters
+					?.optional
+					?.minsdk
+					?.identifier
+					.orDefault(CgtFormat.KEY_MIN_SDK),
+				config.minSdk.toString(),
+			)
 			put(system?.agpVersion?.identifier.orDefault(CgtFormat.KEY_AGP_VERSION), ANDROID_GRADLE_PLUGIN_VERSION)
 			put(system?.kotlinVersion?.identifier.orDefault(CgtFormat.KEY_KOTLIN_VERSION), KOTLIN_VERSION)
 			put(system?.gradleVersion?.identifier.orDefault(CgtFormat.KEY_GRADLE_VERSION), GRADLE_DISTRIBUTION_VERSION)

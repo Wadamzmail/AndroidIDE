@@ -170,7 +170,10 @@ class CgtTemplate(
 	) {
 		val files =
 			listOf("gradlew", "gradlew.bat") +
-				context.assets.list("$GRADLE_ASSETS/wrapper").orEmpty().map { "gradle/wrapper/$it" }
+				context.assets
+					.list("$GRADLE_ASSETS/wrapper")
+					.orEmpty()
+					.map { "gradle/wrapper/$it" }
 		for (path in files) {
 			val target = File(projectDir, path)
 			if (target.exists()) continue

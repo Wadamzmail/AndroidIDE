@@ -3,9 +3,9 @@ package dev.mutwakil.androidide.ui.models
 import android.net.Uri
 import android.os.Parcelable
 import androidx.annotation.StringRes
-import kotlinx.parcelize.Parcelize
 import dev.mutwakil.androidide.plugins.PluginInfo
 import dev.mutwakil.androidide.plugins.PluginMetadata
+import kotlinx.parcelize.Parcelize
 import java.io.File
 
 data class PluginManagerUiState(
