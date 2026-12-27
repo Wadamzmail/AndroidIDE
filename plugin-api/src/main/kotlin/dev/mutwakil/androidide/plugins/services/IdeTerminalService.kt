@@ -4,7 +4,7 @@ package dev.mutwakil.androidide.plugins.services
  * Service interface for the IDE's terminal environment (bash and the packages installed with it).
  *
  * Use [IdeCommandService] to run a command headless; use [runInTerminal] when the user should see
- * what ran. Available since 26.41.
+ * what ran. Available since 2.14.0.
  */
 interface IdeTerminalService {
 	/**

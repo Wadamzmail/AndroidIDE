@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">Pluginul nu a putut fi instalat: versiunea instalată a %1$s nu a putut fi descărcată din memorie. Repornește AndroidIDE și încearcă din nou.</string>
 	<string name="msg_plugin_installed">Plugin instalat cu succes</string>
 	<string name="msg_plugin_invalid_file">Fișier de plugin nevalid sau corupt. Metadatele pluginului nu pot fi citite.</string>
+	<string name="msg_plugin_incomplete_file">Fișierul pluginului este incomplet sau corupt. Descarcă-l din nou.</string>
+	<string name="msg_plugin_needs_newer_android">Acest plugin necesită Android API %1$d sau mai nou. Acest dispozitiv are API %2$d.</string>
 	<string name="msg_plugin_load_failed">Pluginurile nu au putut fi încărcate: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">Managerul de pluginuri nu a putut fi inițializat: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">„%1$s” v%2$s este deja instalat. Îl înlocuiești cu v%3$s?</string>

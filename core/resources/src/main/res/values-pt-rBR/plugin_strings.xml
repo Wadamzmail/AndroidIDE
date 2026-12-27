@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">Falha ao instalar o plugin: a versão instalada de %1$s não pôde ser descarregada. Reinicie o AndroidIDE e tente novamente.</string>
 	<string name="msg_plugin_installed">Plugin instalado com sucesso</string>
 	<string name="msg_plugin_invalid_file">Arquivo de plugin inválido ou corrompido. Não é possível ler os metadados do plugin.</string>
+	<string name="msg_plugin_incomplete_file">O arquivo do plugin está incompleto ou corrompido. Baixe-o novamente.</string>
+	<string name="msg_plugin_needs_newer_android">Este plugin precisa da API %1$d do Android ou posterior. Este dispositivo tem a API %2$d.</string>
 	<string name="msg_plugin_load_failed">Falha ao carregar os plugins: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">Falha ao inicializar o Gerenciador de plugins: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">\'%1$s\' v%2$s já está instalado. Substituir por v%3$s?</string>

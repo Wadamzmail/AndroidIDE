@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">安装插件失败：无法卸载 %1$s 的已安装版本。请重启 AndroidIDE 后重试。</string>
 	<string name="msg_plugin_installed">插件安装成功</string>
 	<string name="msg_plugin_invalid_file">无效或损坏的插件文件 无法读取插件元数据 </string>
+	<string name="msg_plugin_incomplete_file">插件文件不完整或已损坏。请重新下载。</string>
+	<string name="msg_plugin_needs_newer_android">此插件需要 Android API %1$d 或更高版本。此设备为 API %2$d。</string>
 	<string name="msg_plugin_load_failed">加载插件失败：%1$s</string>
 	<string name="msg_plugin_manager_init_failed">初始化插件管理器失败：%1$s</string>
 	<string name="msg_plugin_overwrite_confirm">\'%1$s\' v%2$s 已安装 是否将其替换为 v%3$s？</string>

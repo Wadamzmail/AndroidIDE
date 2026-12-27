@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">প্লাগইন ইনস্টল করা যায়নি: %1$s-এর ইনস্টল করা সংস্করণটি আনলোড করা যায়নি। AndroidIDE রিস্টার্ট করে আবার চেষ্টা করুন।</string>
 	<string name="msg_plugin_installed">প্লাগইন সফলভাবে ইনস্টল হয়েছে</string>
 	<string name="msg_plugin_invalid_file">প্লাগইন ফাইলটি অবৈধ বা ক্ষতিগ্রস্ত। প্লাগইনের মেটাডেটা পড়া যাচ্ছে না।</string>
+	<string name="msg_plugin_incomplete_file">প্লাগইন ফাইলটি অসম্পূর্ণ বা ক্ষতিগ্রস্ত। আবার ডাউনলোড করুন।</string>
+	<string name="msg_plugin_needs_newer_android">এই প্লাগইনের জন্য Android API %1$d বা তার পরের সংস্করণ প্রয়োজন। এই ডিভাইসে API %2$d আছে।</string>
 	<string name="msg_plugin_load_failed">প্লাগইন লোড করা যায়নি: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">প্লাগইন ম্যানেজার চালু করা যায়নি: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">\'%1$s\' v%2$s ইতিমধ্যে ইনস্টল করা আছে। v%3$s দিয়ে প্রতিস্থাপন করবেন?</string>

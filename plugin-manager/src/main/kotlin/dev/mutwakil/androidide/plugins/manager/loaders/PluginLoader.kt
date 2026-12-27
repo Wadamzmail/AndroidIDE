@@ -6,11 +6,14 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.res.AssetManager
 import android.content.res.Resources
+import android.os.Build
 import android.os.Bundle
 import dalvik.system.DexClassLoader
 import dev.mutwakil.androidide.plugins.manager.core.deleteWithoutFollowingLinks
 import org.slf4j.LoggerFactory
+import org.xmlpull.v1.XmlPullParser
 import java.io.File
+import java.io.IOException
 import java.util.Locale
 import java.util.zip.ZipFile
 
@@ -23,6 +26,7 @@ class PluginLoader(
 ) {
 	companion object {
 		private val log = LoggerFactory.getLogger(PluginLoader::class.java)
+		private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 	}
 
 	private var pluginResources: Resources? = null
@@ -272,6 +276,43 @@ class PluginLoader(
 			return PluginManifestParser.parseFromJar(pluginApk)
 		}
 	}
+
+	/** Why [getPluginMetadata] found nothing. */
+	fun unreadableReason(): UnreadablePluginException {
+		try {
+			ZipFile(pluginApk).close()
+		} catch (e: IOException) {
+			log.warn("{} is not a complete archive", pluginApk, e)
+			return UnreadablePluginException.Incomplete(pluginApk.name)
+		}
+		val requiredApi = minSdk()
+		return if (requiredApi > Build.VERSION.SDK_INT) {
+			UnreadablePluginException.NeedsNewerAndroid(requiredApi)
+		} else {
+			UnreadablePluginException.NotAPlugin(pluginApk.name)
+		}
+	}
+
+	/** Read from the manifest itself, since the package manager gives nothing when it is too high. 0 if unknown. */
+	private fun minSdk(): Int =
+		try {
+			@Suppress("DEPRECATION")
+			val assets = AssetManager::class.java.getDeclaredConstructor().newInstance()
+			assets.use {
+				val cookie = AssetManager::class.java.getMethod("addAssetPath", String::class.java).invoke(it, pluginApk.path) as Int
+				it.openXmlResourceParser(cookie, "AndroidManifest.xml").use { manifest ->
+					while (manifest.next() != XmlPullParser.END_DOCUMENT) {
+						if (manifest.eventType == XmlPullParser.START_TAG && manifest.name == "uses-sdk") {
+							return manifest.getAttributeIntValue(ANDROID_NAMESPACE, "minSdkVersion", 0)
+						}
+					}
+				}
+			}
+			0
+		} catch (e: Exception) {
+			log.warn("Could not read the manifest of {}", pluginApk, e)
+			0
+		}
 
 	/**
 	 * Validate APK signature
