@@ -18,8 +18,8 @@
 import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
-  alias(libs.plugins.android.library)
-  alias(libs.plugins.android.legacy.kapt)
+	alias(libs.plugins.android.library)
+	alias(libs.plugins.android.legacy.kapt)
 }
 
 android {
