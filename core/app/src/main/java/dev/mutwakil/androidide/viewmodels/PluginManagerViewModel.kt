@@ -2,11 +2,13 @@ package dev.mutwakil.androidide.viewmodels
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.mutwakil.androidide.plugins.PluginInfo
+import dev.mutwakil.androidide.plugins.manager.loaders.UnreadablePluginException
 import dev.mutwakil.androidide.repositories.PluginRepository
 import dev.mutwakil.androidide.repositories.PluginStillLoadedException
 import dev.mutwakil.androidide.resources.R
@@ -475,10 +477,12 @@ class PluginManagerViewModel(
 		source: PluginInstallSource,
 		deleteSourceAfterInstall: Boolean,
 	): Boolean {
-		val incoming = pluginRepository.getPluginMetadataFromFile(pluginFile).getOrNull()
+		val metadata = pluginRepository.getPluginMetadataFromFile(pluginFile)
+		val incoming = metadata.getOrNull()
 		if (incoming == null) {
-			Log.w(TAG, "Failed to read plugin metadata from ${pluginFile.name}; aborting install")
-			_uiEffect.send(PluginManagerUiEffect.ShowError(R.string.msg_plugin_invalid_file))
+			val reason = metadata.exceptionOrNull()
+			Log.w(TAG, "Failed to read plugin metadata from ${pluginFile.name}; aborting install", reason)
+			_uiEffect.send(unreadableFileError(reason))
 			deleteIfLocalFile(source)
 			return true
 		}
@@ -516,6 +520,24 @@ class PluginManagerViewModel(
 		)
 		return true
 	}
+
+	private fun unreadableFileError(reason: Throwable?) =
+		when (reason) {
+			is UnreadablePluginException.Incomplete -> {
+				PluginManagerUiEffect.ShowError(R.string.msg_plugin_incomplete_file)
+			}
+
+			is UnreadablePluginException.NeedsNewerAndroid -> {
+				PluginManagerUiEffect.ShowError(
+					R.string.msg_plugin_needs_newer_android,
+					listOf(reason.requiredApi, Build.VERSION.SDK_INT),
+				)
+			}
+
+			else -> {
+				PluginManagerUiEffect.ShowError(R.string.msg_plugin_invalid_file)
+			}
+		}
 
 	/** A user-picked PickedUri is only ever deleted after a successful install (matching the
 	 * "delete after install" checkbox's label) - a forwarded LocalFile temp copy is disposable

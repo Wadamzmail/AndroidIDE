@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">فشل تثبيت الإضافة: تعذّر إيقاف النسخة المثبتة من %1$s. أعد تشغيل AndroidIDE وحاول مرة أخرى.</string>
 	<string name="msg_plugin_installed">تم تثبيت الإضافة بنجاح</string>
 	<string name="msg_plugin_invalid_file">ملف الإضافة غير صالح أو تالف. تعذّرت قراءة بيانات الإضافة.</string>
+	<string name="msg_plugin_incomplete_file">ملف الإضافة ناقص أو تالف. نزّله مرة أخرى.</string>
+	<string name="msg_plugin_needs_newer_android">تحتاج هذه الإضافة إلى أندرويد API %1$d أو أحدث. هذا الجهاز يعمل بـ API %2$d.</string>
 	<string name="msg_plugin_load_failed">فشل تحميل الإضافات: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">فشلت تهيئة مدير الإضافات: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">\'%1$s\' الإصدار %2$s مثبتة بالفعل. هل تريد استبدالها بالإصدار %3$s؟</string>
