@@ -664,6 +664,7 @@
 	<string name="action_null_safety_safe_call">Заменить безопасным вызовом (?.)</string>
 	<string name="action_null_safety_elvis">Добавить оператор Элвис (?:)</string>
 	<string name="action_implement_members">Реализовать члены</string>
+	<string name="action_add_when_branches">Добавить недостающие ветви</string>
 	<string name="action_override_superclass_methods">Переопределение методов суперкласса</string>
 	<string name="action_generate_toString">Сгенерировать toString()</string>
 	<string name="action_remove_unused_imports">Удалить неиспользуемые импорты</string>

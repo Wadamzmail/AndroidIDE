@@ -674,6 +674,7 @@
 	<string name="action_null_safety_safe_call">التغيير إلى استدعاء آمن (?.)</string>
 	<string name="action_null_safety_elvis">إضافة عامل Elvis ‏(?:)</string>
 	<string name="action_implement_members">تنفيذ الأعضاء</string>
+	<string name="action_add_when_branches">إضافة الفروع المتبقية</string>
 	<string name="action_override_superclass_methods">اعادة كتابة فويد الكلاس الاب</string>
 	<string name="action_generate_toString">إنشاء toString()</string>
 	<string name="action_remove_unused_imports">إزالة الامبورت غير المستخدمة</string>

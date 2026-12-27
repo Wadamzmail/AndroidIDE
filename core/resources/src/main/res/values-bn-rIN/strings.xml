@@ -654,6 +654,7 @@
 	<string name="action_null_safety_safe_call">নিরাপদ কলে বদলান (?.)</string>
 	<string name="action_null_safety_elvis">Elvis অপারেটর যোগ করুন (?:)</string>
 	<string name="action_implement_members">মেম্বার বাস্তবায়ন করুন</string>
+	<string name="action_add_when_branches">বাকি শাখাগুলি যোগ করুন</string>
 	<string name="action_override_superclass_methods">সুপারক্লাস পদ্ধতি ওভাররাইড করুন</string>
 	<string name="action_generate_toString">toString() তৈরি করুন</string>
 	<string name="action_remove_unused_imports">অব্যবহৃত ইমপোর্ট সরান</string>

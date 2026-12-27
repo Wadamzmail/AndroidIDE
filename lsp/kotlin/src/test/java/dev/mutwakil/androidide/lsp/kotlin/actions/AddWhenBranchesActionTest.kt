@@ -1,0 +1,217 @@
+package dev.mutwakil.androidide.lsp.kotlin.actions
+
+import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
+import dev.mutwakil.androidide.progress.ICancelChecker
+import org.junit.Test
+
+class AddWhenBranchesActionTest : KtLspTest() {
+	/** Runs the action at the `|` of [marked] and applies its edits in order, as the editor does. */
+	private fun run(marked: String): String {
+		val source = marked.trimIndent()
+		val caret = source.indexOf('|').also { check(it >= 0) }
+		val text = source.removeRange(caret, caret + 1)
+		createSourceFile("Main.kt", text)
+		val path = env.sourceRoots.first().resolve("Main.kt")
+		return AddWhenBranchesAction().computeEdits(env, path, caret, ICancelChecker.NOOP).fold(text) { result, edit ->
+			result.replaceRange(edit.range.start.index, edit.range.end.index, edit.newText)
+		}
+	}
+
+	private fun assertBecomes(
+		marked: String,
+		expected: String,
+	) = assertThat(run(marked)).isEqualTo(expected.trimIndent())
+
+	private fun assertUnchanged(marked: String) = assertBecomes(marked, marked.trimIndent().replace("|", ""))
+
+	@Test
+	fun `adds the entries an enum has left`() =
+		assertBecomes(
+			"""
+			package p
+			enum class Color { RED, GREEN, `in` }
+			fun f(c: Color) = when (c) {
+				Color.RED -> 1|
+			}
+			""",
+			"""
+			package p
+			enum class Color { RED, GREEN, `in` }
+			fun f(c: Color) = when (c) {
+				Color.RED -> 1
+				Color.GREEN -> TODO()
+				Color.`in` -> TODO()
+			}
+			""",
+		)
+
+	@Test
+	fun `checks the type of a sealed subclass, but not of an object`() =
+		assertBecomes(
+			"""
+			package p
+			sealed interface State {
+				class Loaded<T>(val value: T) : State
+				data object Loading : State
+			}
+			fun f(s: State?) {
+				wh|en (s) {}
+			}
+			""",
+			"""
+			package p
+			sealed interface State {
+				class Loaded<T>(val value: T) : State
+				data object Loading : State
+			}
+			fun f(s: State?) {
+				when (s) {
+					is State.Loaded<*> -> TODO()
+					State.Loading -> TODO()
+					null -> TODO()
+				}
+			}
+			""",
+		)
+
+	@Test
+	fun `adds the other boolean`() =
+		assertBecomes(
+			"""
+			fun f(b: Boolean) = when (b) { true -> 1| }
+			""",
+			"""
+			fun f(b: Boolean) = when (b) { true -> 1
+				false -> TODO()
+			}
+			""",
+		)
+
+	@Test
+	fun `adds else where no list of cases would do`() =
+		assertBecomes(
+			"""
+			fun f(n: Int) = when (n) {
+			    1 -> "one" // first
+			    |
+			}
+			""",
+			"""
+			fun f(n: Int) = when (n) {
+			    1 -> "one" // first
+			    else -> TODO()
+			}
+			""",
+		)
+
+	@Test
+	fun `imports the class of a case from another package`() {
+		createSourceFile("Other.kt", "package other\nenum class Color { RED, GREEN }\nval color = Color.RED")
+		assertBecomes(
+			"""
+			package p
+
+			import other.color
+
+			fun f() = when (color) {|
+			}
+			""",
+			"""
+			package p
+
+			import other.Color
+			import other.color
+
+			fun f() = when (color) {
+				Color.RED -> TODO()
+				Color.GREEN -> TODO()
+			}
+			""",
+		)
+	}
+
+	@Test
+	fun `uses the names the file imports`() {
+		createSourceFile("Other.kt", "package other\nenum class Color { RED, GREEN, BLUE }")
+		assertBecomes(
+			"""
+			package p
+
+			import other.Color as Paint
+			import other.Color.RED
+
+			fun f(c: Paint) = when (c) {|
+			}
+			""",
+			"""
+			package p
+
+			import other.Color as Paint
+			import other.Color.RED
+
+			fun f(c: Paint) = when (c) {
+				RED -> TODO()
+				Paint.GREEN -> TODO()
+				Paint.BLUE -> TODO()
+			}
+			""",
+		)
+	}
+
+	@Test
+	fun `writes a class whose name is taken in full`() {
+		createSourceFile("Other.kt", "package other\nenum class Color { RED }\nval color = Color.RED")
+		assertBecomes(
+			"""
+			package p
+
+			import other.color
+
+			class Color
+
+			fun f() = when (color) {|
+			}
+			""",
+			"""
+			package p
+
+			import other.color
+
+			class Color
+
+			fun f() = when (color) {
+				other.Color.RED -> TODO()
+			}
+			""",
+		)
+	}
+
+	@Test
+	fun `completes the inner when first, then the one around it`() {
+		assertBecomes(
+			"""
+			fun f(a: Boolean, b: Boolean) = when (a) {
+				true -> when (b) {
+					true -> |1
+				}
+			}
+			""",
+			"""
+			fun f(a: Boolean, b: Boolean) = when (a) {
+				true -> when (b) {
+					true -> 1
+					false -> TODO()
+				}
+			}
+			""",
+		)
+	}
+
+	@Test
+	fun `leaves a complete when alone`() {
+		assertUnchanged("fun f(b: Boolean) = when (b) { true -> 1|; false -> 2 }")
+		assertUnchanged("fun f(b: Int) = when (b) { 1 -> 1|; else -> 2 }")
+		assertUnchanged("fun f(b: Int) = b|")
+	}
+}

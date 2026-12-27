@@ -649,6 +649,7 @@
 	<string name="action_null_safety_safe_call">Ubah ke panggilan aman (?.)</string>
 	<string name="action_null_safety_elvis">Tambahkan operator Elvis (?:)</string>
 	<string name="action_implement_members">Implementasikan anggota</string>
+	<string name="action_add_when_branches">Tambahkan cabang yang tersisa</string>
 	<string name="action_override_superclass_methods">Ganti metode superclass</string>
 	<string name="action_generate_toString">Hasilkan toString()</string>
 	<string name="action_remove_unused_imports">Hapus impor yang tidak digunakan</string>

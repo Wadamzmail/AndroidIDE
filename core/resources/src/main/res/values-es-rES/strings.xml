@@ -659,6 +659,7 @@
 	<string name="action_null_safety_safe_call">Cambiar a llamada segura (?.)</string>
 	<string name="action_null_safety_elvis">Añadir operador Elvis (?:)</string>
 	<string name="action_implement_members">Implementar miembros</string>
+	<string name="action_add_when_branches">Añadir las ramas restantes</string>
 	<string name="action_override_superclass_methods">Anular métodos de superclase</string>
 	<string name="action_generate_toString">Generar toString()</string>
 	<string name="action_remove_unused_imports">Quitar imports no utilizadas</string>

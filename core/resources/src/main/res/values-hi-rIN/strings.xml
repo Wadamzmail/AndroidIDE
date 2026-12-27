@@ -654,6 +654,7 @@
 	<string name="action_null_safety_safe_call">सुरक्षित कॉल में बदलें (?.)</string>
 	<string name="action_null_safety_elvis">Elvis ऑपरेटर जोड़ें (?:)</string>
 	<string name="action_implement_members">मेंबर लागू करें</string>
+	<string name="action_add_when_branches">शेष शाखाएँ जोड़ें</string>
 	<string name="action_override_superclass_methods">सुपरक्लास मैथड्स को ओवरराइड करें</string>
 	<string name="action_generate_toString">जेनरेट toString()</string>
 	<string name="action_remove_unused_imports">अनयूज्ड इंपोर्ट्स हटाएं</string>
