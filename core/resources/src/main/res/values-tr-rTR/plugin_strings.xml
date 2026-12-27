@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">Eklenti yüklenemedi: %1$s eklentisinin yüklü sürümü kapatılamadı. AndroidIDE\'yi yeniden başlatıp tekrar deneyin.</string>
 	<string name="msg_plugin_installed">Eklenti başarıyla yüklendi</string>
 	<string name="msg_plugin_invalid_file">Eklenti dosyası geçersiz veya bozuk. Eklenti bilgileri okunamıyor.</string>
+	<string name="msg_plugin_incomplete_file">Eklenti dosyası eksik veya bozuk. Yeniden indirin.</string>
+	<string name="msg_plugin_needs_newer_android">Bu eklenti Android API %1$d veya üstünü gerektiriyor. Bu cihazda API %2$d var.</string>
 	<string name="msg_plugin_load_failed">Eklentiler yüklenemedi: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">Eklenti Yöneticisi başlatılamadı: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">\'%1$s\' v%2$s zaten yüklü. v%3$s ile değiştirilsin mi?</string>
