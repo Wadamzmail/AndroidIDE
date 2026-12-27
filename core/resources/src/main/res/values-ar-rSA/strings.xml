@@ -1282,4 +1282,16 @@
 	<string name="idepref_devOptions_enableLogsender_summary">عند التعطيل، لن يتم عرض سجلات التطبيقات في AndroidIDE.</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">تصحيح سجلات بيئة التطوير</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">تضمين سجلات التصحيح ضمن سجلات بيئة التطوير</string>
+	<string name="action_install_file">تثبيت</string>
+	<string name="action_overwrite_file">استبدال</string>
+	<string name="title_install_templates">تثبيت القوالب</string>
+	<string name="msg_install_templates_confirm">هل تريد تثبيت هذه القوالب؟\n%1$s</string>
+	<string name="msg_templates_name_conflict">\"%1$s\" مثبتة مسبقاً. هل تريد استبدالها بهذه القوالب؟\n%2$s</string>
+	<string name="msg_templates_installed">تم تثبيت \"%1$s\"</string>
+	<string name="msg_templates_install_failed">تعذر تثبيت القوالب</string>
+	<string name="msg_invalid_template_archive">هذا ليس أرشيف قوالب صالحاً</string>
+	<string name="msg_unsupported_install_file">يمكن تثبيت إضافات ‎.aip وقوالب ‎.ait فقط</string>
+	<string name="msg_ide_setup_incomplete">لم يكتمل إعداد بيئة التطوير بعد. افتحها مرة ثم أعد المحاولة</string>
+	<string name="title_thanks_code_on_the_go">شكراً لفريق Code on the Go</string>
+	<string name="summary_thanks_code_on_the_go">نظام الإضافات والقوالب وغيرها الكثير من عمل فريق Code on the Go في App Dev for All. شكراً على مجهودكم الكبير.</string>
 </resources>

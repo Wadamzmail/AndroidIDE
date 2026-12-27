@@ -99,7 +99,7 @@ class ImportCompletionProvider(
 		}
 
 		abortCompletionIfCancelled()
-		val children = importPathChildren(compiler.module)
+		val children = compiler.importPathChildren()
 		if (pkgName.isBlank()) {
 			// User is typing first segment of package name
 			// Javac APIs will not work here
@@ -234,15 +234,6 @@ class ImportCompletionProvider(
 		return list
 	}
 
-	// A file in no module has no sources or classpath of its own, but still completes boot classpath imports.
-	private fun importPathChildren(module: ModuleProject?) =
-		ImportPathChildren(
-			module?.javaSourceClasses(compiler.scope) ?: ClassTrie(),
-			compiler.classpathPackages(),
-			// The stubs of Kotlin sources are one more set of classes that is not Java source.
-			BootClasspathProvider.getAllEntries() + compiler.kotlinStubs.classes(),
-		)
-
 	private fun addChildItems(
 		children: Sequence<Child>,
 		incomplete: String,
@@ -279,3 +270,12 @@ class ImportCompletionProvider(
 	 */
 	internal class RequireMemberCompletionException : IllegalStateException()
 }
+
+// A file in no module has no sources or classpath of its own, but still completes boot classpath imports.
+internal fun JavaCompilerService.importPathChildren() =
+	ImportPathChildren(
+		module?.javaSourceClasses(scope) ?: ClassTrie(),
+		classpathPackages(),
+		// The stubs of Kotlin sources are one more set of classes that is not Java source.
+		BootClasspathProvider.getAllEntries() + kotlinStubs.classes(),
+	)

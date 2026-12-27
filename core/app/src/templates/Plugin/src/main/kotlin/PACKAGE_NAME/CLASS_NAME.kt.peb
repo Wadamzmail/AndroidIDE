@@ -1,0 +1,171 @@
+package ${{PACKAGE_NAME}} 
+
+import dev.mutwakil.androidide.plugins.IPlugin
+import dev.mutwakil.androidide.plugins.PluginContext
+${% if PLUGIN_SAMPLE %}
+import dev.mutwakil.androidide.plugins.extensions.UIExtension
+import dev.mutwakil.androidide.plugins.extensions.NavigationItem
+import dev.mutwakil.androidide.plugins.extensions.TabItem
+import dev.mutwakil.androidide.plugins.extensions.MenuItem
+import dev.mutwakil.androidide.plugins.services.IdeEditorTabService
+import ${{PACKAGE_NAME}}.fragments.${{CLASS_NAME}}Fragment
+import dev.mutwakil.androidide.plugins.extensions.EditorTabExtension
+import dev.mutwakil.androidide.plugins.extensions.EditorTabItem
+import dev.mutwakil.androidide.plugins.extensions.DocumentationExtension
+import dev.mutwakil.androidide.plugins.extensions.PluginTooltipEntry
+import dev.mutwakil.androidide.plugins.extensions.PluginTooltipButton
+import androidx.fragment.app.Fragment
+${% endif %}
+
+${% if PLUGIN_SAMPLE %}
+class ${{CLASS_NAME}} : IPlugin, UIExtension, EditorTabExtension, DocumentationExtension {
+${% else %}
+class ${{CLASS_NAME}} : IPlugin {
+${% endif %}
+
+    private lateinit var context: PluginContext
+
+    override fun initialize(context: PluginContext): Boolean {
+        return try {
+            this.context = context
+            context.logger.info("${{CLASS_NAME}} initialized successfully")
+            true
+        } catch (e: Exception) {
+            context.logger.error("${{CLASS_NAME}} initialization failed", e)
+            false
+        }
+    }
+
+    override fun activate(): Boolean {
+        context.logger.info("${{CLASS_NAME}}: Activating plugin")
+        return true
+    }
+
+    override fun deactivate(): Boolean {
+        context.logger.info("${{CLASS_NAME}}: Deactivating plugin")
+        return true
+    }
+
+    override fun dispose() {
+        context.logger.info("${{CLASS_NAME}}: Disposing plugin")
+    }
+
+${% if PLUGIN_SAMPLE %}
+    override fun getEditorTabs(): List<TabItem> {
+        return listOf(
+            TabItem(
+                id = "${{PACKAGE_NAME | replace({"." : "_"})}}_tab",
+                title = "${{APP_NAME}}",
+                fragmentFactory = { ${{CLASS_NAME}}Fragment() },
+                isEnabled = true,
+                isVisible = true,
+                order = 0
+            )
+        )
+    }
+
+    override fun getMainMenuItems(): List<MenuItem> {
+        return emptyList()
+    }
+
+    override fun getSideMenuItems(): List<NavigationItem> {
+        return listOf(
+            NavigationItem(
+                id = "${{PACKAGE_NAME | replace({"." : "_"})}}_sidebar",
+                title = "${{APP_NAME}}",
+                icon = R.drawable.ic_plugin,
+                isEnabled = true,
+                isVisible = true,
+                group = "plugins",
+                order = 0,
+                action = {
+                    openPluginTab()
+                }
+            )
+        )
+    }
+
+    private fun openPluginTab() {
+        context.logger.info("Opening ${{APP_NAME}} in main editor tab")
+
+        val editorTabService = context.services.get(IdeEditorTabService::class.java) ?: run {
+            context.logger.error("Editor tab service not available")
+            return
+        }
+
+        if (!editorTabService.isTabSystemAvailable()) {
+            context.logger.error("Editor tab system not available")
+            return
+        }
+
+        val tabId = "${{PACKAGE_NAME | replace({"." : "_"})}}_main"
+        try {
+            if (editorTabService.selectPluginTab(tabId)) {
+                context.logger.info("Successfully opened ${{APP_NAME}} tab")
+            }
+        } catch (e: Exception) {
+            context.logger.error("Error opening ${{APP_NAME}} tab", e)
+        }
+    }
+
+    override fun getMainEditorTabs(): List<EditorTabItem> {
+        return listOf(
+            EditorTabItem(
+                id = "${{PACKAGE_NAME | replace({"." : "_"})}}_main",
+                title = "${{APP_NAME}}",
+                icon = R.drawable.ic_plugin,
+                fragmentFactory = { ${{CLASS_NAME}}Fragment() },
+                isCloseable = true,
+                isPersistent = false,
+                order = 0,
+                isEnabled = true,
+                isVisible = true,
+                tooltip = "An AndroidIDE plugin"
+            )
+        )
+    }
+
+    override fun onEditorTabSelected(tabId: String, fragment: Fragment) {}
+
+    override fun onEditorTabClosed(tabId: String) {}
+
+    override fun canCloseEditorTab(tabId: String): Boolean = true
+
+    override fun getTooltipCategory(): String = "${{PACKAGE_NAME | replace({"." : "_"})}}"
+
+    override fun getTooltipEntries(): List<PluginTooltipEntry> {
+        return listOf(
+            PluginTooltipEntry(
+                tag = "${{PACKAGE_NAME | replace({"." : "_"})}}.overview",
+                summary = "<b>${{APP_NAME}}</b><br>An AndroidIDE plugin",
+                detail = """
+                    <h3>${{APP_NAME}}</h3>
+                    <p>An AndroidIDE plugin</p>
+
+                    <h4>Features:</h4>
+                    <ul>
+                        <li>Feature 1 - Describe your feature</li>
+                        <li>Feature 2 - Describe your feature</li>
+                    </ul>
+
+                    <h4>How to use:</h4>
+                    <ol>
+                        <li>Step 1 - Describe how to use</li>
+                        <li>Step 2 - Describe how to use</li>
+                    </ol>
+                """.trimIndent(),
+                buttons = emptyList()
+            )
+        )
+    }
+
+    override fun onDocumentationInstall(): Boolean {
+        context.logger.info("Installing ${{APP_NAME}} documentation")
+        return true
+    }
+
+    override fun onDocumentationUninstall() {
+        context.logger.info("Removing ${{APP_NAME}} documentation")
+    }
+${% endif %}
+}

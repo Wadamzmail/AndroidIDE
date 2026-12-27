@@ -19,6 +19,8 @@ package dev.mutwakil.androidide.projects.builder
 
 import dev.mutwakil.androidide.lookup.Lookup
 import dev.mutwakil.androidide.lookup.Lookup.Key
+import dev.mutwakil.androidide.tooling.api.messages.BuildId
+import dev.mutwakil.androidide.tooling.api.messages.BuildRunType
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
 import dev.mutwakil.androidide.tooling.api.messages.TaskExecutionMessage
 import dev.mutwakil.androidide.tooling.api.messages.result.BuildCancellationRequestResult
@@ -79,6 +81,13 @@ interface BuildService {
 	 *   contains a list of tasks that were executed and the result of the whole execution.
 	 */
 	fun executeTasks(message: TaskExecutionMessage): CompletableFuture<TaskExecutionResult>
+
+	/** A new identifier for a build of the given type. */
+	fun nextBuildId(runType: BuildRunType): BuildId = BuildId.Unknown
+
+	/** The build the tooling server is running, or `null` if none has started. */
+	val currentBuildId: BuildId?
+		get() = null
 
 	/** Cancel any running build. */
 	fun cancelCurrentBuild(): CompletableFuture<BuildCancellationRequestResult>

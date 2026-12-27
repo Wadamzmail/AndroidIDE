@@ -1362,7 +1362,7 @@ class SQLiteIndex<T : Indexable>(
 	}
 
 	/**
-	 * Brings the pins another bundle set up to date with [bundle], the one CoGo now ships, whose identities are
+	 * Brings the pins another bundle set up to date with [bundle], the one AndroidIDE-Dev now ships, whose identities are
 	 * [shipped]: a source an earlier bundle pinned stays pinned, now to [bundle], if [bundle] still ships it, and is
 	 * unpinned otherwise, so pruning can remove it once no project uses it. Returns how many sources it unpinned.
 	 */

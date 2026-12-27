@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:label="@string/app_name"
+        android:theme="@style/PluginTheme">
+
+        <meta-data
+            android:name="plugin.id"
+            android:value="${{PACKAGE_NAME}}" />
+
+        <meta-data
+            android:name="plugin.name"
+            android:value="${{APP_NAME}}" />
+
+        <meta-data
+            android:name="plugin.version"
+            android:value="${pluginVersion}" />
+
+        <meta-data
+            android:name="plugin.description"
+            android:value="An AndroidIDE plugin" />
+
+        <meta-data
+            android:name="plugin.author"
+            android:value="${{PLUGIN_AUTHOR}}" />
+        <!--
+            Available permissions (comma-separated):
+              - filesystem.read    : Read files from the filesystem
+              - filesystem.write   : Write files to the filesystem
+              - network.access     : Access the network
+              - system.commands    : Execute system commands
+              - ide.settings       : Access IDE settings
+              - project.structure  : Access project structure
+        -->
+        <meta-data
+            android:name="plugin.permissions"
+            android:value="filesystem.read,filesystem.write,project.structure" />
+
+        <meta-data
+            android:name="plugin.icon_day"
+            android:value="assets/icon_day.png" />
+
+        <meta-data
+            android:name="plugin.icon_night"
+            android:value="assets/icon_night.png" />
+
+        <meta-data
+            android:name="plugin.main_class"
+            android:value="${{PACKAGE_NAME}}.${{CLASS_NAME}}" />
+
+        <meta-data
+            android:name="plugin.sidebar_items"
+            android:value="1" />
+
+    </application>
+
+</manifest>

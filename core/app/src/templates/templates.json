@@ -1,0 +1,40 @@
+{
+    "templates": [
+        {
+            "path": "NoActivity"
+        },
+        {
+            "path": "BasicActivity"
+        },
+        {
+            "path": "EmptyActivity"
+        },
+        {
+            "path": "ComposeActivity"
+        },
+        {
+            "path": "BottomNavActivity"
+        },
+        {
+            "path": "NavigationDrawer"
+        },
+        {
+            "path": "ResponsiveActivity"
+        },
+        {
+            "path": "GameActivity"
+        },
+        {
+            "path": "NativeCpp"
+        },
+        {
+            "path": "TabbedActivity"
+        },
+        {
+            "path": "NoAndroidX"
+        },
+        {
+            "path": "Plugin"
+        }
+    ]
+}

@@ -104,7 +104,7 @@ class EventTransformer {
 	/*
 	 * Direct dependencies as task paths only. Converting them to descriptors recursed through the
 	 * whole task graph, and JSON copies a shared subtree once per path to it: a single task event
-	 * for the CoGo app reached 23.7 MB and ran the IDE's message reader out of heap.
+	 * for the AndroidIDE-Dev app reached 23.7 MB and ran the IDE's message reader out of heap.
 	 */
 		private fun dependencyPaths(dependencies: Set<OperationDescriptor?>): Set<String> =
 			dependencies.filterNotNull().mapTo(LinkedHashSet()) { dependency ->

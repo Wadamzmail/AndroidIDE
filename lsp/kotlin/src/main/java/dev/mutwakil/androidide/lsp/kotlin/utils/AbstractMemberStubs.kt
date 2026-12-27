@@ -52,7 +52,7 @@ internal fun KaSession.renderOverrideStub(
 		is KaNamedFunctionSymbol -> renderFunctionStub(member, indent, unit)
 		is KaPropertySymbol -> renderPropertyStub(member, indent, unit)
 		else -> null
-	}
+	}?.let { wrapLongStub(it, indent, unit) }
 
 @OptIn(KaExperimentalApi::class)
 private fun KaSession.renderFunctionStub(

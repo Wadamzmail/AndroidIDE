@@ -1,0 +1,10 @@
+#include <jni.h>
+#include <string.h>
+
+JNIEXPORT jstring JNICALL
+Java_${{PACKAGE_NAME | replace({"." : "_"})}}_MainActivity_stringFromJNI(
+        JNIEnv* env,
+        jobject this) {
+    char hello[] = "Hello from C";
+    return (*env)->NewStringUTF(env, hello);
+}

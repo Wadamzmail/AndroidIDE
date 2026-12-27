@@ -457,8 +457,9 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val items = complete(content, "onC")
 		logCompletionItems("four-space indentation", items)
 		val item = items.single()
-		assertTrue(item.insertText!!.contains("\n        super.onCreate()"))
-		assertTrue(item.insertText!!.endsWith("\n    }"))
+		// The editor adds the line's own indentation to every line.
+		assertTrue(item.insertText!!.contains("\n    super.onCreate()"))
+		assertTrue(item.insertText!!.endsWith("\n}"))
 	}
 
 	@Test
@@ -473,8 +474,20 @@ class OverrideCompletionProviderTest : KtLspTest() {
 		val items = complete(content, "onC")
 		logCompletionItems("tab indentation", items)
 		val item = items.single()
-		assertTrue(item.insertText!!.contains("\n\t\tsuper.onCreate()"))
-		assertTrue(item.insertText!!.endsWith("\n\t}"))
+		assertTrue(item.insertText!!.contains("\n\tsuper.onCreate()"))
+		assertTrue(item.insertText!!.endsWith("\n}"))
+	}
+
+	@Test
+	fun `a KDoc does not set the indentation of generated bodies`() {
+		val content =
+			"/**\n * A base.\n */\n" +
+				"open class Base { open fun onCreate() {} }\n" +
+				"class Child : Base() {\n" +
+				"  onC\n" +
+				"}"
+		val item = complete(content, "onC").single()
+		assertTrue(item.insertText!!.contains("\n  super.onCreate()"))
 	}
 
 	@Test

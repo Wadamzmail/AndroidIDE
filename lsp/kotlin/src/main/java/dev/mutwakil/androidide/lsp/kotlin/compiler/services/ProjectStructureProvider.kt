@@ -33,7 +33,7 @@ internal class ProjectStructureProvider :
 
 		/**
 		 * Distinct source ids are the library JAR paths plus the source files looked up. A workspace the
-		 * size of CodeOnTheGo's own (about 180 dependencies of `:app`, about 2,000 source files) fits, and
+		 * size of AndroidIDE-Dev's own (about 180 dependencies of `:app`, about 2,000 source files) fits, and
 		 * an entry holds only two references, so the bound costs well under a megabyte.
 		 */
 		const val MAX_MEMOIZED_MODULE_LOOKUPS = 4096

@@ -1,0 +1,78 @@
+package ${{PACKAGE_NAME}}.fragments
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import ${{PACKAGE_NAME}}.databinding.FragmentMainBinding
+import dev.mutwakil.androidide.plugins.base.PluginFragmentHelper
+import dev.mutwakil.androidide.plugins.services.IdeTooltipService
+
+class ${{CLASS_NAME}}Fragment : Fragment() {
+
+    companion object {
+        private const val PLUGIN_ID = "${{PACKAGE_NAME}}"
+    }
+
+    private var binding: FragmentMainBinding? = null
+    private var tooltipService: IdeTooltipService? = null
+
+    override fun onGetLayoutInflater(savedInstanceState: Bundle?): LayoutInflater {
+        val inflater = super.onGetLayoutInflater(savedInstanceState)
+        return PluginFragmentHelper.getPluginInflater(PLUGIN_ID, inflater)
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        setupServices()
+        return FragmentMainBinding.inflate(inflater, container, false).also { binding = it }.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding?.actionButton?.setOnClickListener {
+            onActionButtonClicked()
+        }
+
+        binding?.actionButton?.setOnLongClickListener { button ->
+            tooltipService?.showTooltip(
+                anchorView = button,
+                category = "${{PACKAGE_NAME | replace({"." : "_"})}}",
+                tag = "${{PACKAGE_NAME | replace({"." : "_"})}}.overview"
+            ) ?: run {
+                activity?.runOnUiThread {
+                    Toast.makeText(context, "Long press detected! Tooltip service not available.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            true
+        }
+
+        updateStatus("${{CLASS_NAME}} is ready!")
+    }
+
+    private fun onActionButtonClicked() {
+        updateStatus("Action performed!")
+    }
+
+    private fun updateStatus(message: String) {
+        binding?.statusText?.text = message
+    }
+
+    fun setupServices() {
+        runCatching {
+            val serviceRegistry = PluginFragmentHelper.getServiceRegistry(PLUGIN_ID)
+            tooltipService = serviceRegistry?.get(IdeTooltipService::class.java)
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        binding = null
+    }
+}

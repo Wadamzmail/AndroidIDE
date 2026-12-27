@@ -140,6 +140,13 @@ class IdeFloatingTabController(
 
 	private fun onEvent(event: DockingEvent) {
 		when (val content = event.content) {
+			is PluginTabDockableContent -> {
+				if (event is DockingEvent.Redock) {
+					bringIdeToFront()
+					activity.selectPluginTabById(content.tabId)
+				}
+			}
+
 			is EditorPanelDockableContent -> {
 				activity.lifecycleScope.launch {
 					content.save()
@@ -161,6 +168,24 @@ class IdeFloatingTabController(
 				activity.onFloatingMetricsCarouselGone()
 			}
 		}
+	}
+
+	/** Moves the plugin tab [tabId] into a floating window; [remove] closes the in-editor tab. */
+	fun floatPluginTab(
+		tabId: String,
+		title: String,
+		remove: () -> Unit,
+	) {
+		if (!OverlayPermission.canDrawOverlays(activity)) {
+			activity.startActivity(OverlayPermission.requestIntent(activity))
+			return
+		}
+		remove()
+		DockingManager.undock(
+			PluginTabDockableContent(tabId, title),
+			InitialBounds.cascaded(activity, undockCounter++),
+		)
+		FloatingTabService.ensureRunning(activity.applicationContext)
 	}
 
 	private fun bringIdeToFront() {

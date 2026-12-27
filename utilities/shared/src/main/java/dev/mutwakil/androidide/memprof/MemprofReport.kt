@@ -109,7 +109,7 @@ class MemprofReport(
 		counters: HeapCounters,
 	): String =
 		buildString {
-			appendLine("Code On The Go memory profile")
+			appendLine("AndroidIDE-Dev memory profile")
 			appendLine("Process started ${timestamp(processStartMs)}, heap limit ${megabytes(heapLimitBytes)}")
 			appendLine("Updated ${timestamp(nowMs)}, ${seconds(nowMs - processStartMs)} after start")
 			appendPhases(nowMs, counters)
