@@ -171,4 +171,9 @@
     <string name="api_key_cleared">API 金鑰已清除。</string>
     <string name="api_key_cannot_be_empty">API 金鑰不能為空。</string>
     <string name="api_key_saved_securely">API 金鑰已安全儲存。</string>
+    <string name="layout_editor_build_title">建置自訂檢視？</string>
+    <string name="layout_editor_build_message">此佈局使用了專案中尚未建置或自上次建置後已變更的檢視。要建置模組以檢視它們嗎？</string>
+    <string name="layout_editor_building">正在等待建置完成…</string>
+    <string name="layout_editor_build_failed">建置失敗。預覽未更新。</string>
+    <string name="layout_editor_views_not_created">部分自訂檢視無法建立，以預設外觀顯示。</string>
 </resources>

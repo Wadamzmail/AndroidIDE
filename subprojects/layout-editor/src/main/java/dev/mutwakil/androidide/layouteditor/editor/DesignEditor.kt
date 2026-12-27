@@ -19,6 +19,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.TooltipCompat
+import androidx.core.view.children
 import androidx.core.view.isEmpty
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -504,9 +505,22 @@ class DesignEditor : LinearLayout {
 		initAttributeInitializer()
 	}
 
-	/** Whether the layout has a custom view that shows only its name. */
-	fun hasUnavailableViews(): Boolean =
-		viewAttributeMap.keys.any { it is CustomViewHost && it.content == null && '.' in it.className }
+	/** The views in the layout, and in what it includes, that come from the project's build. */
+	fun customViews(): List<CustomViewHost> {
+		fun hostsIn(view: View): List<CustomViewHost> =
+			listOfNotNull((view as? CustomViewHost)?.takeIf { '.' in it.className }) + view.designChildren.flatMap(::hostsIn)
+		return children.flatMap(::hostsIn).toList()
+	}
+
+	/** Whether the layout has a custom view that is not built. */
+	fun hasUnavailableViews(): Boolean = customViews().any { !it.isBuilt }
+
+	/** Creates the views again, after the project was built. */
+	fun reload() {
+		val wasModified = isModified
+		loadLayoutFromParser(XmlLayoutGenerator().generate(this, false))
+		isModified = wasModified
+	}
 
 	private fun ensureConstraintsApplied() {
 		if (childCount > 0) {

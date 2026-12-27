@@ -171,4 +171,9 @@
     <string name="api_key_cleared">API anahtarı temizlendi.</string>
     <string name="api_key_cannot_be_empty">API anahtarı boş olamaz.</string>
     <string name="api_key_saved_securely">API anahtarı güvenli şekilde kaydedildi.</string>
+    <string name="layout_editor_build_title">Özel görünümler derlensin mi?</string>
+    <string name="layout_editor_build_message">Bu düzen, projede henüz derlenmemiş veya son derlemeden sonra değişmiş görünümler kullanıyor. Görmek için modül derlensin mi?</string>
+    <string name="layout_editor_building">Derlemenin bitmesi bekleniyor…</string>
+    <string name="layout_editor_build_failed">Derleme başarısız oldu. Önizleme güncellenmedi.</string>
+    <string name="layout_editor_views_not_created">Bazı özel görünümler oluşturulamadı. Varsayılan hâlleriyle gösteriliyorlar.</string>
 </resources>

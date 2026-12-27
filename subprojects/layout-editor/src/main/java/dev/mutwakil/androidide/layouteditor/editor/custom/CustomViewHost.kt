@@ -18,7 +18,8 @@ import dev.mutwakil.androidide.layouteditor.utils.Utils
 
 /**
  * Stands in the editor for a view that is not on the IDE's classpath, such as one from the user's
- * sources. It shows [content], the real view from the project's last build, or else the class name.
+ * sources. It shows [content]: the real view from the project's last build, or else a default for it
+ * that the IDE has. Without either it shows the class name.
  *
  * The real view is the user's code running in the IDE, so what it throws while it is attached,
  * measured, laid out or drawn is caught here, and the name is shown from then on.
@@ -26,10 +27,18 @@ import dev.mutwakil.androidide.layouteditor.utils.Utils
 class CustomViewHost(
 	context: Context,
 	val className: String,
+	private val createDefault: () -> View? = { null },
 	private val createContent: () -> View? = { null },
 ) : FrameLayout(context) {
 	var content: View? = createContent()
 		private set
+
+	/** Whether the project's last build has this view. */
+	val isBuilt = content != null
+
+	init {
+		if (content == null) content = createDefault()
+	}
 
 	/** What the user's layout puts in this view. The content's own children are not in it. */
 	private val added = mutableListOf<View>()
@@ -75,7 +84,7 @@ class CustomViewHost(
 		)
 	}
 
-	fun recreate(): CustomViewHost = CustomViewHost(context, className, createContent)
+	fun recreate(): CustomViewHost = CustomViewHost(context, className, createDefault, createContent)
 
 	private fun attachContent() {
 		val view = content ?: return

@@ -167,4 +167,9 @@
     <string name="api_key_cleared">Cheia API a fost ștearsă.</string>
     <string name="api_key_cannot_be_empty">Cheia API nu poate fi goală.</string>
     <string name="api_key_saved_securely">Cheia API a fost salvată în siguranță.</string>
+    <string name="layout_editor_build_title">Compilezi vizualizările personalizate?</string>
+    <string name="layout_editor_build_message">Acest aspect folosește vizualizări din proiect care nu sunt compilate sau s-au schimbat de la ultima compilare. Compilezi modulul pentru a le vedea?</string>
+    <string name="layout_editor_building">Se așteaptă finalizarea compilării…</string>
+    <string name="layout_editor_build_failed">Compilarea a eșuat. Previzualizarea nu a fost actualizată.</string>
+    <string name="layout_editor_views_not_created">Unele vizualizări personalizate nu au putut fi create. Apar cu aspectul implicit.</string>
 </resources>
