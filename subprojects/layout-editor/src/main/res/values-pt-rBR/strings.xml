@@ -172,4 +172,9 @@
     <string name="api_key_cleared">Chave da API apagada.</string>
     <string name="api_key_cannot_be_empty">A chave da API não pode ficar vazia.</string>
     <string name="api_key_saved_securely">Chave da API salva com segurança.</string>
+    <string name="layout_editor_build_title">Compilar as visualizações personalizadas?</string>
+    <string name="layout_editor_build_message">Este layout usa visualizações do projeto que não foram compiladas ou que mudaram desde a última compilação. Compilar o módulo para vê-las?</string>
+    <string name="layout_editor_building">Aguardando o fim da compilação…</string>
+    <string name="layout_editor_build_failed">A compilação falhou. A pré-visualização não foi atualizada.</string>
+    <string name="layout_editor_views_not_created">Não foi possível criar algumas visualizações personalizadas. Elas aparecem com a aparência padrão.</string>
 </resources>

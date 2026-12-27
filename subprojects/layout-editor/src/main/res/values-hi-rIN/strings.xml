@@ -167,4 +167,9 @@
     <string name="api_key_cleared">API कुंजी मिटाई गई।</string>
     <string name="api_key_cannot_be_empty">API कुंजी खाली नहीं हो सकती।</string>
     <string name="api_key_saved_securely">API कुंजी सुरक्षित रूप से सहेजी गई।</string>
+    <string name="layout_editor_build_title">कस्टम व्यू बिल्ड करें?</string>
+    <string name="layout_editor_build_message">इस लेआउट में प्रोजेक्ट के ऐसे व्यू हैं जो बिल्ड नहीं हुए हैं या पिछले बिल्ड के बाद बदले गए हैं। उन्हें देखने के लिए मॉड्यूल बिल्ड करें?</string>
+    <string name="layout_editor_building">बिल्ड पूरा होने की प्रतीक्षा…</string>
+    <string name="layout_editor_build_failed">बिल्ड विफल रहा। प्रीव्यू अपडेट नहीं हुआ।</string>
+    <string name="layout_editor_views_not_created">कुछ कस्टम व्यू नहीं बनाए जा सके। वे डिफ़ॉल्ट रूप में दिखाए जा रहे हैं।</string>
 </resources>

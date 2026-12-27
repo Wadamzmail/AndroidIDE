@@ -165,6 +165,24 @@ class CustomViewHostTest {
 	}
 
 	@Test
+	fun `a view that is not built is shown with its default`() {
+		val host = show(CustomViewHost(activity, "a.Row", createDefault = { LinearLayout(activity) }))
+		val child = TextView(activity)
+		host.addView(child)
+
+		assertThat(host.isBuilt).isFalse()
+		assertThat(child.parent).isInstanceOf(LinearLayout::class.java)
+		assertThat(host.designChildren).containsExactly(child)
+	}
+
+	@Test
+	fun `views are counted by class`() {
+		val parser = Xml.newPullParser().apply { setInput(StringReader("""<a.Row><a.Badge /><view class="a.Badge" /></a.Row>""")) }
+
+		assertThat(ProjectViews.countViews(parser)).containsExactly("a.Row", 1, "a.Badge", 2)
+	}
+
+	@Test
 	fun `a view element has the name of its class`() {
 		fun nameOf(xml: String): String {
 			val parser = Xml.newPullParser().apply { setInput(StringReader(xml)) }

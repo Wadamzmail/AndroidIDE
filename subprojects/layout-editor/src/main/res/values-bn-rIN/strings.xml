@@ -167,4 +167,9 @@
     <string name="api_key_cleared">API কী মুছে ফেলা হয়েছে।</string>
     <string name="api_key_cannot_be_empty">API কী খালি হতে পারবে না।</string>
     <string name="api_key_saved_securely">API কী নিরাপদে সংরক্ষিত হয়েছে।</string>
+    <string name="layout_editor_build_title">কাস্টম ভিউ বিল্ড করবেন?</string>
+    <string name="layout_editor_build_message">এই লেআউটে প্রজেক্টের এমন ভিউ আছে যা বিল্ড হয়নি বা শেষ বিল্ডের পরে বদলেছে। দেখতে মডিউলটি বিল্ড করবেন?</string>
+    <string name="layout_editor_building">বিল্ড শেষ হওয়ার অপেক্ষা…</string>
+    <string name="layout_editor_build_failed">বিল্ড ব্যর্থ হয়েছে। প্রিভিউ আপডেট হয়নি।</string>
+    <string name="layout_editor_views_not_created">কিছু কাস্টম ভিউ তৈরি করা যায়নি। সেগুলো ডিফল্ট চেহারায় দেখানো হচ্ছে।</string>
 </resources>
