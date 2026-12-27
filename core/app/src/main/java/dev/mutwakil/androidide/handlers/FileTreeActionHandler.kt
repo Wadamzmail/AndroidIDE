@@ -17,6 +17,8 @@
 
 package dev.mutwakil.androidide.handlers
 
+import dev.mutwakil.androidide.plugins.extensions.FileTabMenuItem
+import dev.mutwakil.androidide.app.IDEApplication
 import android.content.Context
 import androidx.core.view.GravityCompat
 import dev.mutwakil.androidide.actions.ActionData
@@ -129,12 +131,26 @@ class FileTreeActionHandler : BaseEventHandler() {
       )
     }
 
+    IDEApplication.getPluginManager()
+      ?.getFileTabMenuItems(file)
+      ?.filter { it.isEnabled && it.isVisible }
+      ?.forEach { item ->
+        fragment.addOption(
+          SheetOption("plugin.file.${item.id}", null, item.title, file).apply { this.extra = item }
+        )
+      }
+
     return fragment
   }
 
   @Subscribe(threadMode = MAIN)
   internal fun onFileOptionClicked(event: FileContextMenuItemClickEvent) {
     val option = event.option
+    val extra = option.extra
+    if (extra is FileTabMenuItem) {
+      runCatching { extra.action() }.onFailure { log.error("Plugin file menu action failed", it) }
+      return
+    }
     if (option.extra !is ActionData) {
       return
     }

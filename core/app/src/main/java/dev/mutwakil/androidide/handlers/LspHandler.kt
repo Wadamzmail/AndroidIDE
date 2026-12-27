@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.handlers
 
+import dev.mutwakil.androidide.lsp.PluginLanguageSupport
 import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.api.ILanguageServerRegistry
@@ -43,6 +44,7 @@ object LspHandler {
 			if (kotlinServer != null && javaServer != null) {
 				KotlinStubService.start(kotlinServer, javaServer)
 			}
+			PluginLanguageSupport.registerServers()
 		}
 	}
 

@@ -17,6 +17,8 @@
 
 package dev.mutwakil.androidide.ui
 
+import dev.mutwakil.androidide.plugins.manager.services.PluginWorkspaceEvents
+import dev.mutwakil.androidide.lsp.PluginLanguageSupport
 import io.github.rosemoe.sora.lang.EmptyLanguage
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -279,6 +281,9 @@ class CodeEditorView(
 
     markUnmodified()
     notifySaved()
+    // Reporting to plugins must never fail a save.
+    runCatching { PluginWorkspaceEvents.getInstance().fileSaved(file) }
+      .onFailure { log.error("Failed to report a file save to plugins", it) }
 
     return true
   }
@@ -375,7 +380,7 @@ class CodeEditorView(
       "java" -> JavaLanguageServer.SERVER_ID
       "kt","kts"-> KotlinLanguageServer.SERVER_ID
       "xml" -> XMLLanguageServer.SERVER_ID
-      else -> return null
+      else -> PluginLanguageSupport.serverIdFor(file) ?: return null
     }
 
     return ILanguageServerRegistry.default.getServer(serverID)

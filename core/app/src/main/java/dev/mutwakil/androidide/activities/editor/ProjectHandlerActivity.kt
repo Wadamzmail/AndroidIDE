@@ -18,6 +18,7 @@
 package dev.mutwakil.androidide.activities.editor
 
 // import io.sentry.Sentry
+import dev.mutwakil.androidide.plugins.manager.services.PluginWorkspaceEvents
 import org.koin.core.context.GlobalContext
 import dev.mutwakil.androidide.utils.installFromCopy
 import dev.mutwakil.androidide.utils.InstallTempFiles
@@ -316,6 +317,7 @@ abstract class ProjectHandlerActivity :
 	}
 
 	private fun closeProjectState() {
+		reportProjectClosedToPlugins()
 		// reset these values here
 		// sometimes, when the IDE closed and reopened instantly, these values prevent initialization
 		// of the project
@@ -324,6 +326,28 @@ abstract class ProjectHandlerActivity :
 		editorViewModel.isInitializing = false
 		editorViewModel.isBuildInProgress = false
 	}
+
+	// Both are under one lock: the open runs on a background thread and can race the teardown.
+	private fun reportProjectOpenedToPlugins(projectDir: File) {
+		synchronized(pluginProjectLock) {
+			if (isDestroying || isFinishing) return
+			// Reporting to plugins must never stop the project from opening.
+			runCatching { PluginWorkspaceEvents.getInstance().projectOpened(projectDir) }
+				.onSuccess { editorViewModel.pluginOpenedProjectDir = it }
+				.onFailure { log.error("Failed to report a project open to plugins", it) }
+		}
+	}
+
+	private fun reportProjectClosedToPlugins() {
+		synchronized(pluginProjectLock) {
+			val dir = editorViewModel.pluginOpenedProjectDir ?: return
+			runCatching { PluginWorkspaceEvents.getInstance().projectClosed(dir) }
+				.onFailure { log.error("Failed to report a project close to plugins", it) }
+			editorViewModel.pluginOpenedProjectDir = null
+		}
+	}
+
+	private val pluginProjectLock = Any()
 
 	override fun onResume() {
 		super.onResume()
@@ -514,6 +538,8 @@ abstract class ProjectHandlerActivity :
 			log.error("GradleProject directory does not exist. Cannot initialize project")
 			return@launch
 		}
+
+		reportProjectOpenedToPlugins(projectDir)
 
 		val needsSync = forceSync || manager.isGradleSyncNeeded(projectDir)
 

@@ -16,6 +16,7 @@
  */
 package dev.mutwakil.androidide.fragments.sidebar
 
+import dev.mutwakil.androidide.eventbus.events.filetree.PluginFilesChangedEvent
 import android.content.Context
 import android.os.Bundle
 import android.text.TextUtils
@@ -317,6 +318,20 @@ class FileTreeFragment : BottomSheetDialogFragment(), TreeNodeClickListener,
       return
     }
     listProjectFiles()
+  }
+
+  private val pluginRefreshRunnable = Runnable { if (binding != null) listProjectFiles() }
+
+  @Suppress("unused", "UNUSED_PARAMETER")
+  @Subscribe(threadMode = MAIN)
+  fun onPluginFilesChanged(event: PluginFilesChangedEvent) {
+    if (!isVisible || context == null) {
+      return
+    }
+    val root = binding?.root ?: return
+    // Debounce bursts of writes into a single refresh.
+    root.removeCallbacks(pluginRefreshRunnable)
+    root.postDelayed(pluginRefreshRunnable, 300L)
   }
 
   @Suppress("unused")

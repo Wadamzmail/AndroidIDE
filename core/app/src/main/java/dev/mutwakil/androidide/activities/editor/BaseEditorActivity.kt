@@ -17,6 +17,13 @@
 
 package dev.mutwakil.androidide.activities.editor
 
+import dev.mutwakil.androidide.viewmodel.IDELogsViewModel
+import dev.mutwakil.androidide.handlers.SnippetHandler.refreshPluginSnippets
+import dev.mutwakil.androidide.handlers.SnippetHandler.loadPluginSnippets
+import dev.mutwakil.androidide.app.IDEApplication
+import dev.mutwakil.androidide.api.LogsProvider
+import dev.mutwakil.androidide.api.BuildOutputProvider
+import android.view.Menu
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -340,6 +347,27 @@ abstract class BaseEditorActivity :
 
 	protected abstract fun provideEditorAt(index: Int): CodeEditorView?
 
+	private fun addPluginFileTabItems(
+		menu: Menu,
+		position: Int,
+	) {
+		if (position !in 0 until editorViewModel.getOpenedFileCount()) return
+		val file = editorViewModel.getOpenedFile(position)
+		IDEApplication
+			.getPluginManager()
+			?.getFileTabMenuItems(file)
+			?.filter { it.isVisible }
+			?.forEach { item ->
+				menu.add(item.title).apply {
+					isEnabled = item.isEnabled
+					setOnMenuItemClickListener {
+						runCatching { item.action() }.onFailure { log.error("Plugin file tab action failed", it) }
+						true
+					}
+				}
+			}
+	}
+
 	protected open fun hasPluginTabs(): Boolean = false
 
 	protected open fun isPluginTab(position: Int): Boolean = false
@@ -373,7 +401,18 @@ abstract class BaseEditorActivity :
 	// whatever a genuinely live sibling instance set up instead.
 	private var didCompleteLiveOnCreate = false
 
+	// Set once onCreate gets past its early return: a doomed instance must not detach a live one.
+	private var attachedToPlugins = false
+
+	val ideLogsViewModel by viewModels<IDELogsViewModel>()
+
 	protected open fun preDestroy() {
+		if (attachedToPlugins) {
+			BuildOutputProvider.clearBottomSheet()
+			// A rotation keeps both view models and re-attaches them in the new onCreate.
+			if (!isChangingConfigurations) LogsProvider.detach(appLogsViewModel, ideLogsViewModel)
+			IDEApplication.getPluginManager()?.setSnippetRefreshListener(null)
+		}
 		// Same reasoning as onPause: a floating carousel is bound to the window, not to these
 		// views. On a real teardown the window goes with the editor, so releasing the controller
 		// then is correct -- but the window has to be told, first. Closing the controller under a
@@ -539,6 +578,11 @@ abstract class BaseEditorActivity :
 		this.optionsMenuInvalidator = Runnable { super.invalidateOptionsMenu() }
 
 		registerLanguageServers()
+
+		LogsProvider.attach(appLogsViewModel, ideLogsViewModel)
+		loadPluginSnippets()
+		IDEApplication.getPluginManager()?.setSnippetRefreshListener(::refreshPluginSnippets)
+		attachedToPlugins = true
 
 		onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 		lifecycle.addObserver(mLifecycleObserver)
@@ -904,7 +948,9 @@ abstract class BaseEditorActivity :
 			showPluginTabMenu(tab.view, tab.position)
 			return
 		}
-		createMenu(this, tab.view, EDITOR_FILE_TABS, true).show()
+		val popup = createMenu(this, tab.view, EDITOR_FILE_TABS, true)
+		addPluginFileTabItems(popup.menu, tab.position)
+		popup.show()
 	}
 
 	override fun onGroupClick(group: DiagnosticGroup?) {
@@ -1253,6 +1299,7 @@ abstract class BaseEditorActivity :
 
 	private fun setupBottomSheet() {
 		editorBottomSheet = BottomSheetBehavior.from<View>(content.bottomSheet)
+		BuildOutputProvider.setBottomSheet(content.bottomSheet)
 		editorBottomSheet?.addBottomSheetCallback(
 			object : BottomSheetCallback() {
 				override fun onStateChanged(

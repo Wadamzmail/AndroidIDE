@@ -1,5 +1,7 @@
 package dev.mutwakil.androidide.actions.build
 
+import dev.mutwakil.androidide.projects.isPluginProject
+import dev.mutwakil.androidide.projects.IProjectManager
 import android.content.Context
 import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
@@ -22,6 +24,19 @@ abstract class AbstractModuleAssemblerAction(
     @DrawableRes private val iconRes: Int,
 ) : AbstractCancellableRunAction(context, labelRes, iconRes) {
     override fun doExec(data: ActionData): Boolean {
+        val projectManager = IProjectManager.getInstance()
+        if (projectManager.isPluginProject()) {
+            // A plugin project has no application id to choose between: build its only module.
+            val module = projectManager.getAndroidModules().firstOrNull()
+            val variant = module?.getSelectedVariant()
+            if (module == null || variant == null) {
+                data.requireActivity().flashError(R.string.err_selected_variant_not_found)
+                return false
+            }
+            onModuleSelected(data, module, variant)
+            return true
+        }
+
         openApplicationModuleChooser(data) { module ->
             val activity = data.requireActivity()
 

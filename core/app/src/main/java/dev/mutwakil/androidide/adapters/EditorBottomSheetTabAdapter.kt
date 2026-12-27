@@ -16,6 +16,10 @@
  */
 package dev.mutwakil.androidide.adapters
 
+import dev.mutwakil.androidide.plugins.manager.fragment.PluginFragmentFactory
+import dev.mutwakil.androidide.plugins.extensions.UIExtension
+import dev.mutwakil.androidide.plugins.IPlugin
+import dev.mutwakil.androidide.app.IDEApplication
 import androidx.collection.LongSparseArray
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
@@ -106,14 +110,21 @@ class EditorBottomSheetTabAdapter(
 
     private val tabs = MutableList(allTabs.size) { allTabs[it] }
     private val pluginFragmentFactories = mutableMapOf<Long, () -> Fragment>()
+    private val pluginExtensions = mutableMapOf<Long, UIExtension>()
     private val pluginIdsByTabItemId = mutableMapOf<Long, String>()
 
+
+
+    init {
+        addPluginTabs()
+    }
 
     fun clearAll() {
         val size = tabs.size
         if (size == 0) return
         tabs.clear()
         pluginFragmentFactories.clear()
+        pluginExtensions.clear()
         pluginIdsByTabItemId.clear()
         notifyDataSetChanged()
     }
@@ -211,6 +222,10 @@ class EditorBottomSheetTabAdapter(
         try {
             val tab = tabs[position]
 
+            pluginFragmentFactories[tab.itemId]?.let { factory ->
+                return factory().also { registerPluginFragmentClassLoader(tab.itemId, it) }
+            }
+
             // Regular fragment creation
             val klass = tab.fragmentClass
             val constructor: Constructor<out Fragment> = klass.getDeclaredConstructor()
@@ -221,6 +236,52 @@ class EditorBottomSheetTabAdapter(
         }
     }
 
+
+    private fun registerPluginFragmentClassLoader(tabItemId: Long, fragment: Fragment) {
+        try {
+            val plugin = pluginExtensions[tabItemId] as? IPlugin ?: return
+            val pluginManager = IDEApplication.getPluginManager() ?: return
+            val classLoader = pluginManager.getClassLoaderForPlugin(plugin) ?: return
+            PluginFragmentFactory.registerPluginClassLoader(
+                pluginIdsByTabItemId[tabItemId] ?: "unknown",
+                classLoader,
+                listOf(fragment.javaClass.name),
+            )
+        } catch (e: Exception) {
+            logger.error("Failed to register plugin fragment classloader", e)
+        }
+    }
+
+    private fun addPluginTabs() {
+        val pluginManager = IDEApplication.getPluginManager() ?: return
+        val pluginTabs =
+            pluginManager.getAllPluginInstances()
+                .filterIsInstance<UIExtension>()
+                .flatMap { plugin ->
+                    try {
+                        plugin.getEditorTabs()
+                            .filter { it.isEnabled && it.isVisible }
+                            .map { it to plugin }
+                    } catch (e: Exception) {
+                        logger.error("Failed to get the tabs of plugin {}", plugin.javaClass.name, e)
+                        emptyList()
+                    }
+                }
+                .sortedBy { (item, _) -> item.order }
+
+        val startIndex = allTabs.size
+        pluginTabs.forEachIndexed { index, (item, plugin) ->
+            // The offset keeps the ids clear of the built-in ones; the class is only a placeholder.
+            val tab = Tab(item.title, Fragment::class.java, startIndex + index + 1000L)
+            pluginFragmentFactories[tab.itemId] = item.fragmentFactory
+            pluginExtensions[tab.itemId] = plugin
+            (plugin as? IPlugin)?.let(pluginManager::getPluginIdForInstance)?.let {
+                pluginIdsByTabItemId[tab.itemId] = it
+            }
+            allTabs.add(tab)
+            tabs.add(tab)
+        }
+    }
 
     override fun getItemCount(): Int = tabs.size
 
