@@ -52,6 +52,9 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 
 	private var listener: AtcInterface.TemplateCreationListener? = null
 	private var selectedTemplate: Template? = null
+
+	/** What the user had as the save location before a game needed another one. */
+	private var locationBeforeGame: String? = null
 	private var _binding: DialogAtcWizardBinding? = null
 
 	private val viewModel by activityViewModel<MainViewModel>()
@@ -213,6 +216,10 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 			TemplateAdapter(ctx, templates) { template ->
 				selectedTemplate = template
 				template.configureOptions()
+				if (!Options.OPT_IS_NATIVE_GAME_ACTIVITY) {
+					locationBeforeGame?.let(binding.saveLocationInput::setText)
+					locationBeforeGame = null
+				}
 
 				if ((template as? AitTemplate)?.isNative == true) {
 					validateNativeTemplate(ctx)
@@ -356,14 +363,17 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 		}
 
 		if (
-			Options.OPT_IS_NATIVE_GAME_ACTIVITY == true &&
-			WizardPreferences.getLastSaveLocation(ctx) != Environment.AT_AIDEHOME_PROJECTS.toString()
+			Options.OPT_IS_NATIVE_GAME_ACTIVITY &&
+			File(savePath) != Environment.AT_AIDEHOME_PROJECTS
 		) {
 			requireAcsHomeProjectsDir()
 			return
 		}
 
-		WizardPreferences.setLastSaveLocation(ctx, savePath)
+		// A game has to be in the home folder; the next project does not.
+		if (!Options.OPT_IS_NATIVE_GAME_ACTIVITY) {
+			WizardPreferences.setLastSaveLocation(ctx, savePath)
+		}
 		WizardPreferences.addRecentProject(ctx, projectDir.absolutePath)
 
 		selectedTemplate?.let { t ->
@@ -400,11 +410,8 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 			"Game projects must be saved in the Android Code Studio home directory to work correctly.",
 			"Automatically switch",
 		) {
+			locationBeforeGame = binding.saveLocationInput.text?.toString()
 			binding.saveLocationInput.setText(Environment.AT_AIDEHOME_PROJECTS.toString())
-			WizardPreferences.setLastSaveLocation(
-				requireContext(),
-				Environment.AT_AIDEHOME_PROJECTS.toString(),
-			)
 		}
 	}
 
