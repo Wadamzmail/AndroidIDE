@@ -476,26 +476,6 @@
 	<string name="cd_disable_word_wrap">Выключить перенос строк</string>
 	<string name="cd_output_view_options">Параметры просмотра</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Предпросмотр Compose</string>
-	<string name="title_compose_preview">Предпросмотр Compose</string>
-	<string name="preview_empty_title">Функции с @Preview не найдены</string>
-	<string name="preview_build_required_title">Требуется сборка</string>
-	<string name="preview_error_title">Ошибка предпросмотра</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Переключить режим предпросмотра</string>
-	<string name="preview_build_project">Собрать проект</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Предпросмотр Compose</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Запуск предпросмотра Compose…</string>
-	<string name="preview_empty_message">Добавьте аннотацию @Preview к функции @Composable, чтобы увидеть её здесь</string>
-	<string name="preview_building_project">Сборка проекта…</string>
-	<string name="preview_build_required_message">Соберите проект, чтобы включить предпросмотр из нескольких файлов</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Предпросмотр недоступен</string>
 	<string name="xml_validation_error_title">Ошибка в XML макета</string>

@@ -474,26 +474,6 @@
 	<string name="cd_disable_word_wrap">Dezactivează încadrarea textului</string>
 	<string name="cd_output_view_options">Opțiuni de vizualizare</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Previzualizare Compose</string>
-	<string name="title_compose_preview">Previzualizare Compose</string>
-	<string name="preview_empty_title">Nu s-au găsit composable-uri @Preview</string>
-	<string name="preview_build_required_title">Este necesar un build</string>
-	<string name="preview_error_title">Eroare de previzualizare</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Schimbă modul de previzualizare</string>
-	<string name="preview_build_project">Compilează proiectul</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Previzualizare Compose</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Se inițializează previzualizarea Compose…</string>
-	<string name="preview_empty_message">Adaugă adnotarea @Preview unei funcții @Composable pentru a o vedea aici</string>
-	<string name="preview_building_project">Se compilează proiectul…</string>
-	<string name="preview_build_required_message">Compilează proiectul pentru a activa previzualizarea mai multor fișiere</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Previzualizare indisponibilă</string>
 	<string name="xml_validation_error_title">Eroare în XML-ul layoutului</string>

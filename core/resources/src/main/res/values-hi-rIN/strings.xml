@@ -472,26 +472,6 @@
 	<string name="cd_disable_word_wrap">वर्ड रैप बंद करें</string>
 	<string name="cd_output_view_options">व्यू विकल्प</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Compose पूर्वावलोकन</string>
-	<string name="title_compose_preview">Compose पूर्वावलोकन</string>
-	<string name="preview_empty_title">कोई @Preview कंपोज़ेबल नहीं मिला</string>
-	<string name="preview_build_required_title">बिल्ड ज़रूरी है</string>
-	<string name="preview_error_title">पूर्वावलोकन त्रुटि</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">पूर्वावलोकन मोड बदलें</string>
-	<string name="preview_build_project">प्रोजेक्ट बिल्ड करें</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Compose पूर्वावलोकन</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Compose पूर्वावलोकन शुरू हो रहा है…</string>
-	<string name="preview_empty_message">यहाँ देखने के लिए किसी @Composable फ़ंक्शन में @Preview एनोटेशन जोड़ें</string>
-	<string name="preview_building_project">प्रोजेक्ट बिल्ड हो रहा है…</string>
-	<string name="preview_build_required_message">कई फ़ाइलों का पूर्वावलोकन चालू करने के लिए प्रोजेक्ट बिल्ड करें</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">पूर्वावलोकन उपलब्ध नहीं है</string>
 	<string name="xml_validation_error_title">लेआउट XML त्रुटि</string>

@@ -474,26 +474,6 @@
 	<string name="cd_disable_word_wrap">Desativar quebra de linha</string>
 	<string name="cd_output_view_options">Opções de exibição</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Visualizar Compose</string>
-	<string name="title_compose_preview">Visualização do Compose</string>
-	<string name="preview_empty_title">Nenhum composable com @Preview encontrado</string>
-	<string name="preview_build_required_title">Build necessário</string>
-	<string name="preview_error_title">Erro na visualização</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Alternar modo de visualização</string>
-	<string name="preview_build_project">Compilar projeto</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Visualização do Compose</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Inicializando a visualização do Compose…</string>
-	<string name="preview_empty_message">Adicione a anotação @Preview a uma função @Composable para vê-la aqui</string>
-	<string name="preview_building_project">Compilando o projeto…</string>
-	<string name="preview_build_required_message">Compile o projeto para habilitar a visualização de vários arquivos</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Visualização indisponível</string>
 	<string name="xml_validation_error_title">Erro no XML do layout</string>

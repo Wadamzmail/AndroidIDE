@@ -474,26 +474,6 @@
 	<string name="cd_disable_word_wrap">Desactivar el ajuste de línea</string>
 	<string name="cd_output_view_options">Opciones de vista</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Vista previa de Compose</string>
-	<string name="title_compose_preview">Vista previa de Compose</string>
-	<string name="preview_empty_title">No se encontraron composables con @Preview</string>
-	<string name="preview_build_required_title">Es necesario compilar</string>
-	<string name="preview_error_title">Error de vista previa</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Cambiar el modo de vista previa</string>
-	<string name="preview_build_project">Compilar proyecto</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Vista previa de Compose</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Inicializando la vista previa de Compose…</string>
-	<string name="preview_empty_message">Añade la anotación @Preview a una función @Composable para verla aquí</string>
-	<string name="preview_building_project">Compilando el proyecto…</string>
-	<string name="preview_build_required_message">Compila el proyecto para habilitar la vista previa de varios archivos</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Vista previa no disponible</string>
 	<string name="xml_validation_error_title">Error en el XML del diseño</string>

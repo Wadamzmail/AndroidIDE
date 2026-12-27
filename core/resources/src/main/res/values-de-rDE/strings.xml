@@ -472,26 +472,6 @@
 	<string name="cd_disable_word_wrap">Zeilenumbruch deaktivieren</string>
 	<string name="cd_output_view_options">Ansichtsoptionen</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Compose-Vorschau</string>
-	<string name="title_compose_preview">Compose-Vorschau</string>
-	<string name="preview_empty_title">Keine @Preview-Composables gefunden</string>
-	<string name="preview_build_required_title">Build erforderlich</string>
-	<string name="preview_error_title">Vorschaufehler</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Vorschaumodus umschalten</string>
-	<string name="preview_build_project">Projekt bauen</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Compose-Vorschau</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Compose-Vorschau wird initialisiert…</string>
-	<string name="preview_empty_message">Füge einer @Composable-Funktion die Annotation @Preview hinzu, um sie hier zu sehen</string>
-	<string name="preview_building_project">Projekt wird gebaut…</string>
-	<string name="preview_build_required_message">Baue das Projekt, um die Vorschau über mehrere Dateien zu aktivieren</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Vorschau nicht verfügbar</string>
 	<string name="xml_validation_error_title">Fehler im Layout-XML</string>

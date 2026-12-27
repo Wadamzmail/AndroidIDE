@@ -472,26 +472,6 @@
 	<string name="cd_disable_word_wrap">ওয়ার্ড র‍্যাপ বন্ধ করুন</string>
 	<string name="cd_output_view_options">ভিউ বিকল্প</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Compose প্রিভিউ</string>
-	<string name="title_compose_preview">Compose প্রিভিউ</string>
-	<string name="preview_empty_title">কোনো @Preview কম্পোজেবল পাওয়া যায়নি</string>
-	<string name="preview_build_required_title">বিল্ড প্রয়োজন</string>
-	<string name="preview_error_title">প্রিভিউ ত্রুটি</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">প্রিভিউ মোড বদলান</string>
-	<string name="preview_build_project">প্রজেক্ট বিল্ড করুন</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Compose প্রিভিউ</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Compose প্রিভিউ শুরু হচ্ছে…</string>
-	<string name="preview_empty_message">এখানে দেখতে একটি @Composable ফাংশনে @Preview অ্যানোটেশন যোগ করুন</string>
-	<string name="preview_building_project">প্রজেক্ট বিল্ড হচ্ছে…</string>
-	<string name="preview_build_required_message">একাধিক ফাইলের প্রিভিউ চালু করতে প্রজেক্ট বিল্ড করুন</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">প্রিভিউ পাওয়া যাচ্ছে না</string>
 	<string name="xml_validation_error_title">লেআউট XML ত্রুটি</string>

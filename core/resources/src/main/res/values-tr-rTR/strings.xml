@@ -472,26 +472,6 @@
 	<string name="cd_disable_word_wrap">Sözcük kaydırmayı kapat</string>
 	<string name="cd_output_view_options">Görünüm seçenekleri</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Compose Önizlemesi</string>
-	<string name="title_compose_preview">Compose Önizlemesi</string>
-	<string name="preview_empty_title">\@Preview composable\'ı bulunamadı</string>
-	<string name="preview_build_required_title">Derleme Gerekli</string>
-	<string name="preview_error_title">Önizleme Hatası</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Önizleme modunu değiştir</string>
-	<string name="preview_build_project">Projeyi Derle</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Compose Önizlemesi</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Compose önizlemesi başlatılıyor…</string>
-	<string name="preview_empty_message">Burada görmek için bir @Composable işlevine @Preview ekleyin</string>
-	<string name="preview_building_project">Proje derleniyor…</string>
-	<string name="preview_build_required_message">Çok dosyalı önizleme desteği için projeyi derleyin</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Önizleme Kullanılamıyor</string>
 	<string name="xml_validation_error_title">Düzen XML hatası</string>

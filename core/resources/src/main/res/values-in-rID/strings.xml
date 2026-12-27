@@ -470,26 +470,6 @@
 	<string name="cd_disable_word_wrap">Nonaktifkan bungkus kata</string>
 	<string name="cd_output_view_options">Opsi tampilan</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Pratinjau Compose</string>
-	<string name="title_compose_preview">Pratinjau Compose</string>
-	<string name="preview_empty_title">Composable @Preview tidak ditemukan</string>
-	<string name="preview_build_required_title">Perlu Build</string>
-	<string name="preview_error_title">Kesalahan Pratinjau</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Ubah mode pratinjau</string>
-	<string name="preview_build_project">Bangun Proyek</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Pratinjau Compose</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Menginisialisasi pratinjau Compose…</string>
-	<string name="preview_empty_message">Tambahkan anotasi @Preview pada fungsi @Composable untuk melihatnya di sini</string>
-	<string name="preview_building_project">Membangun proyek…</string>
-	<string name="preview_build_required_message">Bangun proyek untuk mengaktifkan pratinjau multifile</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Pratinjau Tidak Tersedia</string>
 	<string name="xml_validation_error_title">Kesalahan XML tata letak</string>

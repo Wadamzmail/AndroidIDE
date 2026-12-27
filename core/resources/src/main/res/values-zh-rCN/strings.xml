@@ -470,26 +470,6 @@
 	<string name="cd_disable_word_wrap">停用自动换行</string>
 	<string name="cd_output_view_options">视图选项</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">预览 Compose</string>
-	<string name="title_compose_preview">Compose 预览</string>
-	<string name="preview_empty_title">未找到 @Preview 可组合项</string>
-	<string name="preview_build_required_title">需要构建</string>
-	<string name="preview_error_title">预览错误</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">切换预览模式</string>
-	<string name="preview_build_project">构建项目</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Compose 预览</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">正在初始化 Compose 预览…</string>
-	<string name="preview_empty_message">为 @Composable 函数添加 @Preview 注解即可在此查看</string>
-	<string name="preview_building_project">正在构建项目…</string>
-	<string name="preview_build_required_message">构建项目以启用多文件预览</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">预览不可用</string>
 	<string name="xml_validation_error_title">布局 XML 错误</string>
