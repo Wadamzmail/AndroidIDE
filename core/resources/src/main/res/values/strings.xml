@@ -1357,4 +1357,14 @@
 	<string name="idepref_devOptions_enableLogsender_summary">When disabled, logs from applications won\'t be shown in AndroidIDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">IDE logs Debugging</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">Include Debug logs in the IDE logs</string>
+	<string name="action_install_file">Install</string>
+	<string name="action_overwrite_file">Overwrite</string>
+	<string name="title_install_templates">Install templates</string>
+	<string name="msg_install_templates_confirm">Install these templates?\n%1$s</string>
+	<string name="msg_templates_name_conflict">\"%1$s\" is already installed. Overwrite it with these templates?\n%2$s</string>
+	<string name="msg_templates_installed">Installed \"%1$s\"</string>
+	<string name="msg_templates_install_failed">Could not install the templates</string>
+	<string name="msg_invalid_template_archive">This is not a valid template archive</string>
+	<string name="msg_unsupported_install_file">Only .aip plugins and .ait templates can be installed</string>
+	<string name="msg_ide_setup_incomplete">The IDE has not finished setting up. Open it once, then try again</string>
 </resources>
