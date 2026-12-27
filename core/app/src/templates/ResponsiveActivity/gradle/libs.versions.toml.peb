@@ -1,0 +1,51 @@
+[versions]
+agp = "${{AGP_VERSION}}"
+${% if LANGUAGE == 'kotlin' %}
+kotlin = "${{KOTLIN_VERSION}}"
+coreKtx = "1.18.0"
+${% else %}
+core = "1.18.0"
+${% endif %}
+appcompat = "1.7.1"
+material = "1.14.0"
+constraintlayout = "2.2.1"
+vectordrawable = "1.2.0"
+${% if LANGUAGE == 'kotlin' %}
+lifecycleLivedataKtx = "2.10.0"
+lifecycleViewmodelKtx = "2.10.0"
+navigationFragmentKtx = "2.9.7"
+navigationUiKtx = "2.9.7"
+${% else %}
+lifecycleLivedata = "2.10.0"
+lifecycleViewmodel = "2.10.0"
+navigationFragment = "2.9.7"
+navigationUi = "2.9.7"
+${% endif %}
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+${% if LANGUAGE == 'kotlin' %}
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+${% endif %}
+
+[libraries]
+${% if LANGUAGE == 'kotlin' %}
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+${% else %}
+androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
+${% endif %}
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
+androidx-vectordrawable = { group = "androidx.vectordrawable", name = "vectordrawable", version.ref = "vectordrawable" }
+${% if LANGUAGE == 'kotlin' %}
+androidx-lifecycle-livedata-ktx = { group = "androidx.lifecycle", name = "lifecycle-livedata-ktx", version.ref = "lifecycleLivedataKtx" }
+androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycleViewmodelKtx" }
+androidx-navigation-fragment-ktx = { group = "androidx.navigation", name = "navigation-fragment-ktx", version.ref = "navigationFragmentKtx" }
+androidx-navigation-ui-ktx = { group = "androidx.navigation", name = "navigation-ui-ktx", version.ref = "navigationUiKtx" }
+${% else %}
+androidx-lifecycle-livedata = { group = "androidx.lifecycle", name = "lifecycle-livedata", version.ref = "lifecycleLivedata" }
+androidx-lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "lifecycleViewmodel" }
+androidx-navigation-fragment = { group = "androidx.navigation", name = "navigation-fragment", version.ref = "navigationFragment" }
+androidx-navigation-ui = { group = "androidx.navigation", name = "navigation-ui", version.ref = "navigationUi" }
+${% endif %}

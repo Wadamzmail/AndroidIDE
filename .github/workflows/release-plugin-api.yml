@@ -1,0 +1,61 @@
+name: Release plugin API
+
+# Run by hand. Attaches the jars a plugin is built with to a GitHub release:
+# plugin-api.jar, gradle-plugin.jar (the plugin builder) and the classes of the
+# app modules plugins compile against.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: plugin-api-v1.0.0
+      prerelease:
+        description: Mark as pre-release
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build jars
+        run: |
+          set -euo pipefail
+          bash ./gradlew :plugin-api:createPluginApiJar :core:common:assembleRelease :event:eventbus-events:assembleRelease
+          bash ./gradlew -p plugin-api/plugin-builder jar
+          mkdir dist
+          cp plugin-api/build/libs/plugin-api-*.jar dist/plugin-api.jar
+          cp plugin-api/plugin-builder/build/libs/plugin-builder-*.jar dist/gradle-plugin.jar
+          for module in core/common event/eventbus-events; do
+            cp "$module/build/intermediates/aar_main_jar/release/syncReleaseLibJars/classes.jar" "dist/${module##*/}.jar"
+          done
+          ( cd dist && sha256sum *.jar > SHA256SUMS )
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease="$PRERELEASE" \
+            --title "Plugin API ($TAG)" \
+            --notes "Jars for building AndroidIDE plugins, built from $GITHUB_SHA. Checksums in SHA256SUMS." \
+            dist/*.jar dist/SHA256SUMS

@@ -1,0 +1,22 @@
+[versions]
+agp = "${{AGP_VERSION}}"
+kotlin = "${{KOTLIN_VERSION}}"
+appcompat = "1.7.1"
+constraintlayout = "2.2.1"
+material = "1.14.0"
+startupRuntime = "1.1.1"
+interpolator = "1.0.0"
+junit = "4.13.2"
+
+[libraries]
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
+android-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+androidx-startup-runtime = { group = "androidx.startup", name = "startup-runtime", version.ref = "startupRuntime" }
+androidx-interpolator = { group = "androidx.interpolator", name = "interpolator", version.ref = "interpolator" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+
+[plugins]
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }

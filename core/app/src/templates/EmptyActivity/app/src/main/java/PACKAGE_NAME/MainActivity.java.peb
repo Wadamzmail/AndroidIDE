@@ -1,0 +1,39 @@
+
+package ${{PACKAGE_NAME}}; 
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import android.os.Bundle;
+import ${{PACKAGE_NAME}}.databinding.ActivityMainBinding;
+
+public class MainActivity extends AppCompatActivity {
+    private ActivityMainBinding binding;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        // Inflate and get instance of binding
+        binding = ActivityMainBinding.inflate(getLayoutInflater());
+
+        // set content view to binding's root
+        setContentView(binding.getRoot());
+
+        // Keep content clear of the system bars (edge-to-edge is enforced on API 35+)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            binding.appbar.setPadding(0, bars.top, 0, 0);
+            v.setPadding(bars.left, 0, bars.right, bars.bottom);
+            return insets;
+        });
+    }
+    
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        this.binding = null;
+    }
+}

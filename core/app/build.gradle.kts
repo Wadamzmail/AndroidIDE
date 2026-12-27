@@ -20,6 +20,8 @@
 import dev.mutwakil.androidide.build.config.BuildConfig
 import dev.mutwakil.androidide.desugaring.utils.JavaIOReplacements.applyJavaIOReplacements
 import dev.mutwakil.androidide.plugins.AndroidIDEAssetsPlugin
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 plugins {
 	id("dev.mutwakil.androidide.core-app")
@@ -294,7 +296,6 @@ dependencies {
 	implementation(projects.subprojects.layoutEditor)
 	implementation(projects.subprojects.ideConfigurations)
 	implementation(projects.subprojects.ideProvider)
-	implementation(projects.subprojects.atc)
 	implementation(projects.subprojects.markdownPreviewer)
 	implementation(projects.subprojects.floatingWindow)
 	implementation(projects.pluginApi)
@@ -321,4 +322,45 @@ dependencies {
 	testImplementation(projects.testing.unitTest)
 	testImplementation(libs.tests.kotlinx.coroutines)
 	androidTestImplementation(projects.testing.androidTest)
+}
+
+// The IDE's own project templates are plain files under src/templates, shipped as one .ait archive.
+abstract class PackTemplatesTask : DefaultTask() {
+	@get:InputDirectory
+	@get:PathSensitive(PathSensitivity.RELATIVE)
+	abstract val templates: DirectoryProperty
+
+	@get:OutputDirectory
+	abstract val assets: DirectoryProperty
+
+	@TaskAction
+	fun pack() {
+		val root = templates.get().asFile
+		val target = assets.get().asFile.resolve("templates/core.ait")
+		target.parentFile.mkdirs()
+		ZipOutputStream(target.outputStream().buffered()).use { zip ->
+			root
+				.walkTopDown()
+				.filter { it.isFile }
+				.map { it.relativeTo(root).invariantSeparatorsPath to it }
+				.sortedBy { it.first }
+				.forEach { (name, file) ->
+					// a fixed time keeps the archive the same from one build to the next
+					zip.putNextEntry(ZipEntry(name).apply { time = 0 })
+					file.inputStream().use { it.copyTo(zip) }
+					zip.closeEntry()
+				}
+		}
+	}
+}
+
+val packTemplates =
+	tasks.register<PackTemplatesTask>("packTemplates") {
+		templates.set(layout.projectDirectory.dir("src/templates"))
+	}
+
+androidComponents {
+	onVariants { variant ->
+		variant.sources.assets?.addGeneratedSourceDirectory(packTemplates, PackTemplatesTask::assets)
+	}
 }

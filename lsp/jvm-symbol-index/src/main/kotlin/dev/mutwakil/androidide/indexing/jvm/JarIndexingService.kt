@@ -69,7 +69,7 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * [clock] gives the time a pass marks its sources used at; pruning compares against it.
  *
- * [prebuiltLibraries] gives the libraries CoGo ships prebuilt (ADFA-7441), read once, on the first pass.
+ * [prebuiltLibraries] gives the libraries AndroidIDE-Dev ships prebuilt (ADFA-7441), read once, on the first pass.
  * A source whose identity it lists is imported instead of scanned, and scanned if the import fails.
  * A pass submits those sources first, largest first, so android.jar, the one every project needs and the
  * longest to import, starts at once.
@@ -105,7 +105,7 @@ abstract class JarIndexingService(
 	protected abstract val dbName: String
 
 	/**
-	 * The file an earlier CoGo kept this index in with Android's SQLite, before [dbName] (ADFA-7451).
+	 * The file an earlier AndroidIDE-Dev kept this index in with Android's SQLite, before [dbName] (ADFA-7451).
 	 * It is deleted before the index opens, so the index rebuilds under our SQLite.
 	 */
 	protected open val androidSQLiteDbName: String? = null
@@ -153,7 +153,7 @@ abstract class JarIndexingService(
 	) {
 		try {
 			val unpinned = index.updatePins(prebuilt.bundle, prebuilt.all.mapTo(HashSet()) { it.identity })
-			if (unpinned > 0) log.info("[{}] Unpinned {} libraries CoGo no longer ships", id, unpinned)
+			if (unpinned > 0) log.info("[{}] Unpinned {} libraries AndroidIDE-Dev no longer ships", id, unpinned)
 			pinsUpdated = true
 		} catch (e: CancellationException) {
 			throw e

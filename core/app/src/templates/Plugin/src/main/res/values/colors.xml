@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="plugin_primary">#233490</color>
+	<color name="plugin_on_primary">#FFFFFF</color>
+	<color name="plugin_primary_container">#DCE1FF</color>
+	<color name="plugin_on_primary_container">#0B1A5E</color>
+	<color name="plugin_secondary">#00BE00</color>
+	<color name="plugin_on_secondary">#FFFFFF</color>
+	<color name="plugin_surface">#FFFFFF</color>
+	<color name="plugin_on_surface">#1C1B1F</color>
+	<color name="plugin_on_surface_variant">#46464F</color>
+	<color name="plugin_outline">#767680</color>
+	<color name="plugin_outline_variant">#C6C5D0</color>
+	<color name="status_text">#1C1B1F</color>
+	<color name="status_background">#EEF0F8</color>
+	<color name="status_success_text">#007A00</color>
+	<color name="status_success_background">#D9F7D9</color>
+	<color name="status_error_text">#BA1A1A</color>
+	<color name="status_error_background">#FFDAD6</color>
+</resources>

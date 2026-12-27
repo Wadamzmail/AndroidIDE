@@ -74,5 +74,5 @@
 	<string name="uninstall_plugin">Uninstall</string>
 	<string
 		name="url_discover_addons"
-		translatable="false">https://addons.appdevforall.org</string>
+		translatable="false">https://github.com/Wadamzmail/addons</string>
 </resources>

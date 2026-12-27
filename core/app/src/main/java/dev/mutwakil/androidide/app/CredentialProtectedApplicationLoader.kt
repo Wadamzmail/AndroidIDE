@@ -14,6 +14,7 @@ import dev.mutwakil.androidide.activities.editor.IDELogcatReader
 import dev.mutwakil.androidide.api.BuildOutputProvider
 import dev.mutwakil.androidide.api.LogsProvider
 import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
+import dev.mutwakil.androidide.eventbus.events.file.FileDeletionEvent
 import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
 import dev.mutwakil.androidide.eventbus.events.preferences.PreferenceChangeEvent
 import dev.mutwakil.androidide.lookup.Lookup
@@ -25,9 +26,11 @@ import dev.mutwakil.androidide.plugins.manager.core.PluginManager
 import dev.mutwakil.androidide.plugins.manager.services.IdeBuildServiceImpl
 import dev.mutwakil.androidide.plugins.manager.services.IdeLogServiceImpl
 import dev.mutwakil.androidide.plugins.manager.services.IdeProjectManipulationServiceImpl
+import dev.mutwakil.androidide.plugins.manager.services.IdeTerminalServiceImpl
 import dev.mutwakil.androidide.preferences.internal.DevOpsPreferences
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import dev.mutwakil.androidide.preferences.internal.StatPreferences
+import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.builder.BuildService
 import dev.mutwakil.androidide.resources.localization.LocaleProvider
 import dev.mutwakil.androidide.ui.themes.IDETheme
@@ -313,6 +316,7 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 			manager.setLanguageContributionsListener(PluginLanguageSupport::refresh)
 			manager.setActivityProvider { application.getCurrentActiveActivity() }
 			setupBuildServiceProviders()
+			IdeTerminalServiceImpl.setSessionLauncher(PluginTerminalLauncher { application.getCurrentActiveActivity() })
 			setupProjectManipulationProviders()
 			IdeLogServiceImpl.getInstance().setLogReader(LogsProvider::read)
 			setupPluginInflationErrorHandler()
@@ -378,6 +382,31 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 				addImplementationDependency(File(buildFilePath), dependency)
 			} catch (e: Exception) {
 				logger.error("Error adding dependency", e)
+				false
+			}
+		}
+
+		IdeProjectManipulationServiceImpl.getInstance().setAddStringResourceProvider { name, value ->
+			try {
+				PluginProjectFiles.addStringResource(IProjectManager.getInstance().projectDir, name, value)
+			} catch (e: Exception) {
+				logger.error("Error adding string resource {}", name, e)
+				false
+			}
+		}
+
+		IdeProjectManipulationServiceImpl.getInstance().setDeleteFileProvider { path ->
+			try {
+				val file = PluginProjectFiles.resolveInside(IProjectManager.getInstance().projectDir, path)
+				// only a single file or an empty directory, never a tree
+				if (file != null && file.delete()) {
+					EventBus.getDefault().post(FileDeletionEvent(file))
+					true
+				} else {
+					false
+				}
+			} catch (e: Exception) {
+				logger.error("Error deleting {}", path, e)
 				false
 			}
 		}

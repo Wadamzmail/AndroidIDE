@@ -13,10 +13,12 @@ import dev.mutwakil.androidide.roomData.recentproject.RecentProject
 import dev.mutwakil.androidide.templates.AtcInterface
 import dev.mutwakil.androidide.templates.android.Template
 import dev.mutwakil.androidide.templates.android.TemplateOptions
+import dev.mutwakil.androidide.templates.android.etc.NativeCpp.Check
 import dev.mutwakil.androidide.templates.impl.zip.AitProjectConfig
 import dev.mutwakil.androidide.templates.impl.zip.AitTemplateInfo
 import dev.mutwakil.androidide.templates.impl.zip.AitTemplateReader
 import dev.mutwakil.androidide.templates.impl.zip.AitTemplateRenderer
+import dev.mutwakil.androidide.templates.preferences.Options
 import dev.mutwakil.androidide.utils.Environment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -25,14 +27,33 @@ import org.slf4j.LoggerFactory
 import java.io.File
 import kotlin.coroutines.resume
 
-private const val GRADLE_ASSETS = "EmptyActivity/gradle"
+private const val GRADLE_ASSETS = "gradle-wrapper"
+private const val BUILT_IN_ARCHIVE = "templates/core.ait"
 
-/** A template of a `.ait` archive in the templates folder, where plugins install theirs. */
+/** A template of a `.ait` archive: the IDE's own, or one a plugin installed in the templates folder. */
 class AitTemplate(
 	private val info: AitTemplateInfo,
 ) : Template {
 	companion object {
 		private val log = LoggerFactory.getLogger(AitTemplate::class.java)
+
+		/** The templates shipped with the IDE. */
+		fun builtIn(context: Context): List<AitTemplate> {
+			val archive = File(context.filesDir, BUILT_IN_ARCHIVE)
+			try {
+				// the archive only changes when the app does
+				val installedAt = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+				if (!archive.isFile || archive.lastModified() < installedAt) {
+					archive.parentFile?.mkdirs()
+					context.assets.open(BUILT_IN_ARCHIVE).use { input ->
+						archive.outputStream().use { input.copyTo(it) }
+					}
+				}
+			} catch (e: Exception) {
+				log.error("Could not unpack the built-in templates", e)
+			}
+			return AitTemplateReader.read(archive).map(::AitTemplate)
+		}
 
 		/** Read on every call, so that templates a plugin adds or removes show the next time. */
 		fun installed(): List<AitTemplate> {
@@ -49,6 +70,47 @@ class AitTemplate(
 	val defaultAppName: String?
 		get() = info.meta.defaultAppName
 
+	val supportsGradleDsl: Boolean
+		get() = info.meta.ide?.gradleDsl == true
+
+	val isNative: Boolean
+		get() = info.meta.ide?.native == true
+
+	/** Without a choice the project is a Kotlin one. */
+	val hasLanguageChoice: Boolean
+		get() =
+			info.meta.parameters
+				?.optional
+				?.language != null
+
+	val hasMinSdkChoice: Boolean
+		get() =
+			info.meta.parameters
+				?.optional
+				?.minsdk != null
+
+	override fun configureOptions() {
+		super.configureOptions()
+		Options.OPT_IS_NATIVE_CPP = isNative
+		Options.OPT_BUILD_SYSTEM_USE_CMAKE = isNative
+		Options.OPT_IS_NATIVE_GAME_ACTIVITY = info.meta.ide?.gameActivity == true
+	}
+
+	/** The wizard's choices that the template parameters of `.ait` have no name for. */
+	private fun ideValues(options: TemplateOptions): Map<String, Any> =
+		buildMap {
+			put("USE_KTS", options.useKts)
+			put("USE_GROOVY", !options.useKts)
+			if (isNative) {
+				put("USE_CMAKE", Options.OPT_BUILD_SYSTEM_USE_CMAKE)
+				put("USE_NDK_BUILD", !Options.OPT_BUILD_SYSTEM_USE_CMAKE)
+				put("IS_C", Options.OPT_NATIVE_LANGUAGE == "c")
+				put("IS_CPP", Options.OPT_NATIVE_LANGUAGE != "c")
+				put("NDK_VERSION", Options.OPT_SELECTED_NDK_VERSION ?: Check.getHighestNdkVersion().orEmpty())
+				put("CMAKE_VERSION", Check.getHighestCMakeVersion().orEmpty())
+			}
+		}
+
 	fun thumbnail() = info.thumbnail?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
 
 	override suspend fun create(
@@ -59,6 +121,7 @@ class AitTemplate(
 		val userValues =
 			withContext(Dispatchers.Main) { askUserValues(context) }
 				?: return withContext(Dispatchers.Main) { listener?.onCreationCancelled() ?: Unit }
+		val extraValues = ideValues(options)
 		val projectDir = File(options.saveLocation, options.projectName)
 		val language = if (options.languageType == LanguageType.JAVA) "java" else "kotlin"
 		val error =
@@ -72,7 +135,7 @@ class AitTemplate(
 							packageName = options.packageId,
 							language = language,
 							minSdk = options.minSdk,
-							userValues = userValues,
+							userValues = userValues + extraValues,
 						),
 					)
 					addGradleWrapper(context, projectDir)

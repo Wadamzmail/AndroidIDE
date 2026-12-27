@@ -27,7 +27,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
-/** ADFA-7441: a library CoGo ships prebuilt is imported instead of scanned. */
+/** ADFA-7441: a library AndroidIDE-Dev ships prebuilt is imported instead of scanned. */
 @RunWith(RobolectricTestRunner::class)
 class JarIndexingServicePrebuiltTest {
 	@get:Rule
@@ -157,7 +157,7 @@ class JarIndexingServicePrebuiltTest {
 	}
 
 	@Test
-	fun `the first pass releases the pins of libraries CoGo no longer ships`() {
+	fun `the first pass releases the pins of libraries AndroidIDE-Dev no longer ships`() {
 		ship(identity, "p/Zz")
 		val libraries = checkNotNull(prebuilt(manifest("$identity\tlib.db\t1")))
 		val dropped = "c1:00000000000000000000000000000000"

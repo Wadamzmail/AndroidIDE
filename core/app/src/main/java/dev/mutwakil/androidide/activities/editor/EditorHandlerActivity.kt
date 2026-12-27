@@ -18,6 +18,8 @@
 package dev.mutwakil.androidide.activities.editor
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -26,7 +28,9 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup.LayoutParams
+import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.widget.PopupMenu
 import androidx.collection.MutableIntObjectMap
@@ -236,11 +240,7 @@ open class EditorHandlerActivity :
 			.setMessage(message)
 			.setPositiveButton(string.dismiss, null)
 			.setNeutralButton(string.cd_plugin_crash_view_logs) { _, _ ->
-				newMaterialDialogBuilder(this)
-					.setTitle(getString(string.title_plugin_crash_log, event.pluginName))
-					.setMessage(event.stackTrace)
-					.setPositiveButton(string.close, null)
-					.show()
+				showPluginCrashLog(event)
 			}.apply {
 				if (event.wasDisabled) {
 					setNegativeButton(string.plugin_manager) { _, _ ->
@@ -248,6 +248,24 @@ open class EditorHandlerActivity :
 					}
 				}
 			}.show()
+	}
+
+	private fun showPluginCrashLog(event: PluginCrashedEvent) {
+		val dialog =
+			newMaterialDialogBuilder(this)
+				.setTitle(getString(string.title_plugin_crash_log, event.pluginName))
+				.setMessage(event.stackTrace)
+				.setPositiveButton(string.close, null)
+				.setNeutralButton(string.copy, null)
+				.show()
+		dialog.findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
+		// Replaces the default listener, which would close the log after copying.
+		dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+			val report = "${event.pluginName} (${event.pluginId})\n${event.stackTrace}"
+			getSystemService(ClipboardManager::class.java)
+				.setPrimaryClip(ClipData.newPlainText(event.pluginName, report))
+			flashSuccess(string.copied)
+		}
 	}
 
 	private fun registerPluginActions() {

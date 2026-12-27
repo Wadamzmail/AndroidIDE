@@ -1,7 +1,6 @@
 package dev.mutwakil.androidide.indexing.jvm
 
 import android.content.Context
-import kotlinx.coroutines.Job
 import dev.mutwakil.androidide.indexing.service.IndexKey
 import dev.mutwakil.androidide.indexing.service.IndexRegistry
 import dev.mutwakil.androidide.indexing.service.IndexingProgressTracker
@@ -11,6 +10,7 @@ import dev.mutwakil.androidide.projects.api.AndroidModule
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.projects.api.Workspace
 import dev.mutwakil.androidide.projects.models.bootClassPaths
+import kotlinx.coroutines.Job
 import java.nio.file.Path
 import kotlin.io.path.extension
 
@@ -36,7 +36,7 @@ val JVM_LIBRARY_SYMBOL_INDEX = IndexKey<JvmSymbolIndex>("jvm-library-symbols")
  * "Index libraries", which ends, emitting `library_index_complete`, once the pass's JARs are indexed
  * and the index optimized.
  *
- * Libraries CoGo ships prebuilt ([PrebuiltLibraries], ADFA-7441) are imported instead of scanned.
+ * Libraries AndroidIDE-Dev ships prebuilt ([PrebuiltLibraries], ADFA-7441) are imported instead of scanned.
  *
  * Thread safety: all methods are called from the
  * [IndexingServiceManager][dev.mutwakil.androidide.indexing.service.IndexingServiceManager]'s
