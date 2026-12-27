@@ -158,6 +158,11 @@ class LayoutRoundTripTest {
 	}
 
 	@Test
+	fun `an include that cannot be found keeps its layout`() {
+		assertUnchanged(layout("""<include layout="@layout/missing" android:id="@+id/bar" />"""))
+	}
+
+	@Test
 	fun `a custom view that is not built is shown by a host with its name`() {
 		val root = parse(layout("""<dev.mutwakil.ui.MyView $size />""")).root!!
 		val host = root.designChildren.single() as CustomViewHost

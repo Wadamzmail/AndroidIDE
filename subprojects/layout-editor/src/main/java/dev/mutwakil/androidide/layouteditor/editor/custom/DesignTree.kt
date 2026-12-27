@@ -33,6 +33,17 @@ val View.designChildren: List<View>
 			else -> emptyList()
 		}
 
+/** The view that has this one in its [designChildren]. */
+val View.designParent: ViewGroup?
+	get() {
+		val parent = parent as? ViewGroup
+		return parent?.getTag(R.id.layout_editor_custom_view_host) as? CustomViewHost ?: parent
+	}
+
+/** The view that places the children: the content of a custom view, if it is shown. */
+val ViewGroup.designContainer: ViewGroup
+	get() = (this as? CustomViewHost)?.content as? ViewGroup ?: this
+
 fun isDesignClass(tag: String): Boolean = tag.startsWith(DESIGN_PACKAGE)
 
 /** `false` for elements such as `requestFocus` or data binding's `data`, which nothing displays. */

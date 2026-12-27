@@ -209,8 +209,7 @@ class XmlLayoutParser(
                                 parser = parser,
                                 target = view,
                                 attributeMap = viewAttributeMap,
-                                marker = MARKER_IS_INCLUDE,
-                                skip = if (includedView != null) null else "layout"
+                                marker = MARKER_IS_INCLUDE
                             )
 
                             parser.next()
