@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">Plugin konnte nicht installiert werden: Die installierte Version von %1$s ließ sich nicht entladen. Starte AndroidIDE neu und versuche es noch einmal.</string>
 	<string name="msg_plugin_installed">Plugin erfolgreich installiert</string>
 	<string name="msg_plugin_invalid_file">Ungültige oder beschädigte Plugin-Datei. Die Plugin-Metadaten können nicht gelesen werden.</string>
+	<string name="msg_plugin_incomplete_file">Die Plugin-Datei ist unvollständig oder beschädigt. Lade sie erneut herunter.</string>
+	<string name="msg_plugin_needs_newer_android">Dieses Plugin benötigt Android-API %1$d oder höher. Dieses Gerät hat API %2$d.</string>
 	<string name="msg_plugin_load_failed">Plugins konnten nicht geladen werden: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">Plugin-Verwaltung konnte nicht gestartet werden: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">„%1$s“ v%2$s ist bereits installiert. Durch v%3$s ersetzen?</string>

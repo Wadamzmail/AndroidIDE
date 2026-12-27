@@ -19,6 +19,7 @@ package dev.mutwakil.androidide.templates.preferences
 
 import android.content.Context
 import android.content.SharedPreferences
+import dev.mutwakil.androidide.utils.Environment
 
 /*
  * @author Mohammed-baqer-null @ https://github.com/Mohammed-baqer-null
@@ -26,7 +27,10 @@ import android.content.SharedPreferences
 
 object WizardPreferences {
   private const val PREFS_NAME = "atc_wizard_prefs"
-  private const val KEY_LAST_SAVE_LOCATION = "last_save_location"
+  private const val KEY_LAST_SAVE_LOCATION = "save_location"
+
+  /** Also held the folder a game project was forced into, so its value may not be the user's choice. */
+  private const val KEY_OLD_LAST_SAVE_LOCATION = "last_save_location"
   private const val KEY_RECENT_PROJECTS = "recent_projects"
   private const val MAX_RECENT_PROJECTS = 10
 
@@ -35,7 +39,9 @@ object WizardPreferences {
   }
 
   fun getLastSaveLocation(context: Context): String? {
-    return getPrefs(context).getString(KEY_LAST_SAVE_LOCATION, null)
+    val prefs = getPrefs(context)
+    return prefs.getString(KEY_LAST_SAVE_LOCATION, null)
+        ?: prefs.getString(KEY_OLD_LAST_SAVE_LOCATION, null)?.takeUnless { it == Environment.AT_AIDEHOME_PROJECTS.path }
   }
 
   fun setLastSaveLocation(context: Context, path: String) {

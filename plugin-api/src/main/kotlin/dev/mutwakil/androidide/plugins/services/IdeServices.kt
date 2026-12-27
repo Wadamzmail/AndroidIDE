@@ -70,7 +70,7 @@ interface IdeProjectService {
 	 * plugins often load after the editor reopened the last project. Registering the same listener
 	 * twice has no effect. The IDE drops
 	 * the listener when the plugin is disabled or unloads, so register it from
-	 * [dev.mutwakil.androidide.plugins.IPlugin.activate]. Available since 26.48.
+	 * [dev.mutwakil.androidide.plugins.IPlugin.activate]. Available since 2.14.0.
 	 *
 	 * Requires the FILESYSTEM_READ permission.
 	 *
@@ -78,14 +78,14 @@ interface IdeProjectService {
 	 */
 	fun addProjectLifecycleListener(listener: ProjectLifecycleListener) {}
 
-	/** Unregisters a listener added with [addProjectLifecycleListener]. Available since 26.48. */
+	/** Unregisters a listener added with [addProjectLifecycleListener]. Available since 2.14.0. */
 	fun removeProjectLifecycleListener(listener: ProjectLifecycleListener) {}
 }
 
 /**
  * Hears the editor open and close a project. Calls arrive in order on one background thread
  * shared by every plugin, so return quickly and hand slow work to your own thread.
- * Available since 26.48.
+ * Available since 2.14.0.
  */
 interface ProjectLifecycleListener {
 	/**
@@ -105,7 +105,7 @@ interface ProjectLifecycleListener {
  * Hears the editor write a file to disk: the user saving, the IDE saving before a build, or a
  * plugin calling [IdeEditorService.saveFile]. Typing alone, without a save, is never reported.
  * Calls arrive in order on one background thread shared by every plugin, so return quickly.
- * Available since 26.48.
+ * Available since 2.14.0.
  */
 fun interface FileSaveListener {
 	/**
@@ -341,7 +341,7 @@ interface IdeEditorService {
 	/**
 	 * Registers [listener] to hear each file the editor saves. Registering the same listener twice
 	 * has no effect. The IDE drops the listener when the plugin is disabled or unloads, so register
-	 * it from [dev.mutwakil.androidide.plugins.IPlugin.activate]. Available since 26.48.
+	 * it from [dev.mutwakil.androidide.plugins.IPlugin.activate]. Available since 2.14.0.
 	 *
 	 * Requires the FILESYSTEM_READ permission.
 	 *
@@ -349,7 +349,7 @@ interface IdeEditorService {
 	 */
 	fun addFileSaveListener(listener: FileSaveListener) {}
 
-	/** Unregisters a listener added with [addFileSaveListener]. Available since 26.48. */
+	/** Unregisters a listener added with [addFileSaveListener]. Available since 2.14.0. */
 	fun removeFileSaveListener(listener: FileSaveListener) {}
 
 	/**
@@ -449,7 +449,7 @@ interface IdeBuildService {
 
 	/**
 	 * Executes the given Gradle task paths (e.g. ":app:assembleDebug") and completes with
-	 * true on success, false on failure/cancellation. Since 26.41, no tasks, or a task name
+	 * true on success, false on failure/cancellation. Since 2.14.0, no tasks, or a task name
 	 * starting with `-`, completes with false without building.
 	 *
 	 * Default completes with false so this addition is binary-compatible: hosts that predate
@@ -472,8 +472,8 @@ interface IdeBuildService {
 	 * Non-empty [arguments] need the `system.commands` permission (`--init-script` runs any code
 	 * in the IDE's Gradle daemon); without it this throws [SecurityException].
 	 *
-	 * The default body is not a compatibility shim: an IDE older than 26.41 has no such method
-	 * and the call fails with `NoSuchMethodError`. Floor `plugin.min_ide_version` at 26.41 to use
+	 * The default body is not a compatibility shim: an IDE older than 2.14.0 has no such method
+	 * and the call fails with `NoSuchMethodError`. Floor `plugin.min_ide_version` at 2.14.0 to use
 	 * it.
 	 */
 	fun executeTasks(
@@ -488,7 +488,7 @@ interface IdeBuildService {
 	 * down. The cancelled run's own future then completes with [GradleTaskResult.Cancelled].
 	 * Needs the `system.commands` permission; without it this throws [SecurityException].
 	 *
-	 * Floor `plugin.min_ide_version` at 26.41 to use it (see [executeTasks]).
+	 * Floor `plugin.min_ide_version` at 2.14.0 to use it (see [executeTasks]).
 	 */
 	fun cancelBuild(): CompletableFuture<Boolean> = CompletableFuture.completedFuture(false)
 
@@ -519,7 +519,7 @@ interface IdeBuildService {
 	 * reported them at the last sync. Empty when no project is open or it has not synced. A task
 	 * added to a build script since then appears only after the next sync.
 	 *
-	 * Floor `plugin.min_ide_version` at 26.41 to use it (see [executeTasks]).
+	 * Floor `plugin.min_ide_version` at 2.14.0 to use it (see [executeTasks]).
 	 */
 	fun getTasks(): List<GradleTaskInfo> = emptyList()
 
@@ -527,7 +527,7 @@ interface IdeBuildService {
 	 * Whether [startQuickBuild] can run for the open project, and if not, why. Needs no permission.
 	 *
 	 * The default body is not a compatibility shim (see [executeTasks]): floor
-	 * `plugin.min_ide_version` at 26.42 to use the Quick Build methods.
+	 * `plugin.min_ide_version` at 2.14.0 to use the Quick Build methods.
 	 */
 	fun getQuickBuildAvailability(): QuickBuildAvailability =
 		QuickBuildAvailability.Unavailable(QuickBuildUnavailableReason.NOT_SUPPORTED, "Quick Build is not supported")
