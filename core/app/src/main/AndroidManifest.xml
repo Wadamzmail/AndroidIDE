@@ -27,6 +27,12 @@
 
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <!-- For plugins (camera, speech-to-text): they run under this app's UID, and the permissions in a
+       plugin's manifest are not merged into the host APK. -->
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-feature android:name="android.hardware.camera" android:required="false" />
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
   <application
     android:allowBackup="false"
@@ -75,6 +81,45 @@
       android:launchMode="singleTop"
       android:name=".activities.editor.EditorActivityKt"/>
     <activity android:name=".activities.PreferencesActivity" />
+    <!-- Also opens a .cgp received from another app. A mimeType applies to a whole filter, so typed and
+         untyped file:// intents need separate filters. The last one covers senders whose Uri has no file
+         name; the manager validates the name before installing and asks for confirmation. -->
+    <activity
+      android:name=".activities.PluginManagerActivity"
+      android:exported="true"
+      android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|locale|fontScale|density|keyboard|keyboardHidden|navigation">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.cgp" />
+        <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.CGP" />
+        <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.cgp" />
+        <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.CGP" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="file" android:host="*" android:pathPattern=".*\\.cgp" />
+        <data android:scheme="file" android:host="*" android:pathPattern=".*\\.CGP" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="content" android:host="*" android:mimeType="application/octet-stream" />
+      </intent-filter>
+    </activity>
+    <activity
+      android:name=".activities.PluginScreenActivity"
+      android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="dev.mutwakil.androidide.plugins.OPEN_PLUGIN_SCREEN" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
     <activity android:name=".activities.AboutActivity" />
     <activity android:name=".activities.ContributorsActivity" />
     <activity android:name=".activities.IDEConfigurations" />

@@ -41,6 +41,8 @@ class ConfigurationPreferences(
     addPreference(TermuxPreferences())
     addPreference(GitPreferencesScreen())
     addPreference(ideConfigurations)
+    addPreference(PluginManagerEntry())
+    pluginSettingsPreferences().forEach(::addPreference)
   }
 }
 

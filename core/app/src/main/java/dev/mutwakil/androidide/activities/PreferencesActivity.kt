@@ -16,6 +16,8 @@
  */
 package dev.mutwakil.androidide.activities
 
+import dev.mutwakil.androidide.preferences.pluginSettingsPreferences
+import dev.mutwakil.androidide.preferences.PluginSettingsEntryPreference
 import android.os.Bundle
 import android.view.View
 import androidx.core.graphics.Insets
@@ -37,6 +39,9 @@ class PreferencesActivity : EdgeToEdgeIDEActivity() {
     IDEPreferencesFragment()
   }
 
+  /** The plugin rows in the tree on screen: they can change while this screen is in the background. */
+  private var contributedPreferences: List<PluginSettingsEntryPreference>? = null
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
@@ -50,6 +55,21 @@ class PreferencesActivity : EdgeToEdgeIDEActivity() {
       return
     }
 
+    loadRootFragment(rootFragment)
+  }
+
+  override fun onResume() {
+    super.onResume()
+    // Only while the root screen is showing: rebuilding it would pop the user out of a sub-screen.
+    val rows = contributedPreferences ?: return
+    if (supportFragmentManager.backStackEntryCount == 0 && rows != pluginSettingsPreferences()) {
+      loadRootFragment(IDEPreferencesFragment())
+    }
+  }
+
+  private fun loadRootFragment(fragment: IDEPreferencesFragment) {
+    contributedPreferences = pluginSettingsPreferences()
+
     (prefs.children as MutableList?)?.clear()
 
     prefs.addRootPreferences()
@@ -60,8 +80,8 @@ class PreferencesActivity : EdgeToEdgeIDEActivity() {
       ArrayList(prefs.children)
     )
 
-    rootFragment.arguments = args
-    loadFragment(rootFragment)
+    fragment.arguments = args
+    loadFragment(fragment)
   }
 
   override fun onApplySystemBarInsets(insets: Insets) {
