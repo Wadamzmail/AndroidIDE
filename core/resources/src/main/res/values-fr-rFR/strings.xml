@@ -474,26 +474,6 @@
 	<string name="cd_disable_word_wrap">Désactiver le retour à la ligne</string>
 	<string name="cd_output_view_options">Options d\'affichage</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Aperçu Compose</string>
-	<string name="title_compose_preview">Aperçu Compose</string>
-	<string name="preview_empty_title">Aucun composable @Preview trouvé</string>
-	<string name="preview_build_required_title">Build requis</string>
-	<string name="preview_error_title">Erreur d\'aperçu</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Changer de mode d\'aperçu</string>
-	<string name="preview_build_project">Compiler le projet</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Aperçu Compose</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Initialisation de l\'aperçu Compose…</string>
-	<string name="preview_empty_message">Ajoutez l\'annotation @Preview à une fonction @Composable pour la voir ici</string>
-	<string name="preview_building_project">Build du projet…</string>
-	<string name="preview_build_required_message">Compilez le projet pour activer l\'aperçu multi-fichiers</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Aperçu indisponible</string>
 	<string name="xml_validation_error_title">Erreur dans le XML de la mise en page</string>
@@ -1259,4 +1239,16 @@ Dernier projet ouvert : \n%s</string>
 	<string name="idepref_devOptions_enableLogsender_summary">Si désactivé, les journaux des applications ne s\'affichent pas dans AndroidIDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">Débogage des journaux de l\'IDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">Inclure les journaux de débogage dans les journaux de l\'IDE</string>
+	<string name="action_install_file">Installer</string>
+	<string name="action_overwrite_file">Écraser</string>
+	<string name="title_install_templates">Installer des modèles</string>
+	<string name="msg_install_templates_confirm">Installer ces modèles ?\n%1$s</string>
+	<string name="msg_templates_name_conflict">« %1$s » est déjà installé. L\'écraser avec ces modèles ?\n%2$s</string>
+	<string name="msg_templates_installed">« %1$s » installé</string>
+	<string name="msg_templates_install_failed">Impossible d\'installer les modèles</string>
+	<string name="msg_invalid_template_archive">Ce n\'est pas une archive de modèles valide</string>
+	<string name="msg_unsupported_install_file">Seuls les plugins .aip et les modèles .ait peuvent être installés</string>
+	<string name="msg_ide_setup_incomplete">La configuration de l\'IDE n\'est pas terminée. Ouvrez-le une fois, puis réessayez</string>
+	<string name="title_thanks_code_on_the_go">Merci à l\'équipe Code on the Go</string>
+	<string name="summary_thanks_code_on_the_go">Le système de plugins, les modèles et bien plus viennent de l\'équipe Code on the Go d\'App Dev for All. Merci pour votre excellent travail.</string>
 </resources>

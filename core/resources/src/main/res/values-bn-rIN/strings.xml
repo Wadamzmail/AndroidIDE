@@ -472,26 +472,6 @@
 	<string name="cd_disable_word_wrap">ওয়ার্ড র‍্যাপ বন্ধ করুন</string>
 	<string name="cd_output_view_options">ভিউ বিকল্প</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Compose প্রিভিউ</string>
-	<string name="title_compose_preview">Compose প্রিভিউ</string>
-	<string name="preview_empty_title">কোনো @Preview কম্পোজেবল পাওয়া যায়নি</string>
-	<string name="preview_build_required_title">বিল্ড প্রয়োজন</string>
-	<string name="preview_error_title">প্রিভিউ ত্রুটি</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">প্রিভিউ মোড বদলান</string>
-	<string name="preview_build_project">প্রজেক্ট বিল্ড করুন</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Compose প্রিভিউ</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Compose প্রিভিউ শুরু হচ্ছে…</string>
-	<string name="preview_empty_message">এখানে দেখতে একটি @Composable ফাংশনে @Preview অ্যানোটেশন যোগ করুন</string>
-	<string name="preview_building_project">প্রজেক্ট বিল্ড হচ্ছে…</string>
-	<string name="preview_build_required_message">একাধিক ফাইলের প্রিভিউ চালু করতে প্রজেক্ট বিল্ড করুন</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">প্রিভিউ পাওয়া যাচ্ছে না</string>
 	<string name="xml_validation_error_title">লেআউট XML ত্রুটি</string>
@@ -1251,4 +1231,16 @@
 	<string name="idepref_devOptions_enableLogsender_summary">নিষ্ক্রিয় করা হলে, অ্যাপ্লিকেশান থেকে লগগুলি AndroidIDE-এ দেখানো হবে না৷</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">IDE লগ ডিবাগিং</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">IDE লগে ডিবাগ লগ অন্তর্ভুক্ত করুন</string>
+	<string name="action_install_file">ইনস্টল</string>
+	<string name="action_overwrite_file">ওভাররাইট</string>
+	<string name="title_install_templates">টেমপ্লেট ইনস্টল করুন</string>
+	<string name="msg_install_templates_confirm">এই টেমপ্লেটগুলো ইনস্টল করবেন?\n%1$s</string>
+	<string name="msg_templates_name_conflict">\"%1$s\" ইতিমধ্যে ইনস্টল করা আছে। এই টেমপ্লেটগুলো দিয়ে ওভাররাইট করবেন?\n%2$s</string>
+	<string name="msg_templates_installed">\"%1$s\" ইনস্টল হয়েছে</string>
+	<string name="msg_templates_install_failed">টেমপ্লেট ইনস্টল করা যায়নি</string>
+	<string name="msg_invalid_template_archive">এটি বৈধ টেমপ্লেট আর্কাইভ নয়</string>
+	<string name="msg_unsupported_install_file">শুধু .aip প্লাগইন ও .ait টেমপ্লেট ইনস্টল করা যায়</string>
+	<string name="msg_ide_setup_incomplete">IDE-এর সেটআপ শেষ হয়নি। একবার খুলে তারপর আবার চেষ্টা করুন</string>
+	<string name="title_thanks_code_on_the_go">Code on the Go দলকে ধন্যবাদ</string>
+	<string name="summary_thanks_code_on_the_go">প্লাগইন সিস্টেম, টেমপ্লেট এবং আরও অনেক কিছু App Dev for All-এর Code on the Go দলের তৈরি। আপনাদের দারুণ কাজের জন্য ধন্যবাদ।</string>
 </resources>

@@ -472,26 +472,6 @@
 	<string name="cd_disable_word_wrap">Zeilenumbruch deaktivieren</string>
 	<string name="cd_output_view_options">Ansichtsoptionen</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Compose-Vorschau</string>
-	<string name="title_compose_preview">Compose-Vorschau</string>
-	<string name="preview_empty_title">Keine @Preview-Composables gefunden</string>
-	<string name="preview_build_required_title">Build erforderlich</string>
-	<string name="preview_error_title">Vorschaufehler</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Vorschaumodus umschalten</string>
-	<string name="preview_build_project">Projekt bauen</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Compose-Vorschau</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Compose-Vorschau wird initialisiert…</string>
-	<string name="preview_empty_message">Füge einer @Composable-Funktion die Annotation @Preview hinzu, um sie hier zu sehen</string>
-	<string name="preview_building_project">Projekt wird gebaut…</string>
-	<string name="preview_build_required_message">Baue das Projekt, um die Vorschau über mehrere Dateien zu aktivieren</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Vorschau nicht verfügbar</string>
 	<string name="xml_validation_error_title">Fehler im Layout-XML</string>
@@ -1250,4 +1230,16 @@
 	<string name="idepref_devOptions_enableLogsender_summary">Wenn deaktiviert, werden Protokolle von Anwendungen nicht in AndroidIDE angezeigt</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">Debugging der IDE-Protokolle</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">Debug-Protokolle in die IDE-Protokolle aufnehmen</string>
+	<string name="action_install_file">Installieren</string>
+	<string name="action_overwrite_file">Überschreiben</string>
+	<string name="title_install_templates">Vorlagen installieren</string>
+	<string name="msg_install_templates_confirm">Diese Vorlagen installieren?\n%1$s</string>
+	<string name="msg_templates_name_conflict">„%1$s“ ist bereits installiert. Mit diesen Vorlagen überschreiben?\n%2$s</string>
+	<string name="msg_templates_installed">„%1$s“ installiert</string>
+	<string name="msg_templates_install_failed">Die Vorlagen konnten nicht installiert werden</string>
+	<string name="msg_invalid_template_archive">Das ist kein gültiges Vorlagenarchiv</string>
+	<string name="msg_unsupported_install_file">Es können nur .aip-Plugins und .ait-Vorlagen installiert werden</string>
+	<string name="msg_ide_setup_incomplete">Die Einrichtung der IDE ist noch nicht abgeschlossen. Öffne sie einmal und versuche es dann erneut</string>
+	<string name="title_thanks_code_on_the_go">Danke an das Code-on-the-Go-Team</string>
+	<string name="summary_thanks_code_on_the_go">Das Plugin-System, die Vorlagen und vieles mehr stammen vom Code-on-the-Go-Team bei App Dev for All. Vielen Dank für eure großartige Arbeit.</string>
 </resources>

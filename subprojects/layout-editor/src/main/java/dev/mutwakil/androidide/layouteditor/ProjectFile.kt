@@ -28,16 +28,20 @@ class ProjectFile : Parcelable {
   var lastModified: String? = null
 
   private val mainLayoutName: String
+
+  /** The resource directory layouts are read from and saved to: `layout`, or a variant like `layout-land`. */
+  private val layoutDirName: String
   private lateinit var preferencesManager: PreferencesManager
 
   constructor(path: String, createdAt: String?, lastModified: String?, context: Context,
-    mainLayoutName: String = "layout_main") {
+    mainLayoutName: String = "layout_main", layoutDirName: String = DEFAULT_LAYOUT_DIR) {
 
     this.path = path
     this.createdAt = createdAt
     this.lastModified = lastModified
     this.name = FileUtil.getLastSegmentFromPath(path)
     this.mainLayoutName = mainLayoutName
+    this.layoutDirName = layoutDirName
     this.preferencesManager = PreferencesManager(context = context)
   }
 
@@ -63,9 +67,9 @@ class ProjectFile : Parcelable {
     get() = "$path/values/strings.xml"
 
   val layoutPath: String
-    get() = "$path/layout/"
+    get() = "$path/$layoutDirName/"
   val layoutDesignPath: String
-    get() = "$path/layout/design/"
+    get() = "$path/$layoutDirName/design/"
 
     val drawables: Array<File>
         get() {
@@ -157,11 +161,13 @@ class ProjectFile : Parcelable {
   override fun writeToParcel(parcel: Parcel, flags: Int) {
     parcel.writeString(path)
     parcel.writeString(name)
+    parcel.writeString(layoutDirName)
   }
 
   private constructor(parcel: Parcel, mainLayoutName: String) {
     path = parcel.readString().toString()
     name = parcel.readString().toString()
+    layoutDirName = parcel.readString() ?: DEFAULT_LAYOUT_DIR
     this.mainLayoutName = mainLayoutName
   }
 
@@ -182,6 +188,8 @@ class ProjectFile : Parcelable {
   }
 
   companion object {
+
+    const val DEFAULT_LAYOUT_DIR = "layout"
 
     @JvmField
     val CREATOR: Creator<ProjectFile> = object : Creator<ProjectFile> {

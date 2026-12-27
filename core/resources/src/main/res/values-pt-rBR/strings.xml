@@ -474,26 +474,6 @@
 	<string name="cd_disable_word_wrap">Desativar quebra de linha</string>
 	<string name="cd_output_view_options">Opções de exibição</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Visualizar Compose</string>
-	<string name="title_compose_preview">Visualização do Compose</string>
-	<string name="preview_empty_title">Nenhum composable com @Preview encontrado</string>
-	<string name="preview_build_required_title">Build necessário</string>
-	<string name="preview_error_title">Erro na visualização</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Alternar modo de visualização</string>
-	<string name="preview_build_project">Compilar projeto</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Visualização do Compose</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Inicializando a visualização do Compose…</string>
-	<string name="preview_empty_message">Adicione a anotação @Preview a uma função @Composable para vê-la aqui</string>
-	<string name="preview_building_project">Compilando o projeto…</string>
-	<string name="preview_build_required_message">Compile o projeto para habilitar a visualização de vários arquivos</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Visualização indisponível</string>
 	<string name="xml_validation_error_title">Erro no XML do layout</string>
@@ -1258,4 +1238,16 @@
 	<string name="idepref_devOptions_enableLogsender_summary">Quando desativado, os logs do aplicativo não serão exibidos no AndroidIDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">Depuração dos logs da IDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">Incluir logs de depuração nos logs da IDE</string>
+	<string name="action_install_file">Instalar</string>
+	<string name="action_overwrite_file">Sobrescrever</string>
+	<string name="title_install_templates">Instalar modelos</string>
+	<string name="msg_install_templates_confirm">Instalar estes modelos?\n%1$s</string>
+	<string name="msg_templates_name_conflict">\"%1$s\" já está instalado. Sobrescrever com estes modelos?\n%2$s</string>
+	<string name="msg_templates_installed">\"%1$s\" instalado</string>
+	<string name="msg_templates_install_failed">Não foi possível instalar os modelos</string>
+	<string name="msg_invalid_template_archive">Este não é um arquivo de modelos válido</string>
+	<string name="msg_unsupported_install_file">Só é possível instalar plugins .aip e modelos .ait</string>
+	<string name="msg_ide_setup_incomplete">A IDE ainda não terminou a configuração. Abra-a uma vez e tente novamente</string>
+	<string name="title_thanks_code_on_the_go">Obrigado à equipe do Code on the Go</string>
+	<string name="summary_thanks_code_on_the_go">O sistema de plugins, os modelos e muito mais vêm da equipe do Code on the Go, da App Dev for All. Obrigado pelo ótimo trabalho.</string>
 </resources>

@@ -153,7 +153,9 @@ class EditorActivity : BaseActivity() {
 							createdAt,
 							modifiedAt,
 							this@EditorActivity,
-							mainLayoutName = fileName
+							mainLayoutName = fileName,
+							layoutDirName = intent.getStringExtra(Constants.EXTRA_KEY_LAYOUT_DIR_NAME)
+								?: ProjectFile.DEFAULT_LAYOUT_DIR
 						)
 					)
 					project = projectManager.openedProject!!

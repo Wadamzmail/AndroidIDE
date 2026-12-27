@@ -33,7 +33,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.R.string
 import dev.mutwakil.androidide.app.IDEApplication
-import dev.mutwakil.androidide.compose.preview.compiler.SharedCompilerDaemon
 import dev.mutwakil.androidide.databinding.LayoutSearchProjectBinding
 import dev.mutwakil.androidide.flashbar.Flashbar
 import dev.mutwakil.androidide.fragments.sheets.ProgressSheet
@@ -327,7 +326,6 @@ abstract class ProjectHandlerActivity :
 	private fun closeProjectSession() {
 		stopLanguageServers()
 		closeProjectState()
-		SharedCompilerDaemon.shutdown()
 	}
 
 	private fun closeProjectState() {
