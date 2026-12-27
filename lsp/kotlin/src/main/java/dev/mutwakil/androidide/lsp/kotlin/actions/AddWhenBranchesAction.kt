@@ -139,8 +139,9 @@ private fun KaSession.branchEdits(
 				it is KaScopeKind.TypeParameterScope
 		}
 	val names =
-		CaseNames(file) { name, fqName ->
-			nearer.callables(name).any() || nearer.classifiers(name).any { (it as? KaClassLikeSymbol)?.classId?.asSingleFqName() != fqName }
+		CaseNames(file) { name, fqName, isType ->
+			(!isType && nearer.callables(name).any()) ||
+				nearer.classifiers(name).any { (it as? KaClassLikeSymbol)?.classId?.asSingleFqName() != fqName }
 		}
 	val conditions = missing.map { conditionOf(it, names) }
 	// `else` covers the rest too, so naming some cases beside it would only be noise.
@@ -177,7 +178,8 @@ private fun conditionOf(
 		}
 
 		is WhenMissingCase.IsTypeCheckIsMissing -> {
-			val name = names.shorten(case.classId.packageFqName, case.classId.relativeClassName)
+			// After `is` only types count: a parameter with the name of the class does not hide it there.
+			val name = names.shorten(case.classId.packageFqName, case.classId.relativeClassName, isType = !case.isSingleton)
 			val typeArguments =
 				if (case.ownTypeParametersCount == 0) "" else List(case.ownTypeParametersCount) { "*" }.joinToString(", ", "<", ">")
 			if (case.isSingleton) name else "is $name$typeArguments"
@@ -191,8 +193,8 @@ private fun conditionOf(
 /** Writes names as short as the imports of [file] allow, and collects the [imports] that takes. */
 private class CaseNames(
 	private val file: KtFile,
-	/** Whether something other than the given declaration has its name where the branches go. */
-	private val isShadowed: (Name, FqName) -> Boolean,
+	/** Whether something other than the given declaration has its name where the branches go, for a type or a value. */
+	private val isShadowed: (name: Name, fqName: FqName, isType: Boolean) -> Boolean,
 ) {
 	val imports = linkedSetOf<String>()
 
@@ -206,17 +208,20 @@ private class CaseNames(
 	fun shorten(
 		packageName: FqName,
 		relativeName: FqName,
+		isType: Boolean = false,
 	): String {
 		val segments = relativeName.pathSegments()
 		// The innermost name in scope: `A` when `State.A` itself is imported, else `State.A`.
 		for (count in segments.size downTo 1) {
 			val prefix = segments.take(count).fold(packageName, FqName::child)
-			val name = nameInScope(prefix, isTopLevel = count == 1) ?: continue
+			val name = nameInScope(prefix, isTopLevel = count == 1, isType) ?: continue
 			return renderPath(listOf(name) + segments.drop(count))
 		}
 		val outermost = segments.first()
+		// The last one: its import has an alias that is hidden here, and no second import is added for it.
 		if (outermost.asString() in declared || explicitImports.any { it.second == outermost } ||
-			isShadowed(outermost, packageName.child(outermost))
+			isShadowed(outermost, packageName.child(outermost), isType) ||
+			explicitImports.any { it.first == packageName.child(outermost) }
 		) {
 			return renderPath(packageName.pathSegments() + segments)
 		}
@@ -227,11 +232,12 @@ private class CaseNames(
 	private fun nameInScope(
 		fqName: FqName,
 		isTopLevel: Boolean,
+		isType: Boolean,
 	): Name? {
-		explicitImports.firstOrNull { it.first == fqName }?.let { (_, name) -> return name.takeUnless { isShadowed(it, fqName) } }
+		explicitImports.firstOrNull { it.first == fqName }?.let { (_, name) -> return name.takeUnless { isShadowed(it, fqName, isType) } }
 		val name = fqName.shortName()
 		// Something else has the name, and wins over a star import and the package.
-		if (explicitImports.any { it.second == name } || isShadowed(name, fqName)) return null
+		if (explicitImports.any { it.second == name } || isShadowed(name, fqName, isType)) return null
 		val parent = fqName.parent()
 		if (isTopLevel && parent == file.packageFqName) return name
 		if (name.asString() in declared) return null

@@ -229,6 +229,54 @@ class AddWhenBranchesActionTest : KtLspTest() {
 	}
 
 	@Test
+	fun `keeps an alias in a type check though a parameter has its name`() {
+		createSourceFile("Other.kt", "package other\nsealed interface State\nclass Loaded : State")
+		assertBecomes(
+			"""
+			package p
+
+			import other.Loaded as Ready
+			import other.State
+
+			fun f(s: State, Ready: String) = when (s) {|}
+			""",
+			"""
+			package p
+
+			import other.Loaded as Ready
+			import other.State
+
+			fun f(s: State, Ready: String) = when (s) {
+				is Ready -> TODO()
+			}
+			""",
+		)
+	}
+
+	@Test
+	fun `writes a class in full when its alias is hidden`() {
+		createSourceFile("Other.kt", "package other\nenum class Color { RED }")
+		assertBecomes(
+			"""
+			package p
+
+			import other.Color as Paint
+
+			fun f(c: Paint, Paint: String) = when (c) {|}
+			""",
+			"""
+			package p
+
+			import other.Color as Paint
+
+			fun f(c: Paint, Paint: String) = when (c) {
+				other.Color.RED -> TODO()
+			}
+			""",
+		)
+	}
+
+	@Test
 	fun `escapes a keyword in an import`() {
 		createSourceFile("Other.kt", "package other.`when`\nenum class Color { RED }\nval color = Color.RED")
 		assertThat(run("package p\n\nimport other.`when`.color\n\nfun f() = when (color) {|}"))

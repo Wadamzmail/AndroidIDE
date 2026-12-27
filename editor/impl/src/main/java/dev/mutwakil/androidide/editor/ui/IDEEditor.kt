@@ -131,6 +131,10 @@ open class IDEEditor @JvmOverloads constructor(
 	private var _diagnosticWindow: DiagnosticWindow? = null
 	private var fileVersion = AtomicInteger(0)
 	private val documentChangeMutex = Mutex()
+
+	/** Hands the newest edit, and with it the whole current text, to the language servers. */
+	@Volatile
+	private var lastDocumentChange: Job? = null
 	internal var isModified = false
 
 	private val selectionChangeHandler = Handler(Looper.getMainLooper())
@@ -440,6 +444,8 @@ open class IDEEditor @JvmOverloads constructor(
 		launchCancellableAsyncWithProgress(string.please_wait) { _, _ ->
 			val textVersion = text.documentVersion
 			val initialRange = cursorLSPRange
+			// Else the server could answer for the text before the last edit, whose positions differ.
+			lastDocumentChange?.join()
 			val result = safeGet("expand selection request") {
 				val params = ExpandSelectionParams(file.toPath(), initialRange)
 				languageServer.expandSelection(params)
@@ -910,8 +916,13 @@ open class IDEEditor @JvmOverloads constructor(
 			markModified()
 			file ?: return@subscribeEvent
 
+			val change =
+				editorScope.launch {
+					documentChangeMutex.withLock { dispatchDocumentChangeEvent(event) }
+				}
+			lastDocumentChange = change
 			editorScope.launch {
-				documentChangeMutex.withLock { dispatchDocumentChangeEvent(event) }
+				change.join()
 				checkForSignatureHelp(event)
 			}
 		}
