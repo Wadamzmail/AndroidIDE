@@ -1367,4 +1367,6 @@
 	<string name="msg_invalid_template_archive">This is not a valid template archive</string>
 	<string name="msg_unsupported_install_file">Only .aip plugins and .ait templates can be installed</string>
 	<string name="msg_ide_setup_incomplete">The IDE has not finished setting up. Open it once, then try again</string>
+	<string name="title_thanks_code_on_the_go">Thanks to the Code on the Go team</string>
+	<string name="summary_thanks_code_on_the_go">The plugin system, templates and much more come from the Code on the Go team at App Dev for All. Thank you for your great work.</string>
 </resources>

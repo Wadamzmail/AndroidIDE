@@ -1292,4 +1292,6 @@
 	<string name="msg_invalid_template_archive">هذا ليس أرشيف قوالب صالحاً</string>
 	<string name="msg_unsupported_install_file">يمكن تثبيت إضافات ‎.aip وقوالب ‎.ait فقط</string>
 	<string name="msg_ide_setup_incomplete">لم يكتمل إعداد بيئة التطوير بعد. افتحها مرة ثم أعد المحاولة</string>
+	<string name="title_thanks_code_on_the_go">شكراً لفريق Code on the Go</string>
+	<string name="summary_thanks_code_on_the_go">نظام الإضافات والقوالب وغيرها الكثير من عمل فريق Code on the Go في App Dev for All. شكراً على مجهودكم الكبير.</string>
 </resources>
