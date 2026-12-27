@@ -1242,4 +1242,9 @@
 	<string name="msg_ide_setup_incomplete">IDE का सेटअप पूरा नहीं हुआ है। इसे एक बार खोलें, फिर दोबारा कोशिश करें</string>
 	<string name="title_thanks_code_on_the_go">Code on the Go टीम को धन्यवाद</string>
 	<string name="summary_thanks_code_on_the_go">प्लगइन सिस्टम, टेम्पलेट और बहुत कुछ App Dev for All की Code on the Go टीम से आया है। आपके बेहतरीन काम के लिए धन्यवाद।</string>
+	<string name="command_show_sidebar">साइडबार दिखाएँ</string>
+	<string name="command_show_bottom_panel">निचला पैनल दिखाएँ</string>
+	<string name="command_find_files">फ़ाइलें खोजें</string>
+	<string name="command_dismiss">बंद करें</string>
+	<string name="command_open_keymap_file">कीमैप फ़ाइल खोलें</string>
 </resources>

@@ -1250,4 +1250,9 @@
 	<string name="msg_ide_setup_incomplete">El IDE no ha terminado de configurarse. Ábrelo una vez e inténtalo de nuevo</string>
 	<string name="title_thanks_code_on_the_go">Gracias al equipo de Code on the Go</string>
 	<string name="summary_thanks_code_on_the_go">El sistema de plugins, las plantillas y mucho más provienen del equipo de Code on the Go de App Dev for All. Gracias por vuestro gran trabajo.</string>
+	<string name="command_show_sidebar">Mostrar barra lateral</string>
+	<string name="command_show_bottom_panel">Mostrar panel inferior</string>
+	<string name="command_find_files">Buscar archivos</string>
+	<string name="command_dismiss">Cerrar</string>
+	<string name="command_open_keymap_file">Abrir el archivo de atajos de teclado</string>
 </resources>

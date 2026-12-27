@@ -20,11 +20,16 @@ package dev.mutwakil.androidide.utils
 import android.content.Context
 import android.os.Bundle
 import android.util.Log
+import android.view.MenuItem
 import android.view.View
 import androidx.annotation.IdRes
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -61,6 +66,8 @@ import dev.mutwakil.androidide.fragments.sidebar.FileTreeFragment
 import dev.mutwakil.androidide.plugins.IPlugin
 import dev.mutwakil.androidide.plugins.extensions.UIExtension
 import dev.mutwakil.androidide.plugins.manager.core.PluginManager
+import dev.mutwakil.androidide.viewmodel.EditorViewModel
+import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.EventBus
 import org.slf4j.LoggerFactory
 import java.lang.ref.WeakReference
@@ -161,6 +168,34 @@ internal object EditorSidebarActions {
 		data.put(Context::class.java, context) // needed for inflating the menu
 
 		val titleRef = WeakReference(binding.title)
+
+		fun showDestination(
+			route: String,
+			item: MenuItem,
+		): Boolean =
+			try {
+				if (needsNavigation(controller.currentDestination, route)) {
+					controller.navigate(
+						route,
+						navOptions {
+							launchSingleTop = true
+							restoreState = true
+						},
+					)
+				}
+
+				// Return true only if the destination we've navigated to matches the MenuItem
+				val result = controller.currentDestination?.matchDestination(route) == true
+				if (result) {
+					item.isChecked = true
+					titleRef.get()?.text = item.title
+				}
+
+				result
+			} catch (e: IllegalArgumentException) {
+				false
+			}
+
 		val fileTreeSearchRef = WeakReference(binding.fileTreeSearch)
 		binding.fileTreeSearch?.setOnClickListener {
 			val navHostFragment = binding.editorSidebarFragmentContainer.getFragment<NavHostFragment>()
@@ -184,26 +219,7 @@ internal object EditorSidebarActions {
 					return@FillMenuParams true
 				}
 
-				return@FillMenuParams try {
-					controller.navigate(
-						action.id,
-						navOptions {
-							launchSingleTop = true
-							restoreState = true
-						},
-					)
-
-					// Return true only if the destination we've navigated to matches the MenuItem
-					val result = controller.currentDestination?.matchDestination(action.id) == true
-					if (result) {
-						item.isChecked = true
-						titleRef.get()?.text = item.title
-					}
-
-					result
-				} catch (e: IllegalArgumentException) {
-					false
-				}
+				showDestination(action.id, item)
 			}
 
 		registry.fillMenu(params)
@@ -235,6 +251,9 @@ internal object EditorSidebarActions {
 				}
 			}
 
+		// Resolved eagerly and held weakly by the listener: the lazy delegate would keep the fragment reachable.
+		val editorViewModel = ViewModelProvider(sidebarFragment.requireActivity())[EditorViewModel::class.java]
+		val editorViewModelRef = WeakReference(editorViewModel)
 		val railRef = WeakReference(rail)
 		controller.addOnDestinationChangedListener(
 			object : NavController.OnDestinationChangedListener {
@@ -256,6 +275,7 @@ internal object EditorSidebarActions {
 					}
 					fileTreeSearchRef.get()?.isVisible =
 						destination.matchDestination(FileTreeSidebarAction.ID)
+					editorViewModelRef.get()?.sidebarDestination = destination.route
 				}
 			},
 		)
@@ -263,6 +283,20 @@ internal object EditorSidebarActions {
 		rail.menu.findItem(FileTreeSidebarAction.ID.hashCode())?.also {
 			it.isChecked = true
 			binding.title.text = it.title
+		}
+
+		val viewLifecycleOwner = sidebarFragment.viewLifecycleOwner
+		viewLifecycleOwner.lifecycleScope.launch {
+			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+				editorViewModel.sidebarDestinationRequests.collect { route ->
+					val item = rail.menu.findItem(route.hashCode())
+					if (item == null) {
+						log.warn("No sidebar item for requested destination {}", route)
+					} else {
+						showDestination(route, item)
+					}
+				}
+			}
 		}
 
 		rail.viewTreeObserver.addOnPreDrawListener {
@@ -288,6 +322,14 @@ internal object EditorSidebarActions {
 	 */
 	@JvmStatic
 	internal fun NavDestination.matchDestination(route: String): Boolean = hierarchy.any { it.route == route }
+
+	// launchSingleTop still replaces the top fragment with a fresh instance, dropping its state
+	// (an open file tree search), so a destination already on top is not navigated to again.
+	@JvmStatic
+	internal fun needsNavigation(
+		current: NavDestination?,
+		route: String,
+	): Boolean = current?.matchDestination(route) != true
 
 	@JvmStatic
 	internal fun NavDestination.matchDestination(

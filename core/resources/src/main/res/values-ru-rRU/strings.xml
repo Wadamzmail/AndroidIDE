@@ -1258,4 +1258,9 @@
 	<string name="msg_ide_setup_incomplete">Настройка IDE не завершена. Откройте её один раз и повторите попытку</string>
 	<string name="title_thanks_code_on_the_go">Спасибо команде Code on the Go</string>
 	<string name="summary_thanks_code_on_the_go">Система плагинов, шаблоны и многое другое созданы командой Code on the Go из App Dev for All. Спасибо за вашу отличную работу.</string>
+	<string name="command_show_sidebar">Показать боковую панель</string>
+	<string name="command_show_bottom_panel">Показать нижнюю панель</string>
+	<string name="command_find_files">Найти файлы</string>
+	<string name="command_dismiss">Закрыть</string>
+	<string name="command_open_keymap_file">Открыть файл сочетаний клавиш</string>
 </resources>
