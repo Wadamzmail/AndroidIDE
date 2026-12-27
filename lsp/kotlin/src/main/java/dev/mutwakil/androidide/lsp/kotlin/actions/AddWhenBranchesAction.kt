@@ -27,6 +27,7 @@ import org.jetbrains.kotlin.analysis.api.KaIdeApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.KaScopeKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
 import org.jetbrains.kotlin.com.intellij.openapi.util.TextRange
 import org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace
 import org.jetbrains.kotlin.diagnostics.WhenMissingCase
@@ -138,14 +139,22 @@ private fun KaSession.branchEdits(
 			it is KaScopeKind.LocalScope || it is KaScopeKind.TypeScope || it is KaScopeKind.StaticMemberScope ||
 				it is KaScopeKind.TypeParameterScope
 		}
+	// Where a name from a star import or a default one can clash with another, or lose to it.
+	val fartherScope =
+		scopeContext.compositeScope { it is KaScopeKind.PackageMemberScope || it is KaScopeKind.ExplicitStarImportingScope }
+	val hasRival = { name: Name, fqName: FqName, isType: Boolean ->
+		fartherScope.classifiers(name).any { (it as? KaClassLikeSymbol)?.classId?.asSingleFqName() != fqName } ||
+			(!isType && fartherScope.callables(name).any { it is KaVariableSymbol && it.callableId?.asSingleFqName() != fqName })
+	}
 	val names =
-		CaseNames(file) { name, fqName, isType ->
+		CaseNames(file, hasRival) { name, fqName, isType ->
 			(!isType && nearer.callables(name).any()) ||
 				nearer.classifiers(name).any { (it as? KaClassLikeSymbol)?.classId?.asSingleFqName() != fqName }
 		}
 	val conditions = missing.map { conditionOf(it, names) }
 	// `else` covers the rest too, so naming some cases beside it would only be noise.
-	val branches = if (null in conditions) listOf("else") else conditions.filterNotNull().distinct()
+	val needsElse = null in conditions
+	val branches = if (needsElse) listOf("else") else conditions.filterNotNull().distinct()
 
 	val text = file.text
 	val indent = leadingIndentAt(text, whenExpression.textRange.startOffset)
@@ -162,7 +171,7 @@ private fun KaSession.branchEdits(
 	val gap = closeBrace.prevSibling as? PsiWhiteSpace
 	val start = gap?.textRange?.startOffset ?: closeBrace.textRange.startOffset
 	val branchEdit = TextEdit(TextRange(start, closeBrace.textRange.startOffset).toRange(file), newText)
-	val imports = names.imports.flatMap { insertImport(file, it) }.sortedByDescending { it.range.start.index }
+	val imports = names.imports.takeUnless { needsElse }.orEmpty().flatMap { insertImport(file, it) }.sortedByDescending { it.range.start.index }
 	return (listOf(branchEdit) + imports).takeIf { edits -> edits.none { it.range == Range.NONE } }.orEmpty()
 }
 
@@ -179,7 +188,8 @@ private fun conditionOf(
 
 		is WhenMissingCase.IsTypeCheckIsMissing -> {
 			// After `is` only types count: a parameter with the name of the class does not hide it there.
-			val name = names.shorten(case.classId.packageFqName, case.classId.relativeClassName, isType = !case.isSingleton)
+			val name =
+				names.shorten(case.classId.packageFqName, case.classId.relativeClassName, isType = !case.isSingleton) ?: return null
 			val typeArguments =
 				if (case.ownTypeParametersCount == 0) "" else List(case.ownTypeParametersCount) { "*" }.joinToString(", ", "<", ">")
 			if (case.isSingleton) name else "is $name$typeArguments"
@@ -193,6 +203,8 @@ private fun conditionOf(
 /** Writes names as short as the imports of [file] allow, and collects the [imports] that takes. */
 private class CaseNames(
 	private val file: KtFile,
+	/** Whether the package or a star import has something else with that name. */
+	private val hasRival: (name: Name, fqName: FqName, isType: Boolean) -> Boolean,
 	/** Whether something other than the given declaration has its name where the branches go, for a type or a value. */
 	private val isShadowed: (name: Name, fqName: FqName, isType: Boolean) -> Boolean,
 ) {
@@ -205,11 +217,12 @@ private class CaseNames(
 	private val starImports = file.importDirectives.filter { it.isAllUnder }.mapNotNullTo(HashSet()) { it.importedFqName }
 	private val declared = file.declarations.mapNotNullTo(HashSet()) { it.name }
 
+	/** Null when something hides even the full name. */
 	fun shorten(
 		packageName: FqName,
 		relativeName: FqName,
 		isType: Boolean = false,
-	): String {
+	): String? {
 		val segments = relativeName.pathSegments()
 		// The innermost name in scope: `A` when `State.A` itself is imported, else `State.A`.
 		for (count in segments.size downTo 1) {
@@ -223,7 +236,11 @@ private class CaseNames(
 			isShadowed(outermost, packageName.child(outermost), isType) ||
 			explicitImports.any { it.first == packageName.child(outermost) }
 		) {
-			return renderPath(packageName.pathSegments() + segments)
+			val root = packageName.pathSegments().firstOrNull() ?: return null
+			val isRootHidden =
+				root.asString() in declared || explicitImports.any { it.second == root } ||
+					isShadowed(root, FqName.topLevel(root), isType) || hasRival(root, FqName.topLevel(root), isType)
+			return if (isRootHidden) null else renderPath(packageName.pathSegments() + segments)
 		}
 		imports += packageName.child(outermost).asString()
 		return renderPath(segments)
@@ -240,7 +257,7 @@ private class CaseNames(
 		if (explicitImports.any { it.second == name } || isShadowed(name, fqName, isType)) return null
 		val parent = fqName.parent()
 		if (isTopLevel && parent == file.packageFqName) return name
-		if (name.asString() in declared) return null
+		if (name.asString() in declared || hasRival(name, fqName, isType)) return null
 		return name.takeIf { parent in starImports || (isTopLevel && parent.asString() in DEFAULT_PACKAGES) }
 	}
 

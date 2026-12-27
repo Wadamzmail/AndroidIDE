@@ -277,6 +277,75 @@ class AddWhenBranchesActionTest : KtLspTest() {
 	}
 
 	@Test
+	fun `falls back to else when the package is hidden too`() {
+		createSourceFile("Other.kt", "package other\nenum class Color { RED }")
+		assertBecomes(
+			"""
+			package p
+
+			import other.Color as Paint
+
+			fun f(c: Paint, Paint: String, other: String) = when (c) {|}
+			""",
+			"""
+			package p
+
+			import other.Color as Paint
+
+			fun f(c: Paint, Paint: String, other: String) = when (c) {
+				else -> TODO()
+			}
+			""",
+		)
+	}
+
+	@Test
+	fun `imports a class that two star imports have`() {
+		createSourceFile("A.kt", "package a\nenum class Color { RED }\nval color = Color.RED")
+		createSourceFile("B.kt", "package b\nclass Color")
+		assertBecomes(
+			"""
+			package p
+
+			import a.*
+			import b.*
+
+			fun f() = when (color) {|}
+			""",
+			"""
+			package p
+
+			import a.*
+			import a.Color
+			import b.*
+
+			fun f() = when (color) {
+				Color.RED -> TODO()
+			}
+			""",
+		)
+	}
+
+	@Test
+	fun `uses the name of a single star import`() {
+		createSourceFile("A.kt", "package a\nenum class Color { RED }\nval color = Color.RED")
+		assertBecomes(
+			"package p\n\nimport a.*\n\nfun f() = when (color) {|}",
+			"package p\n\nimport a.*\n\nfun f() = when (color) {\n\tColor.RED -> TODO()\n}",
+		)
+	}
+
+	@Test
+	fun `imports a class whose name another file of the package has`() {
+		createSourceFile("A.kt", "package a\nenum class Color { RED }\nval color = Color.RED")
+		createSourceFile("Own.kt", "package p\nclass Color")
+		assertBecomes(
+			"package p\n\nimport a.*\n\nfun f() = when (color) {|}",
+			"package p\n\nimport a.*\nimport a.Color\n\nfun f() = when (color) {\n\tColor.RED -> TODO()\n}",
+		)
+	}
+
+	@Test
 	fun `escapes a keyword in an import`() {
 		createSourceFile("Other.kt", "package other.`when`\nenum class Color { RED }\nval color = Color.RED")
 		assertThat(run("package p\n\nimport other.`when`.color\n\nfun f() = when (color) {|}"))

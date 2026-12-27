@@ -9,9 +9,9 @@ import dev.mutwakil.androidide.eventbus.events.editor.DocumentCloseEvent
 import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.projects.FileManager
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.greenrobot.eventbus.EventBus
@@ -62,8 +62,8 @@ class EditorEventDispatcherTest {
 			subscriber.received.await()
 
 			runBlocking {
-				val waiting = async(Dispatchers.Default) { dispatcher.awaitDispatched() }
-				delay(200)
+				// Runs until it suspends, so its marker is in the queue before the check.
+				val waiting = async(start = CoroutineStart.UNDISPATCHED) { dispatcher.awaitDispatched() }
 				assertThat(waiting.isCompleted).isFalse()
 				assertThat(FileManager.getDocumentContents(file)).isEqualTo("old")
 
