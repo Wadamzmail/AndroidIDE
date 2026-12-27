@@ -126,38 +126,6 @@ class LayoutRoundTripTest {
 	}
 
 	@Test
-	fun `library and framework views without a design class keep their names`() {
-		assertUnchanged(
-			layout(
-				"""
-				<com.google.android.material.card.MaterialCardView $size>
-					<com.google.android.material.button.MaterialButton $size android:text="a" />
-				</com.google.android.material.card.MaterialCardView>
-				<androidx.appcompat.widget.AppCompatImageView $size />
-				<Space $size />
-				<View $size />
-				<ViewFlipper $size><TextView $size android:text="b" /></ViewFlipper>
-				""",
-			),
-		)
-	}
-
-	@Test
-	fun `elements that are not views are kept`() {
-		assertUnchanged(
-			layout("""<EditText $size><requestFocus /></EditText><TextView $size android:text="after" />"""),
-		)
-		assertUnchanged(
-			"""
-			<layout xmlns:android="http://schemas.android.com/apk/res/android">
-				<data><variable name="user" type="dev.mutwakil.User" /></data>
-				<LinearLayout $size><TextView $size android:text="@{user.name}" /></LinearLayout>
-			</layout>
-			""".trimIndent(),
-		)
-	}
-
-	@Test
 	fun `a drawer keeps what is in it`() {
 		assertUnchanged(drawer("""android:layout_gravity="start" app:menu="@menu/main"""", "<TextView $size />"))
 	}
@@ -200,6 +168,38 @@ class LayoutRoundTripTest {
 			</com.google.android.material.navigation.NavigationView>
 		</androidx.drawerlayout.widget.DrawerLayout>
 		""".trimIndent()
+
+	@Test
+	fun `library and framework views without a design class keep their names`() {
+		assertUnchanged(
+			layout(
+				"""
+				<com.google.android.material.card.MaterialCardView $size>
+					<com.google.android.material.button.MaterialButton $size android:text="a" />
+				</com.google.android.material.card.MaterialCardView>
+				<androidx.appcompat.widget.AppCompatImageView $size />
+				<Space $size />
+				<View $size />
+				<ViewFlipper $size><TextView $size android:text="b" /></ViewFlipper>
+				""",
+			),
+		)
+	}
+
+	@Test
+	fun `elements that are not views are kept`() {
+		assertUnchanged(
+			layout("""<EditText $size><requestFocus /></EditText><TextView $size android:text="after" />"""),
+		)
+		assertUnchanged(
+			"""
+			<layout xmlns:android="http://schemas.android.com/apk/res/android">
+				<data><variable name="user" type="dev.mutwakil.User" /></data>
+				<LinearLayout $size><TextView $size android:text="@{user.name}" /></LinearLayout>
+			</layout>
+			""".trimIndent(),
+		)
+	}
 
 	@Test
 	fun `a custom view that is not built is shown by a host with its name`() {
