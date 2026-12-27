@@ -98,6 +98,7 @@ import dev.mutwakil.androidide.shortcuts.KeymapStore
 import dev.mutwakil.androidide.shortcuts.ShortcutContext
 import dev.mutwakil.androidide.shortcuts.keyShortcutDispatcherFor
 import dev.mutwakil.androidide.shortcuts.reloadKeymap
+import dev.mutwakil.androidide.shortcuts.typesText
 import dev.mutwakil.androidide.tasks.executeAsync
 import dev.mutwakil.androidide.ui.ARCHIVE_EXTENSIONS
 import dev.mutwakil.androidide.ui.CodeEditorView
@@ -159,7 +160,7 @@ open class EditorHandlerActivity :
 			KeyDispatchRequest(
 				screen = ShortcutContext.EDITOR,
 				hasModal = supportFragmentManager.hasVisibleDialog(),
-				focusIsTextInput = currentFocus is EditText,
+				focusIsTextInput = currentFocus is EditText || (currentFocus is IDEEditor && event.typesText()),
 			),
 		) { CommandContext(createToolbarActionData(), commandCapabilities()) } || super.dispatchKeyEvent(event)
 
@@ -170,7 +171,8 @@ open class EditorHandlerActivity :
 			sidebar,
 			EditorBottomPanelController(bottomSheetViewModel),
 			fileSearch,
-			EditorFileOpener { file -> openFileAndSelect(file, null) },
+			// The file is created off the main thread, and this screen can be gone by the time it is there.
+			EditorFileOpener { file -> if (!isFinishing && !isDestroyed) openFileAndSelect(file, null) },
 		) + editorDismissibles(sidebar, fileSearch)
 	}
 

@@ -3,6 +3,7 @@ package dev.mutwakil.androidide.editor.ui
 import android.app.Activity
 import android.os.Looper
 import android.view.View
+import android.widget.PopupWindow
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.app.BaseApplication
 import dev.mutwakil.androidide.editor.R
@@ -11,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import dev.mutwakil.androidide.resources.R as ResourcesR
@@ -34,9 +36,10 @@ class EditorSearchLayoutOptionsPopupTest {
 		shadowOf(Looper.getMainLooper()).idle()
 	}
 
-	private fun openOptionsPopup() {
+	private fun openOptionsPopup(): PopupWindow {
 		layout.findViewById<View>(R.id.more_options).performClick()
 		shadowOf(Looper.getMainLooper()).idle()
+		return shadowOf(RuntimeEnvironment.getApplication()).latestPopupWindow.also { assertThat(it.isShowing).isTrue() }
 	}
 
 	@Test
@@ -48,20 +51,22 @@ class EditorSearchLayoutOptionsPopupTest {
 
 	@Test
 	fun dismissOptionsPopupClosesOnlyThePopup() {
-		openOptionsPopup()
+		val popup = openOptionsPopup()
 
 		layout.dismissOptionsPopup()
 
+		assertThat(popup.isShowing).isFalse()
 		assertThat(layout.isOptionsPopupShowing).isFalse()
 		assertThat(layout.isSearchModeActive()).isTrue()
 	}
 
 	@Test
 	fun endingSearchModeClosesOptionsPopup() {
-		openOptionsPopup()
+		val popup = openOptionsPopup()
 
 		layout.endSearchMode()
 
+		assertThat(popup.isShowing).isFalse()
 		assertThat(layout.isOptionsPopupShowing).isFalse()
 	}
 }

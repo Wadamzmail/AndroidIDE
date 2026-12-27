@@ -27,8 +27,15 @@ fun ComponentActivity.reloadKeymap(store: KeymapStore) {
 		val report = store.reloadIfChanged() ?: return@launch
 		val first = report.problems.firstOrNull() ?: return@launch
 		report.problems.forEach { log.warn("{}: {}", fileName, it.message) }
-		withContext(Dispatchers.Main) {
-			flashError(getString(R.string.msg_keymap_file_problem, fileName, first.message))
+		var shown = false
+		try {
+			withContext(Dispatchers.Main) {
+				flashError(getString(R.string.msg_keymap_file_problem, fileName, first.message))
+				shown = true
+			}
+		} finally {
+			// This activity was destroyed first, so the next one tells the user.
+			if (!shown) store.reloadNextTime()
 		}
 	}
 }

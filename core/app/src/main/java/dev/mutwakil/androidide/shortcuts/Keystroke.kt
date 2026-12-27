@@ -49,3 +49,23 @@ data class KeySequence(
 		require(strokes.isNotEmpty()) { "A key sequence needs at least one keystroke" }
 	}
 }
+
+/**
+ * Whether this key writes or deletes text in the code editor. Shortcuts with Ctrl, Alt or Meta, and
+ * keys such as Escape, do not, so they work while code is being typed.
+ */
+internal fun KeyEvent.typesText(): Boolean {
+	val modifiers = KeyModifiers.fromMetaState(metaState)
+	if (modifiers.ctrl || modifiers.alt || modifiers.meta) return false
+	return unicodeChar != 0 || keyCode in TEXT_EDITING_KEYS
+}
+
+private val TEXT_EDITING_KEYS =
+	setOf(
+		KeyEvent.KEYCODE_ENTER,
+		KeyEvent.KEYCODE_NUMPAD_ENTER,
+		KeyEvent.KEYCODE_TAB,
+		KeyEvent.KEYCODE_SPACE,
+		KeyEvent.KEYCODE_DEL,
+		KeyEvent.KEYCODE_FORWARD_DEL,
+	)

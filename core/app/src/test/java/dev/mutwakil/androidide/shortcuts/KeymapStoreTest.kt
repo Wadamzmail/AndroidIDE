@@ -173,4 +173,16 @@ class KeymapStoreTest {
 		assertThat(report!!.problems).isEmpty()
 		assertThat(targetsFor(store, saveStroke)).containsExactly("default.save")
 	}
+
+	// Requirement: problems whose screen was destroyed before showing them are reported again.
+	@Test
+	fun reportThatCouldNotBeShownIsGivenAgain() {
+		writeFile("not json", 1_000L)
+		val store = newStore()
+		store.reloadIfChanged()
+
+		store.reloadNextTime()
+
+		assertThat(store.reloadIfChanged()!!.problems).isNotEmpty()
+	}
 }

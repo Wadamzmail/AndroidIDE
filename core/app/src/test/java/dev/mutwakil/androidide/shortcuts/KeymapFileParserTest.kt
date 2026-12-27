@@ -245,8 +245,15 @@ class KeymapFileParserTest {
 	fun unresolvedCommandIsKept() {
 		val result = parse(fileWith("""{"key":"ctrl+e","command":"c","args":{"n":1,"s":"x","b":true}}"""))
 
-		assertThat(result.onlyAdd().binding.rawArguments).containsExactly("n", 1.0, "s", "x", "b", true)
+		assertThat(result.onlyAdd().binding.rawArguments).containsExactly("n", 1L, "s", "x", "b", true)
 		assertThat(result.problems).isEmpty()
+	}
+
+	@Test
+	fun largeWholeNumbersKeepTheirValue() {
+		val result = parse(fileWith("""{"key":"ctrl+e","command":"c","args":{"n":9007199254740993,"d":1.5}}"""))
+
+		assertThat(result.onlyAdd().binding.rawArguments).containsExactly("n", 9007199254740993L, "d", 1.5)
 	}
 
 	/** Requirement: built-in commands register before any load, so an unresolved built-in ID is a typo. */

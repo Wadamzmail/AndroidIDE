@@ -56,20 +56,29 @@ class KeymapStore(
 				return KeymapLoadReport(listOf(KeymapProblem(null, "cannot read ${userFile.name}: ${e.message}")))
 			}
 		if (current == loaded) return null
+
+		val report =
+			when (current) {
+				UserKeymapContent.Absent -> {
+					keymap = Keymap.compose(listOf(defaults))
+					KeymapLoadReport(emptyList())
+				}
+
+				is UserKeymapContent.Present -> {
+					val result = parser.parse(current.text, "user")
+					keymap = Keymap.compose(listOf(defaults, result.layer))
+					KeymapLoadReport(result.problems)
+				}
+			}
+		// Last, so that a load that throws is tried again.
 		loaded = current
+		return report
+	}
 
-		return when (current) {
-			UserKeymapContent.Absent -> {
-				keymap = Keymap.compose(listOf(defaults))
-				KeymapLoadReport(emptyList())
-			}
-
-			is UserKeymapContent.Present -> {
-				val result = parser.parse(current.text, "user")
-				keymap = Keymap.compose(listOf(defaults, result.layer))
-				KeymapLoadReport(result.problems)
-			}
-		}
+	/** Makes the next [reloadIfChanged] load the file again, for a report that could not be shown. */
+	@Synchronized
+	fun reloadNextTime() {
+		loaded = null
 	}
 }
 

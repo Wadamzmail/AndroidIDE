@@ -64,10 +64,10 @@ Each entry in `bindings`:
 
 | Name | Where the binding fires |
 |---|---|
-| `global` | Every screen. This is the default. |
+| `global` | The main screen and the editor, the two screens that have shortcuts. This is the default. |
 | `main` | The main screen (project list). |
 | `editor` | The editor screen. |
-| `modal` | While a dialog is open. When a dialog is open only `global` and `modal` bindings can fire. |
+| `modal` | The main screen or the editor while a dialog is open over it. Only `global` and `modal` bindings can fire then. A dialog that has focus gets its own keys, so no binding fires in it. |
 
 When several bindings match one key, the most specific context wins (`modal`, then
 `editor`, then `main`, then `global`). Your file always wins over the built-in defaults,
@@ -80,6 +80,9 @@ key passes through to the app as usual.
 By default shortcuts do not fire while a text field (a dialog input, the file search box)
 has focus, so typing is never stolen. Set `"inTextInput": true` to opt a binding in.
 The defaults for the five `ide.command.*` shortcuts below opt in.
+
+In the code editor only the keys that write or delete text are protected this way, so shortcuts
+with Ctrl, Alt or Meta work while you type code.
 
 ### Adding, changing and removing
 

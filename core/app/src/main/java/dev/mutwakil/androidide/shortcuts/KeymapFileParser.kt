@@ -174,7 +174,8 @@ class KeymapFileParser(
 		val primitive = value.asJsonPrimitive
 		return when {
 			primitive.isBoolean -> primitive.asBoolean
-			primitive.isNumber -> primitive.asDouble
+			// A large whole number does not survive a Double.
+			primitive.isNumber -> primitive.asString.toLongOrNull() ?: primitive.asDouble
 			else -> primitive.asString
 		}
 	}

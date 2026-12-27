@@ -9,7 +9,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
-import java.nio.file.StandardOpenOption
 
 /**
  * Opens the user keymap file in the editor, first creating it with no bindings if it is missing.
@@ -45,18 +44,27 @@ class OpenKeymapFileCommand(
 		}
 	}
 
-	private fun createIfMissing(file: File): Boolean =
+	private fun createIfMissing(file: File): Boolean {
 		try {
 			file.parentFile?.mkdirs()
-			// CREATE_NEW makes the existence check and the creation one step, so a file saved in between is never overwritten.
-			Files.write(file.toPath(), EMPTY_KEYMAP.toByteArray(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
-			true
+			// createFile fails if the file exists, so a file saved in between is never overwritten.
+			Files.createFile(file.toPath())
 		} catch (e: FileAlreadyExistsException) {
-			true
+			return true
 		} catch (e: IOException) {
 			log.error("Cannot create keymap file {}", file, e)
+			return false
+		}
+		return try {
+			file.writeText(EMPTY_KEYMAP)
+			true
+		} catch (e: IOException) {
+			// Half a file would be taken for the user's own next time.
+			file.delete()
+			log.error("Cannot write keymap file {}", file, e)
 			false
 		}
+	}
 
 	/** Command ID. */
 	companion object {
