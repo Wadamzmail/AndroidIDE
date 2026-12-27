@@ -27,6 +27,15 @@ object InvokeUtil {
     return null
   }
 
+  /** Creates the view of a layout tag, which leaves out the package of the framework's widgets. */
+  @JvmStatic
+  fun createViewForTag(tag: String, context: Context): View? {
+    if ('.' in tag) return createView(tag, context) as? View
+    return FRAMEWORK_PACKAGES.firstNotNullOfOrNull { createView(it + tag, context) as? View }
+  }
+
+  private val FRAMEWORK_PACKAGES = listOf("android.widget.", "android.view.", "android.webkit.")
+
   @JvmStatic
   fun invokeMethod(
     methodName: String, className: String, target: View, value: String, context: Context

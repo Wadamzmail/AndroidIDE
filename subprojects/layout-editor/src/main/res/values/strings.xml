@@ -150,6 +150,7 @@
     <string name="success_saved_to_gallery">Saved to gallery.</string>
     <string name="error_failed_to_save_gallery">Failed to save…</string>
     <string name="success_loaded">Loaded!</string>
+    <string name="layout_editor_build_for_custom_views">Build the project to see its custom views here</string>
     <string name="label_palette">Palette</string>
     <string name="tooltip_layouts">Layouts</string>
     <string name="tooltip_create_new_layout">Create new layout</string>

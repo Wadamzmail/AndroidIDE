@@ -145,14 +145,10 @@ class PreviewLayoutAction(
 			}
 		}
 		// previewers that doesn't require project initialization
-		if (
-			file != null && MarkdownPreviewerActivity.isSupportedFile(file)
-		) {
+		if (file != null && MarkdownPreviewerActivity.isSupportedFile(file)) {
 			previewType = PreviewType.MARKDOWN
 			visible = true
 			enabled = true
-		} else {
-			markInvisible()
 		}
 	}
 

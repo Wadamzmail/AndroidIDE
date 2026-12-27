@@ -1,7 +1,6 @@
 package dev.mutwakil.androidide.layouteditor.managers
 
 import android.view.View
-import android.view.ViewGroup
 import org.jetbrains.annotations.Contract
 
 /** This is IdManager class which is used for managing ids  */
@@ -41,16 +40,10 @@ object IdManager {
    * This method is used to remove the id for specified view
    *
    * @param view View to which id needs to be removed
-   * @param removeChilds Boolean value to remove childs of ViewGroup
    */
   @JvmStatic
-  fun removeId(view: View, removeChilds: Boolean) {
+  fun removeId(view: View) {
     idMap.remove(view)
-    if (removeChilds && view is ViewGroup) {
-      for (i in 0 until view.childCount) {
-        removeId(view.getChildAt(i), true)
-      }
-    }
   }
 
   /**

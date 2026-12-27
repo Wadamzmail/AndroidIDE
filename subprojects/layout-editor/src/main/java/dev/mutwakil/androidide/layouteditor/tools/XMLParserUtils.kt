@@ -36,16 +36,13 @@ object XmlParserUtils {
         parser: XmlPullParser,
         target: View,
         attributeMap: MutableMap<View, AttributeMap>,
-        marker: String,
-        skip: String? = null
+        marker: String
     ) {
         val map = attributeMap[target] ?: AttributeMap()
         map.putValue(marker, "true")
 
         for (i in 0 until parser.attributeCount) {
-            val attrName = parser.getAttributeName(i)
-            if (attrName == skip) continue
-            map.putValue(attrName, parser.getAttributeValue(i))
+            map.putValue(parser.getAttributeName(i), parser.getAttributeValue(i))
         }
 
         attributeMap[target] = map

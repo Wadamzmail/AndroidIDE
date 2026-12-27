@@ -42,6 +42,7 @@ import dev.mutwakil.androidide.layouteditor.editor.DesignEditor
 import dev.mutwakil.androidide.layouteditor.editor.DeviceConfiguration
 import dev.mutwakil.androidide.layouteditor.editor.DeviceSize
 import dev.mutwakil.androidide.layouteditor.editor.convert.ConvertImportedXml
+import dev.mutwakil.androidide.layouteditor.editor.custom.ProjectViews
 import dev.mutwakil.androidide.layouteditor.managers.DrawableManager
 import dev.mutwakil.androidide.layouteditor.managers.IdManager.clear
 import dev.mutwakil.androidide.layouteditor.managers.ProjectManager
@@ -58,6 +59,7 @@ import dev.mutwakil.androidide.layouteditor.utils.Utils
 import dev.mutwakil.androidide.layouteditor.utils.doubleArgSafeLet
 import dev.mutwakil.androidide.layouteditor.views.CustomDrawerLayout
 import java.io.File
+import java.io.IOException
 import dev.mutwakil.androidide.ui.themes.IThemeManager  
 
 @SuppressLint("UnsafeOptInUsageError")
@@ -80,6 +82,7 @@ class EditorActivity : BaseActivity() {
 	private var originalProductionXml: String? = null
 	private var originalDesignXml: String? = null
     private var currentLayoutBasePath: String? = null
+	private var openedLayout: LayoutFile? = null
 
 	private val onBackPressedCallback =
 		object : OnBackPressedCallback(true) {
@@ -101,10 +104,7 @@ class EditorActivity : BaseActivity() {
 					}
 
 					else -> {
-						lifecycleScope.launch {
-							saveXml()
-							finishAfterTransition()
-						}
+						finishAfterTransition()
 					}
 				}
 			}
@@ -245,8 +245,11 @@ class EditorActivity : BaseActivity() {
 				val productionPath = project.layoutPath + fileName
 				val designPath = project.layoutDesignPath + fileName
 				withContext(Dispatchers.IO) {
-					FileUtil.writeFile(productionPath, xml)
-					FileUtil.writeFile(designPath, xmlConverted)
+					// Opening a layout of the project must not write to it.
+					if (File(uri.path!!).canonicalPath != File(productionPath).canonicalPath) {
+						if (!FileUtil.writeFile(productionPath, xml)) throw IOException("Cannot write $productionPath")
+					}
+					if (!FileUtil.writeFile(designPath, xmlConverted)) throw IOException("Cannot write $designPath")
 				}
 
 				openLayout(LayoutFile(productionPath, designPath))
@@ -460,7 +463,7 @@ class EditorActivity : BaseActivity() {
 					showNothingDialog()
 				} else {
 					lifecycleScope.launch {
-						saveXml()
+						if (!saveXml()) return@launch
 						startActivity(
 							Intent(this@EditorActivity, PreviewLayoutActivity::class.java)
 								.putExtra(Constants.EXTRA_KEY_LAYOUT, project.currentLayout),
@@ -471,20 +474,7 @@ class EditorActivity : BaseActivity() {
 			}
 
 			R.id.export_xml -> {
-				val uri = Uri.fromFile(File(project.currentLayout.path))
-				val result = XmlLayoutGenerator().generate(binding.editorLayout, true)
-
-				if (FileUtil.saveFile(this@EditorActivity, uri, result)) {
-					binding.editorLayout.markAsSaved()
-					make(binding.root, getString(string.success_saved))
-						.setSlideAnimation()
-						.showAsSuccess()
-				} else {
-					make(binding.root, getString(string.error_failed_to_save))
-						.setSlideAnimation()
-						.showAsError()
-					FileUtil.deleteFile(FileUtil.convertUriToFilePath(this@EditorActivity, uri))
-				}
+				exportLayout()
 
 				return true
 			}
@@ -530,25 +520,7 @@ class EditorActivity : BaseActivity() {
 								.show()
 						}
 					}.setPositiveButton(string.export_layout) { _, _ ->
-						val uri = Uri.fromFile(File(project.currentLayout.path))
-						val result = XmlLayoutGenerator().generate(binding.editorLayout, true)
-
-						if (FileUtil.saveFile(this@EditorActivity, uri, result)) {
-							binding.editorLayout.markAsSaved()
-							make(binding.root, getString(string.success_saved))
-								.setSlideAnimation()
-								.showAsSuccess()
-						} else {
-							make(binding.root, getString(string.error_failed_to_save))
-								.setSlideAnimation()
-								.showAsError()
-							FileUtil.deleteFile(
-								FileUtil.convertUriToFilePath(
-									this@EditorActivity,
-									uri,
-								),
-							)
-						}
+						exportLayout()
 					}.show()
 				return true
 			}
@@ -557,10 +529,7 @@ class EditorActivity : BaseActivity() {
 				if (binding.editorLayout.isLayoutModified()) {
 					showSaveChangesDialog()
 				} else {
-					lifecycleScope.launch {
-						saveXml()
-						finishAfterTransition()
-					}
+					finishAfterTransition()
 				}
 				return true
 			}
@@ -604,6 +573,7 @@ class EditorActivity : BaseActivity() {
 	override fun onDestroy() {
 		super.onDestroy()
 		projectManager.closeProject()
+		if (isFinishing) ProjectViews.clear()
 	}
 
 	private fun showXml() {
@@ -635,7 +605,9 @@ class EditorActivity : BaseActivity() {
 		val redo = menu.findItem(R.id.redo)
 		undoRedo = UndoRedoManager(undo, redo)
 		binding.editorLayout.bindUndoRedoManager(undoRedo)
+		val wasModified = binding.editorLayout.isLayoutModified()
 		binding.editorLayout.updateUndoRedoHistory()
+		if (!wasModified) binding.editorLayout.markAsSaved()
 		updateUndoRedoBtnState()
 		return super.onCreateOptionsMenu(menu)
 	}
@@ -705,6 +677,7 @@ class EditorActivity : BaseActivity() {
 
   private suspend fun openLayout(layoutFile: LayoutFile) {
     val (production, design, layoutName) = withContext(Dispatchers.IO) {
+      ProjectViews.prepare(this@EditorActivity, File(layoutFile.path))
       val production = layoutFile.readLayoutFile()
       var design = layoutFile.readDesignFile()
 
@@ -723,8 +696,9 @@ class EditorActivity : BaseActivity() {
     originalDesignXml = design
 
       currentLayoutBasePath = File(layoutFile.path).parent
-      binding.editorLayout.loadLayoutFromParser(design, currentLayoutBasePath)
+      binding.editorLayout.loadLayoutFromParser(design, currentLayoutBasePath, layoutName.removeSuffix(".xml"))
 
+		openedLayout = layoutFile
 		project.currentLayout = layoutFile
 		supportActionBar?.subtitle = layoutName
 
@@ -739,23 +713,27 @@ class EditorActivity : BaseActivity() {
 			binding.editorLayout.markAsSaved()
 		}
 
-		make(binding.root, getString(string.success_loaded))
+		val message =
+			if (binding.editorLayout.hasUnavailableViews()) {
+				string.layout_editor_build_for_custom_views
+			} else {
+				string.success_loaded
+			}
+		make(binding.root, getString(message))
 			.setFadeAnimation()
 			.setType(SBUtils.Type.INFO)
 			.show()
 	}
 
-	private fun currentLayoutFileOrNull(): LayoutFile? {
-		if (!::project.isInitialized) return null
-		return project.currentLayout
-	}
+	/** Not `project.currentLayout`, which is a preference that another editor may have changed since. */
+	private fun currentLayoutFileOrNull(): LayoutFile? = openedLayout
 
-	private fun restoreOriginalXmlIfNeeded() {
-		val xmlToRestore = originalDesignXml ?: originalProductionXml
-		if (!xmlToRestore.isNullOrBlank()) {
-            binding.editorLayout.loadLayoutFromParser(xmlToRestore, currentLayoutBasePath)
+	/** Puts the files back as they were opened, in case the preview has saved them since. */
+	private suspend fun restoreOriginalXml(layoutFile: LayoutFile) =
+		withContext(Dispatchers.IO) {
+			originalProductionXml?.let(layoutFile::saveLayout)
+			originalDesignXml?.let(layoutFile::saveDesignFile)
 		}
-	}
 
 	/**
 	 * Writes the current editor state to disk.
@@ -766,11 +744,9 @@ class EditorActivity : BaseActivity() {
 	private suspend fun persistEditorLayout(layoutFile: LayoutFile): Boolean {
 		return runCatching {
 			if (binding.editorLayout.isEmpty()) {
-				withContext(Dispatchers.IO) {
-					layoutFile.saveLayout("")
-					layoutFile.saveDesignFile("")
+				return@runCatching withContext(Dispatchers.IO) {
+					layoutFile.saveLayout("") && layoutFile.saveDesignFile("")
 				}
-				return@runCatching
 			}
 
 			val generator = XmlLayoutGenerator()
@@ -778,25 +754,47 @@ class EditorActivity : BaseActivity() {
 			val designXml = generator.generate(binding.editorLayout, false)
 
 			withContext(Dispatchers.IO) {
-				layoutFile.saveLayout(productionXml)
-				layoutFile.saveDesignFile(designXml)
+				layoutFile.saveLayout(productionXml) && layoutFile.saveDesignFile(designXml)
 			}
-		}.isSuccess
+		}.getOrDefault(false)
 	}
 
-	private suspend fun saveXml() {
+	/** Writes both files even if nothing changed. */
+	private fun exportLayout() {
 		val layoutFile = currentLayoutFileOrNull() ?: return
+		lifecycleScope.launch {
+			if (persistEditorLayout(layoutFile)) {
+				binding.editorLayout.markAsSaved()
+				make(binding.root, getString(string.success_saved))
+					.setSlideAnimation()
+					.showAsSuccess()
+			} else {
+				make(binding.root, getString(string.error_failed_to_save))
+					.setSlideAnimation()
+					.showAsError()
+			}
+		}
+	}
+
+	/**
+	 * Saves the layout if it was changed, because saving formats the file again and drops its comments.
+	 * Returns `false` if it could not be written.
+	 */
+	private suspend fun saveXml(): Boolean {
+		if (!binding.editorLayout.isLayoutModified()) return true
+		val layoutFile = currentLayoutFileOrNull() ?: return true
 
 		val success = persistEditorLayout(layoutFile)
 		if (!success) {
 			withContext(Dispatchers.Main) {
 				ToastUtils.showShort(getString(string.failed_to_save_layout))
 			}
-			return
+			return false
 		}
 
 		binding.editorLayout.markAsSaved()
 		ToastUtils.showShort(getString(string.layout_saved))
+		return true
 	}
 
 	private fun showSaveChangesDialog() {
@@ -805,8 +803,7 @@ class EditorActivity : BaseActivity() {
 			.setMessage(R.string.msg_save_changes_to_layout)
 			.setPositiveButton(R.string.save_changes_and_exit) { _, _ ->
 				lifecycleScope.launch {
-					saveXml()
-					finishAfterTransition()
+					if (saveXml()) finishAfterTransition()
 				}
 			}.setNegativeButton(R.string.discard_changes_and_exit) { _, _ ->
 				lifecycleScope.launch {
@@ -814,8 +811,7 @@ class EditorActivity : BaseActivity() {
 						finishAfterTransition()
 						return@launch
 					}
-					restoreOriginalXmlIfNeeded()
-					persistEditorLayout(layoutFile)
+					restoreOriginalXml(layoutFile)
 					finishAfterTransition()
 				}
 			}.setNeutralButton(R.string.cancel_and_stay_in_editor) { dialog, _ ->

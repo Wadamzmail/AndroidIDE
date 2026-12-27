@@ -3,6 +3,7 @@ package dev.mutwakil.androidide.layouteditor.editor.initializer
 import android.content.Context
 import android.view.View
 import dev.mutwakil.androidide.layouteditor.editor.DesignEditor
+import dev.mutwakil.androidide.layouteditor.editor.custom.CustomViewHost
 import dev.mutwakil.androidide.layouteditor.utils.Constants
 import dev.mutwakil.androidide.layouteditor.utils.InvokeUtil.invokeMethod
 
@@ -77,7 +78,8 @@ class AttributeInitializer {
     }
     if (methodName != null) {
       if (className != null) {
-        invokeMethod(methodName, className, target, value, context)
+        val receiver = attributeName?.let { (target as? CustomViewHost)?.targetOf(it) } ?: target
+        invokeMethod(methodName, className, receiver, value, receiver.context)
       }
     }
   }
@@ -102,7 +104,8 @@ class AttributeInitializer {
   fun getAllAttributesForView(target: View): MutableList<HashMap<String, Any>> {
     val allAttrs: MutableList<HashMap<String, Any>> = ArrayList()
 
-    var cls = target.javaClass
+    // A custom view has the attributes of the framework classes it extends.
+    var cls = ((target as? CustomViewHost)?.content ?: target).javaClass
     val viewParentCls = View::class.java.superclass
 
     while (cls != viewParentCls) {
