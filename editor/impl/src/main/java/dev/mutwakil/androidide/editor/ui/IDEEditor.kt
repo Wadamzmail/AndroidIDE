@@ -77,6 +77,7 @@ import dev.mutwakil.androidide.tasks.doAsyncWithProgress
 import dev.mutwakil.androidide.utils.DocumentUtils
 import dev.mutwakil.androidide.utils.flashError
 import io.github.rosemoe.sora.event.ContentChangeEvent
+import io.github.rosemoe.sora.lang.diagnostic.DiagnosticRegion
 import io.github.rosemoe.sora.event.SelectionChangeEvent
 import io.github.rosemoe.sora.lang.EmptyLanguage
 import io.github.rosemoe.sora.lang.Language
@@ -224,6 +225,8 @@ open class IDEEditor @JvmOverloads constructor(
 		}
 	}
 
+	private val lspDiagnostics = EditorDiagnostics(this)
+
 	init {
 		run {
 			editorFeatures.editor = this
@@ -232,6 +235,9 @@ open class IDEEditor @JvmOverloads constructor(
 			initEditor()
 		}
 	}
+
+	/** Replaces the diagnostics the language server reported. */
+	fun setDiagnostics(regions: Collection<DiagnosticRegion>) = lspDiagnostics.set(regions)
 
 	/**
 	 * Set the file for this editor.
