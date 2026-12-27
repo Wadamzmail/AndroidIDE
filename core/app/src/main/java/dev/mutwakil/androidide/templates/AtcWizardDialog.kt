@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.templates
 
+import dev.mutwakil.androidide.templates.plugin.CgtTemplate
 import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
@@ -285,9 +286,11 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 
     private fun proceedToOptionsPage(ctx: Context) {
         binding.root.post {
-            val templateName = "My${selectedTemplate?.displayName?.replace(" ", "")}" ?: "MyProject"
-            val packageSuffix =
-                "my${selectedTemplate?.displayName?.replace(" ", ".")?.lowercase()}" ?: "myproject"
+            // A plugin's template names itself freely: keep only what a project name may hold.
+            val cgt = selectedTemplate as? CgtTemplate
+            val plainName = selectedTemplate?.displayName?.replace(Regex("[^A-Za-z0-9 _]"), "")?.trim().orEmpty()
+            val templateName = cgt?.defaultAppName ?: "My${plainName.replace(" ", "")}"
+            val packageSuffix = "my${plainName.replace(Regex(" +"), ".").lowercase()}"
 
             binding.projectNameInput.setText(templateName)
             binding.packageNameInput.setText("com.example.$packageSuffix")
@@ -587,7 +590,12 @@ class TemplateAdapter(
                 "drawable",
                 ctx.packageName,
             )
-        holder.image.setImageResource(if (resId != 0) resId else android.R.drawable.ic_menu_gallery)
+        val thumbnail = (template as? CgtTemplate)?.thumbnail()
+        if (thumbnail != null) {
+            holder.image.setImageBitmap(thumbnail)
+        } else {
+            holder.image.setImageResource(if (resId != 0) resId else android.R.drawable.ic_menu_gallery)
+        }
         holder.card.setOnClickListener { onTemplateClick(template) }
     }
 

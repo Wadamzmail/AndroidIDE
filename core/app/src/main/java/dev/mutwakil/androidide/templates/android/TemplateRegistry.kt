@@ -17,6 +17,8 @@
 
 package dev.mutwakil.androidide.templates.android
 
+import dev.mutwakil.androidide.templates.plugin.CgtTemplate
+
 /*
  * @author Mohammed-baqer-null @ https://github.com/Mohammed-baqer-null
  */
@@ -48,9 +50,9 @@ object TemplateRegistry {
     templates.add(template)
   }
 
-  fun getAllTemplates(): List<Template> = templates.toList()
+  fun getAllTemplates(): List<Template> = templates + CgtTemplate.installed()
 
   fun getTemplateByName(displayName: String): Template? {
-    return templates.find { it.displayName == displayName }
+    return getAllTemplates().find { it.displayName == displayName }
   }
 }

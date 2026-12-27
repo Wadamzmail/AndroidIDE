@@ -43,6 +43,7 @@ dependencies {
   implementation(libs.androidx.annotation)
   implementation(libs.androidx.core.ktx)
   implementation(libs.google.auto.service.annotations)
+  implementation(libs.google.gson)
 
   testImplementation(projects.core.lspApi)
   testImplementation(projects.testing.unitTest)
