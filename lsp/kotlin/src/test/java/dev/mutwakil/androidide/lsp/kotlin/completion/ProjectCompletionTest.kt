@@ -3,6 +3,7 @@ package dev.mutwakil.androidide.lsp.kotlin.completion
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentCloseEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentOpenEvent
+import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
 import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
 import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
@@ -45,7 +46,10 @@ class ProjectCompletionTest : KtLspTest() {
 		write("widgets/JavaWidgetListener.java", "package widgets;\npublic interface JavaWidgetListener { }")
 		write("widgets/JavaWidgetHidden.java", "package widgets;\nclass JavaWidgetHidden { }")
 		write("widgets/deep/JavaDeep.java", "package widgets.deep;\npublic enum JavaDeep { A }")
+		write("app/JavaNeighbor.java", "package app;\npublic class JavaNeighbor { }")
+		write("app/JavaNeighborPrivate.java", "package app;\nclass JavaNeighborPrivate { }")
 		write("texts/Texts.kt", "package texts\nfun String.shoutLoudly() = this\nfun String?.shoutMaybe() = this\n")
+		write("app/Extensions.kt", "package app\nobject Extensions { fun String.shoutObject() = this }\n")
 		return variantLayout(baseDir, listOf("debug"), selected = "debug")
 	}
 
@@ -112,6 +116,25 @@ class ProjectCompletionTest : KtLspTest() {
 	}
 
 	@Test
+	fun `a Java source class of the same package is offered once and without an import`() {
+		val items = complete("package app\n\nfun f() { JavaNeigh| }\n")
+
+		for (name in listOf("JavaNeighbor", "JavaNeighborPrivate")) {
+			assertThat(items.named(name).single().additionalEditHandler).isNotInstanceOf(KotlinAutoImportEditHandler::class.java)
+		}
+	}
+
+	@Test
+	fun `a Java class of the same package is not offered when an import takes its name`() {
+		write("other/JavaNeighbor.java", "package other;\npublic class JavaNeighbor { }")
+		ProjectManagerImpl.getInstance().workspace!!.subProjects.filterIsInstance<ModuleProject>().forEach { it.indexSources() }
+
+		val items = complete("package app\n\nimport other.JavaNeighbor\n\nfun f() { JavaNeigh| }\n").named("JavaNeighbor")
+
+		assertThat(items.map { (it.data as ClassCompletionData).className }).containsExactly("other.JavaNeighbor")
+	}
+
+	@Test
 	fun `a package-private Java class is not offered`() {
 		assertThat(complete("package app\n\nfun f() { JavaWidgetH| }\n").labels()).doesNotContain("JavaWidgetHidden")
 	}
@@ -145,6 +168,41 @@ class ProjectCompletionTest : KtLspTest() {
 		indexExtensions()
 		assertThat(complete("package app\n\nfun f(s: String) = s.shout|\n").labels()).containsExactly("shoutLoudly", "shoutMaybe")
 		assertThat(complete("package app\n\nfun f(s: Int) = s.shout|\n").labels()).isEmpty()
+	}
+
+	@Test
+	fun `an object member of the same package is offered with its import`() {
+		runBlocking {
+			env.ktSymbolIndex.sourceIndex.insert(
+				JvmSymbol(
+					key = "app/Extensions",
+					sourceId = root.resolve("app/Extensions.kt").pathString,
+					name = "app/Extensions",
+					shortName = "Extensions",
+					packageName = "app",
+					kind = JvmSymbolKind.OBJECT,
+					language = JvmSourceLanguage.KOTLIN,
+					data = JvmClassInfo(),
+				),
+			)
+			env.ktSymbolIndex.sourceIndex.insert(
+				extension("shoutObject", "String").copy(
+					key = "shoutObject@app.Extensions",
+					sourceId = root.resolve("app/Extensions.kt").pathString,
+					name = "app/Extensions.shoutObject",
+					packageName = "app",
+					data =
+						JvmFunctionInfo(
+							containingClassName = "app/Extensions",
+							kotlin = KotlinFunctionInfo(receiverTypeName = "kotlin/String", receiverTypeDisplayName = "String"),
+						),
+				),
+			)
+		}
+
+		val item = complete("package app\n\nfun f(s: String) = s.shoutObj|\n").named("shoutObject").single()
+
+		assertThat(item.additionalEditHandler).isInstanceOf(KotlinAutoImportEditHandler::class.java)
 	}
 
 	@Test
@@ -207,5 +265,24 @@ class ProjectCompletionTest : KtLspTest() {
 
 		val needImport = own.associate { (it.data as ClassCompletionData).className to (it.additionalEditHandler is KotlinAutoImportEditHandler) }
 		assertThat(needImport).containsExactly("app.JavaWidget", false, "widgets.JavaWidget", true)
+	}
+
+	@Test
+	fun `a package name written in code is completed`() {
+		assertThat(complete("package app\n\nfun f() { widg| }\n").labels()).contains("widgets")
+		val inPackage = complete("package app\n\nfun f() { widgets.| }\n").labels()
+		assertThat(inPackage).containsAtLeast("deep", "JavaWidget", "JavaWidgetListener")
+		assertThat(inPackage).doesNotContain("JavaWidgetHidden")
+		val nested = complete("package app\n\nfun f() { widgets.deep.Ja| }\n").named("JavaDeep")
+		assertThat(nested.single().additionalEditHandler).isNotInstanceOf(KotlinAutoImportEditHandler::class.java)
+	}
+
+	@Test
+	fun `a qualified type is completed`() {
+		assertThat(complete("package app\n\nval a: widgets.JavaW| = TODO()\n").labels())
+			.containsAtLeast("JavaWidget", "JavaWidgetListener")
+		assertThat(complete("package app\n\nfun f(a: widgets.de|) {}\n").labels()).contains("deep")
+		assertThat(complete("package app\n\nclass Outer { class Inner }\n\nfun f(a: Outer.Inn|) {}\n").labels())
+			.containsExactly("Inner")
 	}
 }

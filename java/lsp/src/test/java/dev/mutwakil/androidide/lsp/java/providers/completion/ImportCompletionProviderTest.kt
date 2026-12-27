@@ -1,9 +1,6 @@
 package dev.mutwakil.androidide.lsp.java.providers.completion
 
 import com.google.common.truth.Truth.assertThat
-import io.mockk.every
-import io.mockk.mockk
-import openjdk.source.util.TreePath
 import dev.mutwakil.androidide.indexing.jvm.ModuleClasspathLookup.Child
 import dev.mutwakil.androidide.lsp.java.compiler.ClasspathClassNames
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
@@ -18,6 +15,12 @@ import dev.mutwakil.androidide.projects.api.JavaModule
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.projects.util.BootClasspathProvider
 import dev.mutwakil.androidide.utils.Environment
+import io.mockk.every
+import io.mockk.mockk
+import openjdk.source.tree.MemberSelectTree
+import openjdk.source.util.TreePath
+import openjdk.source.util.TreePathScanner
+import openjdk.tools.javac.api.JavacTaskImpl
 import org.junit.After
 import org.junit.BeforeClass
 import org.junit.Test
@@ -71,6 +74,55 @@ class ImportCompletionProviderTest {
 	}
 
 	private fun List<CompletionItem>.labels() = map { it.ideLabel }
+
+	/** Completes the `partial` in `Object o = <name>;`, with [classes] on the classpath. */
+	private fun completeInCode(
+		name: String,
+		classes: List<String>,
+	): List<CompletionItem> {
+		val partial = name.substringAfterLast('.')
+		JavacFixture("class Fixture { Object o = $name; }").use { code ->
+			val select = mutableListOf<TreePath>()
+			object : TreePathScanner<Unit, Unit>() {
+				override fun visitMemberSelect(
+					node: MemberSelectTree,
+					p: Unit?,
+				) {
+					if (node.identifier.contentEquals(partial)) select += currentPath
+					super.visitMemberSelect(node, p)
+				}
+			}.scan(code.root, Unit)
+			val task = mockk<CompileTask> { every { root(any<Path>()) } returns code.root }
+			// `task` is a field of a Java class, which a mock cannot stub.
+			CompileTask::class.java
+				.getField("task")
+				.apply { isAccessible = true }
+				.set(task, code.task)
+			val compiler = compilerWithClasspath(module(), FakeClasspathPackages(classes), emptySet())
+			val provider = MemberSelectCompletionProvider(Paths.get("Fixture.java"), 0, compiler, DefaultServerSettings())
+
+			return provider.complete(task, select.single(), partial, false).items
+		}
+	}
+
+	@Test
+	fun `the members of a package are completed in code`() {
+		val items = completeInCode("com.indexed.Wid", listOf("com.indexed.Widget"))
+
+		assertThat(items.labels()).containsExactly("Widget")
+		assertThat(items.single().additionalEditHandler).isNull()
+	}
+
+	@Test
+	fun `a package-private class of another package is not offered in code`() {
+		val items =
+			completeInCode(
+				"java.lang.String",
+				listOf("java.lang.String", "java.lang.StringLatin1"),
+			)
+
+		assertThat(items.labels()).containsExactly("String")
+	}
 
 	@Test
 	fun `a package only the class index holds is completed`() {

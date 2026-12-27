@@ -52,6 +52,7 @@ import dev.mutwakil.androidide.preferences.internal.EditorPreferences
 import dev.mutwakil.androidide.syntax.colorschemes.SchemeAndroidIDE
 import dev.mutwakil.androidide.tasks.cancelIfActive
 import dev.mutwakil.androidide.tasks.runOnUiThread
+import dev.mutwakil.androidide.utils.isGeneratedCompletionFile
 import dev.mutwakil.androidide.utils.customOrJBMono
 import io.github.rosemoe.sora.text.Content
 import io.github.rosemoe.sora.text.LineSeparator
@@ -95,6 +96,8 @@ selection: Range
 
 private var _binding: LayoutCodeEditorBinding? = null
 private var _searchLayout: EditorSearchLayout? = null
+
+private var openedFile: File = file
 
 private val codeEditorScope = CoroutineScope(
 	Dispatchers.Default + CoroutineName("CodeEditorView"))
@@ -141,6 +144,7 @@ companion object {
 
 init {
 	_binding = LayoutCodeEditorBinding.inflate(LayoutInflater.from(context))
+	binding.editor.isEditable = !isGeneratedCompletionFile(file)
 
 	binding.editor.apply {
 	isHighlightCurrentBlock = true
@@ -211,6 +215,8 @@ fun reloadLanguage() {
 fun updateFile(file: File) {
 	val editor = _binding?.editor ?: return
 	editor.file = file
+	openedFile = file
+	editor.isEditable = !isGeneratedCompletionFile(file)
 	postRead(file)
 }
 
@@ -309,7 +315,7 @@ private inline fun <R : Any?> withEditingDisabled(action: () -> R): R {
 	_binding?.editor?.isEditable = false
 	action()
 	} finally {
-	_binding?.editor?.isEditable = true
+	_binding?.editor?.let { it.isEditable = !isGeneratedCompletionFile(openedFile) }
 	}
 }
 
