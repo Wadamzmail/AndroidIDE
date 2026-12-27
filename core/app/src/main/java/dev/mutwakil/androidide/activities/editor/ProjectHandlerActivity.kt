@@ -18,6 +18,12 @@
 package dev.mutwakil.androidide.activities.editor
 
 // import io.sentry.Sentry
+import org.koin.core.context.GlobalContext
+import dev.mutwakil.androidide.utils.installFromCopy
+import dev.mutwakil.androidide.utils.InstallTempFiles
+import dev.mutwakil.androidide.utils.DialogUtils.showRestartPrompt
+import dev.mutwakil.androidide.repositories.PluginStillLoadedException
+import dev.mutwakil.androidide.repositories.PluginRepository
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -217,6 +223,10 @@ abstract class ProjectHandlerActivity :
 				installApk(state)
 				buildViewModel.installationAttempted()
 			}
+
+			is BuildState.AwaitingPluginInstall -> {
+				showPluginInstallDialog(state.cgpFile)
+			}
 		}
 		// Refresh the toolbar icons (e.g., the run/stop button).
 		invalidateOptionsMenu()
@@ -228,6 +238,53 @@ abstract class ProjectHandlerActivity :
 			apk = state.apkFile,
 			launchInDebugMode = state.launchInDebugMode,
 		)
+	}
+
+	private var pluginInstallDialog: AlertDialog? = null
+
+	private fun showPluginInstallDialog(cgpFile: File) {
+		if (pluginInstallDialog?.isShowing == true) return
+		if (!cgpFile.exists()) {
+			flashError(getString(string.msg_plugin_file_not_found))
+			buildViewModel.pluginInstallationAttempted()
+			return
+		}
+		pluginInstallDialog =
+			newMaterialDialogBuilder(this)
+				.setTitle(string.title_install_plugin)
+				.setMessage(getString(string.msg_install_plugin_prompt, cgpFile.nameWithoutExtension))
+				.setPositiveButton(string.btn_install) { dialog, _ ->
+					dialog.dismiss()
+					installPlugin(cgpFile)
+				}.setNegativeButton(string.btn_later) { dialog, _ ->
+					dialog.dismiss()
+					buildViewModel.pluginInstallationAttempted()
+				}.setOnCancelListener {
+					buildViewModel.pluginInstallationAttempted()
+				}.show()
+	}
+
+	private fun installPlugin(cgpFile: File) {
+		val pluginRepository: PluginRepository = GlobalContext.get().get()
+		lifecycleScope.launch {
+			setStatus(getString(string.status_installing_plugin))
+			// Installing deletes the file it is given. A copy keeps the built plugin.
+			val copy = InstallTempFiles.newTempFile(filesDir, "built_plugin", cgpFile.extension)
+			installFromCopy(cgpFile, copy) { pluginRepository.installPluginFromFile(it) }
+				.onSuccess {
+					showRestartPrompt(this@ProjectHandlerActivity)
+				}.onFailure { error ->
+					flashError(
+						if (error is PluginStillLoadedException) {
+							getString(string.msg_plugin_install_still_loaded, error.pluginId)
+						} else {
+							getString(string.msg_plugin_install_failed, error.message ?: "")
+						},
+					)
+				}
+			setStatus("")
+			buildViewModel.pluginInstallationAttempted()
+		}
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {

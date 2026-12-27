@@ -41,13 +41,14 @@ import org.slf4j.LoggerFactory
  * @author Akash Yadav
  */
 abstract class TreeSitterLanguage(
-  context: Context,
-  lang: TSLanguage,
-  private val langType: String
+  private val langType: String,
+  private val languageSpec: TreeSitterLanguageSpec,
 ) : IDELanguage() {
 
-  private lateinit var tsTheme: TsTheme
-  private lateinit var languageSpec: TreeSitterLanguageSpec
+  constructor(context: Context, lang: TSLanguage, langType: String) :
+    this(langType, getLanguageSpec(context, langType, lang, newLocalCaptureSpec(langType)))
+
+  private val tsTheme = TsTheme(languageSpec.spec.tsQuery)
   private lateinit var _indentProvider: TreeSitterIndentProvider
   private val analyzer by lazy { TreeSitterAnalyzeManager(languageSpec.spec, tsTheme) }
   private val newlineHandlersLazy by lazy { createNewlineHandlers() }
@@ -73,13 +74,8 @@ abstract class TreeSitterLanguage(
     private const val DEF_IDENT_ADV = 0
   }
 
-  init {
-    this.languageSpec = getLanguageSpec(context, langType, lang, newLocalCaptureSpec(langType))
-    this.tsTheme = TsTheme(languageSpec.spec.tsQuery)
-  }
-
   fun setupWith(scheme: IDEColorScheme?) {
-    val langScheme = scheme?.languages?.get(langType)
+    val langScheme = scheme?.getLanguageScheme(langType)
     this.languageScheme = langScheme
     this.analyzer.langScheme = languageScheme
     langScheme?.styles?.forEach { tsTheme.putStyleRule(it.key, it.value.makeStyle()) }

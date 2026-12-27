@@ -18,6 +18,8 @@
 
 package dev.mutwakil.androidide.app
 
+import dev.mutwakil.androidide.plugins.manager.core.PluginManager
+import android.os.Bundle
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.BroadcastReceiver
@@ -38,6 +40,7 @@ import com.topjohnwu.superuser.Shell
 import dev.mutwakil.androidide.BuildConfig
 import dev.mutwakil.androidide.buildinfo.BuildInfo
 import dev.mutwakil.androidide.di.coreModule
+import dev.mutwakil.androidide.di.pluginModule
 import dev.mutwakil.androidide.preferences.internal.StatPreferences
 import dev.mutwakil.androidide.stats.AndroidIDEStats
 import dev.mutwakil.androidide.stats.StatUploadWorker
@@ -96,6 +99,10 @@ class IDEApplication :
 	companion object {
 		private val logger = LoggerFactory.getLogger(IDEApplication::class.java)
 
+		/** The plugin system, or `null` until credential protected storage is loaded. */
+		@JvmStatic
+		fun getPluginManager(): PluginManager? = CredentialProtectedApplicationLoader.pluginManager
+
 		@JvmStatic
 		@SuppressLint("StaticFieldLeak")
 		lateinit var instance: IDEApplication
@@ -134,6 +141,37 @@ class IDEApplication :
 		val cachedFilesDir: File by lazy { instance.filesDir }
 	}
 
+	private fun trackForegroundActivity() {
+		registerActivityLifecycleCallbacks(
+			object : ActivityLifecycleCallbacks {
+				override fun onActivityResumed(activity: Activity) = setCurrentActivity(activity)
+
+				override fun onActivityPaused(activity: Activity) {
+					// Kept while merely paused, so a plugin's dialog still has a host.
+					if (activity.isFinishing && currentActivity === activity) setCurrentActivity(null)
+				}
+
+				override fun onActivityDestroyed(activity: Activity) {
+					if (currentActivity === activity) setCurrentActivity(null)
+				}
+
+				override fun onActivityCreated(
+					activity: Activity,
+					savedInstanceState: Bundle?,
+				) = Unit
+
+				override fun onActivityStarted(activity: Activity) = Unit
+
+				override fun onActivityStopped(activity: Activity) = Unit
+
+				override fun onActivitySaveInstanceState(
+					activity: Activity,
+					outState: Bundle,
+				) = Unit
+			},
+		)
+	}
+
 	/**
 	 * Gets the current active activity from AndroidIDE.
 	 * This method should return the currently visible activity.
@@ -156,6 +194,7 @@ class IDEApplication :
 		Thread.setDefaultUncaughtExceptionHandler(::handleUncaughtException)
 
 		super.onCreate()
+		trackForegroundActivity()
 		// Before any activity exists, so Samsung's shared clipboard manager
 		// holds the Application (ADFA-7464).
 		SamsungClipboardLeakFix.apply(this)
@@ -215,11 +254,11 @@ class IDEApplication :
 		runCatching { GlobalContext.get() }.getOrNull()?.let { return }
 		startKoin {
 			androidContext(this@IDEApplication)
-			modules(coreModule)
+			modules(coreModule, pluginModule)
 		}
 	}
 
-	private fun handleUncaughtException(
+	internal fun handleUncaughtException(
 		thread: Thread,
 		exception: Throwable,
 	) {

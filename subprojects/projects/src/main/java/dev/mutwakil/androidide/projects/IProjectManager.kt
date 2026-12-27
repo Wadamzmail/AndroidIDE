@@ -172,3 +172,6 @@ interface IProjectManager {
 	 */
 	fun destroy()
 }
+
+/** Whether the open project builds a plugin package (it has the plugin API jar in `libs`). */
+fun IProjectManager.isPluginProject(): Boolean = (this as? ProjectManagerImpl)?.pluginProjectCached ?: false

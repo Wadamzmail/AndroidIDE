@@ -198,6 +198,7 @@ include(
 	":xml:dom",
 	":xml:lsp",
 	":xml:utils",
+	":lsp:external",
 	":lsp:indexing",
 	":lsp:jvm-symbol-index",
 	":lsp:jvm-symbol-models",

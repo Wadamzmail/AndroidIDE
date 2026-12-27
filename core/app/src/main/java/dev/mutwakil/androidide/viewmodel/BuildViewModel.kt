@@ -1,5 +1,9 @@
 package dev.mutwakil.androidide.viewmodel
 
+import java.io.File
+import dev.mutwakil.androidide.utils.PLUGIN_ARCHIVE_EXTENSION
+import dev.mutwakil.androidide.projects.api.Workspace
+import dev.mutwakil.androidide.projects.isPluginProject
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.mutwakil.androidide.app.BaseApplication
@@ -54,7 +58,14 @@ class BuildViewModel(
 			}
 
 			try {
-				val taskName = "${module.path}:${variant.mainArtifact.assembleTaskName}"
+				val isPluginProject =
+					withContext(Dispatchers.IO) { IProjectManager.getInstance().isPluginProject() }
+				val taskName =
+					when {
+						!isPluginProject -> "${module.path}:${variant.mainArtifact.assembleTaskName}"
+						variant.name.contains("debug", ignoreCase = true) -> ":assemblePluginDebug"
+						else -> ":assemblePlugin"
+					}
 				val result =
 					withContext(Dispatchers.IO) {
 						buildService.executeTasks(tasks = listOf(taskName))
@@ -78,6 +89,16 @@ class BuildViewModel(
 					throw RuntimeException("Task execution failed: ${result?.failure}")
 				}
 
+				if (isPluginProject) {
+					val workspace = IProjectManager.getInstance().workspace
+					val cgpFile = withContext(Dispatchers.IO) { findPluginCgpFile(workspace, variant.name) }
+					reporter.finish(
+						cgpFile?.let { BuildState.AwaitingPluginInstall(it) }
+							?: BuildState.Error("Plugin built but output file (.cgp) not found"),
+					)
+					return@launch
+				}
+
 				val outputListingFile =
 					variant.mainArtifact.assembleTaskOutputListingFile
 						?: throw RuntimeException("No output listing file found in project model.")
@@ -90,14 +111,14 @@ class BuildViewModel(
 					throw RuntimeException("APK file specified does not exist: $apkFile")
 				}
 
-				_buildState.value = BuildState.AwaitingInstall(apkFile, launchInDebugMode)
+				reporter.finish(BuildState.AwaitingInstall(apkFile, launchInDebugMode))
 			} catch (e: Exception) {
 				if (e is CancellationException) {
 					log.info("Build was cancelled by the user.")
-					_buildState.value = BuildState.Idle
+					reporter.finish(BuildState.Idle)
 				} else {
 					log.error("Quick Run failed.", e)
-					_buildState.value = BuildState.Error(e.message ?: "An unknown error occurred.")
+					reporter.finish(BuildState.Error(e.message ?: "An unknown error occurred."))
 				}
 			}
 		}
@@ -117,6 +138,13 @@ class BuildViewModel(
 		}
 	}
 
+	/** Call this after the user installed, or declined to install, a built plugin. */
+	fun pluginInstallationAttempted() {
+		if (_buildState.value is BuildState.AwaitingPluginInstall) {
+			_buildState.value = BuildState.Idle
+		}
+	}
+
 	/** Call this after the installation attempt to reset the state. */
 	fun installationAttempted() {
 		if (_buildState.value is BuildState.AwaitingInstall) {
@@ -124,3 +152,14 @@ class BuildViewModel(
 		}
 	}
 }
+
+/** The newest `.cgp` of the built variant under the root project's `build/plugin`. */
+internal fun findPluginCgpFile(workspace: Workspace?, variantName: String): File? {
+	val pluginDir = File(workspace?.rootProject?.buildDirPath ?: return null, "plugin")
+	val isDebug = variantName.contains("debug", ignoreCase = true)
+	return pluginDir
+		.listFiles { file -> file.extension.equals(PLUGIN_ARCHIVE_EXTENSION, ignoreCase = true) }
+		?.filter { it.name.contains("-debug") == isDebug }
+		?.maxByOrNull { it.lastModified() }
+}
+

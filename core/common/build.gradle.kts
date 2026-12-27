@@ -28,6 +28,8 @@ android {
 }
 
 dependencies {
+	// EditorDecorationRegistry exposes plugin-api types.
+	api(projects.pluginApi)
     api(libs.common.editor)
     api(libs.common.lang3)
     api(libs.common.utilcode) {

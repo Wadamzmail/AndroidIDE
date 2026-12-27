@@ -71,6 +71,9 @@ interface TSLanguageRegistry {
    */
   fun <T : TreeSitterLanguage> getFactory(fileType: String): TreeSitterLanguage.Factory<T>
 
+  /** Removes [factory] from [fileType]. Returns `false` if another factory is registered for it. */
+  fun unregister(fileType: String, factory: TreeSitterLanguage.Factory<*>): Boolean
+
   /**
    * Destroys the language registry, removing all the registered language factory. This must be
    * called only when the application is exiting.

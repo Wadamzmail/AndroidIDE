@@ -1,5 +1,20 @@
 package dev.mutwakil.androidide.app
 
+import dev.mutwakil.androidide.utils.EditorDecorationBridge
+import dev.mutwakil.androidide.projects.builder.BuildService
+import dev.mutwakil.androidide.plugins.manager.services.IdeProjectManipulationServiceImpl
+import dev.mutwakil.androidide.plugins.manager.services.IdeLogServiceImpl
+import dev.mutwakil.androidide.plugins.manager.services.IdeBuildServiceImpl
+import dev.mutwakil.androidide.plugins.manager.core.PluginManager
+import dev.mutwakil.androidide.plugins.base.PluginFragmentHelper
+import dev.mutwakil.androidide.plugins.PluginLogger
+import dev.mutwakil.androidide.lsp.PluginLanguageSupport
+import dev.mutwakil.androidide.lookup.Lookup
+import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
+import dev.mutwakil.androidide.api.LogsProvider
+import dev.mutwakil.androidide.api.BuildOutputProvider
+import android.os.Looper
+import android.os.Handler
 import android.content.Intent
 import android.os.UserManager
 import androidx.appcompat.app.AppCompatDelegate
@@ -50,6 +65,9 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 	private lateinit var application: IDEApplication
 
 	var ideLogcatReader: IDELogcatReader? = null
+		private set
+
+	var pluginManager: PluginManager? = null
 		private set
 
 	val isLoaded: Boolean
@@ -109,6 +127,9 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 				}
 			}
 
+			initializePluginSystem()
+			installPluginCrashLooperGuard()
+
 			app.coroutineScope.launch(Dispatchers.IO) {
 				// color schemes are stored in files
 				// initialize scheme provider on the IO dispatcher
@@ -156,6 +177,13 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 		thread: Thread,
 		exception: Throwable,
 	) {
+		val pluginId = findCrashedPlugin(exception)
+		if (pluginId != null) {
+			// A plugin's own crash must not take the IDE down.
+			handlePluginCrash(pluginId, exception)
+			return
+		}
+
 		writeException(exception)
 
 		// schedule crash handler activity to be shown
@@ -178,6 +206,216 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 		// finally, exit process
 		exitProcess(EXIT_CODE_CRASH)
 	}
+
+	private fun findCrashedPlugin(exception: Throwable): String? =
+		runCatching {
+			pluginManager?.let { pm ->
+				pm.crashTracker.findPluginForStackTrace(exception, pm.getLoadedPluginIds()) {
+					pm.getClassLoaderForPluginId(it)
+				}
+			}
+		}.getOrNull()
+
+	/** Records a crash of [pluginId] (repeated crashes disable it) and tells the UI. */
+	private fun handlePluginCrash(
+		pluginId: String,
+		exception: Throwable,
+	) {
+		runCatching {
+			writeException(exception)
+
+			val manager = pluginManager ?: return
+			val result = manager.recordPluginCrash(pluginId)
+			val wasDisabled = result is PluginManager.CrashResult.Disabled
+			val crashCount =
+				when (result) {
+					is PluginManager.CrashResult.Recorded -> result.crashCount
+					is PluginManager.CrashResult.Disabled -> manager.crashTracker.getCrashCount(pluginId)
+				}
+
+			EventBus.getDefault().post(
+				PluginCrashedEvent(pluginId, result.pluginName, crashCount, wasDisabled, exception.stackTraceToString()),
+			)
+			logger.warn("Plugin crash handled without killing the process: {} (disabled={})", pluginId, wasDisabled)
+		}.onFailure { e ->
+			logger.error("Failed to handle the crash of plugin {}", pluginId, e)
+		}
+	}
+
+	private var lastPluginCrashTime = 0L
+
+	/** Keeps the main looper alive when the exception it threw belongs to a plugin. */
+	private fun installPluginCrashLooperGuard() {
+		Handler(Looper.getMainLooper()).post {
+			while (true) {
+				try {
+					Looper.loop()
+					break
+				} catch (e: Throwable) {
+					val pluginId = findCrashedPlugin(e)
+					if (pluginId != null) {
+						lastPluginCrashTime = System.currentTimeMillis()
+						handlePluginCrash(pluginId, e)
+					} else if (System.currentTimeMillis() - lastPluginCrashTime < COLLATERAL_CRASH_WINDOW_MS) {
+						logger.warn("Suppressing collateral crash after a plugin crash: {}", e.message)
+					} else {
+						IDEApplication.instance.handleUncaughtException(Thread.currentThread(), e)
+						break
+					}
+				}
+			}
+		}
+	}
+
+	@OptIn(DelicateCoroutinesApi::class)
+	private fun initializePluginSystem() {
+		try {
+			val pluginLogger =
+				object : PluginLogger {
+					override val pluginId = "system"
+
+					override fun debug(message: String) = logger.debug(message)
+
+					override fun debug(
+						message: String,
+						error: Throwable,
+					) = logger.debug(message, error)
+
+					override fun info(message: String) = logger.info(message)
+
+					override fun info(
+						message: String,
+						error: Throwable,
+					) = logger.info(message, error)
+
+					override fun warn(message: String) = logger.warn(message)
+
+					override fun warn(
+						message: String,
+						error: Throwable,
+					) = logger.warn(message, error)
+
+					override fun error(message: String) = logger.error(message)
+
+					override fun error(
+						message: String,
+						error: Throwable,
+					) = logger.error(message, error)
+				}
+
+			val manager =
+				PluginManager.getInstance(
+					context = application,
+					eventBus = EventBus.getDefault(),
+					logger = pluginLogger,
+				)
+			pluginManager = manager
+			manager.setLanguageContributionsListener(PluginLanguageSupport::refresh)
+			manager.setActivityProvider { application.getCurrentActiveActivity() }
+			setupBuildServiceProviders()
+			setupProjectManipulationProviders()
+			IdeLogServiceImpl.getInstance().setLogReader(LogsProvider::read)
+			setupPluginInflationErrorHandler()
+
+			GlobalScope.launch {
+				try {
+					manager.loadPlugins()
+					EditorDecorationBridge.init()
+					logger.info("Plugin system initialized")
+				} catch (e: Exception) {
+					logger.error("Failed to load plugins", e)
+				}
+			}
+		} catch (e: Exception) {
+			logger.error("Failed to initialize the plugin system", e)
+		}
+	}
+
+	@OptIn(DelicateCoroutinesApi::class)
+	private fun setupBuildServiceProviders() {
+		val buildServiceImpl = IdeBuildServiceImpl.getInstance()
+
+		buildServiceImpl.setRunAppProvider { callback ->
+			PluginRunAppCoordinator.runApp(application.getCurrentActiveActivity(), callback)
+		}
+
+		buildServiceImpl.setGradleSyncProvider { callback ->
+			GlobalScope.launch(Dispatchers.IO) {
+				try {
+					val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
+					if (buildService == null) {
+						callback.onComplete(false, "Build service not available")
+						return@launch
+					}
+
+					val result = buildService.executeTasks(listOf("generateDebugSources")).get()
+					if (result == null || !result.isSuccessful) {
+						callback.onComplete(false, "Gradle sync failed: ${result?.failure ?: "Unknown error"}")
+					} else {
+						callback.onComplete(true, "Gradle sync completed")
+					}
+				} catch (e: Exception) {
+					logger.error("Failed to sync Gradle", e)
+					callback.onComplete(false, "Error: ${e.message}")
+				}
+			}
+		}
+
+		// The real log, or null. A status message would read as build output to the plugin.
+		buildServiceImpl.setBuildOutputProvider {
+			try {
+				BuildOutputProvider.getBuildOutputContent()
+			} catch (e: Exception) {
+				logger.error("Failed to read build output", e)
+				null
+			}
+		}
+	}
+
+	private fun setupProjectManipulationProviders() {
+		IdeProjectManipulationServiceImpl.getInstance().setAddDependencyProvider { dependency, buildFilePath ->
+			try {
+				addImplementationDependency(File(buildFilePath), dependency)
+			} catch (e: Exception) {
+				logger.error("Error adding dependency", e)
+				false
+			}
+		}
+	}
+
+	/** Adds `implementation("...")` to the first `dependencies` block of [buildFile]. */
+	private fun addImplementationDependency(
+		buildFile: File,
+		dependency: String,
+	): Boolean {
+		if (!buildFile.isFile) return false
+		val content = buildFile.readText()
+		if (content.contains(dependency)) return true
+
+		val lines = content.split("\n").toMutableList()
+		val start = lines.indexOfFirst { it.trimStart().startsWith("dependencies") }
+		if (start == -1) return false
+		var depth = 0
+		for (i in start until lines.size) {
+			depth += lines[i].count { it == '{' } - lines[i].count { it == '}' }
+			if (depth == 0 && lines[i].contains('}')) {
+				if (i == start) return false
+				lines.add(i, "    implementation(\"$dependency\")")
+				buildFile.writeText(lines.joinToString("\n"))
+				return true
+			}
+		}
+		return false
+	}
+
+	private fun setupPluginInflationErrorHandler() {
+		PluginFragmentHelper.onPluginInflationError = { pluginId, error ->
+			logger.error("Plugin layout inflation failed for {}", pluginId, error)
+			handlePluginCrash(pluginId, error)
+		}
+	}
+
+	private const val COLLATERAL_CRASH_WINDOW_MS = 3000L
 
 	private fun writeException(throwable: Throwable?) =
 		runCatching {
@@ -225,6 +463,7 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 			}
 		} else if (event.key == GeneralPreferences.UI_MODE && GeneralPreferences.uiMode != AppCompatDelegate.getDefaultNightMode()) {
 			AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
+			EditorDecorationBridge.refresh()
 		} else if (event.key == GeneralPreferences.SELECTED_LOCALE) {
 			// Use empty locale list if the locale has been reset to 'System Default'
 			val selectedLocale = GeneralPreferences.selectedLocale

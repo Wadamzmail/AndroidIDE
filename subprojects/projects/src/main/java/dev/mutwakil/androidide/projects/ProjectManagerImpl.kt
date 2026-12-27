@@ -17,6 +17,8 @@
 
 package dev.mutwakil.androidide.projects
 
+import kotlinx.coroutines.withContext
+import dev.mutwakil.androidide.utils.Environment
 import androidx.annotation.RestrictTo
 import com.google.auto.service.AutoService
 import com.google.common.collect.ImmutableList
@@ -102,6 +104,10 @@ class ProjectManagerImpl :
 	override var gradleBuild: GradleModels.GradleBuild? = null
 	override var workspace: Workspace? = null
 
+	/** Whether the open project builds a plugin package; `null` until it is set up. */
+	@Volatile
+	internal var pluginProjectCached: Boolean? = null
+
 	override var androidBuildVariants: Map<String, BuildVariantInfo> = emptyMap()
 		private set
 
@@ -122,6 +128,10 @@ class ProjectManagerImpl :
 	suspend fun isGradleSyncNeeded(projectDir: File): Boolean = ProjectSyncHelper.checkSyncNeeded(projectDir)
 
 	override suspend fun setup(gradleBuild: GradleModels.GradleBuild) {
+		pluginProjectCached =
+			projectDirPath.takeIf { it.isNotEmpty() }?.let { dir ->
+				withContext(Dispatchers.IO) { File(dir, Environment.PLUGIN_API_JAR_RELATIVE_PATH).exists() }
+			}
 		this.gradleBuild = gradleBuild
 		this.workspace =
 			Workspace(
@@ -247,6 +257,7 @@ class ProjectManagerImpl :
 	override fun destroy() {
 		log.info("Destroying project manager")
 		this.workspace = null
+		pluginProjectCached = null
 
 
 		/*

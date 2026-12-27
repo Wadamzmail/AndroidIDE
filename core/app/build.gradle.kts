@@ -295,6 +295,9 @@ dependencies {
 	implementation(projects.subprojects.atc)
 	implementation(projects.subprojects.markdownPreviewer)
 	implementation(projects.subprojects.floatingWindow)
+	implementation(projects.pluginApi)
+	implementation(projects.pluginManager)
+	implementation(projects.lsp.external)
 
 	implementation(libs.external.customizable.cardview)
 

@@ -117,7 +117,7 @@ public class SymbolInputAdapter extends RecyclerView.Adapter<SymbolInputAdapter.
     }
 
     if ("\t".equals(text)) {
-      editor.indentOrCommitTab();
+      editor.dispatchTab();
       return;
     }
 

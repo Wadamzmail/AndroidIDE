@@ -52,6 +52,7 @@ dependencies {
     
     api(projects.editor.api)
     api(projects.editor.treesitter)
+    implementation(projects.pluginApi)
 
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.appcompat)

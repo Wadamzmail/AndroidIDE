@@ -85,6 +85,13 @@ interface ActionItem {
     get() = id.hashCode()
 
   /**
+   * Whether the editor toolbar should remove this action when [visible] is false, instead of
+   * keeping it greyed out. Plugin toolbar actions opt in.
+   */
+  val honorVisibility: Boolean
+    get() = false
+
+  /**
    * Prepare the action. Subclasses can modify the visual properties of this action here.
    *
    * @param data The data containing various information about the event.

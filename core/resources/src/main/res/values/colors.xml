@@ -31,5 +31,6 @@
   <!-- Sub-Module Maker Colors -->
   <color name="success">#4CAF50</color>
   <color name="error">#F44336</color>
+  <color name="warning">#FF9800</color>
     
 </resources>

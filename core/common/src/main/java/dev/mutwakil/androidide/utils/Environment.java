@@ -48,6 +48,9 @@ public final class Environment {
 	public static File BIN_DIR;
 	public static File LIB_DIR;
 	public static File PROJECTS_DIR;
+
+	/** Where a plugin project keeps the plugin API jar, relative to its root. */
+	public static final String PLUGIN_API_JAR_RELATIVE_PATH = "libs/plugin-api.jar";
 	public static File REALM_DB_DIR;
 
 	public static File SNIPPETS_DIR;

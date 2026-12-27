@@ -43,6 +43,7 @@ dependencies {
     api(libs.androidx.collection)
 
     api(projects.core.common)
+    implementation(projects.pluginApi)
     api(projects.editor.api)
     api(projects.logging.logger)
 }

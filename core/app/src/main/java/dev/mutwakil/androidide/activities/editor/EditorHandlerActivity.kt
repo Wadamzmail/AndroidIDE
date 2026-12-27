@@ -393,6 +393,53 @@ open class EditorHandlerActivity :
 		setMetricsCarouselUndocked(false)
 	}
 
+	/** [openFile] for callers that cannot take the view as a return value, such as plugins. */
+	fun openFileAsync(
+		file: File,
+		selection: Range? = null,
+		onResult: (CodeEditorView?) -> Unit,
+	) {
+		lifecycleScope.launch {
+			onResult(openFile(file, selection))
+		}
+	}
+
+	/**
+	 * Saves the buffer for [file] whichever tab has focus, and reports whether its content is on
+	 * disk. [outcome] is set inside the non-cancellable section, so it stays truthful for a caller
+	 * whose timeout elapses during the write.
+	 */
+	internal suspend fun saveFileResult(
+		file: File,
+		outcome: AtomicReference<FileSaveOutcome> = AtomicReference(FileSaveOutcome.FAILED),
+	): Boolean {
+		try {
+			withContext(Dispatchers.Main.immediate + NonCancellable) {
+				val index = findIndexOfEditorByFile(file)
+				val view = if (index < 0) null else getEditorAtIndex(index)
+				when {
+					view == null -> outcome.set(FileSaveOutcome.NOT_OPEN)
+					!view.isModified && file.exists() -> outcome.set(FileSaveOutcome.ALREADY_CLEAN)
+					else -> {
+						val result = SaveResult()
+						performFileSave { saveResultInternal(index, result) }
+						val written = !view.isModified && file.exists()
+						outcome.set(if (written) FileSaveOutcome.WRITTEN else FileSaveOutcome.FAILED)
+						// The same follow-ups the UI save paths run.
+						if (written && result.gradleSaved) editorViewModel.isSyncNeeded = true
+						if (written && result.xmlSaved) ProjectManagerImpl.getInstance().generateSources()
+					}
+				}
+			}
+		} catch (e: CancellationException) {
+			throw e
+		} catch (e: Exception) {
+			log.error("Failed to save {}", file.name, e)
+			outcome.set(FileSaveOutcome.FAILED)
+		}
+		return outcome.get().reachedDisk
+	}
+
 	override fun openFileAndSelect(
 		file: File,
 		selection: Range?,

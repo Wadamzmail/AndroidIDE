@@ -171,6 +171,12 @@ abstract class LogViewModel : ViewModel() {
         }
     }
 
+    /** See [LogBuffer.tailFiltered]. */
+    fun tailFiltered(
+        filter: LogFilter,
+        maxEntries: Int,
+    ): Pair<List<LogBuffer.Entry>, Boolean> = buffer.tailFiltered(filter, maxEntries)
+
     fun setFilter(filter: LogFilter) {
         _filter.value = filter
     }
