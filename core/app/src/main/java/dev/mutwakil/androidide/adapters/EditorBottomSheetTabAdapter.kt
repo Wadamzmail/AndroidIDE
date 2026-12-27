@@ -20,7 +20,6 @@ import androidx.collection.LongSparseArray
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.viewpager2.adapter.FragmentStateAdapter
-import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.fragments.DiagnosticsListFragment
 import dev.mutwakil.androidide.fragments.SearchResultFragment
 import dev.mutwakil.androidide.fragments.git.GitBottomSheetFragment
@@ -29,6 +28,7 @@ import dev.mutwakil.androidide.fragments.output.BuildOutputFragment
 import dev.mutwakil.androidide.fragments.output.IDELogFragment
 import dev.mutwakil.androidide.plugins.IPlugin
 import dev.mutwakil.androidide.plugins.extensions.UIExtension
+import dev.mutwakil.androidide.plugins.manager.core.PluginManager
 import dev.mutwakil.androidide.plugins.manager.fragment.PluginFragmentFactory
 import dev.mutwakil.androidide.resources.R
 import org.slf4j.LoggerFactory
@@ -234,7 +234,7 @@ class EditorBottomSheetTabAdapter(
 	) {
 		try {
 			val plugin = pluginExtensions[tabItemId] as? IPlugin ?: return
-			val pluginManager = IDEApplication.getPluginManager() ?: return
+			val pluginManager = PluginManager.getInstance() ?: return
 			val classLoader = pluginManager.getClassLoaderForPlugin(plugin) ?: return
 			PluginFragmentFactory.registerPluginClassLoader(
 				pluginIdsByTabItemId[tabItemId] ?: "unknown",
@@ -247,7 +247,7 @@ class EditorBottomSheetTabAdapter(
 	}
 
 	private fun addPluginTabs() {
-		val pluginManager = IDEApplication.getPluginManager() ?: return
+		val pluginManager = PluginManager.getInstance() ?: return
 		val pluginTabs =
 			pluginManager
 				.getAllPluginInstances()

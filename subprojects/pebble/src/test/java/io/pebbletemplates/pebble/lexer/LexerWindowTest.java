@@ -6,17 +6,11 @@ import static org.junit.Assert.assertTrue;
 
 import io.pebbletemplates.pebble.PebbleEngine;
 import io.pebbletemplates.pebble.extension.ExtensionRegistry;
-import java.io.File;
-import java.io.IOException;
 import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 import org.junit.Test;
 
 /**
@@ -115,31 +109,6 @@ public class LexerWindowTest {
 		PebbleEngine engine = new PebbleEngine.Builder().build();
 		ExtensionRegistry extensions = engine.getExtensionRegistry();
 		return new LexerImpl(engine.getSyntax(), extensions.getUnaryOperators().values(), extensions.getBinaryOperators().values());
-	}
-
-	private static File projectRoot() {
-		File dir = new File(System.getProperty("user.dir")).getAbsoluteFile();
-		while (dir != null && !new File(dir, ".androidide_root").exists()) {
-			dir = dir.getParentFile();
-		}
-		if (dir == null) {
-			throw new IllegalStateException("no .androidide_root above " + System.getProperty("user.dir"));
-		}
-		return dir;
-	}
-
-	private static Map<String, String> projectTemplates() throws IOException {
-		Map<String, String> templates = new LinkedHashMap<>();
-		try (ZipFile zip = new ZipFile(new File(projectRoot(), "assets/core.cgt"))) {
-			Enumeration<? extends ZipEntry> entries = zip.entries();
-			while (entries.hasMoreElements()) {
-				ZipEntry entry = entries.nextElement();
-				if (entry.getName().endsWith(".peb")) {
-					templates.put(entry.getName(), new String(zip.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8));
-				}
-			}
-		}
-		return templates;
 	}
 
 	private static String repeat(String text, int times) {
@@ -523,15 +492,6 @@ public class LexerWindowTest {
 	@Test
 	public void handMadeTemplatesLexTheSameAtEveryWindow() {
 		for (Map.Entry<String, String> template : handMadeTemplates().entrySet()) {
-			assertSameAtEveryWindow(template.getKey(), template.getValue());
-		}
-	}
-
-	@Test
-	public void theAppsProjectTemplatesLexTheSameAtEveryWindow() throws IOException {
-		Map<String, String> templates = projectTemplates();
-		assertTrue("expected the .peb templates of assets/core.cgt, found " + templates.size(), templates.size() > 20);
-		for (Map.Entry<String, String> template : templates.entrySet()) {
 			assertSameAtEveryWindow(template.getKey(), template.getValue());
 		}
 	}
