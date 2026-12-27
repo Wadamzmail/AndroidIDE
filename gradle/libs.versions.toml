@@ -6,7 +6,7 @@ junit-jupiter = "5.10.2"
 kotlin = "2.3.21"
 kotlin-coroutines = "1.10.2"
 tree-sitter = "4.3.3"
-editor = "0.23.6"
+editor = "0.24.7"
 glide = "4.16.0"
 androidx-vectordrawable = "1.2.0"
 androidx-navigation = "2.9.7"
@@ -133,8 +133,8 @@ androidide-ts-log = { module = "com.itsaky.androidide.treesitter:tree-sitter-log
 androidide-ts-xml = { module = "com.itsaky.androidide.treesitter:tree-sitter-xml", version.ref = "tree-sitter" }
 
 # Common
-common-editor = { module = "io.github.Rosemoe.sora-editor:editor", version.ref = "editor" }
-common-editor-textmate = { module = "io.github.Rosemoe.sora-editor:language-textmate", version.ref = "editor" }
+common-editor = { module = "io.github.rosemoe:editor", version.ref = "editor" }
+common-editor-textmate = { module = "io.github.rosemoe:language-textmate", version.ref = "editor" }
 common-utilcode = { module = "com.blankj:utilcodex", version = "1.31.1" }
 common-glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 common-glide_ap = { module = "com.github.bumptech.glide:compiler", version.ref = "glide" }

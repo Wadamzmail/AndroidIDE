@@ -81,7 +81,7 @@ on-activate = '''
   install_sdk_tools_if_required \
     "build-tools;36.0.0" \
     "cmake;3.31.6" \
-    "platforms;android-36" \
+    "platforms;android-37.0" \
     "platform-tools" \
     "ndk;29.0.14206865"
 '''
