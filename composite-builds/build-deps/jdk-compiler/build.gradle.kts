@@ -20,15 +20,6 @@ plugins {
   id("dev.mutwakil.androidide.build.propsparser")
 }
 
-tasks.withType<JavaCompile>().configureEach {
-  options.compilerArgs.addAll(
-    listOf(
-      "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED",
-      "--add-exports=java.base/sun.reflect.annotation=ALL-UNNAMED",
-    )
-  )
-}
-
 dependencies {
   api(projects.buildDeps.javaCompiler)
 }

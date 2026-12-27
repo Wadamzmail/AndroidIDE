@@ -24,6 +24,7 @@
  */
 package dev.mutwakil.androidide.zipfs2;
 
+import java.nio.Buffer;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -758,8 +759,8 @@ public class ZipFileSystem extends FileSystem {
                             ByteBuffer bb = ByteBuffer.wrap(buf);
                             int n;
                             while ((n = is.read(buf)) != -1) {
-                                bb.position(0);
-                                bb.limit(n);
+                                ((Buffer) bb).position(0);
+                                ((Buffer) bb).limit(n);
                                 sbc.write(bb);
                             }
                         }
@@ -1147,8 +1148,8 @@ public class ZipFileSystem extends FileSystem {
     final long readFullyAt(byte[] buf, int off, long len, long pos)
             throws IOException {
         ByteBuffer bb = ByteBuffer.wrap(buf);
-        bb.position(off);
-        bb.limit((int) (off + len));
+        ((Buffer) bb).position(off);
+        ((Buffer) bb).limit((int) (off + len));
         return readFullyAt(bb, pos);
     }
 
@@ -1973,8 +1974,8 @@ public class ZipFileSystem extends FileSystem {
             // readFullyAt()
             long n;
             ByteBuffer bb = ByteBuffer.wrap(b);
-            bb.position(off);
-            bb.limit(off + len);
+            ((Buffer) bb).position(off);
+            ((Buffer) bb).limit(off + len);
             synchronized (zfch) {
                 n = zfch.position(pos).read(bb);
             }

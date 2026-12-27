@@ -9,7 +9,6 @@
 	<string name="btn_later">Nanti</string>
 	<string name="btn_restart_now">Mulai ulang sekarang</string>
 	<string name="by_author">oleh %1$s</string>
-	<string name="cd_add">Tambah</string>
 	<string name="cd_navigate_back">Kembali</string>
 	<string name="cd_plugin_crash_view_logs">Tampilkan log crash</string>
 	<string name="checkbox_delete_source_after_install">Hapus file instalasi setelah terinstal</string>

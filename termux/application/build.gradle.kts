@@ -23,8 +23,7 @@ import dev.mutwakil.androidide.build.config.BuildConfig
 import dev.mutwakil.androidide.plugins.TerminalBootstrapPackagesPlugin
 
 plugins {
-    id("com.android.library")
-    id("kotlin-android")
+    alias(libs.plugins.android.library)
 }
 
 apply {

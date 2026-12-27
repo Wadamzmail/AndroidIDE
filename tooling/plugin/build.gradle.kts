@@ -23,8 +23,8 @@ import dev.mutwakil.androidide.build.config.ProjectConfig
 
 plugins {
   id("java-gradle-plugin")
-  id("org.jetbrains.kotlin.jvm")
-  id("com.vanniktech.maven.publish.base")
+  alias(libs.plugins.kotlin.jvm)
+  alias(libs.plugins.maven.publish)
 }
 
 

@@ -25,6 +25,7 @@
 
 package openjdk.tools.javac.tree;
 
+import dev.mutwakil.androidide.compat.Java8Compat;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.util.List;
@@ -1241,7 +1242,7 @@ public abstract class DCTree implements DocTree {
 
         @Override
         public boolean isBlank() {
-            return text.isBlank();
+            return Java8Compat.isBlank(text);
         }
 
         @Override @DefinedBy(Api.COMPILER_TREE)

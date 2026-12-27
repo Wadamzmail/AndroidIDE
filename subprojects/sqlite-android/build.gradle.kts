@@ -2,7 +2,7 @@ import dev.mutwakil.androidide.build.config.BuildConfig
 import dev.mutwakil.androidide.plugins.NoDesugarPlugin
 
 plugins {
-	id("com.android.library")
+	alias(libs.plugins.android.library)
 }
 
 apply {

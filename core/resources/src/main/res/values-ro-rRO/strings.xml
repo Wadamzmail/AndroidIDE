@@ -1,485 +1,1261 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-  <!-- AndroidIDE -->
-  <string name="copy" tools:override="true">Copiere</string>
-  <string name="terminal_more">More…</string>
-  <string name="text_to_search">Text to search</string>
-  <string name="about_option_email">Email</string>
-  <string name="about_option_website">Website</string>
-  <string name="about_footer">AndroidIDE %1$s for %2$s</string>
-  <string name="about_subtitle">Simplu, un IDE pentru Android</string>
-  <string name="msg_get_package_failed">Nu s-a putut extrage numele pachetului!</string>
-  <string name="msg_need_help">Dacă întâmpinați probleme în timp ce utilizați AndroidIDE sau la construirea de aplicații Android, vă puteți alătura Grupului Telegram pentru a solicita ajutor acolo.  De asemenea, puteți trimite sugestii pe e-mailul nostru.</string>
-  <string name="need_help">Ai nevoie de ajutor?</string>
-  <string name="ide_preferences">Preferințte IDE</string>
-  <string name="discussions_on_telegram">Discută pe Telegram</string>
-  <string name="official_tg_channel">Canal Telegram Oficial</string>
-  <string name="msg_empty_view">Nu există date</string>
-  <string name="title_terminal">Terminal</string>
-  <string name="reset">Resetare</string>
-  <string name="app_logs">Log Aplicație</string>
-  <string name="ide_logs">Log IDE</string>
-  <!-- LSP, Diagnostics & Completions -->
-  <string name="get_started">Începe</string>
-  <string name="msg_cannot_perform_fix">Nu se poate efectua remedierea rapidă</string>
-  <string name="msg_performing_actions">Se efectuează o acțiune de cod…</string>
-  <string name="msg_api_info_since">De la API %s</string>
-  <string name="msg_api_info_removed">Eliminat în API %s</string>
-  <string name="msg_api_info_deprecated">Învechit în API %s</string>
-  <string name="msg_finding_references">Se caută referințe…</string>
-  <string name="msg_finding_definition">Se caută definiția…</string>
-  <string name="msg_no_definition">Definiția nu a fost găsită</string>
-  <!-- Build Tools Installation -->
-  <string name="msg_no_references">Nu au fost găsite referințe</string>
-  <string name="view_diags">Diagnostică</string>
-  <string name="title_installation_failed">Instalarea a eșuat</string>
-  <string name="msg_picked_isnt_dir">Fișierul ales nu este un director!</string>
-  <string name="please_wait">Te rog asteapta un moment …</string>
-  <!-- Project Builder -->
-  <string name="title_unsupported_device">Device Not Supported</string>
-  <string name="msg_unsupported_device">You are using %1$s variant of AndroidIDE on a %2$s-only device. This configuration is not supported. Please install the %2$s variant of AndroidIDE.</string>
-  <string name="title_clear_output">Șterge Log</string>
-  <string name="build_output">Log Ieșire</string>
-  <string name="quick_run_debug">Rulare rapidă</string>
-  <string name="msg_sync_needed">Fișierele Gradle s-au schimbat. Vă rugăm să reconstruiți proiectul pentru a sincroniza dependențele și configurațiile.</string>
-  <string name="preparing">Pregătire</string>
-  <string name="preparing_first">Pregătirea. Prima generare poate dura până la 10–15 minute!</string>
-  <string name="msg_installing_gradlew">Gradle Wrapper nu este disponibil!\nSe instalează unul implicit. Gradle v7.4 va fi descărcat dacă este necesar.</string>
-  <string name="run">Rulare</string>
-  <!-- Project -->
-  <string name="title_first_build">Prima compilație</string>
-  <string name="msg_first_build">Aceasta este prima dată când ați instalat AndroidIDE. Prima construcție necesită de obicei timp, deoarece Gradle descarcă toate dependențele și pluginurile. Acest proces poate dura aproximativ 10–15 minute. Dar asta depinde în totalitate de conexiunea dvs. la rețea.\n\nVă rugăm să aveți răbdare …</string>
-  <string name="create_project">Creați proiect</string>
-  <string name="minimum_sdk">SDK minim</string>
-  <string name="new_project">Proiect nou</string>
-  <string name="package_name">Numele pachetului</string>
-  <string name="project_app_name">Numele aplicatiei</string>
-  <string name="msg_create_new_project_greeting">Începe noul tău proiect minunat!</string>
-  <string name="title_confirm_open_project">Deschid ultimul proiect?</string>
-  <string name="msg_confirm_open_project">Doriți să deschideți ultimul proiect deschis? Proiectul deschis a fost:\n%s</string>
-  <string name="title_close_project">Închideți acest proiect</string>
-  <string name="msg_opened_project_does_not_exist">Ultimul proiect deschis nu există!</string>
-  <string name="msg_create_new_project">Creați un nou proiect</string>
-  <string name="msg_open_existing_project">Deschide proiectul existent</string>
-  <string name="title_confirm_project_close">Închide proiectul</string>
-  <!-- Templates -->
-  <string name="msg_confirm_project_close">Sigur doriți să închideți acest proiect? Toți demonii Gradle porniți vor fi opriți după ce acest proiect este închis.</string>
-  <string name="template_basic">Proiect de bază</string>
-  <string name="template_empty">Proiect gol</string>
-  <string name="template_navigation_drawer">Proiect de sertar de navigare</string>
-  <string name="template_navigation_tabs">Bară de navigare Navigation Activity</string>
-  <string name="template_tabs">Activitate cu tab-uri</string>
-  <string name="template_no_activity">Fără Activity</string>
-  <string name="template_no_AndroidX">No AndroidX</string>
-  <!-- Files -->
-  <string name="save">salvare</string>
-  <string name="menu_find">Căutare</string>
-  <string name="menu_find_file">Găsiți în fișier</string>
-  <string name="menu_find_project">Găsiți în proiect</string>
-  <string name="msg_search_modules">Căutați în module</string>
-  <string name="msg_no_modules">Nu s-au găsit module în proiect</string>
-  <string name="hint_find_project_filter">Filtrați extensiile de fișiere (opțional)</string>
-  <string name="msg_find_project_filter">Separat de \'|\'</string>
-  <string name="msg_empty_search_query">Vă rugăm să introduceți text</string>
-  <string name="msg_select_search_modules">Selectați modulele de căutat</string>
-  <string name="msg_searching_project">Căutare în proiect, vă rugăm să așteptați…</string>
-  <string name="view_search_results">Rezultatele cautarii</string>
-  <string name="project_created_successfully">Proiect creat cu succes!</string>
-  <string name="project_creation_failed">Failed to create project</string>
-  <string name="msg_folder_creation_failed">Nu s-a putut crea folderul!</string>
-  <string name="msg_file_creation_failed">Esuare in crearea fisierului!</string>
-  <string name="msg_layout_file_creation_failed">Failed to create layout file!</string>
-  <string name="msg_folder_created">Dosar creat cu succes!</string>
-  <string name="msg_file_created">Fișier creat cu succes!</string>
-  <string name="msg_folder_exists">Dosarul există deja!</string>
-  <string name="msg_file_exists">Fisierul există deja!</string>
-  <string name="msg_layout_file_exists">Layout file already exists!</string>
-  <string name="msg_invalid_name">Nume invalid!</string>
-  <string name="text_create">crează</string>
-  <string name="msg_can_contain_slashes">Dacă calea conține Separator de fișiere (\'/\'), atunci directoarele necesare (părinte) vor fi create dacă nu există.</string>
-  <string name="folder_name">Numele dosarului</string>
-  <string name="file_name">Nume de fișier</string>
-  <string name="new_name">Nume nou</string>
-  <string name="new_file">Fișier nou</string>
-  <string name="create_auto_layout">Create layout file</string>
-  <string name="new_java_class">Noua clasă Java</string>
-  <string name="new_xml_resource">Nouă resursă XML</string>
-  <string name="new_folder">Dosar nou</string>
-  <string name="title_confirm_delete">Confirmă ștergerea</string>
-  <string name="msg_confirm_delete">Ești sigur că vrei să ștergi:\n%s?</string>
-  <string name="copied">Copiat cu succes!</string>
-  <string name="msg_rename_file">Introduceți un nume nou pentru fisier/dosar.</string>
-  <string name="renamed">Redenumit cu succes!</string>
-  <string name="rename_failed">Imposibil de redenumit fișierul!</string>
-  <string name="deleted">Șters cu succes!</string>
-  <string name="delete_failed">Imposibil de șters fișierul!</string>
-  <string name="copy_path">Copiere traseu</string>
-  <string name="rename_file">Redenumire</string>
-  <string name="delete_file">Ștergere</string>
-  <string name="action_closeAll">Închide toate</string>
-  <string name="action_closeOthers">Închide restul</string>
-  <string name="action_closeThis">Închide această filă</string>
-  <string name="all_saved">Toate fișierele salvate!</string>
-  <string name="save_failed">Failed to save files</string>
-  <string name="msg_newfile_dest">Destinație: %s/</string>
-  <string name="restype_drawable">Drawable</string>
-  <string name="restype_layout">Layout</string>
-  <string name="restype_menu">Meniu</string>
-  <string name="restype_other">Altele</string>
-  <string name="classtype_class">Class</string>
-  <string name="classtype_activity">Activity</string>
-  <string name="title_interface">Interfață</string>
-  <string name="classtype_enum">Enum</string>
-  <string name="msg_failed_list_files">Nu a reușit de listat fișierele de proiect!</string>
-  <!-- Code Editor -->
-  <string name="open_with">Descide cu…</string>
-  <string name="undo">Anulare</string>
-  <string name="redo">Refacere</string>
-  <!-- Preferences -->
-  <string name="title_change_text_size">Dimensiunea fontului editorului</string>
-  <string name="idepref_about_title">Despre AndroidIDE</string>
-  <string name="idepref_build_clearCache_title">Curăță cache-ul Gradle</string>
-  <string name="idepref_build_clearCache_summary">Goliți directorul cache Gradle. Acest lucru va șterge toate dependențele descărcate de Gradle. Fișierele necesare vor fi descărcate din nou la următoarea generare.</string>
-  <string name="idepref_build_customgradlecommands_title">Comenzi Gradle suplimentare</string>
-  <string name="idepref_build_customgradlecommands_summary">Alegeți comenzi suplimentare care vor fi adăugate în timpul executării fiecărei activități</string>
-  <string name="idepref_editor_fontsize_title">Dimensiunea fontului</string>
-  <string name="idepref_editor_fontsize_summary">Dimensiunea fontului editorului</string>
-  <string name="idepref_editor_paintingflags_title">Non-printable painting flags</string>
-  <string name="idepref_editor_paintingflags_summary">Choose what non-printable characters should be drawn by the editor</string>
-  <string name="idepref_editor_word_wrap_title">Word Wrap</string>
-  <string name="idepref_editor_word_wrap_summary">Utilizați wordwrap al editorului</string>
-  <string name="idepref_editor_use_magnifier_title">Activați lupa</string>
-  <string name="idepref_editor_use_magnifier_summary">Mărirea textului în poziția cursorului în timp ce selectați textul în editor</string>
-  <string name="idepref_editor_title">Editor</string>
-  <string name="idepref_build_title">Generează &amp; Rulează</string>
-  <string name="title_open_projects">Deschide ultimul proiect</string>
-  <string name="msg_open_projects">Dacă este activat, IDE va preântâmpina despre ultimul proiect deschis și va fi redeschis la următoarea pornire.</string>
-  <string name="title_confirm_project_open">Confirmați deschiderea proiectului</string>
-  <string name="msg_confirm_project_open">Întrebați înainte de a deschide ultimul proiect deschis.</string>
-  <string name="title_default_shell">Utilizați shell-ul sistemului în terminal</string>
-  <string name="msg_default_shell">Dacă este activat, \'/system/bin/sh\' va fi utilizat în terminal.</string>
-  <string name="title_general">General</string>
-  <string name="title_tab_size">Mărime Tab</string>
-  <string name="msg_tab_size">Specificarea numărului de spații pentru TAB</string>
-  <string name="msg_preferences">Preferințe</string>
-  <string name="pref_changelog">Changelog</string>
-  <string name="msg_editor_font_size">Vă rugăm să alegeți dimensiunea implicită a fontului editorului :</string>
-  <string name="msg_clear_cache">Acest lucru va șterge directorul cache creat de Gradle. Dacă îl ștergeți, următoarea versiune poate dura un pic mai mult decât în mod normal, deoarece Gradle va descărca din nou fișierele necesare.\n\nSunteți sigur că doriți să ștergeți cache-urile?</string>
-  <!-- Error Messages used while Logging -->
-  <!-- Layout preview and designer -->
-  <string name="title_preview_layout">Previzualizare Layout</string>
-  <string name="title_viewaction_delete">Ștergere</string>
-  <string name="msg_yesno_def_title">Vă rugăm să confirmați</string>
-  <string name="msg_yesno_def_message">Eşti sigur?</string>
-  <string name="msg_empty_ui_layout">Nu au fost adăugate View-uri. Faceți clic pentru a adăuga.</string>
-  <string name="msg_generate_xml_failed">Nu s-a reușit să se genereze codul XML</string>
-  <string name="title_generating_xml">Generarea codului XML</string>
-  <string name="msg_swipe_up">Trageți cu degetul în sus pentru jurnale și multe altele.</string>
-  <string name="msg_ide_crashed">AndroidIDE s-a oprit</string>
-  <string name="msg_report_crash">Vă rugăm să deschideți o problemă pe github cu următorul stacktrace :</string>
-  <string name="msg_crash_report_hint">Faceți clic pe butonul de mai jos pentru a copia jurnalul și a deschide pagina de probleme.</string>
-  <string name="msg_copy_report_action">Copiere și raportarea</string>
-  <string name="title_translations">Traduceri</string>
-  <string name="action_expand_selection">Extinderea selecției</string>
-  <string name="idepref_java_matchLower_title">Match completions in lower case</string>
-  <string name="title_common">Comun</string>
-  <string name="title_files_unsaved">Fișiere nesalvate</string>
-  <string name="msg_files_unsaved">Unele fișiere nu sunt salvate. Doriți să le salvați înainte de închidere? Fișierele nesalvate sunt: \n%s</string>
-  <string name="idepref_editor_autoSave_title">Salvare înainte de închiderea fișierelor</string>
-  <string name="idepref_editor_autoSave_summary">Salvați fișierele înainte de a le închide. Aceasta este o caracteristică experimentală. Este de așteptat să salvați singur fișierele.</string>
-  <string name="idepref_java_matchLower_summary">Dacă este activată, atunci tastarea unei litere mici sau majuscule va sugera numele claselor, precum și membrii domeniului de aplicare.</string>
-  <string name="idepref_editor_ligatures_title">Ligaturi de fonturi</string>
-  <string name="idepref_editor_ligatures_summary">Ligaturi de fonturi activate/dezactivate</string>
-  <string name="yes">Da</string>
-  <string name="no">Nu</string>
-  <string name="msg_viewaction_add_attr">Adăugare atribut</string>
-  <string name="msg_file_tree">Arbore de fișiere</string>
-  <string name="hint_attr_value">Valoarea atributului</string>
-  <string name="title_format_code">Formatarea codului</string>
-  <string name="idepref_java_useGoogleStyle_title">Utilizarea formatării codului Stil Java Google</string>
-  <string name="idepref_java_useGoogleStyle_summary">Utilizați configurația de formatare a codului Stil Java Google pentru formatarea codului sursă Java.</string>
-  <string name="idepref_visiblePassword_title">Semnalizare parolă vizibilă</string>
-  <string name="idepref_visiblePassword_summary">Utilizați pentru semnalizatorul de tip de intrare a parolei vizibile în editor. Acest lucru face ca tastatura moale să nu propună sugestii.</string>
-  <string name="previous">Precedent</string>
-  <string name="title_gradle_service_notification_ticker">Serviciul de compilare Gradle a pornit</string>
-  <string name="title_gradle_service_notification">Gradle serviciu de compilare</string>
-  <string name="title_cancel_build">Anulare compilare</string>
-  <string name="msg_initializing_project">Inițializarea proiectului</string>
-  <string name="msg_project_initialized">Proiect inițializat</string>
-  <string name="msg_project_initialization_failed">Inițializarea proiectului nu a reușit</string>
-  <string name="msg_project_not_initialized">Proiectul nu este inițializat</string>
-  <string name="msg_replacement">Înlocuire</string>
-  <string name="title_sync_project">Sincronizare proiect</string>
-  <string name="wizard_save_location">Salvare locație</string>
-  <string name="wizard_language">Limba Priectului</string>
-  <string name="next">Următorul</string>
-  <string name="exit">Ieșire</string>
-  <string name="idepref_title_customGradleInstallation">Instalare personalizată Gradle</string>
-  <string name="idepref_msg_customGradleInstallation">Specificați o instalare Gradle particularizată de utilizat pentru compilare. Acest lucru suprascrie versiunea specificată în gradle-wrapper.properties.</string>
-  <string name="msg_gradle_installation_path">Calea spre Gradle</string>
-  <string name="msg_gradle_installation_input_help">Lăsați gol pentru a folosi Gradle wrapper.</string>
-  <string name="build_status_idle">Nici o compilare în progres</string>
-  <string name="build_status_in_progress">Compilare în progres…</string>
-  <string name="build_status_failed">Compilarea nu a reușit. Consultați Log-ul pentru mai multe detalii.</string>
-  <string name="build_status_sucess">Compilare reușită!</string>
-  <string name="msg_output_text_extraction_failed">Nu am reușit să iau text din editor</string>
-  <string name="err_invalid_data_by_intent">Intent-ul a returnat date nevalide</string>
-  <string name="msg_select_from_primary_storage">Selectarea unui director din spațiul de stocare principal</string>
-  <string name="err_authority_not_allowed">Authority \'%s\' not allowed</string>
-  <string name="idepref_useIcu_title">Use ICU lib</string>
-  <string name="idepref_useIcu_summary">Use ICU library to use retrive word edges for double-tap and long-press word selection.</string>
-  <!--The text sorrounded with '@@' is spanned as clickable.-->
-  <!--There must be exactly two '@@' sorrounding the text that should be clickable.-->
-  <string name="msg_swipe_for_output">Swipe up for @@build output@@.</string>
-  <string name="idepref_editor_useSoftTabs_title">Use soft tab</string>
-  <string name="idepref_editor_useSoftTabs_summary">Choose whether to use spaces instead of tab character (\\t).</string>
-  <string name="btn_donate">Donate</string>
-  <string name="btn_docs">Documentation</string>
-  <string name="btn_close">Close</string>
-  <string name="msg_ignore_case">Ignore case</string>
-  <string name="msg_use_regex">Use regex</string>
-  <string name="idepref_buildnrun_summary">Configure the Gradle build.</string>
-  <string name="configure">Configure</string>
-  <string name="about">About</string>
-  <string name="idepref_github_summary">AndroidIDE is open source!</string>
-  <string name="idepref_channel_summary">Subscribe for latest updates.</string>
-  <string name="idepref_group_summary">Discuss featues, bugs and improvements here.</string>
-  <string name="idepref_changelog_summary">What\'s new in this version?</string>
-  <string name="idepref_about_summary">More about AndroidIDE.</string>
-  <string name="idepref_general_summary">General IDE configuration.</string>
-  <string name="idepref_editor_summary">Configure the editor.</string>
-  <string name="idepref_xml_trimFinalNewLine_title">Trim final new line</string>
-  <string name="idepref_xml_insertFinalNewLine_title">Insert final new line</string>
-  <string name="idepref_xml_trimFinalNewLine_summary">Remove extra empty line at the end of file</string>
-  <string name="idepref_xml_insertFinalNewLine_summary">Inserts an empty new line at the end of file.</string>
-  <string name="idepref_xml_splitAttributes_title">Split attributes</string>
-  <string name="idepref_xml_splitAttributes_summary">Format attributes on new line</string>
-  <string name="idepref_xml_joinCDataLines_title">Join CDATA lines</string>
-  <string name="idepref_xml_joinCDataLines_summary">Normalize content inside CDATA.</string>
-  <string name="idepref_xml_joinComment_title">Join comment lines</string>
-  <string name="idepref_xml_joinComment_summary">Normalize content inside comments.</string>
-  <string name="idepref_xml_joinContent_title">Join content lines</string>
-  <string name="idepref_xml_joinContent_summary">Normalize content inside elements.</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_title">Spațiu înainte de eticheta de închidere goală</string>
-  <string name="idepref_xml_spaceBeforeEmptyClose_summary">Introduceți spațiu înainte de auto închidere tag-ul sfârșitul paranteză.</string>
-  <string name="idepref_xml_preserveEmptyContent_title">Păstrarea conținutului gol</string>
-  <string name="idepref_xml_preserveEmptyContent_summary">Păstrați conținutul gol în interiorul elementelor (spații, linii noi, file etc.).</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_title">Păstrare sfârșituri de linie atribut</string>
-  <string name="idepref_xml_preserveAttrLineBreaks_summary">Păstrare spațiul de linie între atribute.</string>
-  <string name="idepref_xml_closingBrackNewLine_title">Paranteză de închidere pe linie nouă</string>
-  <string name="idepref_xml_closingBrackNewLine_summary">Plasați paranteza de închidere pe o linie nouă.</string>
-  <string name="idepref_xml_trimTrailingWs_title">Decuparea spațiului la final</string>
-  <string name="idepref_xml_trimTrailingWs_summary">Eliminați spațiile suplimentare de la sfârșitul liniilor.</string>
-  <string name="idepref_maxLineWidth_title">Lățimea maximă a liniei</string>
-  <string name="idepref_maxLineWidth_summary">Numărul maxim de caractere pe care ar trebui să le aibă o linie.</string>
-  <string name="idepref_splitAttrIndentSize_title">Dimensiune indentare atribute scindare</string>
-  <string name="idepref_splitAttrIndentSize_summary">Numărul de spații de indexat pentru atributele divizate.</string>
-  <string name="idepref_preservedNewLines_title">Linii noi păstrate</string>
-  <string name="idepref_preservedNewLines_summary">Numărul maxim de sfârșituri de linie continue care trebuie păstrate.</string>
-  <string name="idepref_emptyElements_title">Comportamentul elementelor goale</string>
-  <string name="idepref_emptyElements_summary">Alegerea comportamentului de formatare pentru elementele goale.</string>
-  <string name="xml_formatting_options">XML opțiune de formatares</string>
-  <string name="xml_formatting_options_summary">Configurarea formatterului XML</string>
-  <string name="idepref_customFont_title">Folosește fontul particularizat</string>
-  <string name="idepref_customFont_summary">Dacă este activat, fișierul din \"/data/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf\" va fi folosit ca font în Editor.</string>
-  <string name="msg_installing_apk">Instalez APK…</string>
-  <string name="msg_action_open_application">Doriți să deschideți aplicația?</string>
-  <string name="title_gradle_service_notification_channel">AndroidIDE Gradle build service</string>
-  <string name="msg_hex_color_code">Culoarea Hex</string>
-  <string name="msg_color_picker_pick">Alege</string>
-  <string name="msg_chmod_exec">Setarea permisiunilor executabile…</string>
-  <string name="msg_linking">Leg %1$s cu %2$s</string>
-  <string name="msg_extracting_hooks">Extragerea bibliotecilor de cârlige (hook)…</string>
-  <string name="msg_empty_package">Numele pachetului este gol</string>
-  <string name="msg_package_is_not_valid">Numele pachetului nu este valid</string>
-  <string name="msg_package_is_to_long">Numele pachetului este prea lung</string>
-  <string name="msg_package_not_valid_char_1">Caracterul \'_\' nu poate fi primul caracter dintr-un segment de pachete</string>
-  <string name="msg_package_not_use_digit_first">O cifră nu poate fi primul caracter dintr-un segment de pachete</string>
-  <string name="msg_package_not_valid_char_2">Caracterul \"%1$s\" nu este permis în numele pachetelor de aplicații Android</string>
-  <string name="msg_package_mus_have_dot">Ambalajul trebuie să aibă cel puțin un \'.\' separator</string>
-  <string name="action_import_classes">Importă clasă(e)</string>
-  <string name="action_generate_setters_getters">Generează setters/getters</string>
-  <string name="action_add_throws">Adaugă \'throws\'</string>
-  <string name="action_comment_line">Comentează linia</string>
-  <string name="action_create_missing_method">Crearea metodei lipsă</string>
-  <string name="action_convert_to_block">Conversia în bloc</string>
-  <string name="action_generate_constructor">Generarea constructorului</string>
-  <string name="action_implement_abstract_methods">Implementarea metodei(metodelor) abstracte</string>
-  <string name="action_remove_class">Elimină clasa</string>
-  <string name="action_remove_method">Elimină metoda</string>
-  <string name="action_remove_unused_throws">Eliminați aruncările neutilizate</string>
-  <string name="action_suppress_unchecked_warning">Suprima \'unchecked\' avertismentul</string>
-  <string name="action_uncomment_line">Decomentează linia</string>
-  <string name="action_convert_to_statement">Conversie la instrucțiune</string>
-  <string name="msg_select_fields">Selectarea câmpurilor</string>
-  <string name="msg_no_fields_selected">Nu sunt selectate câmpuri</string>
-  <string name="msg_no_fields_found">Nu s-au găsit câmpuri</string>
-  <string name="action_override_superclass_methods">Suprascrie metodele superclass</string>
-  <string name="msg_no_methods_selected">Nu ati selectat nici o metodă</string>
-  <string name="msg_cannot_override_methods">Imposibil de suprascris metode</string>
-  <string name="msg_cannot_generate_setters_getters">Imposibilitatea de a genera setters și getters</string>
-  <string name="msg_select_methods">Selectarea metodelor de suprascriere</string>
-  <string name="msg_no_overridable_methods">Imposibil de găsit o metodă suprascrisă</string>
-  <string name="action_goto_definition">Du-te la definiție</string>
-  <string name="action_find_references">Caută referințe</string>
-  <string name="action_generate_toString">Generează toString()</string>
-  <string name="action_remove_unused_imports">Eliminarea importurilor neutilizate</string>
-  <string name="action_organize_imports">Organizarea importurilor</string>
-  <string name="msg_cannot_generate_toString">Imposibil de generat implementarea toString()</string>
-  <string name="msg_toString_overridden">toString() este deja suprascris</string>
-  <string name="action_generate_missing_constructor">Generarea constructorului lipsă</string>
-  <string name="msg_cannot_generate_constructor">Imposibil de generat constructor</string>
-  <string name="msg_constructor_available">Un constructor cu aceleași tipuri de parametri este deja disponibil</string>
-  <string name="replace">Înlocuire</string>
-  <string name="replaceAll">Înlocuiți toate</string>
-  <string name="title_run_tasks">Rularea activităților</string>
-  <string name="hint_search_tasks">Activități de căutare…</string>
-  <string name="msg_err_select_tasks">Selectați activitățile de rulat</string>
-  <string name="title_confirmation">Confirmare</string>
-  <string name="msg_tasks_to_run">Următoarele activități vor fi rulate, în ordine. Faceți clic pe butonul \'Rulare\' pentru confirmare.\n\n%1$s</string>
-  <string name="msg_loading_tasks">Încarc sarcinile…</string>
-  <!-- GIT -->
-  <string name="git_clone">Clonare</string>
-  <string name="git_clone_repo">CClonează repozitoriu Git</string>
-  <string name="git_clone_repo_url">URL repozitoriu</string>
-  <string name="git_clone_in_progress">Clonează repozitoriu</string>
-  <string name="git_clone_success">Clona Git cu succes</string>
-  <string name="git_clone_failed">Nu a reușit să cloneze depozitul git</string>
-  <string name="msg_select_attr">Selectați un atribut din lista de mai jos</string>
-  <string name="action_show_hierarchy">Arată ierarhia layout-ului</string>
-  <string name="idepref_editor_colorScheme">Schema de culori</string>
-  <string name="idepref_editor_colorScheme_summary">Alegeți schema de culori de utilizat în editor</string>
-  <string name="idepref_general_uiMode">Mod UI</string>
-  <string name="idepref_general_uiMode_summary">Alegeți modul UI pentru IDE</string>
-  <string name="uiMode_light">Luminos</string>
-  <string name="uiMode_dark">Întunecat</string>
-  <string name="uiMode_system">Ca în sistemă</string>
-  <string name="idepref_general_themeSelector_title">Theme</string>
-  <string name="idepref_general_themeSelector_summary">Select a theme for AndroidIDE (requires restart).</string>
-  <string name="idepref_general_projectConfig">Configurarea proiectului</string>
-  <string name="msg_app_launch_failed">Launch failed. Install the application first.</string>
-  <string name="idepref_java_diagnosticEnabled_title">Diagnosticarea activată</string>
-  <string name="idepref_java_diagnosticsEnabled_summary">(EXPERIMENTAL) Dacă fișierele sursă Java ar trebui să fie analizate pentru erori sau nu.</string>
-  <string name="title_reload_color_schemes">Reîncărcarea schemelor de culori</string>
-  <string name="msg_dir_picker_failed">Nu a reușit să pornească selectorul de directoare : %1$s</string>
-  <string name="msg_tooling_server_unavailable">Tooling API server nu este disponibil. Verificați compilarea de ieșire și jurnalele IDE pentru erori.</string>
-  <string name="idepref_deleteEmptyLines_title">Delete empty lines on backspace</string>
-  <string name="idepref_deleteEmptyLines_summary">Whether the editor should delete empty lines on a single backspace key event.</string>
-  <string name="idepref_deleteTabs_title">Delete tab on backspace</string>
-  <string name="idepref_deleteTabs_summary">When enabled, the editor will delete spaces equal to the tab width when the backspace key is pressed.</string>
-  <string name="btn_sync">Sync</string>
-  <string name="btn_ignore_changes">Ignore these changes</string>
-  <string name="title_fix_imports">Fix imports</string>
-  <string name="msg_no_unresolved_classes">No unresolved class names found</string>
-  <string name="title_class_chooser">Which %1$s?</string>
-  <string name="permlab_bind_logger_service">bind to log service</string>
-  <string name="permdesc_bind_logger_service">Allows this application to bind to AndroidIDE\'s logging service. This permission is required for AndroidIDE to read logs of this application.</string>
-  <string name="wizard_module_name">Module name</string>
-  <string name="wizard_module_type">Module type</string>
-  <string name="msg_invalid_module_name">Invalid Gradle module name</string>
-  <string name="msg_value_empty">Value is empty</string>
-  <string name="msg_file_not_exist">File does not exist</string>
-  <string name="msg_path_must_be_file">Must be path to a file</string>
-  <string name="msg_classname_with_keywords">Class name contains keywords</string>
-  <string name="msg_path_must_be_dir">Must be path to a directory</string>
-  <string name="msg_invalid_layout_name">Invalid layout file name</string>
-  <string name="msg_invalid_project_details">Invalid project details</string>
-  <string name="msg_use_kts">Use Kotlin Script (.kts) for Gradle build files</string>
-  <string name="title_privacy">Privacy</string>
-  <string name="title_androidide_statistics">AndroidIDE Statistics</string>
-  <string name="msg_androidide_statistics">Help us improve AndroidIDE by providing anonymous statistics. We collect basic information about your device for user base statistics only. The exact data that is shared can be viewed in preferences. Your data is secure and not shared with third-party services. You can opt-out anytime in preferences.</string>
-  <string name="summary_anonymous_usage_stats">Anonymous usage stats</string>
-  <string name="idepref_stats_optIn_title">Stats collection</string>
-  <string name="idepref_stats_optIn_summary">Allow installation metrics and device statistics to be collected (fully anonymous).</string>
-  <string name="title_unique_id">Unique ID</string>
-  <string name="title_device">Device</string>
-  <string name="title_app_version">App version</string>
-  <string name="title_country">Country</string>
-  <string name="title_cpu_arch">CPU Arch</string>
-  <string name="title_preview_data">Preview data</string>
-  <string name="title_android_version">Versiune Android</string>
-  <string name="btn_opt_in">Opt-in</string>
-  <string name="title_developer_options">Developer options</string>
-  <string name="idepref_devOptions_summary">Experimental/debugging options for AndroidIDE</string>
-  <string name="idepref_group_debugging">Debugging</string>
-  <string name="idepref_devOptions_dumpLogs_title">Dump logs</string>
-  <string name="idepref_devOptions_dumpLogs_summary">Dump AndroidIDE logs to $HOME/.androidide/logs</string>
-  <string name="msg_emptyview_applogs">Run the debug variant of your application to view its logs here.</string>
-  <string name="msg_logsender_disabled">LogSender is disabled. You can enable it in preferences.</string>
-  <string name="msg_emptyview_idelogs">Logs from the IDE are shown here.</string>
-  <string name="msg_emptyview_diagnostics">Open a file to show its diagnostic results</string>
-  <string name="msg_emptyview_buildoutput">"Build the application or run a task to see its build output here. "</string>
-  <string name="msg_codeaction_failed">Failed to perform code action</string>
-  <string name="idepref_devOptions_enableLogsender_title">Enable LogSender</string>
-  <string name="idepref_devOptions_enableLogsender_summary">When disabled, logs from applications won\'t be shown in AndroidIDE</string>
-  <string name="title_build_variants">Build variants</string>
-  <string name="title_apply">Apply</string>
-  <string name="title_discard">Discard</string>
-  <string name="msg_build_variants_fetch_failed">Failed to fetch build variants</string>
-  <string name="title_choose_application">Choose application</string>
-  <string name="err_selected_variant_not_found">Selected build variant not found</string>
-  <string name="title_disconnect_log_senders">Disconnect log senders</string>
-  <string name="title_begin_long_select">Begin long select</string>
-  <string name="idepref_editor_stickScroll_title">Sticky scroll</string>
-  <string name="idepref_editor_stickyScroll_summary">Show the current scope at the top while scrolling the editor.</string>
-  <string name="idepref_launchAppAfterInstall_title">Launch app after installation</string>
-  <string name="idepref_launchAppAfterInstall_summary">If enabled, the IDE will (without confirmation) launch the application right after it is installed.</string>
-  <string name="title_run_options">Run options</string>
-  <string name="err_cannot_determine_package">Cannot run application. Unable to determine package name.</string>
-  <string name="msg_launch_failure_no_app_module">Cannot run application. No application modules found in project.</string>
-  <string name="title_launch_app">Launch app</string>
-  <string name="title_experiment_flavor">Experimental</string>
-  <string name="msg_experimental_flavor">You are using %1$s variant of AndroidIDE on a %2$s device. This configuration may work, but it\'ll result in reduced performance and possible security vulnerabilities. Please avoid using this configuration whenever possible.</string>
-  <string name="idepref_editor_pinLineNumbers_title">Pin line numbers</string>
-  <string name="idepref_editor_pinLineNumbers_summary">Whether the editor should pin line number panel when scrolled horizontally.</string>
-  <string name="theme_blue_wave">Blue Wave</string>
-  <string name="theme_sunny_glow">Sunny Glow</string>
-  <string name="theme_material_you">Material You</string>
-  <string name="idepref_general_localeSelector_title">Language</string>
-  <string name="idepref_general_localeSelector_summary">Select a language for AndroidIDE.</string>
-  <string name="locale_system_default">System Default</string>
-  <string name="msg_project_dir_inaccessible">Project directory is not accessible</string>
-  <string name="msg_file_is_not_dir">Selected file is not a directory</string>
-  <string name="msg_project_dir_doesnt_exist">Project directory does not exist</string>
-  <string name="msg_files_being_saved">A file save operation is already in progress!</string>
-  <string name="title_install_tools">SDK Installation</string>
-  <string name="subtitle_install_tools">Install the development tools</string>
-  <string name="msg_install_tools">The development tools must be installed for the IDE to work. Clicking the done button will open terminal to install the tools. To install, follow the instructions <![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html">here</a>.<br/><br/>Or read the <a href="https://docs.androidide.com/">documentation</a>]]>.</string>
-  <string name="greeting_title">Welcome</string>
-  <string name="greeting_subtitle">Learn, build, launch. All on your Android.</string>
-  <string name="title_grant">Grant</string>
-  <string name="permission_title_storage">Storage</string>
-  <string name="permission_desc_storage">Required to access project files.</string>
-  <string name="permission_desc_install_packages">Allow installing APKs built with AndroidIDE.</string>
-  <string name="permission_title_install_packages">Install packages</string>
-  <string name="onboarding_title_permissions">Permissions</string>
-  <string name="onboarding_subtitle_permissions">AndroidIDE requires the following permissions</string>
-  <string name="msg_grant_permissions">Please grant the permissions to continue.</string>
-  <string name="msg_no_internet">It seems you\'re offline. Check your internet connection.</string>
-  <string name="msg_connected_to_cellular">Heads up! You\'re using cellular data.</string>
-  <string name="msg_connected_to_metered_connection">Heads up! You\'re on a metered network.</string>
-  <string name="msg_disable_background_data_restriction">Disable background data restriction to avoid installation failures.</string>
-  <string name="msg_cannot_create_terminal_session">Unable to create terminal session</string>
-  <string name="action_auto_install">Automatic installation</string>
-  <string name="action_manual_install">Manual installation</string>
-  <string name="hint_android_sdk_version">Android SDK version</string>
-  <string name="hin_jdk_version">JDK version</string>
-  <string name="action_install_git">Install Git</string>
-  <string name="action_install_openssh">Install OpenSSH</string>
-  <string name="msg_terminal_new_sessions_disabled">Cannot create session. New sessions are disabled!</string>
-  <string name="title_install_location_error">Install location error</string>
-  <string name="title_unsupported_user">Unsupported user</string>
-  <string name="title_socials">Socials</string>
-  <string name="title_contributors">Contributors</string>
-  <string name="summary_contributors">Top community contributors.</string>
-  <string name="title_github_contributors">GitHub Contributors</string>
-  <string name="title_crowdin_translators">Crowdin Translators</string>
-  <string name="title_misc">Misc</string>
-  <string name="title_contribute">Contribute</string>
-  <string name="summary_contribute">It\'s not just an IDE, it\'s a community. Contribute code, ideas, and passion to AndroidIDE.</string>
-  <string name="msg_app_unavailable_for_intent">No application available to handle intent.</string>
-  <string name="title_open_source_licenses">Open source licenses</string>
-  <string name="summary_open_source_licenses">View open source licenses.</string>
-  <string name="idepref_jdkVersion_title">JDK version</string>
-  <string name="idepref_jdkVersion_summary">Currently selected: %1$s (requires restart if changed)</string>
+
+	<!-- App, about and community: titles -->
+	<string name="about_subtitle">Simplu, un IDE pentru Android</string>
+	<string name="idepref_about_title">Despre AndroidIDE</string>
+	<string name="title_translations">Traduceri</string>
+	<string name="idepref_github_summary">AndroidIDE este open source!</string>
+	<string name="idepref_channel_summary">Abonează-te pentru cele mai noi actualizări.</string>
+	<string name="idepref_group_summary">Discută aici despre funcții, erori și îmbunătățiri.</string>
+	<string name="idepref_changelog_summary">Ce este nou în această versiune?</string>
+	<string name="idepref_about_summary">Mai multe despre AndroidIDE.</string>
+	<string name="title_socials">Rețele sociale</string>
+	<string name="title_contributors">Contribuitori</string>
+	<string name="summary_contributors">Cei mai activi contribuitori din comunitate.</string>
+	<string name="title_github_contributors">Contribuitori GitHub</string>
+	<string name="title_crowdin_translators">Traducători Crowdin</string>
+	<string name="title_misc">Diverse</string>
+	<string name="title_contribute">Contribuie</string>
+	<string name="summary_contribute">Nu este doar un IDE, este o comunitate. Contribuie cu cod, idei și pasiune la AndroidIDE.</string>
+	<string name="title_open_source_licenses">Licențe open source</string>
+	<string name="summary_open_source_licenses">Vezi licențele open source.</string>
+
+	<!-- App, about and community: actions -->
+	<string name="need_help">Ai nevoie de ajutor?</string>
+	<string name="btn_donate">Donează</string>
+	<string name="btn_docs">Documentație</string>
+
+	<!-- App, about and community: labels -->
+	<string name="about_option_email">Email</string>
+	<string name="about_option_website">Site web</string>
+	<string name="about_footer">AndroidIDE %1$s pentru %2$s</string>
+	<string name="discussions_on_telegram">Discută pe Telegram</string>
+	<string name="official_tg_channel">Canal Telegram Oficial</string>
+	<string name="pref_changelog">Jurnal de modificări</string>
+	<string name="about">Despre</string>
+
+	<!-- App, about and community: messages -->
+	<string name="msg_get_package_failed">Nu s-a putut extrage numele pachetului!</string>
+	<string name="msg_need_help">Dacă întâmpinați probleme în timp ce utilizați AndroidIDE sau la construirea de aplicații Android, vă puteți alătura Grupului Telegram pentru a solicita ajutor acolo.  De asemenea, puteți trimite sugestii pe e-mailul nostru.</string>
+
+	<!-- Common: titles -->
+	<string name="title_confirmation">Confirmare</string>
+
+	<!-- Common: actions -->
+	<string name="reset">Resetare</string>
+	<string name="msg_ok">OK</string>
+	<string name="create">crează</string>
+	<string name="back">Înapoi</string>
+	<string name="save">salvare</string>
+	<string name="yes">Da</string>
+	<string name="no">Nu</string>
+	<string name="exit">Ieșire</string>
+	<string name="navigate_up">Navighează în sus</string>
+	<string name="options">Opțiuni</string>
+	<string name="history">Istoric</string>
+	<string name="cancel">Anulează</string>
+	<string name="btn_close">Închide</string>
+	<string name="close">Închide</string>
+	<string name="retry">Reîncearcă</string>
+	<string name="title_apply">Aplică</string>
+	<string name="title_discard">Renunță</string>
+	<string name="dismiss">Închide</string>
+
+	<!-- Common: labels -->
+	<string name="unknown">Necunoscut</string>
+
+	<!-- Common: messages -->
+	<string name="msg_empty_view">Nu există date</string>
+	<string name="warning">Avertisment</string>
+	<string name="error">Eroare</string>
+	<string name="unknown_error">"A apărut o eroare necunoscută. "</string>
+	<string name="please_wait">Te rog asteapta un moment …</string>
+	<string name="msg_app_unavailable_for_intent">Nicio aplicație disponibilă pentru această acțiune.</string>
+
+	<!-- Statistics and privacy: titles -->
+	<string name="title_privacy">Confidențialitate</string>
+	<string name="title_androidide_statistics">Statistici AndroidIDE</string>
+	<string name="summary_anonymous_usage_stats">Statistici de utilizare anonime</string>
+	<string name="idepref_stats_optIn_title">Colectarea statisticilor</string>
+	<string name="idepref_stats_optIn_summary">Permite colectarea datelor de instalare și a statisticilor despre dispozitiv (complet anonime).</string>
+	<string name="title_unique_id">ID unic</string>
+	<string name="title_device">Dispozitiv</string>
+	<string name="title_app_version">Versiunea aplicației</string>
+	<string name="title_country">Țară</string>
+	<string name="title_cpu_arch">Arhitectura CPU</string>
+	<string name="title_preview_data">Previzualizează datele</string>
+	<string name="title_android_version">Versiune Android</string>
+
+	<!-- Statistics and privacy: actions -->
+	<string name="btn_opt_in">Participă</string>
+
+	<!-- Statistics and privacy: messages -->
+	<string name="msg_androidide_statistics">Ajută-ne să îmbunătățim AndroidIDE oferind statistici anonime. Colectăm informații de bază despre dispozitiv doar pentru statistici despre utilizatori. Datele exacte transmise pot fi văzute în preferințe. Datele tale sunt în siguranță și nu sunt transmise unor servicii terțe. Poți renunța oricând din preferințe.</string>
+
+	<!-- Device compatibility and crash reports: titles -->
+	<string name="no_ide_title">Lipsesc componente AndroidIDE</string>
+	<string name="no_ide_summary">Această aplicație pare incompletă sau neoficială, deoarece îi lipsește sistemul de build AndroidIDE necesar. Pentru toate funcțiile, instalează versiunea oficială AndroidIDE dintr-o sursă de încredere.</string>
+	<string name="title_unsupported_device">Dispozitiv neacceptat</string>
+	<string name="title_experiment_flavor">Experimental</string>
+	<string name="title_install_location_error">Eroare la locația de instalare</string>
+	<string name="title_unsupported_user">Utilizator neacceptat</string>
+
+	<!-- Device compatibility and crash reports: messages -->
+	<string name="msg_unsupported_device">Folosești varianta %1$s a AndroidIDE pe un dispozitiv doar %2$s. Această configurație nu este acceptată. Instalează varianta %2$s a AndroidIDE.</string>
+	<string name="msg_ide_crashed">AndroidIDE s-a oprit</string>
+	<string name="msg_report_crash">Vă rugăm să deschideți o problemă pe github cu următorul stacktrace :</string>
+	<string name="msg_crash_report_hint">Faceți clic pe butonul de mai jos pentru a copia jurnalul și a deschide pagina de probleme.</string>
+	<string name="msg_copy_report_action">Copiere și raportarea</string>
+	<string name="msg_experimental_flavor">Folosești varianta %1$s a AndroidIDE pe un dispozitiv %2$s. Această configurație poate funcționa, dar va reduce performanța și poate cauza vulnerabilități de securitate. Evit-o ori de câte ori este posibil.</string>
+
+	<!-- Setup and permissions: titles -->
+	<string name="ide_install_title">Sistemul de build AndroidIDE</string>
+	<string name="title_installation_failed">Instalarea a eșuat</string>
+	<string name="title_install_tools">Instalarea SDK</string>
+	<string name="subtitle_install_tools">Instalează instrumentele de dezvoltare</string>
+	<string name="greeting_title">Bun venit</string>
+	<string name="greeting_subtitle">Învață, creează, lansează. Totul pe Android-ul tău.</string>
+	<string name="permission_title_storage">Stocare</string>
+	<string name="permission_desc_storage">Necesară pentru accesul la fișierele proiectului.</string>
+	<string name="permission_desc_install_packages">Permite instalarea APK-urilor create cu AndroidIDE.</string>
+	<string name="permission_title_install_packages">Instalare pachete</string>
+	<string name="onboarding_title_permissions">Permisiuni</string>
+	<string name="onboarding_subtitle_permissions">AndroidIDE are nevoie de următoarele permisiuni</string>
+	<string name="permission_title_overlay_window">Fereastră suprapusă</string>
+	<string name="permission_desc_overlay_window">Permite ca AndroidIDE-Dev să afișeze ferestre peste alte aplicații.</string>
+	<string name="permission_overlay_restricted_dialog_title">Activează setările restricționate</string>
+	<string name="permission_title_notifications">Notificări</string>
+	<string name="permission_desc_notifications">Permite ca AndroidIDE-Dev să afișeze notificări.</string>
+
+	<!-- Setup and permissions: actions -->
+	<string name="btn_proceed_str">Continuă</string>
+	<string name="get_started">Începe</string>
+	<string name="open_ide_cfg_msg">Deschide setările</string>
+	<string name="title_grant">Acordă</string>
+	<string name="action_auto_install">Instalare automată</string>
+	<string name="action_manual_install">Instalare manuală</string>
+	<string name="action_install_git">Instalează Git</string>
+	<string name="action_install_openssh">Instalează OpenSSH</string>
+	<string name="permission_overlay_open_app_info">Deschide informațiile aplicației</string>
+
+	<!-- Setup and permissions: labels -->
+	<string name="cfg_installed_ndk_version">Versiunea NDK instalată: %s</string>
+	<string name="cfg_installed_cmake_version">Versiunea CMake instalată: %s</string>
+	<string name="permlab_bind_logger_service">conectare la serviciul de jurnale</string>
+	<string name="permdesc_bind_logger_service">Permite acestei aplicații să se conecteze la serviciul de jurnale AndroidIDE. AndroidIDE are nevoie de această permisiune pentru a citi jurnalele aplicației.</string>
+	<string name="hint_android_sdk_version">Versiunea Android SDK</string>
+	<string name="hin_jdk_version">Versiunea JDK</string>
+
+	<!-- Setup and permissions: messages -->
+	<string name="no_internet">Fără conexiune la internet</string>
+	<string name="ide_ask_install_message">Sigur vrei să instalezi %1$s?</string>
+	<string name="preparing_first">Pregătirea. Prima generare poate dura până la 10–15 minute!</string>
+	<string name="msg_chmod_exec">Setarea permisiunilor executabile…</string>
+	<string name="msg_linking">Leg %1$s cu %2$s</string>
+	<string name="msg_extracting_hooks">Extragerea bibliotecilor de cârlige (hook)…</string>
+	<string name="msg_install_tools">Instrumentele de dezvoltare trebuie instalate pentru ca IDE-ul să funcționeze. Butonul de finalizare va deschide terminalul pentru instalarea lor. Pentru instalare, urmează instrucțiunile de <![CDATA[ <a href="https://docs.androidide.com/tutorials/get-started.html">aici</a>.<br/><br/>Sau citește <a href="https://docs.androidide.com/">documentația</a>]]>.</string>
+	<string name="msg_grant_permissions">Acordă permisiunile pentru a continua.</string>
+	<string name="msg_no_internet">Se pare că ești offline. Verifică conexiunea la internet.</string>
+	<string name="msg_connected_to_cellular">Atenție! Folosești date mobile.</string>
+	<string name="msg_connected_to_metered_connection">Atenție! Ești într-o rețea contorizată.</string>
+	<string name="msg_disable_background_data_restriction">Dezactivează restricția datelor în fundal pentru a evita eșecul instalării.</string>
+	<string name="err_no_activity_to_handle_action">Nicio activitate nu poate gestiona acțiunea %1$s</string>
+	<string name="permission_overlay_restricted_dialog_message">Android a dezactivat opțiunea “Afișare peste alte aplicații” deoarece AndroidIDE-Dev a fost instalat din afara unui magazin de aplicații. Pentru a o activa:</string>
+	<string name="permission_overlay_unsupported_hint">Depanatorul flotant nu este disponibil pe acest dispozitiv.</string>
+	<string name="permission_overlay_restricted_settings_hint">Dacă nu poți activa această permisiune, deschide informațiile aplicației AndroidIDE-Dev, apasă pe meniul cu trei puncte și activează setările restricționate.</string>
+
+	<!-- Setup and permissions: lists -->
+	<string-array name="overlay_restricted_settings_steps">
+		<item><![CDATA[În ecranul <b>Informații despre aplicație</b>, apasă pe meniul cu trei puncte (⋮) din colțul de sus.]]></item>
+		<item><![CDATA[Apasă pe <b>Permite setările restricționate</b>.]]></item>
+		<item><![CDATA[Deschide <b>Afișare peste alte aplicații</b> și activeaz-o pentru AndroidIDE-Dev.]]></item>
+	</string-array>
+
+	<!-- Terminal: titles -->
+	<string name="title_terminal">Terminal</string>
+
+	<!-- Terminal: actions -->
+	<string name="terminal_more">Mai mult…</string>
+
+	<!-- Terminal: messages -->
+	<string name="msg_cannot_create_terminal_session">Sesiunea de terminal nu a putut fi creată</string>
+	<string name="msg_terminal_new_sessions_disabled">Sesiunea nu poate fi creată. Sesiunile noi sunt dezactivate!</string>
+
+	<!-- Asset Studio: titles -->
+	<string name="asset_studio_title">Asset Studio</string>
+	<string name="asset_studio_subtitle">Creator de drawable-uri și pictograme</string>
+
+	<!-- Asset Studio: actions -->
+	<string name="asset_studio_launch">Deschide Studio</string>
+	<string name="asset_studio_create_drawable">Creează drawable</string>
+	<string name="asset_studio_create_icon">Creează pictogramă</string>
+	<string name="asset_studio_import_image">Importă imagine</string>
+
+	<!-- Asset Studio: labels -->
+	<string name="asset_studio_recent_assets">Resurse recente</string>
+	<string name="asset_studio_quick_actions">Acțiuni rapide</string>
+	<string name="asset_studio_launch_description">Deschide interfața completă Asset Studio</string>
+
+	<!-- Submodule maker: titles -->
+	<string name="sub_module_maker_title">Creator de submodule</string>
+	<string name="sub_module_maker_subtitle">Creează submodule noi pentru proiectul tău</string>
+	<string name="sub_module_info_title">Despre submodule</string>
+
+	<!-- Submodule maker: actions -->
+	<string name="sub_module_create">Creează modulul</string>
+
+	<!-- Submodule maker: labels -->
+	<string name="sub_module_configuration">Configurarea modulului</string>
+	<string name="sub_module_language">Limbaj de programare</string>
+	<string name="sub_module_name_hint">Introdu numele modulului (de ex. feature, utils)</string>
+
+	<!-- Submodule maker: messages -->
+	<string name="sub_module_name_valid">Nume de modul valid</string>
+	<string name="sub_module_name_invalid">Nume de modul nevalid</string>
+	<string name="sub_module_created_success">Modulul \'%1$s\' a fost creat cu succes!</string>
+	<string name="sub_module_created_error">Crearea modulului a eșuat: %1$s</string>
+	<string name="sub_module_info_description">Submodulele te ajută să îți organizezi proiectul în componente mai mici și mai ușor de gestionat. Fiecare modul poate avea propriile dependențe și propria configurație de build.</string>
+
+	<!-- Dependency updater: titles -->
+	<string name="updates_available">%s actualizări de dependențe</string>
+
+	<!-- Dependency updater: actions -->
+	<string name="skip_for_1_min">Omite 1 min</string>
+	<string name="update_all">Actualizează tot</string>
+
+	<!-- Dependency updater: messages -->
+	<string name="you_have_new_dependency_update">Sunt disponibile actualizări noi pentru dependențe.</string>
+	<string name="updater_no_updates_available">Nu există actualizări</string>
+	<string name="updater_check_failed">Verificarea actualizărilor a eșuat</string>
+
+	<!-- Git: titles -->
+	<string name="diff_viewer">Vizualizator de diferențe</string>
+	<string name="git_create_branch_title">Creează o ramură nouă</string>
+	<string name="git_checkout_conflict_title">Conflict de checkout</string>
+	<string name="git_credentials_title">Date de autentificare Git</string>
+	<string name="git_merge_failed_title">Îmbinarea a eșuat</string>
+	<string name="git_merge_conflict_title">Conflict de îmbinare</string>
+	<string name="merge_dialog_title">Îmbini ramura?</string>
+	<string name="checkout_dialog_title">Schimbi ramura?</string>
+
+	<!-- Git: actions -->
+	<string name="git_clone">Clonare</string>
+	<string name="git_clone_repo">CClonează repozitoriu Git</string>
+	<string name="git_refresh">Reîmprospătează</string>
+	<string name="use_authentication">Folosește autentificarea</string>
+	<string name="clone_project">Clonează proiectul</string>
+	<string name="clone_git_project">Clonează proiectul</string>
+	<string name="commit">Commit</string>
+	<string name="view_commit_history">Vezi istoricul commiturilor</string>
+	<string name="cancel_clone">Anulează clonarea</string>
+	<string name="initialize_repository">Inițializează depozitul</string>
+	<string name="add_commit_watermark">Adaugă o mențiune în mesajul de commit</string>
+	<string name="git_create_branch">Creează ramură</string>
+	<string name="push">Push</string>
+	<string name="pull">Pull</string>
+	<string name="git_credentials_clear">Șterge datele de autentificare</string>
+	<string name="abort_merge">Abandonează îmbinarea</string>
+	<string name="git_merge_branch">Îmbină %1$s în ramura curentă</string>
+	<string name="no_save_before_git_action">Continuă fără a salva</string>
+	<string name="save_before_git_action">Salvează înainte de a continua</string>
+	<string name="mark_as_resolved">Marchează ca rezolvat</string>
+	<string name="check_all">Bifează tot</string>
+	<string name="uncheck_all">Debifează tot</string>
+	<string name="proceed_with_git_action">Continuă</string>
+	<string name="initialize_git_repository">Inițializează depozitul Git</string>
+
+	<!-- Git: labels -->
+	<string name="git_clone_repo_url">URL repozitoriu</string>
+	<string name="repository_url">URL repozitoriu</string>
+	<string name="local_path">Cale locală</string>
+	<string name="username">Nume de utilizator</string>
+	<string name="personal_access_token">Token de acces personal</string>
+	<string name="commit_summary">Rezumat (obligatoriu)</string>
+	<string name="commit_description_optional">Descriere</string>
+	<string name="git_commit_history">Istoricul commiturilor Git</string>
+	<string name="git_committing_email">E-mail - %1$s</string>
+	<string name="author_not_set">Nesetat</string>
+	<string name="current_branch_name">Ramura curentă: %1$s</string>
+	<string name="current_branch">Ramura curentă</string>
+	<string name="changed_files_count">Fișiere modificate: %1$d</string>
+	<string name="git_branches">Ramuri</string>
+	<string name="git_local_branches">Locale</string>
+	<string name="git_remote_branches">La distanță</string>
+	<string name="git_branch_name_hint">Numele ramurii</string>
+	<string name="git_search_branches">Caută ramuri…</string>
+	<string name="merge_conflicts">Conflicte de îmbinare</string>
+
+	<!-- Git: messages -->
+	<string name="git_clone_in_progress">Clonează repozitoriu</string>
+	<string name="git_clone_success">Clona Git cu succes</string>
+	<string name="git_clone_failed">Nu a reușit să cloneze depozitul git</string>
+	<string name="destination_directory_not_empty">Directorul de destinație nu este gol</string>
+	<string name="clone_successful">Clonare reușită!</string>
+	<string name="clone_failed">Clonarea a eșuat: %1$s</string>
+	<string name="cloning_repo">Se clonează depozitul…</string>
+	<string name="no_uncommitted_changes">Nu există modificări fără commit</string>
+	<string name="unable_to_load_diff">Diferențele nu au putut fi încărcate</string>
+	<string name="diff_loading">Se încarcă diferențele Git…</string>
+	<string name="no_commit_history">Niciun istoric de commituri</string>
+	<string name="commit_not_pushed">Acest commit nu a fost trimis în depozitul la distanță</string>
+	<string name="commit_pushed">Acest commit a fost trimis în depozitul la distanță</string>
+	<string name="no_internet_connection">Fără conexiune la internet. Verifică rețeaua și încearcă din nou.</string>
+	<string name="connection_lost">Conexiunea s-a pierdut în timpul descărcării. Verifică conexiunea la internet și încearcă din nou.</string>
+	<string name="initialising_clone">Se inițializează clonarea…</string>
+	<string name="cancelling_clone">Se anulează clonarea…</string>
+	<string name="checkout_conflict_message">Conflict de checkout: fă commit sau stash modificărilor locale înainte de pull. Fișiere în conflict:\n%1$s</string>
+	<string name="git_init_failed">Inițializarea depozitului Git a eșuat</string>
+	<string name="git_watermark_disabled_globally">Dezactivat global în Preferințe</string>
+	<string name="git_watermark_save_failed">Actualizarea setării pentru mențiune a eșuat</string>
+	<string name="git_committing_as">Commit ca %1$s</string>
+	<string name="git_update_config_in_preferences">Poți actualiza configurația Git în Preferințe.</string>
+	<string name="not_a_git_repo">Acest proiect nu este un depozit Git</string>
+	<string name="git_checkout_success">S-a trecut la ramura \'%1$s\'</string>
+	<string name="git_checkout_failed">Schimbarea ramurii a eșuat</string>
+	<string name="git_checkout_conflict_msg">Ramura nu poate fi schimbată deoarece modificările fără commit ar fi suprascrise. Fă commit sau stash modificărilor înainte de a schimba ramura.\n\nFișiere în conflict:\n%1$s</string>
+	<string name="git_create_branch_invalid_name">Introdu un nume de ramură valid</string>
+	<string name="git_branch_already_exists">Există deja o ramură numită %1$s</string>
+	<string name="git_branches_load_failed">Ramurile nu au putut fi încărcate</string>
+	<string name="pushing">Push în curs…</string>
+	<string name="push_successful">Push reușit!</string>
+	<string name="push_failed">Push eșuat</string>
+	<string name="push_rejected_nonfastforward">Push respins: ramura ta este în urma celei la distanță. Fă pull pentru a rezolva conflictele înainte de push.</string>
+	<string name="pulling">Pull în curs…</string>
+	<string name="pull_successful">Pull reușit!</string>
+	<string name="pull_failed">Pull eșuat</string>
+	<string name="git_credentials_message">Introdu datele de autentificare pentru a sincroniza modificările cu depozitul la distanță.</string>
+	<string name="repo_authorization_error">Autentificarea a eșuat. Asigură-te că tokenul de acces personal are permisiunea \'repo\' sau șterge datele de autentificare și introdu-le din nou.</string>
+	<string name="info_merge_conflicts">Pull finalizat cu conflicte!\nSelectează din listă fișierele în conflict, rezolvă problemele evidențiate în editor, salvează fișierele, apoi fă commit modificărilor.</string>
+	<string name="confirm_abort_merge">Sigur vrei să abandonezi îmbinarea curentă? Toate conflictele rezolvate se vor pierde.</string>
+	<string name="git_no_branches_found">Nu s-au găsit ramuri</string>
+	<string name="git_merge_success">%1$s a fost îmbinată în %2$s cu succes</string>
+	<string name="git_merge_failed">Îmbinarea ramurii %1$s a eșuat</string>
+	<string name="git_merge_conflict_msg">Au apărut conflicte la îmbinarea %1$s în %2$s. Rezolvă conflictele sau abandonează îmbinarea.</string>
+	<string name="git_merge_local_changes">Îmbinarea nu este posibilă deoarece modificările fără commit ar fi suprascrise. Fă commit sau renunță la ele mai întâi.\n\nFișiere afectate:\n%1$s</string>
+	<string name="git_already_up_to_date">Deja la zi</string>
+	<string name="msg_save_before_git_action">Ai modificări nesalvate. Vrei să le salvezi înainte de a continua?</string>
+	<string name="merge_dialog_message">Urmează să îmbini \'%1$s\' în \'%2$s\'. Sigur vrei să continui?</string>
+	<string name="checkout_dialog_message">Urmează să treci la ramura \'%1$s\'. Sigur vrei să continui?</string>
+
+	<!-- Git: content descriptions -->
+	<string name="desc_file_added">Fișier adăugat</string>
+	<string name="desc_file_modified">Fișier modificat</string>
+	<string name="desc_file_deleted">Fișier șters</string>
+	<string name="desc_file_untracked">Fișier neurmărit</string>
+	<string name="desc_file_renamed">Fișier redenumit</string>
+	<string name="desc_file_conflicted">Fișier în conflict</string>
+
+	<!-- Floating windows: actions -->
+	<string name="undock">Desprinde</string>
+
+	<!-- Floating windows: messages -->
+	<string name="msg_floating_window_open_failed">“%1$s” nu a putut fi deschis într-o fereastră flotantă.</string>
+	<string name="msg_undock_save_failed">“%1$s” nu a putut fi salvat. Desprinderea a fost anulată.</string>
+	<string name="msg_floating_close_save_failed">“%1$s” nu a putut fi salvat. Modificările nesalvate s-au pierdut odată cu închiderea proiectului.</string>
+
+	<!-- Floating windows: content descriptions -->
+	<string name="floating_window_action_minimize">Minimizează</string>
+	<string name="floating_window_action_restore">Restaurează</string>
+	<string name="floating_window_action_maximize">Maximizează</string>
+	<string name="floating_window_action_dock">Fixează în editor</string>
+	<string name="floating_window_action_close">Închide</string>
+
+	<!-- Metrics: titles -->
+	<string name="metrics_title_memory">Utilizarea memoriei</string>
+	<string name="metrics_title_network">Trafic în rețea</string>
+	<string name="metrics_carousel_window_title">Valori măsurate</string>
+	<string name="metrics_sampling_rate_title">Rată de eșantionare</string>
+	<string name="metrics_title_power">Temperatură și consum</string>
+
+	<!-- Metrics: actions -->
+	<string name="metrics_carousel_previous">Valoarea anterioară</string>
+	<string name="metrics_carousel_next">Valoarea următoare</string>
+	<string name="metrics_carousel_snapshot">Salvează imaginea graficului</string>
+	<string name="metrics_carousel_export">Salvează datele măsurate</string>
+
+	<!-- Metrics: labels -->
+	<string name="metrics_sampling_rate_entry">La fiecare %1$s</string>
+	<string name="metrics_build_cores">Nuclee de build: %1$d din %2$d</string>
+	<string name="metrics_annotation_build_started">Build pornit</string>
+	<string name="metrics_annotation_build_finished">Build finalizat</string>
+	<string name="metrics_annotation_build_failed">Build eșuat</string>
+	<string name="metrics_annotation_build_cancelled">Build anulat</string>
+	<string name="metrics_power_temperature">Temp. bateriei</string>
+	<string name="metrics_power_draw">Putere</string>
+	<string name="metrics_network_received">Primit</string>
+	<string name="metrics_network_transmitted">Trimis</string>
+	<string name="metrics_axis_now">acum</string>
+	<string name="metrics_value_unavailable">n/d</string>
+
+	<!-- Metrics: messages -->
+	<string name="metrics_carousel_undocked">Valorile sunt într-o fereastră flotantă.\nApasă o dată pentru a le readuce.</string>
+	<string name="metrics_sampling_rate_unavailable">%1$s (necesită un dispozitiv pe 64 de biți)</string>
+	<string name="msg_metrics_snapshot_failed">Imaginea graficului nu a putut fi salvată.</string>
+	<string name="msg_metrics_export_failed">Datele măsurate nu au putut fi salvate.</string>
+
+	<!-- Metrics: content descriptions -->
+	<string name="metrics_carousel_memory_chart">Grafic de utilizare a memoriei</string>
+	<string name="metrics_network_chart">Grafic de trafic în rețea</string>
+	<string name="metrics_power_chart">Grafic de temperatură și consum</string>
+
+	<!-- Status line: messages -->
+	<string name="msg_unreadable_classpath_jars">Unele dependențe nu au putut fi citite și au fost omise, așa că sugestiile de cod pot fi incomplete: %1$s. Sincronizează proiectul pentru a descărca din nou dependențele.</string>
+	<string name="msg_unreadable_classpath_jars_overflow">%1$s și încă %2$d</string>
+	<string name="status_indexing_classes">Se indexează clasele (%1$d/%2$d)</string>
+	<string name="status_indexing_percent">Se indexează clasele: %1$d%%</string>
+	<string name="status_indexing_percent_eta">Se indexează clasele: %1$d%%, %2$s</string>
+	<string name="status_indexing_less_than_minute">a rămas mai puțin de un minut</string>
+	<string name="status_generating_kotlin_stubs">Se generează stub-urile Kotlin (%1$d/%2$d)</string>
+	<string name="transform_progress_done">Se pregătesc bibliotecile: pasul %1$s gata</string>
+	<string name="transform_progress_of_total">Se pregătesc bibliotecile: pasul %1$s din circa %2$s</string>
+	<string name="transform_elapsed">au trecut %1$s</string>
+	<string name="transform_first_run">au trecut %1$s (prima rulare)</string>
+	<string name="transform_almost_done">aproape gata</string>
+	<string name="transform_status_line">%1$s, %2$s</string>
+	<string name="msg_transform_notice">Primul build după această actualizare pregătește din nou bibliotecile proiectului. Pe telefoanele mai lente durează câteva minute.</string>
+
+	<!-- Status line: quantities -->
+	<plurals name="status_indexing_minutes_left">
+		<item quantity="one">a rămas circa %d min</item>
+		<item quantity="few">au rămas circa %d min</item>
+		<item quantity="other">au rămas circa %d min</item>
+	</plurals>
+	<plurals name="transform_minutes_left">
+		<item quantity="one">a rămas circa %1$d min</item>
+		<item quantity="few">au rămas circa %1$d min</item>
+		<item quantity="other">au rămas circa %1$d min</item>
+	</plurals>
+
+	<!-- Logs and output: titles -->
+	<string name="app_logs">Log Aplicație</string>
+	<string name="ide_logs">Log IDE</string>
+	<string name="title_clear_output">Șterge Log</string>
+	<string name="build_output">Log Ieșire</string>
+	<string name="title_disconnect_log_senders">Deconectează expeditorii de jurnale</string>
+
+	<!-- Logs and output: actions -->
+	<string name="view_diags">Diagnostică</string>
+	<string name="log_action_filter">Filtrează</string>
+	<string name="log_action_search">Caută</string>
+	<string name="log_action_share">Distribuie</string>
+	<string name="log_action_clear">Golește</string>
+	<string name="log_filter_hide">Ascunde bara de filtrare</string>
+
+	<!-- Logs and output: labels -->
+	<string name="log_filter_hint">Filtrează liniile</string>
+	<string name="log_filter_level_verbose">Detaliat</string>
+	<string name="log_filter_level_debug">Depanare</string>
+	<string name="log_filter_level_info">Info</string>
+	<string name="log_filter_level_warning">Avertisment</string>
+	<string name="log_filter_level_error">Eroare</string>
+	<string name="log_filter_line_numbers">Numere de linie</string>
+	<string name="log_filter_timestamps">Marcaje de timp</string>
+	<string name="log_filter_deltas">Diferențe de timp</string>
+	<string name="tooltip_search_output">Caută în ieșire</string>
+	<string name="tooltip_filter_output">Filtrează ieșirea</string>
+
+	<!-- Logs and output: messages -->
+	<string name="msg_diagnostics_copied">Diagnosticele au fost copiate în clipboard</string>
+	<string name="msg_no_diagnostics_to_copy">Nu există diagnostice de copiat</string>
+	<string name="msg_no_filter_matches">Nu s-au găsit înregistrări potrivite în jurnal.</string>
+	<string name="msg_output_text_extraction_failed">Nu am reușit să iau text din editor</string>
+	<string name="msg_swipe_for_output">Glisează în sus pentru @@ieșirea build-ului@@.</string>
+	<string name="msg_emptyview_applogs">Rulează varianta de depanare a aplicației pentru a-i vedea jurnalele aici.</string>
+	<string name="msg_logsender_disabled">LogSender este dezactivat. Îl poți activa din preferințe.</string>
+	<string name="msg_emptyview_idelogs">Jurnalele IDE sunt afișate aici.</string>
+	<string name="msg_emptyview_diagnostics">Deschide un fișier pentru a-i vedea diagnosticele</string>
+	<string name="msg_emptyview_buildoutput">"Compilează aplicația sau rulează o sarcină pentru a vedea aici ieșirea build-ului. "</string>
+	<string name="msg_stack_frame_source_not_found">Nu s-a găsit nicio sursă în proiect pentru %1$s</string>
+	<string name="msg_stack_frame_open_failed">Sursa pentru %1$s nu a putut fi deschisă</string>
+
+	<!-- Logs and output: content descriptions -->
+	<string name="cd_enable_word_wrap">Activează încadrarea textului</string>
+	<string name="cd_disable_word_wrap">Dezactivează încadrarea textului</string>
+	<string name="cd_output_view_options">Opțiuni de vizualizare</string>
+
+	<!-- Compose preview: titles -->
+	<string name="title_preview_compose">Previzualizare Compose</string>
+	<string name="title_compose_preview">Previzualizare Compose</string>
+	<string name="preview_empty_title">Nu s-au găsit composable-uri @Preview</string>
+	<string name="preview_build_required_title">Este necesar un build</string>
+	<string name="preview_error_title">Eroare de previzualizare</string>
+
+	<!-- Compose preview: actions -->
+	<string name="toggle_preview_mode">Schimbă modul de previzualizare</string>
+	<string name="preview_build_project">Compilează proiectul</string>
+
+	<!-- Compose preview: labels -->
+	<string name="compose_preview_label">Previzualizare Compose</string>
+
+	<!-- Compose preview: messages -->
+	<string name="preview_initializing">Se inițializează previzualizarea Compose…</string>
+	<string name="preview_empty_message">Adaugă adnotarea @Preview unei funcții @Composable pentru a o vedea aici</string>
+	<string name="preview_building_project">Se compilează proiectul…</string>
+	<string name="preview_build_required_message">Compilează proiectul pentru a activa previzualizarea mai multor fișiere</string>
+
+	<!-- Layout designer: titles -->
+	<string name="preview_render_error_title">Previzualizare indisponibilă</string>
+	<string name="xml_validation_error_title">Eroare în XML-ul layoutului</string>
+	<string name="title_preview_layout">Previzualizare Layout</string>
+	<string name="title_viewaction_delete">Ștergere</string>
+	<string name="msg_yesno_def_title">Vă rugăm să confirmați</string>
+	<string name="title_generating_xml">Generarea codului XML</string>
+
+	<!-- Layout designer: actions -->
+	<string name="action_show_hierarchy">Arată ierarhia layout-ului</string>
+
+	<!-- Layout designer: labels -->
+	<string name="hint_attr_value">Valoarea atributului</string>
+
+	<!-- Layout designer: messages -->
+	<string name="preview_render_error_message">Nu s-a putut crea vizualizarea rădăcină. XML-ul este gol sau nu are un element de nivel superior valid.</string>
+	<string name="xml_validation_error_invalid_file">Fișierul selectat nu este un layout XML Android valid.</string>
+	<string name="xml_error_parse">Nu am putut citi acest XML de layout. %1$s</string>
+	<string name="xml_error_io">Nu am putut deschide acest XML de layout. %1$s</string>
+	<string name="xml_error_generic">Nu am putut deschide acest layout. %1$s</string>
+	<string name="xml_error_single_child_container">%1$s poate avea un singur copil direct. Pune view-urile într-un container precum LinearLayout sau ConstraintLayout.</string>
+	<string name="xml_error_add_child_failed">Nu am putut plasa %1$s în %2$s. Verifică ierarhia de view-uri.</string>
+	<string name="xml_validation_error_generic">Nu am putut deschide acest layout. Corectează XML-ul și încearcă din nou.</string>
+	<string name="msg_unsupported_color_format">Format de culoare neacceptat: %s</string>
+	<string name="msg_font_copy_failed">Fișierul fontului nu a putut fi salvat. Încearcă din nou.</string>
+	<string name="msg_yesno_def_message">Eşti sigur?</string>
+	<string name="msg_empty_ui_layout">Nu au fost adăugate View-uri. Faceți clic pentru a adăuga.</string>
+	<string name="msg_generate_xml_failed">Nu s-a reușit să se genereze codul XML</string>
+	<string name="msg_swipe_up">Trageți cu degetul în sus pentru jurnale și multe altele.</string>
+	<string name="msg_viewaction_add_attr">Adăugare atribut</string>
+	<string name="msg_hex_color_code">Culoarea Hex</string>
+	<string name="msg_color_picker_pick">Alege</string>
+	<string name="msg_select_attr">Selectați un atribut din lista de mai jos</string>
+
+	<!-- Layout designer: content descriptions -->
+	<string name="cd_more_options">Mai multe opțiuni</string>
+	<string name="cd_add">Adaugă</string>
+
+	<!-- Extract variable: titles -->
+	<string name="title_extract_variable">Extrage variabila</string>
+
+	<!-- Extract variable: actions -->
+	<string name="action_extract_variable">Extrage variabila</string>
+	<string name="action_extract">Extrage</string>
+
+	<!-- Extract variable: labels -->
+	<string name="label_extract_scope_method">metoda %1$s</string>
+	<string name="label_extract_scope_constructor">constructor</string>
+	<string name="label_extract_scope_static_initializer">inițializator static</string>
+	<string name="label_extract_scope_initializer">inițializator</string>
+	<string name="label_extract_scope_lambda">lambda</string>
+	<string name="label_extract_scope_if_block">bloc if</string>
+	<string name="label_extract_scope_else_block">bloc else</string>
+	<string name="label_extract_scope_for_loop">buclă for</string>
+	<string name="label_extract_scope_while_loop">buclă while</string>
+	<string name="label_extract_scope_do_while_loop">buclă do-while</string>
+	<string name="label_extract_scope_try_block">bloc try</string>
+	<string name="label_extract_scope_finally_block">bloc finally</string>
+	<string name="label_extract_scope_catch_block">bloc catch</string>
+	<string name="label_extract_scope_synchronized_block">bloc synchronized</string>
+	<string name="label_extract_scope_switch_rule">regulă switch</string>
+	<string name="label_extract_scope_switch_case">caz switch</string>
+	<string name="label_extract_scope_block">bloc</string>
+	<string name="label_extract_scope_if_branch">ramura if</string>
+	<string name="label_extract_scope_else_branch">ramura else</string>
+	<string name="label_extract_scope_for_body">corpul for</string>
+	<string name="label_extract_scope_while_body">corpul while</string>
+	<string name="label_extract_scope_do_while_body">corpul do-while</string>
+	<string name="label_extract_variable_expression">Expresie</string>
+	<string name="label_extract_variable_name">Nume</string>
+	<string name="label_extract_variable_scope">Declară în</string>
+
+	<!-- Extract variable: messages -->
+	<string name="msg_extract_variable_name_invalid_java">Nu este un nume Java valid</string>
+	<string name="msg_extract_variable_name_keyword_java">Acesta este un cuvânt cheie Java</string>
+	<string name="msg_extract_variable_name_blank">Introdu un nume</string>
+	<string name="msg_extract_variable_name_invalid">Nu este un nume Kotlin valid</string>
+	<string name="msg_extract_variable_name_keyword">Acesta este un cuvânt cheie Kotlin</string>
+	<string name="msg_extract_variable_name_taken">Acest nume este deja folosit</string>
+	<string name="msg_extract_variable_nothing_to_extract">Nu există nicio expresie de extras aici</string>
+	<string name="msg_extract_variable_file_changed">Fișierul s-a schimbat. Încearcă din nou extragerea.</string>
+
+	<!-- Extract variable: quantities -->
+	<plurals name="label_extract_variable_replace_all">
+		<item quantity="one">Înlocuiește %1$d apariție</item>
+		<item quantity="few">Înlocuiește toate cele %1$d apariții</item>
+		<item quantity="other">Înlocuiește toate cele %1$d de apariții</item>
+	</plurals>
+
+	<!-- Extract method: titles -->
+	<string name="title_extract_method">Extrage metoda</string>
+
+	<!-- Extract method: actions -->
+	<string name="action_extract_method">Extrage metoda</string>
+
+	<!-- Extract method: labels -->
+	<string name="label_extract_method_signature">Semnătură</string>
+
+	<!-- Extract method: messages -->
+	<string name="msg_extract_method_file_changed">Fișierul s-a schimbat. Încearcă din nou extragerea.</string>
+	<string name="msg_extract_method_not_single_region">Selectează o expresie sau instrucțiuni întregi din același bloc</string>
+	<string name="msg_extract_method_could_not_analyse">Selecția nu a putut fi analizată. Încearcă din nou.</string>
+	<string name="msg_extract_method_multiple_outputs">Selecția produce mai multe valori: %1$s</string>
+	<string name="msg_extract_method_output_not_returnable">Selecția produce %1$s, care nu poate fi întoarsă ca valoare returnată</string>
+	<string name="msg_extract_method_reassigns_outer_var">Selecția atribuie o valoare lui %1$s, declarată în afara ei</string>
+	<string name="msg_extract_method_exits_region">Selecția iese din ea însăși prin return, break sau continue</string>
+	<string name="msg_extract_method_anonymous_extension_function">Selecția se află într-o funcție de extensie anonimă</string>
+	<string name="msg_extract_method_inner_implicit_receiver">Selecția folosește membri ai receptorului exterior %1$s</string>
+	<string name="msg_extract_method_uses_type_parameter">Selecția folosește parametrul de tip %1$s</string>
+	<string name="msg_extract_method_unrenderable_type">Un tip din selecție nu poate fi scris explicit</string>
+	<string name="msg_extract_method_uses_backing_field">Selecția folosește câmpul de stocare al proprietății, care există doar în acest accesor</string>
+	<string name="msg_extract_method_smart_cast_parameter">Selecția folosește %1$s cu un smart cast care nu se păstrează în afara selecției</string>
+	<string name="msg_extract_method_captured_local_declaration">Selecția folosește %1$s, care iese din domeniul de vizibilitate după mutare</string>
+	<string name="msg_extract_method_reassigns_outer_var_value_used">Selecția atribuie o valoare lui %1$s și produce și o altă valoare, iar funcția nouă poate întoarce doar una</string>
+	<string name="msg_extract_method_reassigns_outer_var_closure">Selecția atribuie o valoare lui %1$s, folosită și de o lambda sau funcție locală care poate rula în alt moment</string>
+	<string name="msg_extract_method_reassigns_outer_var_try">Selecția atribuie o valoare lui %1$s într-un bloc try, deci un catch ar vedea valoarea veche dacă selecția aruncă o excepție</string>
+	<string name="msg_extract_method_reassigns_outer_var_catching_call">Selecția atribuie o valoare lui %1$s într-o lambda a cărei funcție inline poate prinde o excepție, deci codul de după ar vedea valoarea veche dacă selecția aruncă o excepție</string>
+	<string name="msg_extract_method_reassigns_outer_var_smart_cast">Selecția atribuie o valoare lui %1$s, folosită cu un smart cast care nu ar supraviețui mutării</string>
+	<string name="msg_extract_method_public_inline_function">Selecția se află într-o funcție inline publică, care nu poate apela noua funcție privată</string>
+	<string name="msg_extract_method_smart_cast_lost">Codul de după selecție folosește %1$s cu un smart cast făcut de selecție, pe care un apel al funcției noi nu l-ar păstra</string>
+	<string name="msg_extract_method_inlined_lambda_parameter">Selecția folosește %1$s, un parametru lambda al acestei funcții inline, care poate fi doar apelat aici, nu transmis unei funcții noi</string>
+
+	<!-- Inline variable: titles -->
+	<string name="title_inline_variable">Integrează variabila</string>
+
+	<!-- Inline variable: actions -->
+	<string name="action_inline_variable">Integrează variabila</string>
+
+	<!-- Inline variable: labels -->
+	<string name="label_inline_variable_value">Valoare</string>
+	<string name="label_inline_variable_this_reference">Integrează doar această referință</string>
+	<string name="label_inline_variable_all_and_delete">Integrează toate cele %1$d referințe și elimină %2$s</string>
+	<string name="label_inline_variable_all_keeping">Integrează toate cele %1$d referințe, păstrând %2$s</string>
+	<string name="label_inline_variable_partial">Integrează %1$d din %2$d referințe, păstrând %3$s</string>
+
+	<!-- Inline variable: messages -->
+	<string name="msg_inline_variable_not_a_variable">Plasează cursorul pe o variabilă locală sau pe una dintre utilizările ei</string>
+	<string name="msg_inline_variable_not_local">Doar o variabilă locală poate fi integrată</string>
+	<string name="msg_inline_variable_no_initializer">%1$s nu are valoare la declarare</string>
+	<string name="msg_inline_variable_destructuring">O declarație de destructurare nu poate fi integrată</string>
+	<string name="msg_inline_variable_declared_type">%1$s este declarată ca %2$s, iar utilizările ei au nevoie de acest tip</string>
+	<string name="msg_inline_variable_never_used">%1$s nu este folosită niciodată</string>
+	<string name="msg_inline_variable_nothing_inlinable">Nicio utilizare a lui %1$s nu poate fi integrată în siguranță</string>
+	<string name="msg_inline_variable_reference_not_inlinable">Această utilizare a lui %1$s nu poate fi integrată în siguranță</string>
+	<string name="msg_inline_variable_could_not_analyse">Fișierul nu a putut fi analizat. Încearcă din nou.</string>
+	<string name="msg_inline_variable_file_changed">Fișierul s-a schimbat. Încearcă din nou integrarea.</string>
+	<string name="msg_inline_variable_inlined_partially">S-au integrat %1$d din %2$d referințe la %3$s, declarația s-a păstrat</string>
+
+	<!-- Inline variable: quantities -->
+	<plurals name="msg_inline_variable_inlined_all">
+		<item quantity="one">S-a integrat %1$d referință la %2$s și s-a eliminat declarația</item>
+		<item quantity="few">S-au integrat %1$d referințe la %2$s și s-a eliminat declarația</item>
+		<item quantity="other">S-au integrat %1$d de referințe la %2$s și s-a eliminat declarația</item>
+	</plurals>
+	<plurals name="msg_inline_variable_inlined_keeping">
+		<item quantity="one">S-a integrat %1$d referință la %2$s, declarația s-a păstrat</item>
+		<item quantity="few">S-au integrat %1$d referințe la %2$s, declarația s-a păstrat</item>
+		<item quantity="other">S-au integrat %1$d de referințe la %2$s, declarația s-a păstrat</item>
+	</plurals>
+
+	<!-- Code actions: titles -->
+	<string name="title_fix_imports">Corectează importurile</string>
+	<string name="title_class_chooser">Care %1$s?</string>
+
+	<!-- Code actions: actions -->
+	<string name="action_import_classes">Importă clasă(e)</string>
+	<string name="action_generate_setters_getters">Generează setters/getters</string>
+	<string name="action_add_throws">Adaugă \'throws\'</string>
+	<string name="action_comment_line">Comentează linia</string>
+	<string name="action_create_missing_method">Crearea metodei lipsă</string>
+	<string name="action_convert_to_block">Conversia în bloc</string>
+	<string name="action_generate_constructor">Generarea constructorului</string>
+	<string name="action_implement_abstract_methods">Implementarea metodei(metodelor) abstracte</string>
+	<string name="action_remove_class">Elimină clasa</string>
+	<string name="action_remove_method">Elimină metoda</string>
+	<string name="action_remove_unused_throws">Eliminați aruncările neutilizate</string>
+	<string name="action_suppress_unchecked_warning">Suprima \'unchecked\' avertismentul</string>
+	<string name="action_uncomment_line">Decomentează linia</string>
+	<string name="action_convert_to_statement">Conversie la instrucțiune</string>
+	<string name="action_surround_with_try_catch">Încadrează cu try/catch</string>
+	<string name="action_null_safety_fixes">Corecții de siguranță null</string>
+	<string name="action_null_safety_assert">Adaugă aserțiune non-null (!!)</string>
+	<string name="action_null_safety_safe_call">Schimbă în apel sigur (?.)</string>
+	<string name="action_null_safety_elvis">Adaugă operatorul Elvis (?:)</string>
+	<string name="action_implement_members">Implementează membrii</string>
+	<string name="action_override_superclass_methods">Suprascrie metodele superclass</string>
+	<string name="action_generate_toString">Generează toString()</string>
+	<string name="action_remove_unused_imports">Eliminarea importurilor neutilizate</string>
+	<string name="action_organize_imports">Organizarea importurilor</string>
+	<string name="action_generate_missing_constructor">Generarea constructorului lipsă</string>
+
+	<!-- Code actions: messages -->
+	<string name="msg_cannot_perform_fix">Nu se poate efectua remedierea rapidă</string>
+	<string name="msg_performing_actions">Se efectuează o acțiune de cod…</string>
+	<string name="msg_no_imports_found">Nu s-au găsit importuri</string>
+	<string name="msg_select_fields">Selectarea câmpurilor</string>
+	<string name="msg_no_fields_selected">Nu sunt selectate câmpuri</string>
+	<string name="msg_no_fields_found">Nu s-au găsit câmpuri</string>
+	<string name="msg_no_methods_selected">Nu ati selectat nici o metodă</string>
+	<string name="msg_cannot_override_methods">Imposibil de suprascris metode</string>
+	<string name="msg_cannot_generate_setters_getters">Imposibilitatea de a genera setters și getters</string>
+	<string name="msg_select_methods">Selectarea metodelor de suprascriere</string>
+	<string name="msg_no_overridable_methods">Imposibil de găsit o metodă suprascrisă</string>
+	<string name="msg_cannot_generate_toString">Imposibil de generat implementarea toString()</string>
+	<string name="msg_toString_overridden">toString() este deja suprascris</string>
+	<string name="msg_cannot_generate_constructor">Imposibil de generat constructor</string>
+	<string name="msg_constructor_available">Un constructor cu aceleași tipuri de parametri este deja disponibil</string>
+	<string name="msg_import_file_changed">Fișierul s-a schimbat. Încearcă din nou importul</string>
+	<string name="msg_no_unresolved_classes">Nu s-au găsit nume de clase nerezolvate</string>
+	<string name="msg_codeaction_failed">Acțiunea asupra codului a eșuat</string>
+	<string name="msg_no_importable_class">Nu există nicio clasă importabilă numită \'%1$s\'.</string>
+	<string name="msg_no_importable_class_indexing">Nu există nicio clasă importabilă numită \'%1$s\'. Bibliotecile încă se indexează.</string>
+
+	<!-- Code navigation: titles -->
+	<string name="title_document_outline">Structură</string>
+
+	<!-- Code navigation: actions -->
+	<string name="action_goto_definition">Du-te la definiție</string>
+	<string name="action_find_references">Caută referințe</string>
+
+	<!-- Code navigation: messages -->
+	<string name="msg_api_info_since">De la API %s</string>
+	<string name="msg_api_info_removed">Eliminat în API %s</string>
+	<string name="msg_api_info_deprecated">Învechit în API %s</string>
+	<string name="msg_finding_references">Se caută referințe…</string>
+	<string name="msg_finding_definition">Se caută definiția…</string>
+	<string name="msg_no_definition">Definiția nu a fost găsită</string>
+	<string name="msg_no_references">Nu au fost găsite referințe</string>
+	<string name="outline_no_file_open">Niciun fișier deschis</string>
+	<string name="outline_unsupported">Nu există structură disponibilă pentru %1$s</string>
+	<string name="outline_empty">Nu s-au găsit simboluri în acest fișier</string>
+	<string name="outline_loading">Se construiește structura...</string>
+
+	<!-- Code navigation: content descriptions -->
+	<string name="cd_outline_expand">Extinde</string>
+	<string name="cd_outline_collapse">Restrânge</string>
+	<string name="cd_outline_kind_class">Clasă</string>
+	<string name="cd_outline_kind_interface">Interfață</string>
+	<string name="cd_outline_kind_enum">Enum</string>
+	<string name="cd_outline_kind_enum_member">Membru de enumerare</string>
+	<string name="cd_outline_kind_record">Record</string>
+	<string name="cd_outline_kind_annotation">Adnotare</string>
+	<string name="cd_outline_kind_object">Obiect</string>
+	<string name="cd_outline_kind_companion">Obiect companion</string>
+	<string name="cd_outline_kind_type_alias">Alias de tip</string>
+	<string name="cd_outline_kind_constructor">Constructor</string>
+	<string name="cd_outline_kind_method">Metodă</string>
+	<string name="cd_outline_kind_field">Câmp</string>
+	<string name="cd_outline_kind_property">Proprietate</string>
+	<string name="cd_outline_kind_element">Element</string>
+
+	<!-- Search and replace: titles -->
+	<string name="title_replace_report">Unele fișiere nu au fost modificate</string>
+
+	<!-- Search and replace: actions -->
+	<string name="menu_find">Căutare</string>
+	<string name="menu_find_file">Găsiți în fișier</string>
+	<string name="menu_find_project">Găsiți în proiect</string>
+	<string name="view_search_results">Rezultatele cautarii</string>
+	<string name="replace">Înlocuire</string>
+	<string name="replaceAll">Înlocuiți toate</string>
+	<string name="menu_replace_project">Înlocuiește în proiect</string>
+	<string name="btn_find_matches">Găsește potriviri</string>
+
+	<!-- Search and replace: labels -->
+	<string name="text_to_search">Text de căutat</string>
+	<string name="hint_find_project_filter">Filtrați extensiile de fișiere (opțional)</string>
+	<string name="hint_replace_with">Înlocuiește cu</string>
+	<string name="label_match_case">Potrivește majusculele</string>
+	<string name="label_whole_word">Cuvânt întreg</string>
+	<string name="label_project_files">Fișiere ale proiectului din afara modulelor</string>
+	<string name="hint_file_search">Găsește fișiere</string>
+
+	<!-- Search and replace: messages -->
+	<string name="msg_search_modules">Căutați în module</string>
+	<string name="msg_no_modules">Nu s-au găsit module în proiect</string>
+	<string name="msg_find_project_filter">Separat de \'|\'</string>
+	<string name="msg_empty_search_query">Vă rugăm să introduceți text</string>
+	<string name="msg_select_search_modules">Selectați modulele de căutat</string>
+	<string name="msg_searching_project">Căutare în proiect, vă rugăm să așteptați…</string>
+	<string name="msg_replacement">Înlocuire</string>
+	<string name="msg_ignore_case">Ignoră majusculele</string>
+	<string name="msg_use_regex">Folosește regex</string>
+	<string name="msg_replace_done">%1$d înlocuiri în %2$d fișier(e)</string>
+	<string name="msg_replace_done_with_issues">%1$d înlocuiri în %2$d fișier(e), %3$d omise, %4$d eșuate</string>
+	<string name="msg_replace_undone">%1$d fișier(e) restaurat(e)</string>
+	<string name="msg_replace_busy">O înlocuire este încă în curs</string>
+	<string name="reason_changed_since_search">modificat de la căutare, caută din nou</string>
+	<string name="reason_changed_since_replace">modificat de la înlocuire</string>
+	<string name="reason_tab_closed">fila a fost închisă</string>
+	<string name="msg_file_search_enter_opens">Enter deschide %1$s</string>
+	<string name="msg_file_search_too_many">%1$d fișiere. Enter deschide cel mult %2$d, așa că restrânge modelul.</string>
+	<string name="msg_file_search_no_matches">Niciun fișier potrivit</string>
+	<string name="msg_file_search_invalid_pattern">Model nevalid: %1$s</string>
+	<string name="msg_no_search_matches">Nu s-au găsit potriviri.</string>
+
+	<!-- Search and replace: quantities -->
+	<plurals name="msg_replace_n_matches">
+		<item quantity="one">Înlocuiește %1$d potrivire în %2$d fișier(e)</item>
+		<item quantity="few">Înlocuiește %1$d potriviri în %2$d fișier(e)</item>
+		<item quantity="other">Înlocuiește %1$d de potriviri în %2$d fișier(e)</item>
+	</plurals>
+	<plurals name="msg_file_search_enter_opens_all">
+		<item quantity="one">%1$d fișier, Enter îl deschide</item>
+		<item quantity="few">%1$d fișiere, Enter le deschide pe toate</item>
+		<item quantity="other">%1$d de fișiere, Enter le deschide pe toate</item>
+	</plurals>
+
+	<!-- Search and replace: content descriptions -->
+	<string name="cd_toolbar_replace_in_project">Înlocuiește în proiect</string>
+	<string name="cd_replace_match_checkbox">Include potrivirea din %1$s, linia %2$d</string>
+	<string name="cd_replace_file_checkbox">Include toate potrivirile din %1$s</string>
+
+	<!-- Editor: titles -->
+	<string name="title_files_unsaved">Fișiere nesalvate</string>
+	<string name="title_format_code">Formatarea codului</string>
+	<string name="title_begin_long_select">Începe selecția lungă</string>
+
+	<!-- Editor: actions -->
+	<string name="copy" tools:override="true">Copiere</string>
+	<string name="close_without_saving">Închide fără a salva fișierele</string>
+	<string name="action_closeAll">Închide toate</string>
+	<string name="action_closeOthers">Închide restul</string>
+	<string name="action_closeThis">Închide această filă</string>
+	<string name="open_with">Descide cu…</string>
+	<string name="undo">Anulare</string>
+	<string name="redo">Refacere</string>
+	<string name="action_expand_selection">Extinderea selecției</string>
+	<string name="previous">Precedent</string>
+	<string name="next">Următorul</string>
+	<string name="save_and_close">Salvează și închide</string>
+
+	<!-- Editor: messages -->
+	<string name="msg_clipboard_copy_failed">Copierea în clipboard a eșuat</string>
+	<string name="copied">Copiat cu succes!</string>
+	<string name="all_saved">Toate fișierele salvate!</string>
+	<string name="save_failed">Salvarea fișierelor a eșuat</string>
+	<string name="msg_files_unsaved">Unele fișiere nu sunt salvate. Doriți să le salvați înainte de închidere? Fișierele nesalvate sunt: \n%s</string>
+	<string name="msg_drawer_for_files">Deschide panoul din stânga pentru @@fișiere@@.</string>
+	<string name="msg_files_being_saved">O salvare de fișiere este deja în curs!</string>
+	<string name="msg_format_failed">Fișierul nu a putut fi formatat: %1$s</string>
+	<string name="msg_format_failed_unexpected">Fișierul nu a putut fi formatat. Vezi jurnalele IDE pentru detalii.</string>
+
+	<!-- Editor: content descriptions -->
+	<string name="info_icon_content_description">Pictogramă de informații</string>
+
+	<!-- Templates and project wizard: titles -->
+	<string name="native_error_title">Este necesar NDK</string>
+
+	<!-- Templates and project wizard: actions -->
+	<string name="create_project">Creați proiect</string>
+	<string name="include_test_str">Include teste Android</string>
+	<string name="use_cmake">Folosește sistemul de build CMake</string>
+	<string name="browse">Răsfoiește</string>
+	<string name="use_gradle_kotlin_dsl">Folosește Gradle Kotlin DSL (.kts)</string>
+
+	<!-- Templates and project wizard: labels -->
+	<string name="minimum_sdk">SDK minim</string>
+	<string name="package_name">Numele pachetului</string>
+	<string name="project_app_name">Numele aplicatiei</string>
+	<string name="native_language">Limbaj nativ</string>
+	<string name="ndk_version_auto">NDK: automat</string>
+	<string name="choose_template">Alege un șablon</string>
+	<string name="project_configuration">Configurarea proiectului</string>
+	<string name="project_location">Locația proiectului</string>
+	<string name="language">Limbă</string>
+	<string name="template_basic">Proiect de bază</string>
+	<string name="template_empty">Proiect gol</string>
+	<string name="template_navigation_drawer">Proiect de sertar de navigare</string>
+	<string name="template_navigation_tabs">Bară de navigare Navigation Activity</string>
+	<string name="template_tabs">Activitate cu tab-uri</string>
+	<string name="template_no_activity">Fără Activity</string>
+	<string name="template_no_AndroidX">Fără AndroidX</string>
+	<string name="wizard_save_location">Salvare locație</string>
+	<string name="wizard_language">Limba Priectului</string>
+	<string name="wizard_module_name">Numele modulului</string>
+	<string name="wizard_module_type">Tipul modulului</string>
+
+	<!-- Templates and project wizard: messages -->
+	<string name="error_ndk_not_found_or_incompatible">Nu s-a găsit nicio instalare NDK sau aceasta este incompatibilă. Instalează NDK din setările IDE.</string>
+	<string name="project_created_successfully">Proiect creat cu succes!</string>
+	<string name="project_creation_failed">Crearea proiectului a eșuat</string>
+	<string name="msg_cannnot_empty">Câmpul nu poate fi gol!</string>
+	<string name="msg_empty_package">Numele pachetului este gol</string>
+	<string name="msg_package_is_not_valid">Numele pachetului nu este valid</string>
+	<string name="msg_package_is_to_long">Numele pachetului este prea lung</string>
+	<string name="msg_package_not_valid_char_1">Caracterul \'_\' nu poate fi primul caracter dintr-un segment de pachete</string>
+	<string name="msg_package_not_use_digit_first">O cifră nu poate fi primul caracter dintr-un segment de pachete</string>
+	<string name="msg_package_not_valid_char_2">Caracterul \"%1$s\" nu este permis în numele pachetelor de aplicații Android</string>
+	<string name="msg_package_mus_have_dot">Ambalajul trebuie să aibă cel puțin un \'.\' separator</string>
+	<string name="msg_invalid_module_name">Nume de modul Gradle nevalid</string>
+	<string name="msg_value_empty">Valoarea este goală</string>
+	<string name="msg_file_not_exist">Fișierul nu există</string>
+	<string name="msg_path_must_be_file">Trebuie să fie calea unui fișier</string>
+	<string name="msg_classname_with_keywords">Numele clasei conține cuvinte cheie</string>
+	<string name="msg_path_must_be_dir">Trebuie să fie calea unui director</string>
+	<string name="msg_invalid_layout_name">Nume de fișier layout nevalid</string>
+	<string name="msg_invalid_project_details">Detalii de proiect nevalide</string>
+	<string name="msg_use_kts">Folosește Kotlin Script (.kts) pentru fișierele de build Gradle</string>
+
+	<!-- Files: titles -->
+	<string name="title_confirm_delete">Confirmă ștergerea</string>
+
+	<!-- Files: actions -->
+	<string name="delete">Ștergere</string>
+	<string name="rename">Redenumire</string>
+	<string name="new_file">Fișier nou</string>
+	<string name="create_auto_layout">Creează fișier layout</string>
+	<string name="new_java_class">Noua clasă Java</string>
+	<string name="new_xml_resource">Nouă resursă XML</string>
+	<string name="new_folder">Dosar nou</string>
+	<string name="copy_path">Copiere traseu</string>
+	<string name="rename_file">Redenumire</string>
+	<string name="delete_file">Ștergere</string>
+	<string name="new_kotlin_class">Clasă Kotlin nouă</string>
+	<string name="pick_folder">Alege dosarul</string>
+
+	<!-- Files: labels -->
+	<string name="text_create">crează</string>
+	<string name="folder_name">Numele dosarului</string>
+	<string name="file_name">Nume de fișier</string>
+	<string name="new_name">Nume nou</string>
+	<string name="restype_drawable">Drawable</string>
+	<string name="restype_layout">Layout</string>
+	<string name="restype_menu">Meniu</string>
+	<string name="restype_other">Altele</string>
+	<string name="classtype_class">Clasă</string>
+	<string name="classtype_activity">Activitate</string>
+	<string name="title_interface">Interfață</string>
+	<string name="classtype_enum">Enum</string>
+	<string name="filetype_source">Sursă</string>
+	<string name="filetype_header">Antet</string>
+
+	<!-- Files: messages -->
+	<string name="file_name_too_long">Numele fișierului nu poate depăși 40 de caractere</string>
+	<string name="msg_folder_creation_failed">Nu s-a putut crea folderul!</string>
+	<string name="msg_file_creation_failed">Esuare in crearea fisierului!</string>
+	<string name="msg_layout_file_creation_failed">Crearea fișierului layout a eșuat!</string>
+	<string name="msg_folder_created">Dosar creat cu succes!</string>
+	<string name="msg_file_created">Fișier creat cu succes!</string>
+	<string name="msg_folder_exists">Dosarul există deja!</string>
+	<string name="msg_file_exists">Fisierul există deja!</string>
+	<string name="msg_layout_file_exists">Fișierul layout există deja!</string>
+	<string name="msg_invalid_name">Nume invalid!</string>
+	<string name="msg_can_contain_slashes">Dacă calea conține Separator de fișiere (\'/\'), atunci directoarele necesare (părinte) vor fi create dacă nu există.</string>
+	<string name="msg_confirm_delete">Ești sigur că vrei să ștergi:\n%s?</string>
+	<string name="msg_rename_file">Introduceți un nume nou pentru fisier/dosar.</string>
+	<string name="renamed">Redenumit cu succes!</string>
+	<string name="rename_failed">Imposibil de redenumit fișierul!</string>
+	<string name="deleted">Șters cu succes!</string>
+	<string name="delete_failed">Imposibil de șters fișierul!</string>
+	<string name="msg_newfile_dest">Destinație: %s/</string>
+	<string name="msg_failed_list_files">Nu a reușit de listat fișierele de proiect!</string>
+	<string name="msg_file_tree">Arbore de fișiere</string>
+	<string name="msg_no_subfolders">Dosarul %1$s nu conține subdosare.</string>
+	<string name="err_invalid_data_by_intent">Intent-ul a returnat date nevalide</string>
+	<string name="msg_select_from_primary_storage">Selectarea unui director din spațiul de stocare principal</string>
+	<string name="err_authority_not_allowed">Autoritatea \'%s\' nu este permisă</string>
+	<string name="storage_not_accessible">Stocarea nu este accesibilă. Asigură-te că dispozitivul este deblocat și încearcă din nou.</string>
+
+	<!-- Files: content descriptions -->
+	<string name="cd_delete">Ștergere</string>
+
+	<!-- Build and run: titles -->
+	<string name="title_first_build">Prima compilație</string>
+	<string name="title_gradle_service_notification_ticker">Serviciul de compilare Gradle a pornit</string>
+	<string name="title_gradle_service_notification">Gradle serviciu de compilare</string>
+	<string name="title_cancel_build">Anulare compilare</string>
+	<string name="title_sync_project">Sincronizare proiect</string>
+	<string name="title_gradle_service_notification_channel">Serviciul de build Gradle AndroidIDE</string>
+	<string name="title_run_tasks">Rularea activităților</string>
+	<string name="title_build_variants">Variante de build</string>
+	<string name="title_choose_application">Alege aplicația</string>
+	<string name="title_run_options">Opțiuni de rulare</string>
+	<string name="title_launch_app">Lansează aplicația</string>
+
+	<!-- Build and run: actions -->
+	<string name="quick_run_debug">Rulare rapidă</string>
+	<string name="run">Rulare</string>
+	<string name="btn_sync">Sincronizează</string>
+	<string name="btn_ignore_changes">Ignoră aceste modificări</string>
+
+	<!-- Build and run: labels -->
+	<string name="hint_search_tasks">Activități de căutare…</string>
+
+	<!-- Build and run: messages -->
+	<string name="build_in_progress_warning">Un build este deja în curs. Cererea nouă este ignorată.</string>
+	<string name="error_build_service_not_found">Serviciul de build nu a fost găsit.</string>
+	<string name="error_task_execution_failed">Executarea sarcinii a eșuat.</string>
+	<string name="error_no_output_listing_file">Nu s-a găsit fișierul cu lista de ieșiri în modelul proiectului.</string>
+	<string name="error_no_apk_in_output_listing">Nu s-a găsit niciun APK în lista de ieșiri.</string>
+	<string name="error_apk_not_exist">Fișierul APK specificat nu există: %1$s</string>
+	<string name="info_build_cancelled">Build-ul a fost anulat de utilizator.</string>
+	<string name="error_quick_run_failed">Rularea rapidă a eșuat.</string>
+	<string name="status_building">Build în curs…</string>
+	<string name="msg_sync_needed">Fișierele Gradle s-au schimbat. Vă rugăm să reconstruiți proiectul pentru a sincroniza dependențele și configurațiile.</string>
+	<string name="preparing">Pregătire</string>
+	<string name="msg_installing_gradlew">Gradle Wrapper nu este disponibil!\nSe instalează unul implicit. Gradle v7.4 va fi descărcat dacă este necesar.</string>
+	<string name="msg_first_build">Aceasta este prima dată când ați instalat AndroidIDE. Prima construcție necesită de obicei timp, deoarece Gradle descarcă toate dependențele și pluginurile. Acest proces poate dura aproximativ 10–15 minute. Dar asta depinde în totalitate de conexiunea dvs. la rețea.\n\nVă rugăm să aveți răbdare …</string>
+	<string name="msg_project_initialization_failed_with_name">Inițializarea proiectului %1$s a eșuat</string>
+	<string name="msg_initializing_project">Inițializarea proiectului</string>
+	<string name="msg_project_initialized">Proiect inițializat</string>
+	<string name="msg_project_initialization_failed">Inițializarea proiectului nu a reușit</string>
+	<string name="msg_project_not_initialized">Proiectul nu este inițializat</string>
+	<string name="msg_gradle_installation_path">Calea spre Gradle</string>
+	<string name="msg_gradle_installation_input_help">Lăsați gol pentru a folosi Gradle wrapper.</string>
+	<string name="build_status_idle">Nici o compilare în progres</string>
+	<string name="build_status_in_progress">Compilare în progres…</string>
+	<string name="build_status_failed">Compilarea nu a reușit. Consultați Log-ul pentru mai multe detalii.</string>
+	<string name="build_status_sucess">Compilare reușită!</string>
+	<string name="msg_installing_apk">Instalez APK…</string>
+	<string name="msg_action_open_application">Doriți să deschideți aplicația?</string>
+	<string name="msg_err_select_tasks">Selectați activitățile de rulat</string>
+	<string name="msg_tasks_to_run">Următoarele activități vor fi rulate, în ordine. Faceți clic pe butonul \'Rulare\' pentru confirmare.\n\n%1$s</string>
+	<string name="msg_loading_tasks">Încarc sarcinile…</string>
+	<string name="msg_app_launch_failed">Lansarea a eșuat. Instalează mai întâi aplicația.</string>
+	<string name="msg_tooling_server_unavailable">Tooling API server nu este disponibil. Verificați compilarea de ieșire și jurnalele IDE pentru erori.</string>
+	<string name="msg_build_variants_fetch_failed">Preluarea variantelor de build a eșuat</string>
+	<string name="err_selected_variant_not_found">Varianta de build selectată nu a fost găsită</string>
+	<string name="err_cannot_determine_package">Aplicația nu poate fi rulată. Numele pachetului nu a putut fi determinat.</string>
+	<string name="msg_launch_failure_no_app_module">Aplicația nu poate fi rulată. Nu s-au găsit module de aplicație în proiect.</string>
+	<string name="msg_build_cancel_failed">Build-ul nu a putut fi oprit.</string>
+
+	<!-- Projects: titles -->
+	<string name="title_confirm_open_project">Deschid ultimul proiect?</string>
+	<string name="title_close_project">Închideți acest proiect</string>
+	<string name="title_confirm_project_close">Închide proiectul</string>
+	<string name="project_info_title">Informații de bază despre proiect</string>
+	<string name="project_info_general_title">General</string>
+	<string name="project_info_structure_title">Structură</string>
+	<string name="project_info_build_title">Build</string>
+	<string name="title_open_projects">Deschide ultimul proiect</string>
+	<string name="title_confirm_project_open">Confirmați deschiderea proiectului</string>
+
+	<!-- Projects: actions -->
+	<string name="new_project">Proiect nou</string>
+	<string name="msg_create_new_project">Creați un nou proiect</string>
+	<string name="msg_open_existing_project">Deschide proiectul existent</string>
+	<string name="open_from_folder">Deschide din dosar</string>
+	<string name="find_saved_project">Caută un proiect salvat</string>
+	<string name="reset_sorting">Resetare</string>
+	<string name="apply_sorting">Sortează</string>
+	<string name="filter_chip_remove_sort">Elimină sortarea</string>
+	<string name="filter_chip_remove_search">Elimină filtrul de căutare</string>
+	<string name="cancel_project_text">Anulează</string>
+	<string name="toggle_sorting">Schimbă sortarea</string>
+	<string name="delete_project">Șterge proiectul</string>
+	<string name="rename_project">Redenumește proiectul</string>
+
+	<!-- Projects: labels -->
+	<string name="date_created_label">Creat</string>
+	<string name="date_modified_label">Modificat</string>
+	<string name="search_projects_hint">Caută proiecte după nume…</string>
+	<string name="sort_projects_label">Sortează proiectele</string>
+	<string name="sort_by_hint">Sortează după</string>
+	<string name="sort_by_name">Nume</string>
+	<string name="sort_by_created">Creat</string>
+	<string name="sort_by_modified">Editat</string>
+	<string name="filters_active">Filtre active</string>
+	<string name="project_info">Info</string>
+	<string name="project_info_name">Numele proiectului</string>
+	<string name="project_info_path">Calea proiectului</string>
+	<string name="project_info_template">Șablon de bază</string>
+	<string name="project_info_size">Dimensiunea proiectului</string>
+	<string name="project_info_files_count">Numărul de fișiere</string>
+	<string name="project_info_gradle_v">Versiunea Gradle</string>
+	<string name="project_info_kotlin_v">Versiunea Kotlin</string>
+	<string name="project_info_java_v">Versiunea Java</string>
+	<string name="project_name">Numele proiectului</string>
+
+	<!-- Projects: messages -->
+	<string name="msg_picked_isnt_dir">Fișierul ales nu este un director!</string>
+	<string name="msg_create_new_project_greeting">Începe noul tău proiect minunat!</string>
+	<string name="msg_confirm_open_project">Doriți să deschideți ultimul proiect deschis? Proiectul deschis a fost:\n%s</string>
+	<string name="msg_opened_project_does_not_exist">Ultimul proiect deschis nu există!</string>
+	<string name="msg_project_cache_read_failure">Citirea cache-ului proiectului a eșuat</string>
+	<string name="msg_recent_projects">Proiecte recente</string>
+	<string name="msg_create_new_from_recent">Apasă pe butonul Proiect nou pentru a crea un proiect sau\n@@deschide unul dintr-un dosar@@</string>
+	<string name="msg_no_recent_projects">Nu ai proiecte recente</string>
+	<string name="loading_project">Se încarcă proiectul…</string>
+	<string name="msg_delete_selected_project">Sigur vrei să ștergi proiectul selectat? Această acțiune nu poate fi anulată.</string>
+	<string name="msg_error_opening_project">Eroare la deschiderea proiectului.</string>
+	<string name="msg_delete_existing_project">Șterge un proiect salvat</string>
+	<string name="msg_delete_existing_project_failed">Ștergerea proiectului existent a eșuat.</string>
+	<string name="msg_no_projects_to_delete">Nu există proiecte de șters.</string>
+	<string name="msg_create_new_project_instruction">Apasă pe butonul Proiect nou pentru a crea un proiect.</string>
+	<string name="msg_confirm_project_close">Sigur doriți să închideți acest proiect? Toți demonii Gradle porniți vor fi opriți după ce acest proiect este închis.</string>
+	<string name="msg_open_projects">Dacă este activat, IDE va preântâmpina despre ultimul proiect deschis și va fi redeschis la următoarea pornire.</string>
+	<string name="msg_confirm_project_open">Întrebați înainte de a deschide ultimul proiect deschis.</string>
+	<string name="msg_new_project_name">Introdu noul nume al proiectului</string>
+	<string name="msg_delete_project">Sigur vrei să elimini proiectul?</string>
+	<string name="msg_current_name_unavailable">Numele curent nu este disponibil!</string>
+	<string name="project_directory_invalid">%s nu este un dosar de proiect Android valid. Deschide alt dosar.</string>
+	<string name="msg_cannot_access_folder">Dosarul %1$s nu poate fi accesat. Verifică permisiunile de stocare.</string>
+	<string name="msg_no_valid_projects">Nu s-au găsit proiecte Android valide în %1$s</string>
+	<string name="msg_skipped_invalid_projects">Unele dosare au fost omise deoarece nu sunt dosare de proiect Android valide.</string>
+	<string name="msg_dir_picker_failed">Nu a reușit să pornească selectorul de directoare : %1$s</string>
+	<string name="msg_project_dir_inaccessible">Directorul proiectului nu este accesibil</string>
+	<string name="msg_file_is_not_dir">Fișierul selectat nu este un director</string>
+	<string name="msg_project_dir_doesnt_exist">Directorul proiectului nu există</string>
+
+	<!-- Preferences: general -->
+	<string name="ide_preferences">Preferințte IDE</string>
+	<string name="title_general">General</string>
+	<string name="msg_preferences">Preferințe</string>
+	<string name="title_common">Comun</string>
+	<string name="configure">Configurează</string>
+	<string name="idepref_general_summary">Configurația generală a IDE-ului.</string>
+	<string name="idepref_general_uiMode">Mod UI</string>
+	<string name="idepref_general_uiMode_summary">Alegeți modul UI pentru IDE</string>
+	<string name="uiMode_light">Luminos</string>
+	<string name="uiMode_dark">Întunecat</string>
+	<string name="uiMode_system">Ca în sistemă</string>
+	<string name="idepref_general_themeSelector_title">Temă</string>
+	<string name="idepref_general_themeSelector_summary">Selectează o temă pentru AndroidIDE (necesită repornire).</string>
+	<string name="idepref_general_projectConfig">Configurarea proiectului</string>
+	<string name="theme_blue_wave">Val albastru</string>
+	<string name="theme_sunny_glow">Strălucire însorită</string>
+	<string name="theme_material_you">Material You</string>
+	<string name="idepref_general_localeSelector_title">Limbă</string>
+	<string name="idepref_general_localeSelector_summary">Selectează o limbă pentru AndroidIDE.</string>
+	<string name="locale_system_default">Implicit sistem</string>
+
+	<!-- Preferences: editor -->
+	<string name="title_change_text_size">Dimensiunea fontului editorului</string>
+	<string name="idepref_editor_fontsize_title">Dimensiunea fontului</string>
+	<string name="idepref_editor_fontsize_summary">Dimensiunea fontului editorului</string>
+	<string name="idepref_editor_paintingflags_title">Afișarea caracterelor neimprimabile</string>
+	<string name="idepref_editor_paintingflags_summary">Alege ce caractere neimprimabile afișează editorul</string>
+	<string name="idepref_editor_word_wrap_title">Încadrarea textului</string>
+	<string name="idepref_editor_word_wrap_summary">Utilizați wordwrap al editorului</string>
+	<string name="idepref_editor_use_magnifier_title">Activați lupa</string>
+	<string name="idepref_editor_use_magnifier_summary">Mărirea textului în poziția cursorului în timp ce selectați textul în editor</string>
+	<string name="idepref_editor_title">Editor</string>
+	<string name="idepref_editor_summary">Configurează editorul.</string>
+	<string name="title_tab_size">Mărime Tab</string>
+	<string name="msg_tab_size">Specificarea numărului de spații pentru TAB</string>
+	<string name="msg_editor_font_size">Vă rugăm să alegeți dimensiunea implicită a fontului editorului :</string>
+	<string name="idepref_editor_autoSave_title">Salvare înainte de închiderea fișierelor</string>
+	<string name="idepref_editor_autoSave_summary">Salvați fișierele înainte de a le închide. Aceasta este o caracteristică experimentală. Este de așteptat să salvați singur fișierele.</string>
+	<string name="idepref_editor_ligatures_title">Ligaturi de fonturi</string>
+	<string name="idepref_editor_ligatures_summary">Ligaturi de fonturi activate/dezactivate</string>
+	<string name="idepref_visiblePassword_title">Semnalizare parolă vizibilă</string>
+	<string name="idepref_visiblePassword_summary">Utilizați pentru semnalizatorul de tip de intrare a parolei vizibile în editor. Acest lucru face ca tastatura moale să nu propună sugestii.</string>
+	<string name="idepref_useIcu_title">Folosește biblioteca ICU</string>
+	<string name="idepref_useIcu_summary">Folosește biblioteca ICU pentru a determina limitele cuvintelor la selectarea prin atingere dublă sau apăsare lungă.</string>
+	<string name="idepref_editor_useSoftTabs_title">Folosește tabulatori cu spații</string>
+	<string name="idepref_editor_useSoftTabs_summary">Alege dacă se folosesc spații în locul caracterului tab (\\t).</string>
+	<string name="idepref_customFont_title">Folosește fontul particularizat</string>
+	<string name="idepref_customFont_summary">Dacă este activat, fișierul din \"/data/data/dev.mutwakil.androidide/files/home/.androidide/ui/font.ttf\" va fi folosit ca font în Editor.</string>
+	<string name="idepref_editor_colorScheme">Schema de culori</string>
+	<string name="idepref_editor_colorScheme_summary">Alegeți schema de culori de utilizat în editor</string>
+	<string name="title_reload_color_schemes">Reîncărcarea schemelor de culori</string>
+	<string name="idepref_deleteEmptyLines_title">Șterge liniile goale cu backspace</string>
+	<string name="idepref_deleteEmptyLines_summary">Stabilește dacă editorul șterge liniile goale la o singură apăsare a tastei backspace.</string>
+	<string name="idepref_deleteTabs_title">Șterge tabulatorul cu backspace</string>
+	<string name="idepref_deleteTabs_summary">Când este activată, editorul va șterge un număr de spații egal cu lățimea tabulatorului la apăsarea tastei backspace.</string>
+	<string name="idepref_editor_stickScroll_title">Derulare fixată</string>
+	<string name="idepref_editor_stickyScroll_summary">Afișează sus domeniul curent în timpul derulării editorului.</string>
+	<string name="idepref_editor_pinLineNumbers_title">Fixează numerele de linie</string>
+	<string name="idepref_editor_pinLineNumbers_summary">Păstrează fix panoul cu numere de linie la derularea orizontală a editorului.</string>
+
+	<!-- Preferences: Java -->
+	<string name="idepref_java_matchLower_title">Potrivește completările cu litere mici</string>
+	<string name="idepref_java_matchLower_summary">Dacă este activată, atunci tastarea unei litere mici sau majuscule va sugera numele claselor, precum și membrii domeniului de aplicare.</string>
+	<string name="idepref_java_useGoogleStyle_title">Utilizarea formatării codului Stil Java Google</string>
+	<string name="idepref_java_useGoogleStyle_summary">Utilizați configurația de formatare a codului Stil Java Google pentru formatarea codului sursă Java.</string>
+	<string name="idepref_java_diagnosticEnabled_title">Diagnosticarea activată</string>
+	<string name="idepref_java_diagnosticsEnabled_summary">(EXPERIMENTAL) Dacă fișierele sursă Java ar trebui să fie analizate pentru erori sau nu.</string>
+	<string name="idepref_java_previewfeaturesenabled_title">Funcții Java în previzualizare activate</string>
+	<string name="idepref_java_previewfeaturesenabled_summary">(EXPERIMENTAL) Activează funcțiile experimentale ale compilatorului Java</string>
+
+	<!-- Preferences: Kotlin -->
+	<string name="idepref_kotlin_lspEnabled_title">LSP Kotlin activat</string>
+	<string name="idepref_kotlin_lspEnabled_summary">Activează funcțiile LSP Kotlin (completare, diagnostice, formatarea codului)</string>
+
+	<!-- Preferences: XML formatting -->
+	<string name="idepref_xml_trimFinalNewLine_title">Elimină linia nouă finală</string>
+	<string name="idepref_xml_trimFinalNewLine_summary">Elimină linia goală în plus de la sfârșitul fișierului</string>
+	<string name="idepref_xml_insertFinalNewLine_title">Inserează linie nouă finală</string>
+	<string name="idepref_xml_insertFinalNewLine_summary">Inserează o linie goală la sfârșitul fișierului.</string>
+	<string name="idepref_xml_splitAttributes_title">Separă atributele</string>
+	<string name="idepref_xml_splitAttributes_summary">Pune atributele pe linii noi</string>
+	<string name="idepref_xml_joinCDataLines_title">Unește liniile CDATA</string>
+	<string name="idepref_xml_joinCDataLines_summary">Normalizează conținutul din CDATA.</string>
+	<string name="idepref_xml_joinComment_title">Unește liniile de comentariu</string>
+	<string name="idepref_xml_joinComment_summary">Normalizează conținutul comentariilor.</string>
+	<string name="idepref_xml_joinContent_title">Unește liniile de conținut</string>
+	<string name="idepref_xml_joinContent_summary">Normalizează conținutul elementelor.</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_title">Spațiu înainte de eticheta de închidere goală</string>
+	<string name="idepref_xml_spaceBeforeEmptyClose_summary">Introduceți spațiu înainte de auto închidere tag-ul sfârșitul paranteză.</string>
+	<string name="idepref_xml_preserveEmptyContent_title">Păstrarea conținutului gol</string>
+	<string name="idepref_xml_preserveEmptyContent_summary">Păstrați conținutul gol în interiorul elementelor (spații, linii noi, file etc.).</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_title">Păstrare sfârșituri de linie atribut</string>
+	<string name="idepref_xml_preserveAttrLineBreaks_summary">Păstrare spațiul de linie între atribute.</string>
+	<string name="idepref_xml_closingBrackNewLine_title">Paranteză de închidere pe linie nouă</string>
+	<string name="idepref_xml_closingBrackNewLine_summary">Plasați paranteza de închidere pe o linie nouă.</string>
+	<string name="idepref_xml_trimTrailingWs_title">Decuparea spațiului la final</string>
+	<string name="idepref_xml_trimTrailingWs_summary">Eliminați spațiile suplimentare de la sfârșitul liniilor.</string>
+	<string name="idepref_maxLineWidth_title">Lățimea maximă a liniei</string>
+	<string name="idepref_maxLineWidth_summary">Numărul maxim de caractere pe care ar trebui să le aibă o linie.</string>
+	<string name="idepref_splitAttrIndentSize_title">Dimensiune indentare atribute scindare</string>
+	<string name="idepref_splitAttrIndentSize_summary">Numărul de spații de indexat pentru atributele divizate.</string>
+	<string name="idepref_preservedNewLines_title">Linii noi păstrate</string>
+	<string name="idepref_preservedNewLines_summary">Numărul maxim de sfârșituri de linie continue care trebuie păstrate.</string>
+	<string name="idepref_emptyElements_title">Comportamentul elementelor goale</string>
+	<string name="idepref_emptyElements_summary">Alegerea comportamentului de formatare pentru elementele goale.</string>
+	<string name="xml_formatting_options">XML opțiune de formatares</string>
+	<string name="xml_formatting_options_summary">Configurarea formatterului XML</string>
+
+	<!-- Preferences: build and run -->
+	<string name="pref_ide_configurations">Configurații IDE</string>
+	<string name="idepref_ide_configurations_summary">Setează și actualizează configurația IDE</string>
+	<string name="idepref_build_clearCache_title">Curăță cache-ul Gradle</string>
+	<string name="idepref_build_clearCache_summary">Goliți directorul cache Gradle. Acest lucru va șterge toate dependențele descărcate de Gradle. Fișierele necesare vor fi descărcate din nou la următoarea generare.</string>
+	<string name="idepref_build_customgradlecommands_title">Comenzi Gradle suplimentare</string>
+	<string name="idepref_build_customgradlecommands_summary">Alegeți comenzi suplimentare care vor fi adăugate în timpul executării fiecărei activități</string>
+	<string name="idepref_build_cpuCores_title">Nuclee CPU pentru build</string>
+	<string name="idepref_build_cpuCores_summary">Folosește mai puține dacă telefonul se supraîncălzește sau repornește în timpul build-urilor. Se aplică de la următorul build.</string>
+	<string name="build_cpu_cores_all">Toate cele %1$d nuclee</string>
+	<plurals name="build_cpu_cores_count">
+		<item quantity="one">%1$d nucleu</item>
+		<item quantity="few">%1$d nuclee</item>
+		<item quantity="other">%1$d de nuclee</item>
+	</plurals>
+	<string name="idepref_build_title">Generează &amp; Rulează</string>
+	<string name="title_default_shell">Utilizați shell-ul sistemului în terminal</string>
+	<string name="msg_default_shell">Dacă este activat, \'/system/bin/sh\' va fi utilizat în terminal.</string>
+	<string name="msg_clear_cache">Acest lucru va șterge directorul cache creat de Gradle. Dacă îl ștergeți, următoarea versiune poate dura un pic mai mult decât în mod normal, deoarece Gradle va descărca din nou fișierele necesare.\n\nSunteți sigur că doriți să ștergeți cache-urile?</string>
+	<string name="idepref_gradle_auto_tune_title">Reglare automată Gradle</string>
+	<string name="idepref_gradle_auto_tune_summary">Ajustează automat setările de build Gradle în funcție de hardware-ul dispozitivului și de starea termică actuală.</string>
+	<string name="idepref_dependencies_updater_title">Actualizator de dependențe</string>
+	<string name="idepref_dependencies_updater_summary">Afișează la deschiderea build.gradle(.kts) un dialog care actualizează automat dependențele declarate.</string>
+	<string name="idepref_title_customGradleInstallation">Instalare personalizată Gradle</string>
+	<string name="idepref_msg_customGradleInstallation">Specificați o instalare Gradle particularizată de utilizat pentru compilare. Acest lucru suprascrie versiunea specificată în gradle-wrapper.properties.</string>
+	<string name="idepref_buildnrun_summary">Configurează build-ul Gradle.</string>
+	<string name="idepref_launchAppAfterInstall_title">Lansează aplicația după instalare</string>
+	<string name="idepref_launchAppAfterInstall_summary">Dacă este activată, IDE-ul va lansa aplicația (fără confirmare) imediat după instalare.</string>
+	<string name="idepref_jdkVersion_title">Versiunea JDK</string>
+	<string name="idepref_jdkVersion_summary">Selectat acum: %1$s (necesită repornire dacă este schimbat)</string>
+
+	<!-- Preferences: Git -->
+	<string name="idepref_git_summary">Setează și actualizează configurația Git</string>
+	<string name="idepref_git_author_title">Identitatea autorului</string>
+	<string name="idepref_git_author_summary">Setează numele și e-mailul folosite pentru commituri</string>
+	<string name="idepref_git_user_name_title">Nume de utilizator</string>
+	<string name="idepref_git_user_name_summary">Folosit ca nume al autorului în commituri</string>
+	<string name="idepref_git_user_email_title">E-mailul utilizatorului</string>
+	<string name="idepref_git_user_email_summary">Folosit ca e-mail al autorului în commituri</string>
+	<string name="idepref_git_author_missing_warning">Configurează autorul Git în Preferințe pentru a activa commiturile.\nApasă pe avatar pentru mai multe informații.</string>
+	<string name="idepref_git_add_commit_watermark">Adaugă o mențiune în commituri</string>
+	<string name="idepref_git_add_commit_watermark_summary">Adaugă automat o mențiune AndroidIDE-dev în commiturile Git. O poți dezactiva pentru fiecare proiect din fila Git.</string>
+	<string name="idepref_git_commit_watermark_title">Mențiune în commituri</string>
+
+	<!-- Preferences: developer options -->
+	<string name="title_developer_options">Opțiuni pentru dezvoltatori</string>
+	<string name="idepref_devOptions_summary">Opțiuni experimentale și de depanare pentru AndroidIDE</string>
+	<string name="idepref_group_debugging">Depanare</string>
+	<string name="idepref_devOptions_dumpLogs_title">Exportă jurnalele</string>
+	<string name="idepref_devOptions_dumpLogs_summary">Exportă jurnalele AndroidIDE în $HOME/.androidide/logs</string>
+	<string name="idepref_devOptions_enableLogsender_title">Activează LogSender</string>
+	<string name="idepref_devOptions_enableLogsender_summary">Când este dezactivat, jurnalele aplicațiilor nu sunt afișate în AndroidIDE</string>
+	<string name="idepref_devOptions_ideLogsDebugging_title">Depanarea jurnalelor IDE</string>
+	<string name="idepref_devOptions_ideLogsDebugging_summary">Include jurnalele de depanare în jurnalele IDE</string>
 </resources>

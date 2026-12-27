@@ -38,6 +38,8 @@ import openjdk.tools.javac.util.Name;
 
 import jdkx.tools.JavaFileObject;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.isBlank;
+
 /**
  *  A utility class to parse a string in a doc comment containing a
  *  reference to an API element, such as a type, field or method.
@@ -236,7 +238,7 @@ public class ReferenceParser {
 
     private List<JCTree> parseParams(String sig, int beginIndex, int endIndex, Log.DeferredDiagnosticHandler dh) throws ParseException {
         String s = sig.substring(beginIndex, endIndex);
-        if (s.isBlank()) {
+        if (isBlank(s)) {
             return List.nil();
         }
 

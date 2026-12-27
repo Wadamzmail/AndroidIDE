@@ -15,36 +15,34 @@
  *   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import com.android.build.gradle.BaseExtension
+import com.android.build.api.dsl.LibraryExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
   alias(libs.plugins.android.application) apply false
   alias(libs.plugins.android.library) apply false
-  alias(libs.plugins.kotlin.android) apply false
+  alias(libs.plugins.kotlin.jvm) apply false
 }
 
 subprojects {
   plugins.withId("java-library") {
     extensions.configure<JavaPluginExtension> {
-      sourceCompatibility = JavaVersion.VERSION_17
-      targetCompatibility = JavaVersion.VERSION_17
+      sourceCompatibility = JavaVersion.VERSION_21
+      targetCompatibility = JavaVersion.VERSION_21
     }
   }
   plugins.withId("com.android.library") {
-    extensions.getByType(BaseExtension::class.java).apply {
-      compileSdkVersion(36)
+    extensions.getByType(LibraryExtension::class.java).apply {
+      compileSdk = 36
 
       defaultConfig {
         minSdk = 26
-        //noinspection ExpiredTargetSdkVersion
-        targetSdk = 28
       }
 
       compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
       }
 
       buildTypes.register("dev") {
@@ -55,6 +53,6 @@ subprojects {
   }
 
   tasks.withType<KotlinCompile> {
-    compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+    compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
   }
 }

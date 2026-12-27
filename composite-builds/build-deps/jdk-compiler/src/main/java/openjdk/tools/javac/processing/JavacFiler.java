@@ -62,6 +62,7 @@ import openjdk.tools.javac.util.*;
 import openjdk.tools.javac.util.DefinedBy.Api;
 
 import static openjdk.tools.javac.code.Lint.LintCategory.PROCESSING;
+import static dev.mutwakil.androidide.compat.Java8Compat.checkFromIndexSize;
 import openjdk.tools.javac.code.Symbol.PackageSymbol;
 import openjdk.tools.javac.main.Option;
 
@@ -277,7 +278,7 @@ public class JavacFiler implements Filer, Closeable {
 
         @Override
         public void write(byte b[], int off, int len) throws IOException {
-            Objects.checkFromIndexSize(off, len, b.length);
+            checkFromIndexSize(off, len, b.length);
             out.write(b, off, len);
         }
 

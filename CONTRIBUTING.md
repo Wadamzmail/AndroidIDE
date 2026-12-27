@@ -6,7 +6,7 @@ agree to abide the terms specified in the [CODE OF CONDUCT](./CODE_OF_CONDUCT.md
 ## Requirements
 
 - Android Studio.
-- JDK 17 (prefer the one bundled with Android Studio).
+- JDK 21 (prefer the one bundled with Android Studio).
 
 > NOTE:
 >

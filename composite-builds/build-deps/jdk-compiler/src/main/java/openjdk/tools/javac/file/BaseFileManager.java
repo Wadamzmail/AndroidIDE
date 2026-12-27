@@ -25,6 +25,7 @@
 
 package openjdk.tools.javac.file;
 
+import java.nio.Buffer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.SoftReference;
@@ -331,7 +332,7 @@ public abstract class BaseFileManager implements JavaFileManager {
             decoder = getDecoder(encName, ignoreEncodingErrors);
         } catch (IllegalCharsetNameException | UnsupportedCharsetException e) {
             log.error(Errors.UnsupportedEncoding(encName));
-            return (CharBuffer)CharBuffer.allocate(1).flip();
+            return (CharBuffer)((Buffer) CharBuffer.allocate(1)).flip();
         }
 
         // slightly overestimate the buffer size to avoid reallocation.
@@ -343,13 +344,13 @@ public abstract class BaseFileManager implements JavaFileManager {
 
         while (true) {
             CoderResult result = decoder.decode(inbuf, dest, true);
-            dest.flip();
+            ((Buffer) dest).flip();
 
             if (result.isUnderflow()) { // done reading
                 // make sure there is at least one extra character
                 if (dest.limit() == dest.capacity()) {
                     dest = CharBuffer.allocate(dest.capacity()+1).put(dest);
-                    dest.flip();
+                    ((Buffer) dest).flip();
                 }
                 return dest;
             } else if (result.isOverflow()) { // buffer too small; expand
@@ -373,8 +374,8 @@ public abstract class BaseFileManager implements JavaFileManager {
 
                 // undo the flip() to prepare the output buffer
                 // for more translation
-                dest.position(dest.limit());
-                dest.limit(dest.capacity());
+                ((Buffer) dest).position(dest.limit());
+                ((Buffer) dest).limit(dest.capacity());
                 dest.put((char)0xfffd); // backward compatible
             } else {
                 throw new AssertionError(result);

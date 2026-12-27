@@ -37,6 +37,7 @@ object BuildPreferences {
 	const val PREF_JAVA_HOME = "ide.build.javaHome"
 	const val DEPENDENCIES_UPDATER = "ide.build.enableDependenciesUpdater"
 	const val GRADLE_AUTO_TUNE = "idepref_build_gradleAutoTune"
+	const val BUILD_CPU_CORES = "ide.build.gradle.cpuCores"
 
 	var isDependenciesUpdaterEnabled: Boolean
 		get() = prefManager.getBoolean(DEPENDENCIES_UPDATER, true)
@@ -49,6 +50,13 @@ object BuildPreferences {
 		get() = prefManager.getBoolean(GRADLE_AUTO_TUNE)
 		set(enabled) {
 			prefManager.putBoolean(GRADLE_AUTO_TUNE, enabled)
+		}
+
+	/** How many CPU cores a Gradle build may use, or 0 to let it use them all. */
+	var buildCpuCores: Int
+		get() = prefManager.getInt(BUILD_CPU_CORES, 0)
+		set(value) {
+			prefManager.putInt(BUILD_CPU_CORES, value)
 		}
 
 	/** Switch for Gradle `--debug` option. */

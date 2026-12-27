@@ -468,7 +468,7 @@ private fun KaSession.collectScopeCompletions(to: MutableList<CompletionItem>) {
 	val classifiers = scope.classifiers { name -> matchesFilter(name) }.toList()
 
 	to += toCompletionItems(callables.asSequence())
-	to += toCompletionItems(classifiers.asSequence())
+	to += scopeClassifierItems(classifiers)
 
 	keepingOthers("unimported symbols") { collectUnimportedSymbols(to, importableNamesOf(callables + classifiers)) }
 	collectSnippetCompletions(to)
@@ -654,12 +654,15 @@ private fun KaSession.buildUnimportedSymbolItem(
 		)
 
 	item.overrideTypeText = symbol.returnTypeDisplay
-	// Every item imports its symbol when chosen; setClassCompletionData swaps in an equivalent handler.
-	item.additionalEditHandler =
-		KotlinAutoImportEditHandler(
-			analysisContext = ctx,
-			symbolToImport = symbol,
-		)
+	val needsImport = !isUsableThroughStarImport(symbol)
+	if (needsImport) {
+		// setClassCompletionData swaps in an equivalent handler.
+		item.additionalEditHandler =
+			KotlinAutoImportEditHandler(
+				analysisContext = ctx,
+				symbolToImport = symbol,
+			)
+	}
 	when (symbol.kind) {
 		JvmSymbolKind.EXTENSION_FUNCTION, JvmSymbolKind.FUNCTION -> {
 			val data = symbol.data as JvmFunctionInfo
@@ -685,6 +688,7 @@ private fun KaSession.buildUnimportedSymbolItem(
 				className = symbol.fqName,
 				isNested = !symbol.isTopLevel,
 				topLevelClass = classInfo.containingClassFqName,
+				needsImport = needsImport,
 			)
 		}
 
@@ -694,6 +698,19 @@ private fun KaSession.buildUnimportedSymbolItem(
 	}
 
 	return item
+}
+
+/**
+ * Whether [symbol] is a class that a star import brings in and no other class in scope takes the name of.
+ * A scope does not list the Java source classes of a star import, so they are offered as unimported ones.
+ */
+context(ctx: AnalysisContext)
+private fun KaSession.isUsableThroughStarImport(symbol: JvmSymbol): Boolean {
+	if (symbol.kind !in JvmSymbolKind.CLASSIFIER_KINDS || !symbol.isTopLevel) return false
+	if (ctx.ktFile.importDirectives.none { it.isAllUnder && it.importedFqName?.asString() == symbol.packageName }) return false
+	return ctx.scope
+		.classifiers(Name.identifier(symbol.shortName))
+		.all { (it as? KaClassLikeSymbol)?.classId?.asFqNameString() == symbol.fqName }
 }
 
 private fun internalNameToClassId(internalName: String): ClassId {
@@ -833,12 +850,30 @@ private fun KaSession.toCompletionItems(callables: Sequence<KaCallableSymbol>): 
 		callableSymbolToCompletionItem(it)
 	}
 
-@JvmName("classifiersToCompletionItems")
+/** The items of [classifiers], which are in scope: closer ones first, as a composite scope lists them. */
 context(ctx: AnalysisContext)
-private fun KaSession.toCompletionItems(classifiers: Sequence<KaClassifierSymbol>): Sequence<CompletionItem> =
-	classifiers.mapNotNull {
-		classifierSymbolToCompletionItem(it)
+private fun KaSession.scopeClassifierItems(classifiers: List<KaClassifierSymbol>): List<CompletionItem> {
+	val byName = classifiers.groupBy { it.name }
+	val explicitImports =
+		ctx.ktFile.importDirectives
+			.filterNot { it.isAllUnder }
+			.mapNotNullTo(HashSet()) { it.importedFqName }
+
+	/** Whether the bare name means another class, or none because two star imports have it. */
+	fun isShadowed(symbol: KaClassifierSymbol): Boolean {
+		val classId = (symbol as? KaClassLikeSymbol)?.classId ?: return false
+		val sameName = byName.getValue(symbol.name)
+		if (sameName.all { (it as? KaClassLikeSymbol)?.classId == classId }) return false
+		val closest = (sameName.first() as? KaClassLikeSymbol)?.classId
+		val isStarImported =
+			!classId.isNestedClass &&
+				classId.packageFqName != ctx.ktFile.packageFqName &&
+				classId.asSingleFqName() !in explicitImports
+		return closest != classId || isStarImported
 	}
+
+	return classifiers.mapNotNull { classifierSymbolToCompletionItem(it, needsImport = isShadowed(it)) }
+}
 
 @OptIn(KaExperimentalApi::class)
 context(ctx: AnalysisContext)
@@ -899,7 +934,10 @@ private fun CompletionItem.setInsertTextForFunction(
 
 @OptIn(KaExperimentalApi::class, KaIdeApi::class)
 context(ctx: AnalysisContext)
-private fun KaSession.classifierSymbolToCompletionItem(symbol: KaClassifierSymbol): CompletionItem? {
+private fun KaSession.classifierSymbolToCompletionItem(
+	symbol: KaClassifierSymbol,
+	needsImport: Boolean = false,
+): CompletionItem? {
 	val item = createSymbolCompletionItem(symbol) ?: return null
 	item.detail =
 		when (symbol) {
@@ -928,6 +966,7 @@ private fun KaSession.classifierSymbolToCompletionItem(symbol: KaClassifierSymbo
 				topLevelClass =
 					symbol.containingTopLevelClassDeclaration?.classId?.asFqNameString()
 						?: "",
+				needsImport = needsImport,
 			)
 		}
 	}
@@ -938,8 +977,9 @@ private fun KaSession.classifierSymbolToCompletionItem(symbol: KaClassifierSymbo
 context(ctx: AnalysisContext)
 private fun CompletionItem.setClassCompletionData(
 	className: String,
-	isNested: Boolean = false,
-	topLevelClass: String = "",
+	isNested: Boolean,
+	topLevelClass: String,
+	needsImport: Boolean,
 ) {
 	abortIfCancelled()
 
@@ -950,7 +990,7 @@ private fun CompletionItem.setClassCompletionData(
 			topLevelClass,
 		)
 
-	additionalEditHandler = KotlinAutoImportEditHandler(analysisContext = ctx)
+	if (needsImport) additionalEditHandler = KotlinAutoImportEditHandler(analysisContext = ctx)
 }
 
 context(ctx: AnalysisContext)

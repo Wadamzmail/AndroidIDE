@@ -7,7 +7,6 @@
 	<string name="btn_later">Mais tarde</string>
 	<string name="btn_restart_now">Reiniciar agora</string>
 	<string name="by_author">por %1$s</string>
-	<string name="cd_add">Adicionar</string>
 	<string name="cd_navigate_back">Navegar de volta</string>
 	<string name="cd_plugin_crash_view_logs">Ver logs de falha</string>
 	<string name="checkbox_delete_source_after_install">Excluir o arquivo de instalação após instalar</string>

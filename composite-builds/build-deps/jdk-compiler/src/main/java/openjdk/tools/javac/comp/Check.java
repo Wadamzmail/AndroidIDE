@@ -78,6 +78,7 @@ import static openjdk.tools.javac.code.TypeTag.*;
 import static openjdk.tools.javac.code.TypeTag.WILDCARD;
 
 import static openjdk.tools.javac.tree.JCTree.Tag.*;
+import static dev.mutwakil.androidide.compat.Java8Compat.setOf;
 import jdkx.lang.model.element.Element;
 import jdkx.lang.model.element.ExecutableElement;
 import jdkx.lang.model.element.TypeElement;
@@ -3285,7 +3286,7 @@ public class Check {
 
         if (a.type.tsym.isAnnotationType()) {
             Optional<Set<Name>> applicableTargetsOp = getApplicableTargets(a, s);
-            if (!applicableTargetsOp.isEmpty()) {
+            if (applicableTargetsOp.isPresent()) {
                 Set<Name> applicableTargets = applicableTargetsOp.get();
                 boolean notApplicableOrIsTypeUseOnly = applicableTargets.isEmpty() ||
                         applicableTargets.size() == 1 && applicableTargets.contains(names.TYPE_USE);
@@ -3482,7 +3483,7 @@ public class Check {
     /* get a set of names for the default target */
     private Set<Name> getDefaultTargetSet() {
         if (defaultTargets == null) {
-            defaultTargets = Set.of(defaultTargetMetaInfo());
+            defaultTargets = setOf(defaultTargetMetaInfo());
         }
 
         return defaultTargets;
@@ -3596,7 +3597,7 @@ public class Check {
          * we return that it is applicable and if it is erroneous that should imply
          * an error at the declaration site
          */
-        return targets.isEmpty() || targets.isPresent() && !targets.get().isEmpty();
+        return !targets.isPresent() || !targets.get().isEmpty();
     }
 
     Optional<Set<Name>> getApplicableTargets(JCAnnotation a, Symbol s) {
@@ -4823,12 +4824,12 @@ public class Check {
         }
 
         private static final Set<String> serialMethodNames =
-            Set.of("writeObject", "writeReplace",
+            setOf("writeObject", "writeReplace",
                    "readObject",  "readObjectNoData",
                    "readResolve");
 
         private static final Set<String> serialFieldNames =
-            Set.of("serialVersionUID", "serialPersistentFields");
+            setOf("serialVersionUID", "serialPersistentFields");
 
         // Type of serialPersistentFields
         private final Type OSF_TYPE = new Type.ArrayType(syms.objectStreamFieldType, syms.arrayClass);
@@ -4837,7 +4838,7 @@ public class Check {
 
         @Override
         public Void defaultAction(Element e, JCClassDecl p) {
-            throw new IllegalArgumentException(Objects.requireNonNullElse(e.toString(), ""));
+            throw new IllegalArgumentException(e.toString() != null ? e.toString() : "");
         }
 
         @Override

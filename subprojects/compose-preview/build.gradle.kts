@@ -1,9 +1,9 @@
 import dev.mutwakil.androidide.build.config.BuildConfig
 import java.util.zip.ZipFile
+import javax.inject.Inject
 
 plugins {
-    id("com.android.library")
-    id("kotlin-android")
+    alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -136,8 +136,10 @@ val extractComposeClasses by tasks.registering {
     }
 }
 
+val sdkDirectory = androidComponents.sdkComponents.sdkDirectory
+
 fun resolveD8Jar(): File {
-    val buildToolsDir = File(android.sdkDirectory, "build-tools")
+    val buildToolsDir = File(sdkDirectory.get().asFile, "build-tools")
 
     return buildToolsDir.listFiles()
         ?.filter { it.isDirectory }
@@ -151,7 +153,7 @@ fun resolveD8Jar(): File {
 }
 
 fun resolveAndroidJar(): File {
-    val platformsDir = File(android.sdkDirectory, "platforms")
+    val platformsDir = File(sdkDirectory.get().asFile, "platforms")
 
     return platformsDir.listFiles()
         ?.filter { it.isDirectory }
@@ -164,7 +166,13 @@ fun resolveAndroidJar(): File {
         ?: throw GradleException("android.jar not found in $platformsDir")
 }
 
+interface ExecSupport {
+    @get:Inject
+    val exec: ExecOperations
+}
+
 val compileRuntimeDex by tasks.registering {
+    val execOperations = objects.newInstance<ExecSupport>().exec
     dependsOn(extractComposeClasses)
 
     val jarsDir = composeRuntimeOutput
@@ -194,7 +202,7 @@ val compileRuntimeDex by tasks.registering {
                     "No runtime JARs found to compile to DEX"
                 )
 
-        project.javaexec {
+        execOperations.javaexec {
             classpath = files(resolveD8Jar())
 
             mainClass.set("com.android.tools.r8.D8")
@@ -286,7 +294,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.common.kotlin.coroutines.android)
     implementation(libs.compose.lifecycle.runtime)
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     
     implementation(projects.subprojects.commonCompose)
 

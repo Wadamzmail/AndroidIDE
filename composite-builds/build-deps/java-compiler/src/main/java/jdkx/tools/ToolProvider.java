@@ -25,9 +25,6 @@
 
 package jdkx.tools;
 
-import java.security.AccessController;
-import java.security.PrivilegedAction;
-import java.util.Objects;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 
@@ -118,7 +115,7 @@ public class ToolProvider {
         try {
             ServiceLoader<T> sl = ServiceLoader.load(clazz, ClassLoader.getSystemClassLoader());
             for (T tool : sl) {
-                if (matches(tool, moduleName))
+                if (matches(tool, className))
                     return tool;
             }
         } catch (ServiceConfigurationError e) {
@@ -131,16 +128,11 @@ public class ToolProvider {
      * Determine if this is the desired tool instance.
      * @param <T>               the interface of the tool
      * @param tool              the instance of the tool
-     * @param moduleName        the name of the module containing the desired implementation
+     * @param className         the class name of the desired implementation
      * @return true if and only if the tool matches the specified criteria
      */
-    @SuppressWarnings("removal")
-    private static <T> boolean matches(T tool, String moduleName) {
-        PrivilegedAction<Boolean> pa = () -> {
-            Module toolModule = tool.getClass().getModule();
-            String toolModuleName = toolModule.getName();
-            return Objects.equals(toolModuleName, moduleName);
-        };
-        return AccessController.doPrivileged(pa);
+    private static <T> boolean matches(T tool, String className) {
+        // Android has no modules to go by.
+        return tool.getClass().getName().equals(className);
     }
 }

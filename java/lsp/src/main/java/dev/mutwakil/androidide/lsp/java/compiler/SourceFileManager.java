@@ -43,13 +43,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Stream;
@@ -71,6 +72,8 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 	private static final Logger LOG;
 	// Keyed by scope as well as module: a shared entry would give main code the test classpath, or tests main's.
 	private static final Map<Key, SourceFileManager> cachedFileManagers = new ConcurrentHashMap<>();
+	// Done once every file manager clearCache has forgotten is closed. Guarded by the class.
+	private static CompletableFuture<Void> pendingCloses = CompletableFuture.completedFuture(null);
 
 	static {
 		// Initialize LOG first to prevent NPE
@@ -84,28 +87,26 @@ public class SourceFileManager extends ForwardingJavaFileManager<JavacFileManage
 	}
 
 	/**
-	 * Forgets and closes every cached file manager, then runs {@code whenClosed}. Never waits: a file manager that a compile is using is closed once that compile lets go of it, and {@code whenClosed} then runs on another thread.
+	 * Forgets and closes every cached file manager, then runs {@code whenClosed}. Never waits: a file manager that a compile is using is closed once that compile lets go of it, and {@code whenClosed} then runs on another thread. It also waits for the file managers that an earlier call could not close yet, since they may read from what {@code whenClosed} closes.
 	 */
 	public static void clearCache(@NonNull Runnable whenClosed) {
-		final List<SourceFileManager> fileManagers = new ArrayList<>();
-		for (final Key key : cachedFileManagers.keySet()) {
-			final SourceFileManager fileManager = cachedFileManagers.remove(key);
-			if (fileManager != null) {
-				fileManagers.add(fileManager);
+		final Map<SourceFileManager, CompletableFuture<Void>> closing = new LinkedHashMap<>();
+		final CompletableFuture<Void> allClosed;
+		synchronized (SourceFileManager.class) {
+			for (final Key key : cachedFileManagers.keySet()) {
+				final SourceFileManager fileManager = cachedFileManagers.remove(key);
+				if (fileManager != null) {
+					closing.put(fileManager, new CompletableFuture<>());
+				}
 			}
+			final List<CompletableFuture<Void>> pending = new ArrayList<>(closing.values());
+			pending.add(pendingCloses);
+			allClosed = CompletableFuture.allOf(pending.toArray(new CompletableFuture[0]));
+			pendingCloses = allClosed;
 		}
 
-		// One more than the file managers, so that none of them runs it before all have been asked to close.
-		final AtomicInteger open = new AtomicInteger(fileManagers.size() + 1);
-		final Runnable onClosed = () -> {
-			if (open.decrementAndGet() == 0) {
-				whenClosed.run();
-			}
-		};
-		for (final SourceFileManager fileManager : fileManagers) {
-			fileManager.closeOnceFree(onClosed);
-		}
-		onClosed.run();
+		closing.forEach((fileManager, closed) -> fileManager.closeOnceFree(() -> closed.complete(null)));
+		allClosed.thenRun(whenClosed);
 	}
 
 	public static SourceFileManager forModule(@NonNull ModuleProject project) {

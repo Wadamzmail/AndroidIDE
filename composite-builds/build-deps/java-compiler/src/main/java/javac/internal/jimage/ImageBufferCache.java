@@ -24,6 +24,7 @@
  */
 package javac.internal.jimage;
 
+import java.nio.Buffer;
 import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.util.AbstractMap;
@@ -96,7 +97,7 @@ class ImageBufferCache {
                     if (buffer != null && size <= buffer.capacity()) {
                         cache[i] = null;
                         result = buffer;
-                        result.rewind();
+                        ((Buffer) result).rewind();
                         break;
                     }
                 }
@@ -107,7 +108,7 @@ class ImageBufferCache {
             }
         }
 
-        result.limit((int)size);
+        ((Buffer) result).limit((int)size);
 
         return result;
     }

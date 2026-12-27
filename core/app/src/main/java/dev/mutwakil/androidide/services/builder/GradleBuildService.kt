@@ -400,6 +400,7 @@ override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleB
 				val currentTuningConfig = tuningConfig
 			var newTuningConfig: GradleTuningConfig? = null
 			val extraArgs = getGradleExtraArgs()
+			val coreLimit = BuildCpuCores.limit()
 
 			var buildParams =
 				if (isGradleAutoTuneEnabled) {
@@ -414,7 +415,7 @@ override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleB
 
 						tuningConfig = newTuningConfig
 						GradleBuildTuner
-							.toGradleBuildParams(tuningConfig = newTuningConfig)
+							.toGradleBuildParams(tuningConfig = BuildCpuCores.capTuning(newTuningConfig, coreLimit))
 							.run {
 								copy(gradleArgs = gradleArgs + extraArgs)
 							}
@@ -426,7 +427,7 @@ override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleB
 				}
 
 			if (buildParams == null) {
-				buildParams = GradleBuildParams(gradleArgs = extraArgs)
+				buildParams = GradleBuildParams(gradleArgs = extraArgs + BuildCpuCores.untunedArgs(coreLimit))
 			}
 
 			currentBuildId = buildInfo.buildId

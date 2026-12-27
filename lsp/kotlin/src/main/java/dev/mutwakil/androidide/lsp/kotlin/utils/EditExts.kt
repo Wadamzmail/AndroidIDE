@@ -39,6 +39,10 @@ fun TextRange.toRange(containingFile: PsiFile): Range {
 context(ctx: AnalysisContext)
 internal fun insertImport(fqn: String): List<TextEdit> = insertImport(ctx.ktFile, fqn)
 
+/**
+ * The edit that imports [fqn], unless it is imported by name already. A star import of its package does not
+ * count: a class of the file's own package, or of another star import, can take the name.
+ */
 internal fun insertImport(
 	ktFile: KtFile,
 	fqn: String,
@@ -48,7 +52,6 @@ internal fun insertImport(
 	for (import in imports) {
 		val thisFqn = import.importedFqName?.asString() ?: ""
 		if (thisFqn == fqn) return emptyList()
-		if (import.isAllUnder && thisFqn == fqn.substringBeforeLast('.')) return emptyList()
 
 		if (fqn < thisFqn) {
 			logger.info("insert '{}' before '{}'", importText, thisFqn)

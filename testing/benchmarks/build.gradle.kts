@@ -20,7 +20,6 @@ import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
   alias(libs.plugins.android.library)
-  alias(libs.plugins.kotlin.android)
   alias(libs.plugins.benchmark)
 }
 

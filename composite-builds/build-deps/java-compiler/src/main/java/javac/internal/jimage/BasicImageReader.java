@@ -24,6 +24,7 @@
  */
 package javac.internal.jimage;
 
+import java.nio.Buffer;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -132,7 +133,7 @@ public class BasicImageReader implements AutoCloseable {
         if (headerBuffer == null) {
             headerBuffer = ByteBuffer.allocateDirect(headerSize);
             if (channel.read(headerBuffer, 0L) == headerSize) {
-                headerBuffer.rewind();
+                ((Buffer) headerBuffer).rewind();
             } else {
                 throw new IOException("\"" + name + "\" is not an image file");
             }
@@ -200,8 +201,8 @@ public class BasicImageReader implements AutoCloseable {
         // by cloning the buffer to make a local copy, but at the cost of creating
         // a new object.
         synchronized (buffer) {
-            buffer.limit(position + capacity);
-            buffer.position(position);
+            ((Buffer) buffer).limit(position + capacity);
+            ((Buffer) buffer).position(position);
             return buffer.slice();
         }
     }
@@ -372,7 +373,7 @@ public class BasicImageReader implements AutoCloseable {
             int read;
             try {
                 read = channel.read(buffer, offset);
-                buffer.rewind();
+                ((Buffer) buffer).rewind();
             } catch (IOException ex) {
                 ImageBufferCache.releaseBuffer(buffer);
                 throw new RuntimeException(ex);

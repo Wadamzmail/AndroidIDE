@@ -24,11 +24,13 @@ import com.google.android.material.textfield.TextInputLayout
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.app.configuration.IJdkDistributionProvider
 import dev.mutwakil.androidide.models.JdkDistribution
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences.BUILD_CPU_CORES
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.CUSTOM_GRADLE_INSTALLATION
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.GRADLE_CLEAR_CACHE
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.GRADLE_COMMANDS
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.LAUNCH_APP_AFTER_INSTALL
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.PREF_JAVA_HOME
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences.buildCpuCores
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.gradleInstallationDir
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isBuildCacheEnabled
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isDebugEnabled
@@ -43,6 +45,7 @@ import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isGradleAut
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.GRADLE_AUTO_TUNE
 import dev.mutwakil.androidide.resources.R.drawable
 import dev.mutwakil.androidide.resources.R.string
+import dev.mutwakil.androidide.services.builder.BuildCpuCores
 import dev.mutwakil.androidide.tasks.executeAsync
 import dev.mutwakil.androidide.utils.Environment.GRADLE_USER_HOME
 import dev.mutwakil.androidide.utils.flashError
@@ -102,6 +105,7 @@ init {
 	addPreference(DependenciesUpdater())
 	addPreference(GradleAutoTune())
 	addPreference(GradleCommands())
+	addPreference(CpuCores())
 	addPreference(GradleDistrubution())
 	addPreference(GradleJDKVersionPreference())
 	addPreference(GradleClearCache())
@@ -127,6 +131,30 @@ override fun getProperties(): Map<String, KMutableProperty0<Boolean>> {
 	"--offline" to ::isOfflineEnabled,
 	)
 }
+}
+
+@Parcelize
+private class CpuCores(
+	override val key: String = BUILD_CPU_CORES,
+	override val title: Int = string.idepref_build_cpuCores_title,
+	override val summary: Int? = string.idepref_build_cpuCores_summary,
+	override val icon: Int? = drawable.ic_tune,
+) : SingleChoicePreference() {
+	override fun getEntries(preference: Preference): Array<PreferenceChoices.Entry> {
+		val current = BuildCpuCores.limit() ?: BuildCpuCores.ALL
+		return BuildCpuCores
+			.choices()
+			.map { PreferenceChoices.Entry(BuildCpuCores.label(preference.context, it), it == current, it) }
+			.toTypedArray()
+	}
+
+	override fun onChoiceConfirmed(
+		preference: Preference,
+		entry: PreferenceChoices.Entry?,
+		position: Int,
+	) {
+		buildCpuCores = entry?.data as Int? ?: return
+	}
 }
 
 @Parcelize

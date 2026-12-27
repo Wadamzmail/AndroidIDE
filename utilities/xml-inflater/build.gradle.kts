@@ -19,10 +19,9 @@
 import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
-  id("com.android.library")
-  id("kotlin-android")
-  id("kotlin-parcelize")
-  id("com.google.devtools.ksp") version libs.versions.ksp
+  alias(libs.plugins.android.library)
+  alias(libs.plugins.kotlin.parcelize)
+  alias(libs.plugins.ksp)
 }
 
 

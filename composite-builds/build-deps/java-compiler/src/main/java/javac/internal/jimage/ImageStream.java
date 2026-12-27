@@ -25,6 +25,7 @@
 
 package javac.internal.jimage;
 
+import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
@@ -109,7 +110,7 @@ public class ImageStream {
             throw new IndexOutOfBoundsException("skip value = " + n);
         }
 
-        buffer.position(buffer.position() + n);
+        ((Buffer) buffer).position(buffer.position() + n);
     }
 
     public int get() {
@@ -198,7 +199,7 @@ public class ImageStream {
     }
 
     public void setPosition(int offset) {
-        buffer.position(offset);
+        ((Buffer) buffer).position(offset);
     }
 
     public byte[] toArray() {

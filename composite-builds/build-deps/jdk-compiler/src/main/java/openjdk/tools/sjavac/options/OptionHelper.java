@@ -33,6 +33,8 @@ import java.util.List;
 import openjdk.tools.javac.main.CommandLine;
 import openjdk.tools.sjavac.Transformer;
 
+import static dev.mutwakil.androidide.compat.Java8Compat.listOf;
+
 /**
  * This class is used to decode sjavac options.
  * See openjdk.tools.sjavac.options.Options for example usage.
@@ -119,7 +121,7 @@ public abstract class OptionHelper {
     void traverse(String[] args) {
         Iterable<String> allArgs;
         try {
-            allArgs = CommandLine.parse(List.of(args)); // Detect @file and load it as a command line.
+            allArgs = CommandLine.parse(listOf(args)); // Detect @file and load it as a command line.
         } catch (java.io.IOException e) {
             throw new IllegalArgumentException("Problem reading @"+e.getMessage());
         }

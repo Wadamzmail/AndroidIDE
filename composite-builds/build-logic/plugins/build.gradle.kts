@@ -30,7 +30,7 @@ repositories {
 
 tasks.withType<KotlinCompile> {
   compilerOptions {
-    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
   }
 }
 
@@ -39,7 +39,7 @@ dependencies {
   implementation(projects.buildLogic.desugaring)
   implementation(projects.buildLogic.propertiesParser)
 
-  implementation("com.android.tools.build:gradle:${libs.versions.agp.asProvider().get()}")
+  implementation(libs.android.gradle.plugin)
   implementation(libs.maven.publish)
 
   implementation(libs.common.jkotlin)
@@ -47,6 +47,9 @@ dependencies {
   implementation(libs.google.gson)
   implementation(libs.google.java.format)
   implementation(libs.google.protobuf.gradle)
+
+  testImplementation(libs.tests.junit)
+  testImplementation(libs.tests.google.truth)
 }
 
 gradlePlugin {
@@ -78,7 +81,7 @@ tasks.withType<KotlinCompile> {
   compilerOptions {
     apiVersion.set(KotlinVersion.KOTLIN_2_1)
     languageVersion.set(KotlinVersion.KOTLIN_2_1)
-    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     compilerOptions.freeCompilerArgs.add("-Xuse-fir-lt=false")
   }
 }

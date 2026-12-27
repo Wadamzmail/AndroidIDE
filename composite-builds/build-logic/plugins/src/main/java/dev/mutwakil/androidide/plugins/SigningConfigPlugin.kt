@@ -17,7 +17,10 @@
 
 package dev.mutwakil.androidide.plugins
 
-import com.android.build.gradle.BaseExtension
+import com.android.build.api.dsl.ApkSigningConfig
+import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.dsl.LibraryExtension
 import dev.mutwakil.androidide.build.config.KEY_ALIAS
 import dev.mutwakil.androidide.build.config.KEY_PASS
 import dev.mutwakil.androidide.build.config.KEY_STORE_PASS
@@ -51,29 +54,33 @@ class SigningConfigPlugin : Plugin<Project> {
         return
       }
 
+      // Keystore credentials
+      val alias = getEnvOrProp(KEY_ALIAS)
+      val storePass = getEnvOrProp(KEY_STORE_PASS)
+      val keyPass = getEnvOrProp(KEY_PASS)
+
+      if (alias == null || storePass == null || keyPass == null) {
+        logger.warn("Signing info not configured. keystoreFile=$signingKey[exists=true]")
+        return
+      }
+
+      val configureKey: ApkSigningConfig.() -> Unit = {
+        storeFile = signingKey
+        keyAlias = alias
+        storePassword = storePass
+        keyPassword = keyPass
+      }
+
       // Create and apply the signing config
-      extensions.getByType(BaseExtension::class.java).let { extension ->
-        // Keystore credentials
-        val alias = getEnvOrProp(KEY_ALIAS)
-        val storePass = getEnvOrProp(KEY_STORE_PASS)
-        val keyPass = getEnvOrProp(KEY_PASS)
+      when (val android = extensions.getByType(CommonExtension::class.java)) {
+        is ApplicationExtension -> {
+          val config = android.signingConfigs.create("common", configureKey)
+          android.buildTypes.forEach { it.signingConfig = config }
+        }
 
-        if (alias != null && storePass != null && keyPass != null && signingKey.exists()) {
-          val config = extension.signingConfigs.create("common") {
-            storeFile = signingKey
-            keyAlias = alias
-            storePassword = storePass
-            keyPassword = keyPass
-          }
-
-          extension.buildTypes.forEach { buildType ->
-            buildType.signingConfig = config
-          }
-        } else {
-          logger.warn(
-            "Signing info not configured. keystoreFile=$signingKey[exists=${signingKey.exists()}]"
-          )
-          null
+        is LibraryExtension -> {
+          val config = android.signingConfigs.create("common", configureKey)
+          android.buildTypes.forEach { it.signingConfig = config }
         }
       }
     }

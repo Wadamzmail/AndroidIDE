@@ -41,7 +41,7 @@ pluginManagement {
 	}
 }
 plugins {
-	id("org.gradle.toolchains.foojay-resolver-convention") version "0.10.0"
+	id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 dependencyResolutionManagement {
@@ -99,7 +99,11 @@ buildscript {
 		mavenCentral()
 	}
 	dependencies {
-		classpath("com.mooltiverse.oss.nyx:gradle:2.5.2")
+		classpath("com.mooltiverse.oss.nyx:gradle:3.1.4") {
+			// Every plugin sees this classpath first. Nashorn brings ASM 7, which is too old for the
+			// Android Gradle Plugin, and Nyx needs it only to run JavaScript in templates.
+			exclude(group = "org.openjdk.nashorn")
+		}
 	}
 }
 

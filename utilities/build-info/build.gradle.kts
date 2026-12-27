@@ -25,6 +25,7 @@ import dev.mutwakil.androidide.build.config.MVN_GROUP_ID
 import dev.mutwakil.androidide.build.config.ProjectConfig
 import dev.mutwakil.androidide.build.config.VersionUtils
 import dev.mutwakil.androidide.build.config.downloadVersion
+import dev.mutwakil.androidide.build.config.fullVersionName
 import dev.mutwakil.androidide.build.config.publishingVersion
 import dev.mutwakil.androidide.build.config.replaceContents
 import dev.mutwakil.androidide.build.config.simpleVersionName
@@ -32,7 +33,7 @@ import dev.mutwakil.androidide.build.config.simpleVersionName
 plugins {
   //noinspection JavaPluginLanguageLevel
   id("java-library")
-  id("com.vanniktech.maven.publish.base")
+  alias(libs.plugins.maven.publish)
 }
 
 description = "Information about the AndroidIDE build"
@@ -62,7 +63,7 @@ tasks.create("generateBuildInfo") {
         "PACKAGE_NAME" to BuildConfig.PACKAGE_NAME,
         "MVN_GROUP_ID" to MVN_GROUP_ID,
 
-        "VERSION_NAME" to rootProject.version.toString(),
+        "VERSION_NAME" to rootProject.fullVersionName,
         "VERSION_NAME_SIMPLE" to rootProject.simpleVersionName,
         "VERSION_NAME_PUBLISHING" to rootProject.publishingVersion,
         "VERSION_NAME_DOWNLOAD" to rootProject.downloadVersion,
@@ -92,7 +93,13 @@ tasks.create("generateBuildInfo") {
 }
 
 tasks.withType<JavaCompile> { dependsOn("generateBuildInfo") }
-tasks.withType<Jar> { dependsOn("generateBuildInfo") }
+tasks.withType<Jar> {
+  dependsOn("generateBuildInfo")
+
+  // Same sources, same bytes, so what hashes this jar's contents does not re-run for nothing.
+  isPreserveFileTimestamps = false
+  isReproducibleFileOrder = true
+}
 
 afterEvaluate {
   extensions.configure<PublishingExtension>("publishing") {
