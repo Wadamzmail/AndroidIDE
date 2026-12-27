@@ -18,6 +18,7 @@
 package dev.mutwakil.androidide.activities.editor
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -65,6 +66,7 @@ import dev.mutwakil.androidide.eventbus.events.file.FileRenameEvent
 import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
 import dev.mutwakil.androidide.events.PluginLanguagesChangedEvent
 import dev.mutwakil.androidide.floating.model.DockingManager
+import dev.mutwakil.androidide.floating.window.OverlayDialogs
 import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.interfaces.IEditorHandler
 import dev.mutwakil.androidide.lsp.PluginLanguageSupport
@@ -235,8 +237,9 @@ open class EditorHandlerActivity :
 			} else {
 				getString(string.msg_plugin_crash, event.pluginName, event.crashCount)
 			}
-		newMaterialDialogBuilder(this)
-			.setTitle(string.title_plugin_crashed)
+		val builder =
+			newMaterialDialogBuilder(this)
+				.setTitle(string.title_plugin_crashed)
 			.setMessage(message)
 			.setPositiveButton(string.dismiss, null)
 			.setNeutralButton(string.cd_plugin_crash_view_logs) { _, _ ->
@@ -247,8 +250,18 @@ open class EditorHandlerActivity :
 						startActivity(Intent(this@EditorHandlerActivity, PluginManagerActivity::class.java))
 					}
 				}
-			}.show()
+			}
+		showAboveFloatingWindows(builder.create())
 	}
+
+	/** A floating window would hide a plain dialog, and a plugin can crash inside one. */
+	private fun showAboveFloatingWindows(dialog: Dialog) {
+		raisedDialogs.removeAll { !it.isShowing }
+		if (OverlayDialogs.show(dialog)) raisedDialogs.add(dialog)
+	}
+
+	/** Raised dialogs do not belong to this activity's window, so nothing else dismisses them with it. */
+	private val raisedDialogs = mutableListOf<Dialog>()
 
 	private fun showPluginCrashLog(event: PluginCrashedEvent) {
 		val dialog =
@@ -257,7 +270,8 @@ open class EditorHandlerActivity :
 				.setMessage(event.stackTrace)
 				.setPositiveButton(string.close, null)
 				.setNeutralButton(string.copy, null)
-				.show()
+				.create()
+		showAboveFloatingWindows(dialog)
 		dialog.findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
 		// Replaces the default listener, which would close the log after copying.
 		dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
@@ -386,8 +400,7 @@ open class EditorHandlerActivity :
 		}
 	}
 
-	/** Undock the file tab at [fileIndex] into a floating window over other apps. */
-	fun undockFileTab(fileIndex: Int) {
+	override fun undockFileTab(fileIndex: Int) {
 		floatingTabController.undock(fileIndex)
 	}
 
@@ -810,6 +823,8 @@ open class EditorHandlerActivity :
 	}
 
 	override fun onDestroy() {
+		raisedDialogs.filter { it.isShowing }.forEach { it.dismiss() }
+		raisedDialogs.clear()
 		super.onDestroy()
 		ActionContextProvider.clearActivity(this)
 	}
@@ -1090,8 +1105,7 @@ open class EditorHandlerActivity :
 		}
 
 		// If there are NO unsaved files, just perform the close action directly.
-		// The 'manualFinish' is false because this action doesn't exit the activity by itself.
-		performCloseAllFiles(manualFinish = false)
+		performCloseAllFiles()
 		runAfter()
 	}
 
@@ -1105,7 +1119,7 @@ open class EditorHandlerActivity :
 		confirmProjectClose()
 	}
 
-	private fun performCloseAllFiles(manualFinish: Boolean) {
+	private fun performCloseAllFiles() {
 		// Close all open file editors
 		val fileCount = editorViewModel.getOpenedFileCount()
 		for (i in 0 until fileCount) {
@@ -1121,8 +1135,13 @@ open class EditorHandlerActivity :
 			tabs.removeAllTabs()
 			editorContainer.removeAllViews()
 		}
+	}
 
-		if (manualFinish) {
+	/** Closes the project with its floating windows, which would otherwise outlive it. */
+	private fun closeProject(saveFloatingFiles: Boolean) {
+		performCloseAllFiles()
+		lifecycleScope.launch {
+			floatingTabController.closeAll(save = saveFloatingFiles)
 			finish()
 		}
 	}
@@ -1142,18 +1161,25 @@ open class EditorHandlerActivity :
 				(content.editorContainer.getChildAt(i) as? CodeEditorView)?.editor?.markUnmodified()
 			}
 
-			performCloseAllFiles(manualFinish = true)
+			closeProject(saveFloatingFiles = false)
 		}
 
 		// OPTION 2: Save and close
 		builder.setPositiveButton(string.save_and_close) { dialog, _ ->
 			dialog.dismiss()
 
-			saveAllAsync(notify = false) {
-				GeneralPreferences.lastOpenedProject = GeneralPreferences.NO_OPENED_PROJECT
-
-				runOnUiThread {
-					performCloseAllFiles(manualFinish = true)
+			saveAllAsync(notify = false) { succeeded ->
+				// On appScope, like the save before it, so that the files are written even if this activity goes away.
+				appScope.launch(Dispatchers.Main.immediate) {
+					// Before the check below: once the project closes, an edit that could not be saved is lost.
+					val floatingSaved = floatingTabController.saveAll()
+					if (isFinishing || isDestroyed) return@launch
+					if (!succeeded || !floatingSaved || hasFilesThatFailedToSave()) {
+						flashError(getString(string.save_failed))
+						return@launch
+					}
+					GeneralPreferences.lastOpenedProject = GeneralPreferences.NO_OPENED_PROJECT
+					closeProject(saveFloatingFiles = true)
 				}
 			}
 		}

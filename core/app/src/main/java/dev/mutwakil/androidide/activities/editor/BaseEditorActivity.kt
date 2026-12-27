@@ -368,6 +368,20 @@ abstract class BaseEditorActivity :
 			}
 	}
 
+	private fun addUndockItem(
+		menu: Menu,
+		position: Int,
+	) {
+		if (position !in 0 until editorViewModel.getOpenedFileCount()) return
+		menu.add(string.undock).setOnMenuItemClickListener {
+			undockFileTab(position)
+			true
+		}
+	}
+
+	/** Moves the file tab at [fileIndex] into a floating window over other apps. */
+	protected abstract fun undockFileTab(fileIndex: Int)
+
 	protected open fun hasPluginTabs(): Boolean = false
 
 	protected open fun isPluginTab(position: Int): Boolean = false
@@ -949,6 +963,7 @@ abstract class BaseEditorActivity :
 			return
 		}
 		val popup = createMenu(this, tab.view, EDITOR_FILE_TABS, true)
+		addUndockItem(popup.menu, tab.position)
 		addPluginFileTabItems(popup.menu, tab.position)
 		popup.show()
 	}
