@@ -2,58 +2,44 @@ package dev.mutwakil.androidide.layouteditor.editor.convert
 
 import android.content.Context
 import dev.mutwakil.androidide.layouteditor.utils.FileUtil
+import dev.mutwakil.androidide.layouteditor.utils.InvokeUtil
 import org.json.JSONObject
 import org.xml.sax.InputSource
 import java.io.StringReader
-import java.util.regex.Pattern
 import javax.xml.parsers.DocumentBuilderFactory
 
 class ConvertImportedXml(private val xml: String?) {
 
     fun getXmlConverted(context: Context): String? {
-        var convertedXml = xml
+        if (xml == null || !isWellFormed(xml)) return null
 
-        if (isWellFormed(xml)) {
-            val pattern = "<([a-zA-Z0-9]+\\.)*([a-zA-Z0-9]+)"
-
-            val matcher = Pattern.compile(pattern).matcher(
-                xml.toString()
-            )
-            try {
-                while (matcher.find()) {
-                    val fullTag = matcher.group(0)?.replace("<", "")
-                    val widgetName = matcher.group(2)
-
-                    val classes =
-                        JSONObject(FileUtil.readFromAsset("widgetclasses.json", context))
-
-                    val widgetClass = widgetName?.let {
-                        try {
-                            classes.getString(it)
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                            // If the widget isn't found in the mapping, use the original widget name
-                            fullTag
-                        }
-                    }
-                    if (convertedXml != null) {
-                        convertedXml = convertedXml.replace("<$fullTag", "<$widgetClass")
-                    }
-                    if (convertedXml != null) {
-                        convertedXml = convertedXml.replace("</$fullTag", "</$widgetClass")
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-                return null
+        return try {
+            val classes = JSONObject(FileUtil.readFromAsset("widgetclasses.json", context))
+            TAG_NAME.replace(xml) { match ->
+                val (bracket, tag) = match.destructured
+                bracket + (designClassOf(tag, classes) ?: tag)
             }
-        } else {
-            return null
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
         }
-        return convertedXml
     }
 
-    private fun isWellFormed(xml: String?): Boolean {
+    /**
+     * The editor's class for [tag]. A tag with a package has one only if that is the class it stands
+     * for: `com.example.Button` is not the framework's `Button`.
+     */
+    private fun designClassOf(tag: String, classes: JSONObject): String? {
+        val designClass = classes.optString(tag.substringAfterLast('.')).ifEmpty { return null }
+        val isSameClass =
+            '.' !in tag ||
+                tag == designClass ||
+                tag == InvokeUtil.getSuperClassName(designClass) ||
+                tag == "androidx.appcompat.widget.Toolbar"
+        return designClass.takeIf { isSameClass }
+    }
+
+    private fun isWellFormed(xml: String): Boolean {
         try {
             val factory = DocumentBuilderFactory.newInstance()
             val builder = factory.newDocumentBuilder()
@@ -65,4 +51,7 @@ class ConvertImportedXml(private val xml: String?) {
         }
     }
 
+    private companion object {
+        val TAG_NAME = Regex("(</?)([^\\s/>!?]+)")
+    }
 }

@@ -42,4 +42,5 @@ dependencies {
     implementation(libs.commons.text)
     implementation(libs.common.io)
 
+    testImplementation(projects.testing.unitTest)
 }

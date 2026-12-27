@@ -36,13 +36,13 @@ public class LayoutFile implements Parcelable {
         this.name = FileUtil.getLastSegmentFromPath(newPath);
     }
 
-    public void saveLayout(String content) {
-        FileUtil.writeFile(path, content);
+    public boolean saveLayout(String content) {
+        return FileUtil.writeFile(path, content);
     }
 
     // Saves the internal design-time XML
-    public void saveDesignFile(String content) {
-        FileUtil.writeFile(designPath, content);
+    public boolean saveDesignFile(String content) {
+        return FileUtil.writeFile(designPath, content);
     }
 
     public String getPath() {
