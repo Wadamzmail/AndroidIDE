@@ -26,6 +26,15 @@ class StubWrappingTest {
 	}
 
 	@Test
+	fun `counts the destination indentation in the line width`() {
+		val indent = "        "
+		// 95 columns: fits inside the four-space wrapper, not after eight spaces.
+		val stub = "${indent}override fun f(${"a".repeat(64)}: Int, b: Int) {\n$indent    TODO()\n$indent}"
+		val wrapped = wrapLongStub(stub, indent, "    ")
+		assertTrue(wrapped, wrapped.lines().all { it.length <= 100 })
+	}
+
+	@Test
 	fun `keeps the typed prefix out and the tab stop in place`() {
 		val mark = "/*stop*/"
 		val stub = "aRatherLongFunctionName($parameters) {\n  return super.aRatherLongFunctionName($arguments)$mark\n}"

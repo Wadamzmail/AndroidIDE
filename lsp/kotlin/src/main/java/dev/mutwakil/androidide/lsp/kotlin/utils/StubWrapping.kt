@@ -28,9 +28,11 @@ internal fun wrapLongStub(
 	if (visible.lineSequence().all { it.length <= MAX_WIDTH }) return stub
 
 	val member = declarationPrefix + stub.removePrefix(indent).replace("\n$indent", "\n")
+	// The wrapper indents by one ktfmt unit, the file by [indent]: give ktfmt the width that is really left.
+	val style = Formatter.KOTLINLANG_FORMAT.copy(maxWidth = MAX_WIDTH + KTFMT_UNIT.length - indent.length)
 	val formatted =
 		try {
-			Formatter.format(Formatter.KOTLINLANG_FORMAT, "class Stub {\n$member\n}\n")
+			Formatter.format(style, "class Stub {\n$member\n}\n")
 		} catch (error: Throwable) {
 			// ktfmt reports some failures as Errors; a failure here must not cost the completion.
 			logger.warn("Cannot format a generated member", error)

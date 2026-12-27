@@ -17,6 +17,7 @@
 package dev.mutwakil.androidide.lsp.java
 
 import androidx.annotation.RestrictTo
+import androidx.annotation.VisibleForTesting
 import dev.mutwakil.androidide.app.BaseApplication
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentChangeEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentCloseEvent
@@ -94,7 +95,10 @@ class JavaLanguageServer : ILanguageServer {
 		private set
 
 	private var _settings: IServerSettings? = null
-	private var selectedFile: Path? = null
+
+	@VisibleForTesting
+	internal var selectedFile: Path? = null
+		private set
 	private val timer = AnalyzeTimer { analyzeSelected() }
 
 	/**
@@ -399,9 +403,9 @@ class JavaLanguageServer : ILanguageServer {
 			diagnosticProvider.clearTimestamp(event.closedFile)
 		}
 
+		// A stub that stays open is never selected here, so it cannot replace the closed file.
 		// Also after a stub closes: it may be the last open document.
-
-		if (getActiveDocumentCount() == 0) {
+		if (event.closedFile == selectedFile || getActiveDocumentCount() == 0) {
 			selectedFile = null
 			timer.cancel()
 		}
@@ -414,7 +418,7 @@ class JavaLanguageServer : ILanguageServer {
 		if (!Files.exists(file)) return
 
 		CoroutineScope(Dispatchers.Default).launch {
-			val result = analyze(selectedFile!!)
+			val result = analyze(file)
 			withContext(Dispatchers.Main) {
 				client?.publishDiagnostics(result)
 			}
