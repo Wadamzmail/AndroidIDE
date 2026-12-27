@@ -25,6 +25,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.blankj.utilcode.util.ToastUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dev.mutwakil.androidide.utils.flashError
+import dev.mutwakil.androidide.utils.flashInfo
 import dev.mutwakil.androidide.utils.getCreatedTime
 import dev.mutwakil.androidide.utils.getLastModifiedTime
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +44,7 @@ import dev.mutwakil.androidide.layouteditor.editor.DesignEditor
 import dev.mutwakil.androidide.layouteditor.editor.DeviceConfiguration
 import dev.mutwakil.androidide.layouteditor.editor.DeviceSize
 import dev.mutwakil.androidide.layouteditor.editor.convert.ConvertImportedXml
+import dev.mutwakil.androidide.layouteditor.editor.custom.PreviewBuild
 import dev.mutwakil.androidide.layouteditor.editor.custom.ProjectViews
 import dev.mutwakil.androidide.layouteditor.managers.DrawableManager
 import dev.mutwakil.androidide.layouteditor.managers.IdManager.clear
@@ -715,8 +718,9 @@ class EditorActivity : BaseActivity() {
 			binding.editorLayout.markAsSaved()
 		}
 
+		val build = withContext(Dispatchers.IO) { PreviewBuild.of(File(layoutFile.path)) }
 		val message =
-			if (binding.editorLayout.hasUnavailableViews()) {
+			if (build == null && binding.editorLayout.hasUnavailableViews()) {
 				string.layout_editor_build_for_custom_views
 			} else {
 				string.success_loaded
@@ -725,6 +729,62 @@ class EditorActivity : BaseActivity() {
 			.setFadeAnimation()
 			.setType(SBUtils.Type.INFO)
 			.show()
+		if (build != null) lifecycleScope.launch { updateCustomViews(layoutFile, build) }
+	}
+
+	/** Offers to build the project's views if they are not up to date, and refreshes their attributes. */
+	private suspend fun updateCustomViews(layoutFile: LayoutFile, build: PreviewBuild) {
+		val classNames = binding.editorLayout.customViews().map { it.className }.distinct()
+		if (classNames.isEmpty()) return
+
+		val file = File(layoutFile.path)
+		val isOutdated = withContext(Dispatchers.IO) { classNames.any(ProjectViews::isOutdated) }
+		if (isOutdated) {
+			if (!isFinishing) askToBuild(file, build)
+		} else if (ProjectViews.hasOldAttributes(file) && build.linkResources() == PreviewBuild.Result.SUCCESS) {
+			withContext(Dispatchers.IO) { ProjectViews.prepare(this@EditorActivity, file, afterBuild = true) }
+			val isShown = openedLayout?.path == layoutFile.path
+			if (isShown && !binding.editorLayout.isLayoutModified()) binding.editorLayout.reload()
+		}
+	}
+
+	private fun askToBuild(layoutFile: File, build: PreviewBuild) {
+		MaterialAlertDialogBuilder(this)
+			.setTitle(string.layout_editor_build_title)
+			.setMessage(string.layout_editor_build_message)
+			.setPositiveButton(string.yes) { _, _ -> lifecycleScope.launch { buildCustomViews(layoutFile, build) } }
+			.setNegativeButton(string.no, null)
+			.show()
+	}
+
+	private suspend fun buildCustomViews(layoutFile: File, build: PreviewBuild) {
+		val progress =
+			MaterialAlertDialogBuilder(this)
+				.setTitle(string.layout_editor_building)
+				.setView(R.layout.dialog_layout_editor_build)
+				.setNegativeButton(string.cancel) { _, _ -> build.cancel() }
+				.setCancelable(false)
+				.show()
+		val result =
+			try {
+				val result = build.buildViews()
+				if (result == PreviewBuild.Result.SUCCESS) {
+					withContext(Dispatchers.IO) { ProjectViews.prepare(this@EditorActivity, layoutFile, afterBuild = true) }
+				}
+				result
+			} finally {
+				progress.dismiss()
+			}
+
+		// After a failure the views keep their default look.
+		when (result) {
+			PreviewBuild.Result.SUCCESS -> {
+				binding.editorLayout.reload()
+				if (binding.editorLayout.hasUnavailableViews()) flashInfo(getString(string.layout_editor_views_not_created))
+			}
+			PreviewBuild.Result.FAILED -> flashError(getString(string.layout_editor_build_failed))
+			PreviewBuild.Result.CANCELLED -> Unit
+		}
 	}
 
 	/** Not `project.currentLayout`, which is a preference that another editor may have changed since. */

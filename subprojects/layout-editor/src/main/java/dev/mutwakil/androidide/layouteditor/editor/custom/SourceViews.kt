@@ -1,0 +1,112 @@
+package dev.mutwakil.androidide.layouteditor.editor.custom
+
+import android.view.View
+import java.io.File
+
+/** Reads what the project's views extend from their sources in [roots], to show them before they are built. */
+internal class SourceViews(
+	private val roots: Collection<File>,
+) {
+	private class Source(
+		val file: File,
+		val text: String,
+	)
+
+	private val sources = HashMap<String, Source?>()
+
+	fun fileOf(className: String): File? = sourceOf(className)?.file
+
+	/** The closest superclass of [className] that the IDE has, or `null` if it has none but [View]. */
+	fun superclassOf(className: String): Class<*>? {
+		val visited = HashSet<String>()
+
+		fun closest(name: String): Class<*>? {
+			if (!visited.add(name)) return null
+			val source = sourceOf(name) ?: return null
+			return supertypesOf(name, source.text).firstNotNullOfOrNull { type ->
+				candidates(type, name.substringBeforeLast('.', ""), source.text).firstNotNullOfOrNull { ideClass(it) ?: closest(it) }
+			}
+		}
+		return closest(className).takeIf { it != View::class.java }
+	}
+
+	private fun ideClass(name: String): Class<*>? =
+		runCatching { Class.forName(name, false, javaClass.classLoader) }.getOrNull()?.takeIf(View::class.java::isAssignableFrom)
+
+	private fun sourceOf(className: String): Source? =
+		sources.getOrPut(className) {
+			val simpleName = className.substringAfterLast('.')
+			val declaration = Regex("\\bclass\\s+${Regex.escape(simpleName)}\\b")
+			val path = className.substringBeforeLast('.', "").replace('.', '/')
+			roots
+				.asSequence()
+				.flatMap { File(it, path).listFiles().orEmpty().asSequence() }
+				.filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
+				// A Kotlin file can have another name than its classes.
+				.sortedByDescending { it.nameWithoutExtension == simpleName }
+				.map { Source(it, it.readText().replace(COMMENT, " ")) }
+				.firstOrNull { declaration.containsMatchIn(it.text) }
+		}
+
+	private fun candidates(
+		type: String,
+		packageName: String,
+		text: String,
+	): List<String> {
+		if ('.' in type) return listOf(type)
+		val imports = IMPORT.findAll(text).map { it.groupValues[1] to it.groupValues[2] }.toList()
+		imports.firstOrNull { (name, alias) -> alias.ifEmpty { name.substringAfterLast('.') } == type }?.let { return listOf(it.first) }
+		val packages = listOf(packageName) + imports.filter { it.first.endsWith(".*") }.map { it.first.removeSuffix(".*") }
+		return packages.map { if (it.isEmpty()) type else "$it.$type" }
+	}
+
+	internal companion object {
+		private val COMMENT = Regex("/\\*.*?\\*/|//[^\\n]*", RegexOption.DOT_MATCHES_ALL)
+		private val IMPORT = Regex("^\\s*import\\s+([\\w.]*\\w(?:\\.\\*)?)(?:\\s+as\\s+(\\w+))?", RegexOption.MULTILINE)
+		private val TYPE = Regex("\\s*([\\w.]+)")
+		private val EXTENDS = Regex("\\bextends\\s+([\\w.]+)")
+
+		/** The names after `extends` in Java, or after the colon in Kotlin, where interfaces are among them. */
+		fun supertypesOf(
+			className: String,
+			text: String,
+		): List<String> {
+			val name = Regex("\\bclass\\s+${Regex.escape(className.substringAfterLast('.'))}\\b").find(text) ?: return emptyList()
+			var at = skipBrackets(text, name.range.last + 1, '<', '>')
+			val header = text.substring(at, text.indexOf('{', at).takeIf { it >= 0 } ?: text.length)
+			EXTENDS.find(header)?.let { return listOf(it.groupValues[1]) }
+
+			// Past the primary constructor, which has colons of its own.
+			while (at < text.length && text[at] != ':') {
+				if (text[at] == '{') return emptyList()
+				at = if (text[at] == '(') skipBrackets(text, at, '(', ')') else at + 1
+			}
+			val types = mutableListOf<String>()
+			do {
+				val type = TYPE.matchAt(text, at + 1) ?: break
+				types += type.groupValues[1]
+				at = skipBrackets(text, type.range.last + 1, '<', '>')
+				at = skipBrackets(text, at, '(', ')')
+				while (at < text.length && text[at].isWhitespace()) at++
+			} while (at < text.length && text[at] == ',')
+			return types
+		}
+
+		/** The index after the brackets that start at [start], or [start] if none do. */
+		private fun skipBrackets(
+			text: String,
+			start: Int,
+			open: Char,
+			close: Char,
+		): Int {
+			val first = (start until text.length).firstOrNull { !text[it].isWhitespace() } ?: return start
+			if (text[first] != open) return start
+			var depth = 0
+			for (i in first until text.length) {
+				if (text[i] == open) depth++
+				if (text[i] == close && --depth == 0) return i + 1
+			}
+			return text.length
+		}
+	}
+}

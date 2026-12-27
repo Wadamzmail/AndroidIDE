@@ -224,7 +224,7 @@ class XmlLayoutParser(
                         }
 
                         else -> {
-							view = createViewForTag(tagName, context) ?: createCustomView(parser, context)
+							view = createView(parser, context)
 							if (!isDesignClass(tagName)) view.sourceTag = tagName
 							if (listViews.isEmpty()) {
 								view.layoutParams = ViewGroup.LayoutParams(
@@ -292,6 +292,17 @@ class XmlLayoutParser(
 		}
 	}
 
+	private fun createView(
+		parser: XmlPullParser,
+		context: Context,
+	): View {
+		val tagName = parser.name
+		// The project's own version of a library view has its attributes and theme.
+		val isLibraryView = '.' in tagName && !isDesignClass(tagName) && !tagName.startsWith("android.")
+		if (isLibraryView && ProjectViews.has(tagName)) return createCustomView(parser, context)
+		return createViewForTag(tagName, context) ?: createCustomView(parser, context)
+	}
+
 	/** Creates a view that the IDE does not have, from the project's last build if it can. */
 	private fun createCustomView(
 		parser: XmlPullParser,
@@ -305,7 +316,12 @@ class XmlLayoutParser(
 
 		val id = XmlParserUtils.getAttribute(parser, "android:id")?.substringAfter('/')
 		val position = ProjectViews.Position(layoutName, id, index)
-		return CustomViewHost(context, className) { ProjectViews.create(context, className, position) }
+		return CustomViewHost(
+			context,
+			className,
+			createDefault = { ProjectViews.createDefault(context, className) },
+			createContent = { ProjectViews.create(context, className, position) },
+		)
 	}
 
 	private fun ViewGroup.tryAddChild(child: View) {

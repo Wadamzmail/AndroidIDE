@@ -167,4 +167,9 @@
     <string name="api_key_cleared">API-Schlüssel gelöscht.</string>
     <string name="api_key_cannot_be_empty">API-Schlüssel darf nicht leer sein.</string>
     <string name="api_key_saved_securely">API-Schlüssel sicher gespeichert.</string>
+    <string name="layout_editor_build_title">Eigene Views bauen?</string>
+    <string name="layout_editor_build_message">Dieses Layout verwendet Views aus dem Projekt, die nicht gebaut sind oder seit dem letzten Build geändert wurden. Modul bauen, um sie zu sehen? Es wird keine APK erstellt.</string>
+    <string name="layout_editor_building">Warten auf das Ende des Builds…</string>
+    <string name="layout_editor_build_failed">Der Build ist fehlgeschlagen. Die eigenen Views werden im Standardaussehen angezeigt.</string>
+    <string name="layout_editor_views_not_created">Einige eigene Views konnten nicht erstellt werden. Sie werden im Standardaussehen angezeigt.</string>
 </resources>

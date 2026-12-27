@@ -167,4 +167,9 @@
     <string name="api_key_cleared">تم مسح مفتاح API.</string>
     <string name="api_key_cannot_be_empty">لا يمكن أن يكون مفتاح API فارغًا.</string>
     <string name="api_key_saved_securely">تم حفظ مفتاح API بأمان.</string>
+    <string name="layout_editor_build_title">بناء العناصر المخصصة؟</string>
+    <string name="layout_editor_build_message">تستخدم هذه الواجهة عناصر من المشروع لم تُبنَ بعد أو تغيّرت منذ آخر بناء. هل تريد بناء الوحدة لرؤيتها؟ لن يُنشأ ملف APK.</string>
+    <string name="layout_editor_building">في انتظار اكتمال البناء…</string>
+    <string name="layout_editor_build_failed">فشل البناء. تظهر العناصر المخصصة بشكلها الافتراضي.</string>
+    <string name="layout_editor_views_not_created">تعذّر إنشاء بعض العناصر المخصصة. تظهر بشكلها الافتراضي.</string>
 </resources>

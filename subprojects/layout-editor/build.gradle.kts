@@ -14,6 +14,9 @@ android {
 dependencies {
     implementation(projects.subprojects.vectormaster)
     implementation(projects.core.common)
+    implementation(projects.subprojects.projects)
+    implementation(projects.utilities.lookup)
+    implementation(libs.common.kotlin.coroutines.android)
     implementation(projects.utilities.uidesigner)
     
     implementation (libs.androidx.lifecycle.viewmodel.ktx)

@@ -167,4 +167,9 @@
     <string name="api_key_cleared">Clave de API borrada.</string>
     <string name="api_key_cannot_be_empty">La clave de API no puede estar vacía.</string>
     <string name="api_key_saved_securely">Clave de API guardada de forma segura.</string>
+    <string name="layout_editor_build_title">¿Compilar las vistas personalizadas?</string>
+    <string name="layout_editor_build_message">Este diseño usa vistas del proyecto que no están compiladas o que han cambiado desde la última compilación. ¿Compilar el módulo para verlas? No se crea ningún APK.</string>
+    <string name="layout_editor_building">Esperando a que termine la compilación…</string>
+    <string name="layout_editor_build_failed">La compilación ha fallado. Las vistas personalizadas se muestran con su aspecto predeterminado.</string>
+    <string name="layout_editor_views_not_created">No se pudieron crear algunas vistas personalizadas. Se muestran con su aspecto predeterminado.</string>
 </resources>

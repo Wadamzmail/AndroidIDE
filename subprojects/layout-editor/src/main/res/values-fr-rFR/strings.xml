@@ -167,4 +167,9 @@
     <string name="api_key_cleared">Clé API effacée.</string>
     <string name="api_key_cannot_be_empty">La clé API ne peut pas être vide.</string>
     <string name="api_key_saved_securely">Clé API enregistrée de façon sécurisée.</string>
+    <string name="layout_editor_build_title">Compiler les vues personnalisées ?</string>
+    <string name="layout_editor_build_message">Cette mise en page utilise des vues du projet qui ne sont pas compilées ou qui ont changé depuis la dernière compilation. Compiler le module pour les voir ? Aucun APK n\'est créé.</string>
+    <string name="layout_editor_building">En attente de la fin de la compilation…</string>
+    <string name="layout_editor_build_failed">La compilation a échoué. Les vues personnalisées s\'affichent avec leur apparence par défaut.</string>
+    <string name="layout_editor_views_not_created">Certaines vues personnalisées n\'ont pas pu être créées. Elles s\'affichent avec leur apparence par défaut.</string>
 </resources>
