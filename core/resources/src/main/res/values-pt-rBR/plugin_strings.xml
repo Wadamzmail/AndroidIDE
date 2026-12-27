@@ -50,8 +50,8 @@
 		agora?</string>
 	<string name="msg_source_delete_failed">Não foi possível excluir o arquivo de instalação</string>
 	<string name="msg_uninstall_plugin_confirm">Tem certeza de que deseja desinstalar \'%1$s\'?</string>
-	<string name="msg_unsupported_extension_file">Tipo de arquivo incompatível. Selecione um plugin .cgp ou um arquivo de template .cgt</string>
-	<string name="msg_unsupported_plugin_file">Tipo de arquivo incompatível. Selecione um arquivo .cgp</string>
+	<string name="msg_unsupported_extension_file">Tipo de arquivo incompatível. Selecione um plugin .aip ou um arquivo de template .ait</string>
+	<string name="msg_unsupported_plugin_file">Tipo de arquivo incompatível. Selecione um arquivo .aip</string>
 	<string name="no_plugins_installed">Nenhum plugin instalado</string>
 	<string name="no_plugins_installed_hint">Toque no botão + para instalar seu primeiro plugin</string>
 	<string name="plugin_details">Detalhes do plugin</string>

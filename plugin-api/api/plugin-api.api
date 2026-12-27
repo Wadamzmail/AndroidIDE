@@ -1961,7 +1961,7 @@ public abstract interface class dev/mutwakil/androidide/plugins/services/IdeSnip
 }
 
 public abstract interface class dev/mutwakil/androidide/plugins/services/IdeTemplateService {
-	public abstract fun createTemplateBuilder (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
+	public abstract fun createTemplateBuilder (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
 	public abstract fun getRegisteredTemplates ()Ljava/util/List;
 	public abstract fun isTemplateRegistered (Ljava/lang/String;)Z
 	public abstract fun registerTemplate (Ljava/io/File;)Z
@@ -2583,31 +2583,31 @@ public abstract interface class dev/mutwakil/androidide/plugins/services/ToolSou
 	public fun requiresApproval ()Z
 }
 
-public final class dev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder {
-	public static final field Companion Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder$Companion;
+public final class dev/mutwakil/androidide/plugins/templates/AitTemplateBuilder {
+	public static final field Companion Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder$Companion;
 	public fun <init> (Ljava/lang/String;)V
-	public final fun addCheckboxParameter (Ljava/lang/String;Ljava/lang/String;Z)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public static synthetic fun addCheckboxParameter$default (Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun addStaticFile (Ljava/lang/String;Ljava/io/InputStream;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun addStaticFile (Ljava/lang/String;Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun addStaticFile (Ljava/lang/String;[B)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun addStaticFromAssets (Ljava/lang/String;Ljava/lang/String;Ldev/mutwakil/androidide/plugins/PluginContext;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun addTemplateFile (Ljava/lang/String;Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun addTemplateFromAssets (Ljava/lang/String;Ljava/lang/String;Ldev/mutwakil/androidide/plugins/PluginContext;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun addTextParameter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public static synthetic fun addTextParameter$default (Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
+	public final fun addCheckboxParameter (Ljava/lang/String;Ljava/lang/String;Z)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public static synthetic fun addCheckboxParameter$default (Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun addStaticFile (Ljava/lang/String;Ljava/io/InputStream;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun addStaticFile (Ljava/lang/String;Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun addStaticFile (Ljava/lang/String;[B)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun addStaticFromAssets (Ljava/lang/String;Ljava/lang/String;Ldev/mutwakil/androidide/plugins/PluginContext;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun addTemplateFile (Ljava/lang/String;Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun addTemplateFromAssets (Ljava/lang/String;Ljava/lang/String;Ldev/mutwakil/androidide/plugins/PluginContext;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun addTextParameter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public static synthetic fun addTextParameter$default (Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
 	public final fun build (Ljava/io/File;)Ljava/io/File;
-	public final fun defaultSaveLocation (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun description (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun showLanguageOption ()Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun showMinSdkOption ()Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun showPackageNameOption ()Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun thumbnail ([B)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun thumbnailFromAssets (Ljava/lang/String;Ldev/mutwakil/androidide/plugins/PluginContext;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun tooltipTag (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
-	public final fun version (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder;
+	public final fun defaultSaveLocation (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun description (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun showLanguageOption ()Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun showMinSdkOption ()Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun showPackageNameOption ()Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun thumbnail ([B)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun thumbnailFromAssets (Ljava/lang/String;Ldev/mutwakil/androidide/plugins/PluginContext;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun tooltipTag (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
+	public final fun version (Ljava/lang/String;)Ldev/mutwakil/androidide/plugins/templates/AitTemplateBuilder;
 }
 
-public final class dev/mutwakil/androidide/plugins/templates/CgtTemplateBuilder$Companion {
+public final class dev/mutwakil/androidide/plugins/templates/AitTemplateBuilder$Companion {
 }
 

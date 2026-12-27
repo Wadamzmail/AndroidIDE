@@ -38,8 +38,8 @@ class PluginTemplateCleanupTest {
 
 	@Test
 	fun cleanupPluginTemplatesKeepsAnotherLoadedPluginsTemplates() {
-		val own = template("plugin_com.example.my_starter.cgt")
-		val other = template("plugin_com.example.my_tools_starter.cgt")
+		val own = template("plugin_com.example.my_starter.ait")
+		val other = template("plugin_com.example.my_tools_starter.ait")
 
 		PluginProjectManager.getInstance().cleanupPluginTemplates("com.example.my", listOf("com.example.my_tools"))
 
@@ -49,8 +49,8 @@ class PluginTemplateCleanupTest {
 
 	@Test
 	fun cleanupAllTemplatesKeepsAnotherLoadedPluginsTemplates() {
-		val own = template("plugin_com.example.my_starter.cgt")
-		val other = template("plugin_com.example.my_tools_starter.cgt")
+		val own = template("plugin_com.example.my_starter.ait")
+		val other = template("plugin_com.example.my_tools_starter.ait")
 		val service = service("com.example.my", loaded = listOf("com.example.my", "com.example.my_tools"))
 
 		service.cleanupAllTemplates()
@@ -61,11 +61,11 @@ class PluginTemplateCleanupTest {
 
 	@Test
 	fun getRegisteredTemplatesListsOnlyTheOwnTemplates() {
-		template("plugin_com.example.my_starter.cgt")
-		template("plugin_com.example.my_tools_starter.cgt")
+		template("plugin_com.example.my_starter.ait")
+		template("plugin_com.example.my_tools_starter.ait")
 		val service = service("com.example.my", loaded = listOf("com.example.my", "com.example.my_tools"))
 
-		assertThat(service.getRegisteredTemplates()).containsExactly("starter.cgt")
+		assertThat(service.getRegisteredTemplates()).containsExactly("starter.ait")
 	}
 
 	private fun service(

@@ -6,7 +6,7 @@ import dev.mutwakil.androidide.utils.PLUGIN_ARCHIVE_EXTENSION
  * Fails when [id] can't be a plugin ID. The ID names the plugin's files and folders, so one that
  * is a path reaches outside them: installing `../files` would delete the app's whole files folder.
  * So do two names AndroidIDE uses itself in the plugins folder, where the data folder is `<id>`: `oat`
- * is ART's folder of every plugin's compiled code, and `x.cgp` is plugin `x`'s file from an older
+ * is ART's folder of every plugin's compiled code, and `x.aip` is plugin `x`'s file from an older
  * AndroidIDE build. Uninstalling either would delete what it names.
  * Nullable because a `plugin.json` manifest without an ID parses to a null one.
  */

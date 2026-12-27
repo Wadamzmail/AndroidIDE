@@ -10,7 +10,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-class CgtTemplateTest {
+class AitTemplateTest {
 	@get:Rule
 	val temp = TemporaryFolder()
 
@@ -19,7 +19,7 @@ class CgtTemplateTest {
 		"user":{"checkbox":[{"label":"Docs","identifier":"DOCS"}]}}}"""
 
 	private fun archive(vararg entries: Pair<String, String>): File {
-		val file = temp.newFile("demo.cgt")
+		val file = temp.newFile("demo.ait")
 		ZipOutputStream(file.outputStream()).use { zip ->
 			val all =
 				listOf(
@@ -36,7 +36,7 @@ class CgtTemplateTest {
 	}
 
 	private fun config(docs: Boolean) =
-		CgtProjectConfig("My App", File(temp.root, "out"), "com.example.app", "kotlin", 26, mapOf("DOCS" to docs))
+		AitProjectConfig("My App", File(temp.root, "out"), "com.example.app", "kotlin", 26, mapOf("DOCS" to docs))
 
 	@Test
 	fun rendersPathsVariablesLanguageAndFlags() {
@@ -46,9 +46,9 @@ class CgtTemplateTest {
 				"demo/src/PACKAGE_NAME/CLASS_NAME.java.peb" to "java",
 				"demo/DOCS/readme.txt" to "raw \${{ APP_NAME }}",
 			)
-		val template = CgtTemplateReader.read(file).single()
+		val template = AitTemplateReader.read(file).single()
 
-		CgtTemplateRenderer().render(template, config(docs = true))
+		AitTemplateRenderer().render(template, config(docs = true))
 
 		val out = File(temp.root, "out")
 		assertEquals("Demo", template.name)
@@ -62,7 +62,7 @@ class CgtTemplateTest {
 	fun uncheckedFlagSkipsItsDirectory() {
 		val file = archive("demo/DOCS/readme.txt" to "x", "demo/a.txt" to "a")
 
-		CgtTemplateRenderer().render(CgtTemplateReader.read(file).single(), config(docs = false))
+		AitTemplateRenderer().render(AitTemplateReader.read(file).single(), config(docs = false))
 
 		assertFalse(File(temp.root, "out/readme.txt").exists())
 		assertEquals("a", File(temp.root, "out/a.txt").readText())
@@ -71,10 +71,10 @@ class CgtTemplateTest {
 	@Test
 	fun entryEscapingTheProjectFailsAndLeavesNothing() {
 		val file = archive("demo/a.txt" to "a", "demo/../../evil.txt" to "evil")
-		val template = CgtTemplateReader.read(file).single()
+		val template = AitTemplateReader.read(file).single()
 
 		assertThrows(IllegalArgumentException::class.java) {
-			CgtTemplateRenderer().render(template, config(docs = true))
+			AitTemplateRenderer().render(template, config(docs = true))
 		}
 
 		assertFalse(File(temp.root, "out").exists())

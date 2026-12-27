@@ -1,6 +1,6 @@
 package dev.mutwakil.androidide.templates
 
-import dev.mutwakil.androidide.templates.plugin.CgtTemplate
+import dev.mutwakil.androidide.templates.plugin.AitTemplate
 import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
@@ -287,9 +287,9 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 	private fun proceedToOptionsPage(ctx: Context) {
 		binding.root.post {
 			// A plugin's template names itself freely: keep only what a project name may hold.
-			val cgt = selectedTemplate as? CgtTemplate
+			val ait = selectedTemplate as? AitTemplate
 			val plainName = selectedTemplate?.displayName?.replace(Regex("[^A-Za-z0-9 _]"), "")?.trim().orEmpty()
-			val templateName = cgt?.defaultAppName ?: "My${plainName.replace(" ", "")}"
+			val templateName = ait?.defaultAppName ?: "My${plainName.replace(" ", "")}"
 			val packageSuffix = "my${plainName.replace(Regex(" +"), ".").lowercase()}"
 
 			binding.projectNameInput.setText(templateName)
@@ -590,7 +590,7 @@ class TemplateAdapter(
 				"drawable",
 				ctx.packageName,
 			)
-		val thumbnail = (template as? CgtTemplate)?.thumbnail()
+		val thumbnail = (template as? AitTemplate)?.thumbnail()
 		if (thumbnail != null) {
 			holder.image.setImageBitmap(thumbnail)
 		} else {

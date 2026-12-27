@@ -3,12 +3,12 @@ package dev.mutwakil.androidide.templates.impl.zip
 import java.io.File
 
 /**
- * The `.cgt` archive format: `templates.json` lists the templates of the archive, each in its own
+ * The `.ait` archive format: `templates.json` lists the templates of the archive, each in its own
  * directory with `template/template.json`, an optional `template/thumb.png` and `template/extensions.jar`.
  * Entries ending in `.peb` are rendered with Pebble, every other entry is copied as it is.
  */
-object CgtFormat {
-	const val EXTENSION = "cgt"
+object AitFormat {
+	const val EXTENSION = "ait"
 	const val ARCHIVE_JSON = "templates.json"
 	const val META_FOLDER = "template"
 	const val META_JSON = "template.json"
@@ -32,8 +32,8 @@ object CgtFormat {
 	const val KEY_JAVA_TARGET = "JAVA_TARGET"
 
 	// Named by the archives built for Code on the Go; kept so that they render unchanged.
-	const val KEY_CGT_PATH = "COGO_CGT_PATH"
-	const val KEY_CGT_DIRECTORY = "COGO_CGT_DIRECTORY"
+	const val KEY_AIT_PATH = "COGO_AIT_PATH"
+	const val KEY_AIT_DIRECTORY = "COGO_AIT_DIRECTORY"
 }
 
 data class TemplatesIndex(
@@ -103,8 +103,8 @@ data class CheckboxParameterJson(
 	val default: Boolean? = null,
 )
 
-/** One template of a `.cgt` archive. */
-class CgtTemplateInfo(
+/** One template of a `.ait` archive. */
+class AitTemplateInfo(
 	val archive: File,
 	val basePath: String,
 	val meta: TemplateJson,
@@ -115,7 +115,7 @@ class CgtTemplateInfo(
 }
 
 /** What the user chose for the project being created. */
-data class CgtProjectConfig(
+data class AitProjectConfig(
 	val projectName: String,
 	val projectDir: File,
 	val packageName: String,

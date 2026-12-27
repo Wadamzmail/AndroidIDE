@@ -79,7 +79,7 @@ private const val DEFAULT_FONT_SIZE = EditorPreferences.FONT_SIZE_DEFAULT
 private const val MAX_FONT_SIZE = EditorPreferences.FONT_SIZE_MAX
 
 /** File extensions [CodeEditorView.save] never writes -- these are opened read-only. */
-internal val ARCHIVE_EXTENSIONS = setOf("apk","cgt","cgp", "zip")
+internal val ARCHIVE_EXTENSIONS = setOf("apk","ait","aip", "zip")
 
 /**
  * A view that handles opened code editor.

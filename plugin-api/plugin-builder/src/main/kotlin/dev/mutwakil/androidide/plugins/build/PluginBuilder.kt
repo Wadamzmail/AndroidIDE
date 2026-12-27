@@ -56,8 +56,8 @@ class PluginBuilder : Plugin<Project> {
 			val capitalizedVariant = variant.name.replaceFirstChar { it.uppercase() }
 			val generateProvenance =
 				target.tasks.register(
-					"generate${capitalizedVariant}CgpBuildProperties",
-					GenerateCgpBuildProperties::class.java,
+					"generate${capitalizedVariant}AipBuildProperties",
+					GenerateAipBuildProperties::class.java,
 				)
 			generateProvenance.configure {
 				pluginName.set(resolvedPluginName)
@@ -71,7 +71,7 @@ class PluginBuilder : Plugin<Project> {
 			}
 
 			// Wire the record in as a generated asset dir so it is packaged -- and therefore
-			// signed -- with the rest of the APK, rather than appended to the finished .cgp.
+			// signed -- with the rest of the APK, rather than appended to the finished .aip.
 			val assets = variant.sources.assets
 			if (assets != null) {
 				assets.addGeneratedSourceDirectory(generateProvenance) { it.outputDir }
@@ -80,7 +80,7 @@ class PluginBuilder : Plugin<Project> {
 				// rather than a silently missing file in a shipped artifact.
 				target.logger.warn(
 					"PluginBuilder: no asset sources on variant '${variant.name}', " +
-						"${CgpBuildProperties.FILE_NAME} will not be packaged",
+						"${AipBuildProperties.FILE_NAME} will not be packaged",
 				)
 			}
 
@@ -200,7 +200,7 @@ class PluginBuilder : Plugin<Project> {
 	) {
 		val task = project.tasks.create(variant.taskName)
 		task.group = "build"
-		task.description = "Assembles the ${variant.variantName} plugin and creates .cgp file"
+		task.description = "Assembles the ${variant.variantName} plugin and creates .aip file"
 		task.dependsOn("assemble${variant.variantName.replaceFirstChar { it.uppercase() }}")
 
 		val pluginName = extension.pluginName.getOrElse(project.name)
@@ -230,7 +230,7 @@ class PluginBuilder : Plugin<Project> {
 						return
 					}
 
-					val outputFile = File(outputDir, "$pluginName${variant.fileSuffix}.cgp")
+					val outputFile = File(outputDir, "$pluginName${variant.fileSuffix}.aip")
 					apkFile.copyTo(outputFile, overwrite = true)
 					apkFile.delete()
 					t.logger.lifecycle("Plugin assembled: ${outputFile.absolutePath}")

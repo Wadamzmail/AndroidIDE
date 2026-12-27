@@ -91,10 +91,10 @@ class BuildViewModel(
 
 				if (isPluginProject) {
 					val workspace = IProjectManager.getInstance().workspace
-					val cgpFile = withContext(Dispatchers.IO) { findPluginCgpFile(workspace, variant.name) }
+					val aipFile = withContext(Dispatchers.IO) { findPluginAipFile(workspace, variant.name) }
 					reporter.finish(
-						cgpFile?.let { BuildState.AwaitingPluginInstall(it) }
-							?: BuildState.Error("Plugin built but output file (.cgp) not found"),
+						aipFile?.let { BuildState.AwaitingPluginInstall(it) }
+							?: BuildState.Error("Plugin built but output file (.aip) not found"),
 					)
 					return@launch
 				}
@@ -153,8 +153,8 @@ class BuildViewModel(
 	}
 }
 
-/** The newest `.cgp` of the built variant under the root project's `build/plugin`. */
-internal fun findPluginCgpFile(
+/** The newest `.aip` of the built variant under the root project's `build/plugin`. */
+internal fun findPluginAipFile(
 	workspace: Workspace?,
 	variantName: String,
 ): File? {

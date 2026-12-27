@@ -29,11 +29,11 @@ class PluginUninstallTest {
 
 	@Test
 	fun anotherPluginsFileWhoseNameContainsTheIdIsKept() {
-		val uninstalled = fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		val uninstalled = fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val others =
 			listOf(
-				fakePlugin(File(pluginsDir, "org.demo.tool-0123456789abcdef.cgp"), "org.demo.tool"),
-				fakePlugin(File(pluginsDir, "a.extra-1111111111111111.cgp"), "a.extra"),
+				fakePlugin(File(pluginsDir, "org.demo.tool-0123456789abcdef.aip"), "org.demo.tool"),
+				fakePlugin(File(pluginsDir, "a.extra-1111111111111111.aip"), "a.extra"),
 			)
 
 		assertThat(pluginManager().uninstallPlugin("a")).isTrue()
@@ -46,7 +46,7 @@ class PluginUninstallTest {
 
 	@Test
 	fun anotherPluginsDataIsKept() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val others = listOf(file(pluginsDir, "a.extra/state.json"), file(pluginsDir, "org.demo.tool/cache.bin"))
 
 		assertThat(pluginManager().uninstallPlugin("a")).isTrue()
@@ -58,12 +58,12 @@ class PluginUninstallTest {
 
 	@Test
 	fun anotherPluginsCompiledCodeIsKept() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val others =
 			listOf(
 				file(oatDir, "arm64/org.demo.tool-0123456789abcdef.odex"),
 				file(oatDir, "arm64/a.extra-1111111111111111.vdex"),
-				file(oatDir, "org.demo.tool-0123456789abcdef.cgp.cur.prof"),
+				file(oatDir, "org.demo.tool-0123456789abcdef.aip.cur.prof"),
 			)
 
 		assertThat(pluginManager().uninstallPlugin("a")).isTrue()
@@ -75,15 +75,15 @@ class PluginUninstallTest {
 
 	@Test
 	fun thePluginsOwnDataAndCompiledCodeAreDeleted() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val own =
 			listOf(
 				file(pluginsDir, "a/state.json"),
 				file(oatDir, "arm64/a-0123456789012345.odex"),
 				file(oatDir, "arm64/a-0123456789012345.vdex"),
 				file(oatDir, "arm64/a-0123456789012345.art"),
-				file(oatDir, "a-0123456789012345.cgp.cur.prof"),
-				file(oatDir, "a-0123456789012345.cgp.prof"),
+				file(oatDir, "a-0123456789012345.aip.cur.prof"),
+				file(oatDir, "a-0123456789012345.aip.prof"),
 				// From a file installed before hashes.
 				file(oatDir, "arm64/a.odex"),
 			)
@@ -95,23 +95,23 @@ class PluginUninstallTest {
 
 	@Test
 	fun theProfilesOfAPluginInstalledWithAnUpperCaseExtensionAreDeleted() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.CGP"), "a")
-		val own = listOf(file(oatDir, "a-0123456789012345.CGP.prof"), file(oatDir, "a-0123456789012345.CGP.cur.prof"))
+		fakePlugin(File(pluginsDir, "a-0123456789012345.AIP"), "a")
+		val own = listOf(file(oatDir, "a-0123456789012345.AIP.prof"), file(oatDir, "a-0123456789012345.AIP.cur.prof"))
 
 		assertThat(pluginManager().uninstallPlugin("a")).isTrue()
 
-		assertWithMessage("uninstalling \"a\" left the profiles of its .CGP file").that(own.filter(File::exists)).isEmpty()
+		assertWithMessage("uninstalling \"a\" left the profiles of its .AIP file").that(own.filter(File::exists)).isEmpty()
 	}
 
 	@Test
 	fun compiledCodeOfAnotherPluginWhoseIdLooksLikeThisPluginsFileNameIsKept() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		// Installed by an older AndroidIDE build: named by its ID, which looks like "a" plus a hash.
-		fakePlugin(File(pluginsDir, "a-0123456789abcdef.cgp"), "a-0123456789abcdef")
+		fakePlugin(File(pluginsDir, "a-0123456789abcdef.aip"), "a-0123456789abcdef")
 		val others =
 			listOf(
 				file(oatDir, "arm64/a-0123456789abcdef.odex"),
-				file(oatDir, "a-0123456789abcdef.cgp.cur.prof"),
+				file(oatDir, "a-0123456789abcdef.aip.cur.prof"),
 			)
 
 		assertThat(pluginManager().uninstallPlugin("a")).isTrue()
@@ -123,18 +123,18 @@ class PluginUninstallTest {
 
 	@Test
 	fun compiledCodeOfAnotherPluginInstalledWithAnUpperCaseExtensionIsKept() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
-		fakePlugin(File(pluginsDir, "a-0123456789abcdef.CGP"), "a-0123456789abcdef")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789abcdef.AIP"), "a-0123456789abcdef")
 		val other = file(oatDir, "arm64/a-0123456789abcdef.odex")
 
 		assertThat(pluginManager().uninstallPlugin("a")).isTrue()
 
-		assertWithMessage("uninstalling \"a\" deleted the compiled code of a .CGP file").that(other.exists()).isTrue()
+		assertWithMessage("uninstalling \"a\" deleted the compiled code of a .AIP file").that(other.exists()).isTrue()
 	}
 
 	@Test
 	fun aLinkAtThePluginsDataFolderIsDeletedNotFollowed() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val victim = victim()
 		val link = File(pluginsDir, "a").toPath()
 		Files.createSymbolicLink(link, victim.toPath())
@@ -147,7 +147,7 @@ class PluginUninstallTest {
 
 	@Test
 	fun aDanglingLinkAtThePluginsDataFolderIsDeleted() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val link = File(pluginsDir, "a").toPath()
 		Files.createSymbolicLink(link, File(RuntimeEnvironment.getApplication().filesDir.parentFile, "gone").toPath())
 
@@ -158,7 +158,7 @@ class PluginUninstallTest {
 
 	@Test
 	fun aLinkAtThePluginsIconsFolderIsDeletedNotFollowed() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val victim = victim()
 		val link = iconsDir("a").toPath()
 		Files.createSymbolicLink(link, victim.toPath())
@@ -171,7 +171,7 @@ class PluginUninstallTest {
 
 	@Test
 	fun aDanglingLinkAtThePluginsIconsFolderIsDeleted() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val link = iconsDir("a").toPath()
 		Files.createSymbolicLink(link, File(RuntimeEnvironment.getApplication().filesDir.parentFile, "gone").toPath())
 
@@ -182,7 +182,7 @@ class PluginUninstallTest {
 
 	@Test
 	fun aLinkInThePluginsDataIsNotFollowed() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val victim = victim()
 		File(pluginsDir, "a").mkdirs()
 		Files.createSymbolicLink(File(pluginsDir, "a/link").toPath(), victim.toPath())
@@ -195,7 +195,7 @@ class PluginUninstallTest {
 
 	@Test
 	fun aLinkInThePluginsIconsIsNotFollowed() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val victim = victim()
 		val icons = File(RuntimeEnvironment.getApplication().getDir("plugin_icons", Context.MODE_PRIVATE), "a").apply { mkdirs() }
 		Files.createSymbolicLink(File(icons, "link").toPath(), victim.toPath())
@@ -208,7 +208,7 @@ class PluginUninstallTest {
 
 	@Test
 	fun aLinkInTheCompiledCodeFolderIsNotFollowed() {
-		fakePlugin(File(pluginsDir, "a-0123456789012345.cgp"), "a")
+		fakePlugin(File(pluginsDir, "a-0123456789012345.aip"), "a")
 		val victim = victim().also { File(it, "a-0123456789012345.odex").writeText("not a plugin's") }
 		oatDir.mkdirs()
 		Files.createSymbolicLink(File(oatDir, "link").toPath(), victim.toPath())

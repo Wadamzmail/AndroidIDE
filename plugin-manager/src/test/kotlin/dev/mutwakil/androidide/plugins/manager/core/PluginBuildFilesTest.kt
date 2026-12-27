@@ -36,9 +36,9 @@ class PluginBuildFilesTest {
 
 	@Test
 	fun eachBuildIsNamedAfterItsContent() {
-		val a = build("a.cgp", "libfoo.so" to "A")
-		val b = build("b.cgp", "libfoo.so" to "B")
-		val aAgain = a.copyTo(File(temp.root, "a-again.cgp"))
+		val a = build("a.aip", "libfoo.so" to "A")
+		val b = build("b.aip", "libfoo.so" to "B")
+		val aAgain = a.copyTo(File(temp.root, "a-again.aip"))
 
 		val stemA = PluginBuildFiles.fileStem(ID, a)
 
@@ -49,11 +49,11 @@ class PluginBuildFilesTest {
 
 	@Test
 	fun aNewBuildLoadsItsLibrariesFromANewFolder() {
-		val a = installed(build("a.cgp", "libfoo.so" to "A"))
+		val a = installed(build("a.aip", "libfoo.so" to "A"))
 		val dirA = files.extractNativeLibs(ID, a, ABI)
 		a.delete()
 
-		val dirB = files.extractNativeLibs(ID, installed(build("b.cgp", "libfoo.so" to "B")), ABI)
+		val dirB = files.extractNativeLibs(ID, installed(build("b.aip", "libfoo.so" to "B")), ABI)
 
 		assertWithMessage("the new build reuses the old build's library path").that(dirB).isNotEqualTo(dirA)
 		assertThat(File(dirB, "libfoo.so").readText()).isEqualTo("B")
@@ -63,8 +63,8 @@ class PluginBuildFilesTest {
 	@Test
 	fun anotherInstalledBuildKeepsItsFolder() {
 		// Two files with one ID both load, in parallel: neither may delete the other's libraries.
-		val dirA = files.extractNativeLibs(ID, installed(build("a.cgp", "libfoo.so" to "A")), ABI)
-		files.extractNativeLibs(ID, installed(build("b.cgp", "libfoo.so" to "B")), ABI)
+		val dirA = files.extractNativeLibs(ID, installed(build("a.aip", "libfoo.so" to "A")), ABI)
+		files.extractNativeLibs(ID, installed(build("b.aip", "libfoo.so" to "B")), ABI)
 
 		assertThat(File(dirA, "libfoo.so").readText()).isEqualTo("A")
 	}
@@ -72,7 +72,7 @@ class PluginBuildFilesTest {
 	@Test
 	fun anOlderAndroidIDEBuildFindsNoFolderToReuse() {
 		val dataDir = temp.newFolder("data")
-		val build = installed(build("a.cgp", "libfoo.so" to "A"))
+		val build = installed(build("a.aip", "libfoo.so" to "A"))
 
 		val dir = PluginBuildFiles.inDataDir(pluginsDir, dataDir) { ID }.extractNativeLibs(ID, build, ABI)
 
@@ -89,7 +89,7 @@ class PluginBuildFilesTest {
 		val dataDir = temp.newFolder("data")
 		File(dataDir, "app_plugin_native_libs/$ID").mkdirs()
 		File(dataDir, "app_plugin_native_libs/$ID/libfoo.so").writeText("old")
-		val legacy = build("$ID.cgp", "libfoo.so" to "new").copyTo(File(pluginsDir, "$ID.cgp"))
+		val legacy = build("$ID.aip", "libfoo.so" to "new").copyTo(File(pluginsDir, "$ID.aip"))
 
 		val dir = PluginBuildFiles.inDataDir(pluginsDir, dataDir) { ID }.extractNativeLibs(ID, legacy, ABI)
 
@@ -101,11 +101,11 @@ class PluginBuildFilesTest {
 
 	@Test
 	fun aFileUnderTheOldNameRewrittenInPlaceGetsItsOwnLibraries() {
-		val legacy = build("x.cgp", "libfoo.so" to "X").copyTo(File(pluginsDir, "$ID.cgp"))
+		val legacy = build("x.aip", "libfoo.so" to "X").copyTo(File(pluginsDir, "$ID.aip"))
 		legacy.setLastModified(1_000_000_000_000)
 		files.extractNativeLibs(ID, legacy, ABI)
 		// An older AndroidIDE build updates the plugin under the same name.
-		build("y.cgp", "libfoo.so" to "Y").copyTo(legacy, overwrite = true)
+		build("y.aip", "libfoo.so" to "Y").copyTo(legacy, overwrite = true)
 		legacy.setLastModified(1_000_000_001_000)
 
 		val dir = newFiles().extractNativeLibs(ID, legacy, ABI)
@@ -118,11 +118,11 @@ class PluginBuildFilesTest {
 	@Test
 	fun anInstalledBuildUnderTheOldNameOfAnIdWithATildeKeepsItsFolder() {
 		val id = "org.example~plugin"
-		val legacy = build("old.cgp", "libfoo.so" to "old").copyTo(File(pluginsDir, "$id.cgp"))
+		val legacy = build("old.aip", "libfoo.so" to "old").copyTo(File(pluginsDir, "$id.aip"))
 		val legacyDir = files.extractNativeLibs(id, legacy, ABI)
-		val hashed = build("new.cgp", "libfoo.so" to "new")
+		val hashed = build("new.aip", "libfoo.so" to "new")
 
-		files.extractNativeLibs(id, hashed.copyTo(File(pluginsDir, "${PluginBuildFiles.fileStem(id, hashed)}.cgp")), ABI)
+		files.extractNativeLibs(id, hashed.copyTo(File(pluginsDir, "${PluginBuildFiles.fileStem(id, hashed)}.aip")), ABI)
 
 		assertWithMessage("loading one build deleted the folder of another installed build")
 			.that(File(legacyDir, "libfoo.so").exists())
@@ -131,7 +131,7 @@ class PluginBuildFilesTest {
 
 	@Test
 	fun aLeftoverScratchFolderIsNotReused() {
-		val build = installed(build("a.cgp", "libfoo.so" to "A"))
+		val build = installed(build("a.aip", "libfoo.so" to "A"))
 		val scratch = File(nativeLibsDir, "$ID/.${PluginBuildFiles.buildKey(ID, build)}.partial")
 		scratch.mkdirs()
 		File(scratch, "libstale.so").writeText("from an interrupted extraction")
@@ -144,7 +144,7 @@ class PluginBuildFilesTest {
 
 	@Test
 	fun aBuildReinstalledInTheSameProcessGetsANewFolder() {
-		val build = build("a.cgp", "libfoo.so" to "A")
+		val build = build("a.aip", "libfoo.so" to "A")
 		val first = files.extractNativeLibs(ID, installed(build), ABI)
 		files.delete(ID)
 
@@ -154,7 +154,7 @@ class PluginBuildFilesTest {
 		assertWithMessage("the reinstalled build got the path the old class loader opened").that(second).isNotEqualTo(first)
 		assertThat(File(second, "libfoo.so").readText()).isEqualTo("A")
 		assertWithMessage("the next start extracts again instead of reusing the folder")
-			.that(newFiles().extractNativeLibs(ID, File(pluginsDir, "${PluginBuildFiles.fileStem(ID, build)}.cgp"), ABI))
+			.that(newFiles().extractNativeLibs(ID, File(pluginsDir, "${PluginBuildFiles.fileStem(ID, build)}.aip"), ABI))
 			.isEqualTo(second)
 	}
 
@@ -163,8 +163,8 @@ class PluginBuildFilesTest {
 		val content = Random(7).nextBytes(4 shl 20)
 		repeat(ROUNDS) { round ->
 			val id = "$ID.r$round"
-			val build = build("r$round.cgp", "libbig.so" to content)
-			val installed = build.copyTo(File(pluginsDir, "${PluginBuildFiles.fileStem(id, build)}.cgp"))
+			val build = build("r$round.aip", "libbig.so" to content)
+			val installed = build.copyTo(File(pluginsDir, "${PluginBuildFiles.fileStem(id, build)}.aip"))
 			val start = CountDownLatch(1)
 			val pool = Executors.newFixedThreadPool(THREADS)
 			val results =
@@ -188,7 +188,7 @@ class PluginBuildFilesTest {
 	@Test
 	fun aBuildWithoutLibrariesForTheAbiGetsNoFolder() {
 		File(nativeLibsDir, "$ID/0123456789abcdef").mkdirs()
-		val otherAbi = build("x.cgp", "libfoo.so" to "x", abi = "x86_64")
+		val otherAbi = build("x.aip", "libfoo.so" to "x", abi = "x86_64")
 
 		assertThat(files.extractNativeLibs(ID, installed(otherAbi), ABI)).isNull()
 		assertThat(File(nativeLibsDir, ID).exists()).isFalse()
@@ -205,10 +205,10 @@ class PluginBuildFilesTest {
 
 	@Test
 	fun uninstallDeletesEveryFileOfThePluginAndNoOther() {
-		val legacy = File(pluginsDir, "$ID.cgp").apply { writeText(ID) }
-		val hashed = File(pluginsDir, "$ID-0123456789abcdef.cgp").apply { writeText(ID) }
+		val legacy = File(pluginsDir, "$ID.aip").apply { writeText(ID) }
+		val hashed = File(pluginsDir, "$ID-0123456789abcdef.aip").apply { writeText(ID) }
 		// An ID that starts with this one, so only the manifest tells the files apart.
-		val other = File(pluginsDir, "$ID.extra-0123456789abcdef.cgp").apply { writeText("$ID.extra") }
+		val other = File(pluginsDir, "$ID.extra-0123456789abcdef.aip").apply { writeText("$ID.extra") }
 
 		assertThat(files.filesOf(ID)).containsExactly(legacy, hashed)
 		assertThat(files.delete(ID)).isTrue()
@@ -219,7 +219,7 @@ class PluginBuildFilesTest {
 	fun aPluginIdThatIsAPathDeletesNothingOutsideTheLibrariesFolder() {
 		val victim = File(nativeLibsDir.parentFile, "victim").apply { mkdirs() }
 		File(victim, "keep.txt").writeText("not a plugin's")
-		val build = installed(build("a.cgp", "libfoo.so" to "A"))
+		val build = installed(build("a.aip", "libfoo.so" to "A"))
 
 		val deleted = runCatching { files.delete("../victim") }
 		val extracted = runCatching { files.extractNativeLibs("../victim", build, ABI) }
@@ -246,7 +246,7 @@ class PluginBuildFilesTest {
 		val victim = victim()
 		Files.createSymbolicLink(File(nativeLibsDir, ID).toPath(), victim.toPath())
 
-		val dir = files.extractNativeLibs(ID, installed(build("a.cgp", "libfoo.so" to "A")), ABI)
+		val dir = files.extractNativeLibs(ID, installed(build("a.aip", "libfoo.so" to "A")), ABI)
 
 		assertWithMessage("the link's target lost files").that(victim.list()?.toList()).containsExactly("keep.txt")
 		assertThat(File(dir, "libfoo.so").readText()).isEqualTo("A")
@@ -257,7 +257,7 @@ class PluginBuildFilesTest {
 	fun aPluginFolderLinkThatCannotBeDeletedFailsExtractionInsteadOfEmptyingItsTarget() {
 		val victim = victim()
 		val link = File(nativeLibsDir, ID).also { Files.createSymbolicLink(it.toPath(), victim.toPath()) }
-		val build = installed(build("a.cgp", "libfoo.so" to "A"))
+		val build = installed(build("a.aip", "libfoo.so" to "A"))
 
 		// The link can't be unlinked from a read-only folder.
 		nativeLibsDir.setWritable(false)
@@ -293,7 +293,7 @@ class PluginBuildFilesTest {
 		File(nativeLibsDir, ID).mkdirs()
 		Files.createSymbolicLink(File(nativeLibsDir, "$ID/stale").toPath(), victim.toPath())
 
-		val dir = files.extractNativeLibs(ID, installed(build("a.cgp", "libfoo.so" to "A")), ABI)
+		val dir = files.extractNativeLibs(ID, installed(build("a.aip", "libfoo.so" to "A")), ABI)
 
 		assertWithMessage("the link's target lost files").that(victim.list()?.toList()).containsExactly("keep.txt")
 		assertThat(File(dir, "libfoo.so").readText()).isEqualTo("A")
@@ -303,7 +303,7 @@ class PluginBuildFilesTest {
 	@Test
 	fun aLinkAtTheBuildsFolderIsNotReused() {
 		val victim = victim()
-		val build = installed(build("a.cgp", "libfoo.so" to "A"))
+		val build = installed(build("a.aip", "libfoo.so" to "A"))
 		File(nativeLibsDir, ID).mkdirs()
 		Files.createSymbolicLink(File(nativeLibsDir, "$ID/${PluginBuildFiles.buildKey(ID, build)}").toPath(), victim.toPath())
 
@@ -320,7 +320,7 @@ class PluginBuildFilesTest {
 
 	// As PluginRepositoryImpl.installPluginFromFile names and copies it.
 	private fun installed(build: File): File {
-		val name = "${PluginBuildFiles.fileStem(ID, build)}.cgp"
+		val name = "${PluginBuildFiles.fileStem(ID, build)}.aip"
 		return build.copyTo(File(pluginsDir, name), overwrite = true)
 	}
 

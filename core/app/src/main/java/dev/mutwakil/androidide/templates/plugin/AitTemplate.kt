@@ -13,10 +13,10 @@ import dev.mutwakil.androidide.roomData.recentproject.RecentProject
 import dev.mutwakil.androidide.templates.AtcInterface
 import dev.mutwakil.androidide.templates.android.Template
 import dev.mutwakil.androidide.templates.android.TemplateOptions
-import dev.mutwakil.androidide.templates.impl.zip.CgtProjectConfig
-import dev.mutwakil.androidide.templates.impl.zip.CgtTemplateInfo
-import dev.mutwakil.androidide.templates.impl.zip.CgtTemplateReader
-import dev.mutwakil.androidide.templates.impl.zip.CgtTemplateRenderer
+import dev.mutwakil.androidide.templates.impl.zip.AitProjectConfig
+import dev.mutwakil.androidide.templates.impl.zip.AitTemplateInfo
+import dev.mutwakil.androidide.templates.impl.zip.AitTemplateReader
+import dev.mutwakil.androidide.templates.impl.zip.AitTemplateRenderer
 import dev.mutwakil.androidide.utils.Environment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -27,17 +27,17 @@ import kotlin.coroutines.resume
 
 private const val GRADLE_ASSETS = "EmptyActivity/gradle"
 
-/** A template of a `.cgt` archive in the templates folder, where plugins install theirs. */
-class CgtTemplate(
-	private val info: CgtTemplateInfo,
+/** A template of a `.ait` archive in the templates folder, where plugins install theirs. */
+class AitTemplate(
+	private val info: AitTemplateInfo,
 ) : Template {
 	companion object {
-		private val log = LoggerFactory.getLogger(CgtTemplate::class.java)
+		private val log = LoggerFactory.getLogger(AitTemplate::class.java)
 
 		/** Read on every call, so that templates a plugin adds or removes show the next time. */
-		fun installed(): List<CgtTemplate> {
+		fun installed(): List<AitTemplate> {
 			val directory = Environment.TEMPLATES_DIR ?: return emptyList()
-			return CgtTemplateReader.readAll(directory).map(::CgtTemplate)
+			return AitTemplateReader.readAll(directory).map(::AitTemplate)
 		}
 	}
 
@@ -64,9 +64,9 @@ class CgtTemplate(
 		val error =
 			withContext(Dispatchers.IO) {
 				try {
-					CgtTemplateRenderer(context.codeCacheDir).render(
+					AitTemplateRenderer(context.codeCacheDir).render(
 						info,
-						CgtProjectConfig(
+						AitProjectConfig(
 							projectName = options.projectName,
 							projectDir = projectDir,
 							packageName = options.packageId,

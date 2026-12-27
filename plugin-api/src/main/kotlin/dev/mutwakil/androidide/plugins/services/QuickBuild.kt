@@ -28,7 +28,7 @@ enum class QuickBuildUnavailableReason {
 	/** No project is open in the editor. */
 	NO_PROJECT,
 
-	/** The open project builds a plugin (`.cgp`), not an app. */
+	/** The open project builds a plugin (`.aip`), not an app. */
 	PLUGIN_PROJECT,
 
 	/** The project has no Android application module. */

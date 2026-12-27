@@ -37,7 +37,7 @@
 	<string name="msg_plugin_uninstalled">插件已成功卸载</string>
 	<string name="msg_restart_for_plugin_changes">插件更改将在重启应用后生效 是否立即重启？</string>
 	<string name="msg_source_delete_failed">无法删除安装文件</string>
-	<string name="msg_unsupported_plugin_file">不支持的文件类型 请选择 .cgp 文件</string>
+	<string name="msg_unsupported_plugin_file">不支持的文件类型 请选择 .aip 文件</string>
 	<string name="no_plugins_installed">未安装插件</string>
 	<string name="no_plugins_installed_hint">点击 + 按钮安装你的第一个插件</string>
 	<string name="plugin_details">插件详情</string>

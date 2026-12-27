@@ -76,7 +76,7 @@ class PluginIdTest {
 
 	@Test
 	fun idsThatOnlyLookLikeIdesOwnFilesAreAccepted() {
-		for (id in listOf("oat.tools", "cgp", "my.cgp.tools", "oats", "x.cgpx")) {
+		for (id in listOf("oat.tools", "aip", "my.aip.tools", "oats", "x.aipx")) {
 			assertThat(
 				pluginManager()
 					.getPluginValidation(plugin(id))
@@ -100,9 +100,9 @@ class PluginIdTest {
 		listOf(
 			"oat" to "\"oat\" is the folder of compiled plugin code",
 			"OAT" to "\"oat\" is the folder of compiled plugin code",
-			"x.cgp" to "it must not end in .cgp, which names a plugin file",
-			"x.CGP" to "it must not end in .cgp, which names a plugin file",
+			"x.aip" to "it must not end in .aip, which names a plugin file",
+			"x.AIP" to "it must not end in .aip, which names a plugin file",
 		)
 
-	private fun plugin(id: String): File = fakePlugin(File(temp.newFolder(), "plugin.cgp"), id)
+	private fun plugin(id: String): File = fakePlugin(File(temp.newFolder(), "plugin.aip"), id)
 }

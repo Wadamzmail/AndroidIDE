@@ -19,26 +19,26 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
 /**
- * Creates a project from a `.cgt` template.
+ * Creates a project from a `.ait` template.
  *
  * @param codeCacheDir Where the Pebble extensions an archive may carry are unpacked and compiled.
  * Without it they are not loaded.
  */
-class CgtTemplateRenderer(
+class AitTemplateRenderer(
 	private val codeCacheDir: File? = null,
 ) {
 	companion object {
-		private val log = LoggerFactory.getLogger(CgtTemplateRenderer::class.java)
+		private val log = LoggerFactory.getLogger(AitTemplateRenderer::class.java)
 		private val CLASS_NAME_PATTERN = Regex("[^a-zA-Z0-9]")
 	}
 
 	/**
-	 * Renders [template] into [CgtProjectConfig.projectDir]. On failure the partial project is
+	 * Renders [template] into [AitProjectConfig.projectDir]. On failure the partial project is
 	 * deleted and the error rethrown.
 	 */
 	fun render(
-		template: CgtTemplateInfo,
-		config: CgtProjectConfig,
+		template: AitTemplateInfo,
+		config: AitProjectConfig,
 	) {
 		val projectDir = config.projectDir
 		require(!projectDir.exists() || projectDir.list().isNullOrEmpty()) { "Project directory already exists" }
@@ -52,13 +52,13 @@ class CgtTemplateRenderer(
 	}
 
 	private fun renderEntries(
-		template: CgtTemplateInfo,
-		config: CgtProjectConfig,
+		template: AitTemplateInfo,
+		config: AitProjectConfig,
 		projectRoot: File,
 	) {
 		val flags = config.userValues.filterValues { it is Boolean }.mapValues { it.value as Boolean }
 		val required = template.meta.parameters?.required
-		val packagePlaceholder = required?.packageName?.identifier.orDefault(CgtFormat.KEY_PACKAGE_NAME)
+		val packagePlaceholder = required?.packageName?.identifier.orDefault(AitFormat.KEY_PACKAGE_NAME)
 		val className = config.projectName.replace(CLASS_NAME_PATTERN, "")
 		val variables = variables(template, config, className)
 
@@ -74,16 +74,16 @@ class CgtTemplateRenderer(
 					?.language != null
 			for (entry in zip.entries()) {
 				if (!entry.name.startsWith(prefix) || entry.name == prefix) continue
-				if (entry.name.startsWith("$prefix${CgtFormat.META_FOLDER}/")) continue
+				if (entry.name.startsWith("$prefix${AitFormat.META_FOLDER}/")) continue
 				if (hasLanguageChoice && isOtherLanguage(entry.name, config.language)) continue
 
 				val kept = dropFlagSegments(entry.name, flags) ?: continue
 				val relative =
 					kept
 						.removePrefix(prefix)
-						.removeSuffix(CgtFormat.TEMPLATE_SUFFIX)
+						.removeSuffix(AitFormat.TEMPLATE_SUFFIX)
 						.replace(packagePlaceholder, config.packageName.replace('.', '/'))
-						.replace(CgtFormat.KEY_CLASS_NAME, className)
+						.replace(AitFormat.KEY_CLASS_NAME, className)
 				val target = File(projectRoot, relative).canonicalFile
 				require(target.toPath().startsWith(projectRoot.toPath())) { "Entry escapes the project: ${entry.name}" }
 
@@ -106,7 +106,7 @@ class CgtTemplateRenderer(
 		target.parentFile?.mkdirs()
 		try {
 			zip.getInputStream(entry).use { input ->
-				if (entry.name.endsWith(CgtFormat.TEMPLATE_SUFFIX)) {
+				if (entry.name.endsWith(AitFormat.TEMPLATE_SUFFIX)) {
 					val source = input.bufferedReader().readText()
 					val output = StringWriter()
 					engine.getTemplate(source).evaluate(output, variables)
@@ -121,8 +121,8 @@ class CgtTemplateRenderer(
 	}
 
 	private fun variables(
-		template: CgtTemplateInfo,
-		config: CgtProjectConfig,
+		template: AitTemplateInfo,
+		config: AitProjectConfig,
 		className: String,
 	): Map<String, Any> {
 		val parameters = template.meta.parameters
@@ -134,7 +134,7 @@ class CgtTemplateRenderer(
 					?.required
 					?.appName
 					?.identifier
-					.orDefault(CgtFormat.KEY_APP_NAME),
+					.orDefault(AitFormat.KEY_APP_NAME),
 				config.projectName,
 			)
 			put(
@@ -142,7 +142,7 @@ class CgtTemplateRenderer(
 					?.required
 					?.packageName
 					?.identifier
-					.orDefault(CgtFormat.KEY_PACKAGE_NAME),
+					.orDefault(AitFormat.KEY_PACKAGE_NAME),
 				config.packageName,
 			)
 			put(
@@ -150,7 +150,7 @@ class CgtTemplateRenderer(
 					?.required
 					?.saveLocation
 					?.identifier
-					.orDefault(CgtFormat.KEY_SAVE_LOCATION),
+					.orDefault(AitFormat.KEY_SAVE_LOCATION),
 				config.projectDir.toString(),
 			)
 			put(
@@ -158,7 +158,7 @@ class CgtTemplateRenderer(
 					?.optional
 					?.language
 					?.identifier
-					.orDefault(CgtFormat.KEY_LANGUAGE),
+					.orDefault(AitFormat.KEY_LANGUAGE),
 				config.language,
 			)
 			put(
@@ -166,30 +166,30 @@ class CgtTemplateRenderer(
 					?.optional
 					?.minsdk
 					?.identifier
-					.orDefault(CgtFormat.KEY_MIN_SDK),
+					.orDefault(AitFormat.KEY_MIN_SDK),
 				config.minSdk.toString(),
 			)
-			put(system?.agpVersion?.identifier.orDefault(CgtFormat.KEY_AGP_VERSION), ANDROID_GRADLE_PLUGIN_VERSION)
-			put(system?.kotlinVersion?.identifier.orDefault(CgtFormat.KEY_KOTLIN_VERSION), KOTLIN_VERSION)
-			put(system?.gradleVersion?.identifier.orDefault(CgtFormat.KEY_GRADLE_VERSION), GRADLE_DISTRIBUTION_VERSION)
-			put(system?.compileSdk?.identifier.orDefault(CgtFormat.KEY_COMPILE_SDK), compileSdk)
+			put(system?.agpVersion?.identifier.orDefault(AitFormat.KEY_AGP_VERSION), ANDROID_GRADLE_PLUGIN_VERSION)
+			put(system?.kotlinVersion?.identifier.orDefault(AitFormat.KEY_KOTLIN_VERSION), KOTLIN_VERSION)
+			put(system?.gradleVersion?.identifier.orDefault(AitFormat.KEY_GRADLE_VERSION), GRADLE_DISTRIBUTION_VERSION)
+			put(system?.compileSdk?.identifier.orDefault(AitFormat.KEY_COMPILE_SDK), compileSdk)
 			put(
-				system?.targetSdk?.identifier.orDefault(CgtFormat.KEY_TARGET_SDK),
+				system?.targetSdk?.identifier.orDefault(AitFormat.KEY_TARGET_SDK),
 				TARGET_SDK_VERSION.api.toString(),
 			)
 			put(
-				system?.javaSourceCompat?.identifier.orDefault(CgtFormat.KEY_JAVA_SOURCE_COMPAT),
+				system?.javaSourceCompat?.identifier.orDefault(AitFormat.KEY_JAVA_SOURCE_COMPAT),
 				"JavaVersion.VERSION_$JAVA_SOURCE_VERSION",
 			)
 			put(
-				system?.javaTargetCompat?.identifier.orDefault(CgtFormat.KEY_JAVA_TARGET_COMPAT),
+				system?.javaTargetCompat?.identifier.orDefault(AitFormat.KEY_JAVA_TARGET_COMPAT),
 				"JavaVersion.VERSION_$JAVA_TARGET_VERSION",
 			)
-			put(system?.javaTarget?.identifier.orDefault(CgtFormat.KEY_JAVA_TARGET), JAVA_TARGET_VERSION)
+			put(system?.javaTarget?.identifier.orDefault(AitFormat.KEY_JAVA_TARGET), JAVA_TARGET_VERSION)
 			putAll(config.userValues)
-			put(CgtFormat.KEY_CLASS_NAME, className)
-			put(CgtFormat.KEY_CGT_PATH, template.archive.absolutePath)
-			put(CgtFormat.KEY_CGT_DIRECTORY, template.basePath)
+			put(AitFormat.KEY_CLASS_NAME, className)
+			put(AitFormat.KEY_AIT_PATH, template.archive.absolutePath)
+			put(AitFormat.KEY_AIT_DIRECTORY, template.basePath)
 		}
 	}
 
@@ -199,7 +199,7 @@ class CgtTemplateRenderer(
 		name: String,
 		language: String,
 	): Boolean {
-		val extension = name.removeSuffix(CgtFormat.TEMPLATE_SUFFIX).substringAfterLast('.', "").lowercase()
+		val extension = name.removeSuffix(AitFormat.TEMPLATE_SUFFIX).substringAfterLast('.', "").lowercase()
 		return extension == if (language == "kotlin") "java" else "kt"
 	}
 
@@ -221,12 +221,12 @@ class CgtTemplateRenderer(
 
 	private fun extensions(
 		zip: ZipFile,
-		template: CgtTemplateInfo,
+		template: AitTemplateInfo,
 	): List<Extension> {
-		val entry = zip.getEntry(CgtFormat.META_EXTENSION_JAR) ?: return emptyList()
+		val entry = zip.getEntry(AitFormat.META_EXTENSION_JAR) ?: return emptyList()
 		val cache = codeCacheDir ?: return emptyList()
 		return try {
-			val jar = File.createTempFile("cgt_ext_", ".jar", cache)
+			val jar = File.createTempFile("ait_ext_", ".jar", cache)
 			zip.getInputStream(entry).use { input -> jar.outputStream().use { input.copyTo(it) } }
 			// Android refuses to load a writable dex file.
 			jar.setReadOnly()

@@ -571,7 +571,7 @@ class PluginManager private constructor(
 		}
 
 		if (!pluginFile.name.endsWith(".$PLUGIN_ARCHIVE_EXTENSION", ignoreCase = true)) {
-			val error = "Only CGP plugins are supported. File: ${pluginFile.name}"
+			val error = "Only AIP plugins are supported. File: ${pluginFile.name}"
 			logger.error(error)
 			return Result.failure(IllegalArgumentException(error))
 		}
@@ -582,7 +582,7 @@ class PluginManager private constructor(
 		// Get plugin manifest from
 		val manifest = pluginLoader.getPluginMetadata()
 		if (manifest == null) {
-			return Result.failure(IllegalArgumentException("Plugin manifest not found in CGP: ${pluginFile.name}"))
+			return Result.failure(IllegalArgumentException("Plugin manifest not found in AIP: ${pluginFile.name}"))
 		}
 
 		// Load the plugin

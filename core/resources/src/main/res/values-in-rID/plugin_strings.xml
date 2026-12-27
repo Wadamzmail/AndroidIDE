@@ -52,8 +52,8 @@
 		sekarang?</string>
 	<string name="msg_source_delete_failed">Tidak dapat menghapus file instalasi</string>
 	<string name="msg_uninstall_plugin_confirm">Apakah Anda yakin ingin menghapus instalasi \'%1$s\'?</string>
-	<string name="msg_unsupported_extension_file">Tipe file tidak didukung. Pilih file plugin .cgp atau file template .cgt</string>
-	<string name="msg_unsupported_plugin_file">Tipe file tidak didukung. Silakan pilih file .cgp</string>
+	<string name="msg_unsupported_extension_file">Tipe file tidak didukung. Pilih file plugin .aip atau file template .ait</string>
+	<string name="msg_unsupported_plugin_file">Tipe file tidak didukung. Silakan pilih file .aip</string>
 	<string name="no_plugins_installed">Tidak ada plugin yang terinstal</string>
 	<string name="no_plugins_installed_hint">Ketuk tombol + untuk menginstal plugin pertama Anda</string>
 	<string name="plugin_details">Detail plugin</string>

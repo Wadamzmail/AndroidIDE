@@ -15,7 +15,7 @@ interface IPlugin {
 }
 
 /**
- * Identity and provenance of an installed plugin, as the host read them out of the `.cgp`.
+ * Identity and provenance of an installed plugin, as the host read them out of the `.aip`.
  *
  * Every field is derived by the IDE from the plugin's manifest; a plugin does not state its own
  * metadata at runtime. [vcsRevision] and [buildTimestamp] are null for a plugin built before

@@ -4,7 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 /**
- * Covers the provenance half of manifest parsing: a `.cgp` that states no revision, one that states
+ * Covers the provenance half of manifest parsing: a `.aip` that states no revision, one that states
  * a blank revision, and one that states a real revision have to arrive as three distinct answers,
  * because the details dialog and the crash context both key off null to mean "this build predates
  * provenance".

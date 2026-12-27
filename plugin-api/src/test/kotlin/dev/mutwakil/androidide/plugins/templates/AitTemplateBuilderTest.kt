@@ -14,19 +14,19 @@ import java.util.zip.ZipFile
  * Plugins build their templates on every activation (ADFA-7287). The same template must give the
  * same bytes, and building it again must leave the file alone.
  */
-class CgtTemplateBuilderTest {
+class AitTemplateBuilderTest {
 	@get:Rule
 	val tmp = TemporaryFolder()
 
 	@Test
 	fun everyEntryHasTheFixedTime() {
-		val cgt = template().build(tmp.newFolder())
+		val ait = template().build(tmp.newFolder())
 
-		ZipFile(cgt).use { zip ->
+		ZipFile(ait).use { zip ->
 			val entries = zip.entries().toList()
 			assertThat(entries).isNotEmpty()
 			for (entry in entries) {
-				assertWithMessage(entry.name).that(entry.time).isEqualTo(CgtTemplateBuilder.fixedEntryTime())
+				assertWithMessage(entry.name).that(entry.time).isEqualTo(AitTemplateBuilder.fixedEntryTime())
 			}
 		}
 	}
@@ -50,13 +50,13 @@ class CgtTemplateBuilderTest {
 	@Test
 	fun buildingAgainLeavesAnIdenticalFileAlone() {
 		val dir = tmp.newFolder()
-		val cgt = template().build(dir)
+		val ait = template().build(dir)
 		val old = 1_000_000_000_000L
-		assertThat(cgt.setLastModified(old)).isTrue()
+		assertThat(ait.setLastModified(old)).isTrue()
 
 		template().build(dir)
 
-		assertWithMessage("the identical .cgt was written again").that(cgt.lastModified()).isEqualTo(old)
+		assertWithMessage("the identical .ait was written again").that(ait.lastModified()).isEqualTo(old)
 	}
 
 	@Test
@@ -65,28 +65,28 @@ class CgtTemplateBuilderTest {
 		val before = template().build(dir).length()
 
 		// One byte changes and the length doesn't, so only a byte comparison sees the change.
-		val cgt = template(data = byteArrayOf(4, 5, 7)).build(dir)
+		val ait = template(data = byteArrayOf(4, 5, 7)).build(dir)
 
-		assertThat(cgt.length()).isEqualTo(before)
-		assertThat(entry(cgt, "TestApp/data.bin")).isEqualTo(byteArrayOf(4, 5, 7))
+		assertThat(ait.length()).isEqualTo(before)
+		assertThat(entry(ait, "TestApp/data.bin")).isEqualTo(byteArrayOf(4, 5, 7))
 	}
 
 	@Test
 	fun buildingOverAnUnreadableFileWritesIt() {
 		val dir = tmp.newFolder()
-		val cgt = template().build(dir)
-		cgt.writeBytes(ByteArray(cgt.length().toInt()))
-		assertThat(cgt.setReadable(false)).isTrue()
-		assumeFalse("root can read any file", cgt.canRead())
+		val ait = template().build(dir)
+		ait.writeBytes(ByteArray(ait.length().toInt()))
+		assertThat(ait.setReadable(false)).isTrue()
+		assumeFalse("root can read any file", ait.canRead())
 
 		template().build(dir)
 
-		assertThat(cgt.setReadable(true)).isTrue()
-		assertThat(cgt.readBytes().contentEquals(template().build(tmp.newFolder()).readBytes())).isTrue()
+		assertThat(ait.setReadable(true)).isTrue()
+		assertThat(ait.readBytes().contentEquals(template().build(tmp.newFolder()).readBytes())).isTrue()
 	}
 
 	private fun template(data: ByteArray = byteArrayOf(4, 5, 6)) =
-		CgtTemplateBuilder("Test App")
+		AitTemplateBuilder("Test App")
 			.description("A test template")
 			.thumbnail(byteArrayOf(1, 2, 3))
 			.addTextParameter("Package name", "NPM_NAME", "my-app")
@@ -95,7 +95,7 @@ class CgtTemplateBuilderTest {
 			.addStaticFile("data.bin", data)
 
 	private fun entry(
-		cgt: File,
+		ait: File,
 		name: String,
-	): ByteArray = ZipFile(cgt).use { zip -> zip.getInputStream(zip.getEntry(name)).readBytes() }
+	): ByteArray = ZipFile(ait).use { zip -> zip.getInputStream(zip.getEntry(name)).readBytes() }
 }

@@ -242,7 +242,7 @@ class PluginLoader(
 			val iconDay = metaData.getString("plugin.icon_day")
 			val iconNight = metaData.getString("plugin.icon_night")
 
-			// Absent for a .cgp built before ADFA-5394, so both stay nullable rather than
+			// Absent for a .aip built before ADFA-5394, so both stay nullable rather than
 			// defaulting to a value that would read as a real, traceable answer.
 			val vcsRevision = normalizeProvenanceValue(metaData.getString("plugin.vcs_revision"))
 			val buildTimestamp = normalizeProvenanceValue(metaData.getString("plugin.build_timestamp"))

@@ -66,7 +66,7 @@ class PluginManagerViewModel(
 	private val initialLoadCompleted = CompletableDeferred<Unit>()
 
 	/**
-	 * Entry point for a `.cgp` forwarded from
+	 * Entry point for a `.aip` forwarded from
 	 * [dev.mutwakil.androidide.activities.ExternalFileInstallActivity], by absolute path.
 	 *
 	 * Emits [PluginManagerUiEffect.ShowInstallConfirmation] with a

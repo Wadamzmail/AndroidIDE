@@ -6,7 +6,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /**
- * Where a resolved commit revision came from. Recorded verbatim in `cgp-build.properties`
+ * Where a resolved commit revision came from. Recorded verbatim in `aip-build.properties`
  * so a support engineer can tell "we cannot trace this" (`NONE`) from "the author stated it"
  * ([EXPLICIT]) from "we read it off the checkout" ([GIT_COMMAND], [GIT_DIRECTORY]).
  */

@@ -14,7 +14,7 @@ import java.util.concurrent.CompletableFuture;
  * The registry itself is implemented by the plugin that owns the agent (ai-core) and published under this type in {@link SharedServices}; the host defines the contract only. A contributing plugin resolves the registry on {@code activate()}, registers a {@link ToolSource}, and unregisters on {@code deactivate()} -- the same lifecycle a model backend follows with {@link LlmInferenceService#registerBackend}. When the agent plugin is not installed the lookup returns null and a provider registers nothing, which is the same clean degradation the backends already rely on.
  *
  * <p>
- * Values crossing this boundary must be JDK types ({@code String}, {@code Boolean}, {@code Integer}, {@code Double}, {@code List}, {@code Map}). Each plugin is loaded by its own class loader with the host as parent, so a class packaged in one {@code .cgp} is not resolvable from another; only types loaded by the host -- this interface and the JDK -- are common ground. A type duplicated into each plugin instead compiles cleanly and then fails on device with {@code ClassCastException}, because each loader defines its own copy.
+ * Values crossing this boundary must be JDK types ({@code String}, {@code Boolean}, {@code Integer}, {@code Double}, {@code List}, {@code Map}). Each plugin is loaded by its own class loader with the host as parent, so a class packaged in one {@code .aip} is not resolvable from another; only types loaded by the host -- this interface and the JDK -- are common ground. A type duplicated into each plugin instead compiles cleanly and then fails on device with {@code ClassCastException}, because each loader defines its own copy.
  *
  * <p>
  * Every member here is an interface rather than a value class on purpose: {@code plugin-api} is additive-only, and adding a property to a class removes the constructor signature already-published plugins were built against. Java {@code default} methods let this contract grow without touching an implementor. The cost is a small concrete class on each side. New optional behaviour for a {@link ToolSource} comes instead as an interface extending it -- {@link StatusReportingToolSource}, {@link GroupedToolSource} -- because a provider built earlier may already declare an unrelated method a default of that name would be taken for.
@@ -276,7 +276,7 @@ public interface ToolSourceRegistry {
 	 * A plugin's contribution of one or more agent tools.
 	 *
 	 * <p>
-	 * Implementations must not throw across this boundary: the agent treats a throwing source as absent, so a failing {@code .cgp} costs the user its tools rather than the whole agent.
+	 * Implementations must not throw across this boundary: the agent treats a throwing source as absent, so a failing {@code .aip} costs the user its tools rather than the whole agent.
 	 */
 	interface ToolSource {
 

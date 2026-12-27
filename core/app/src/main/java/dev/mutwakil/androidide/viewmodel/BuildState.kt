@@ -13,9 +13,9 @@ sealed class BuildState {
 		val launchInDebugMode: Boolean,
 	) : BuildState()
 
-	/** A plugin project was built into [cgpFile], which waits for the user to install it. */
+	/** A plugin project was built into [aipFile], which waits for the user to install it. */
 	data class AwaitingPluginInstall(
-		val cgpFile: File,
+		val aipFile: File,
 	) : BuildState()
 
 	data class Success(

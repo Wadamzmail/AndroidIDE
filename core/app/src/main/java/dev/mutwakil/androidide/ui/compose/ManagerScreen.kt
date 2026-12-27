@@ -30,7 +30,7 @@ import dev.mutwakil.androidide.viewmodels.PluginManagerViewModel
 
 /**
  * Root screen of `PluginManagerActivity`: the list of installed plugins, an action that opens the
- * plugin download page and a button that picks a `.cgp` file to install.
+ * plugin download page and a button that picks a `.aip` file to install.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +89,7 @@ fun ManagerScreen(
 				onClick = {
 					if (uiState.isInstalling) return@FloatingActionButton
 					try {
-						// .cgp has no registered MIME type, so every provider mapping must stay reachable.
+						// .aip has no registered MIME type, so every provider mapping must stay reachable.
 						filePickerLauncher.launch(arrayOf("application/octet-stream", "application/zip", "*/*"))
 					} catch (e: ActivityNotFoundException) {
 						activity.flashError(activity.getString(R.string.msg_no_file_manager))

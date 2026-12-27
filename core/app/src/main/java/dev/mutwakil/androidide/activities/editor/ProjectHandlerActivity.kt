@@ -240,7 +240,7 @@ abstract class ProjectHandlerActivity :
 			}
 
 			is BuildState.AwaitingPluginInstall -> {
-				showPluginInstallDialog(state.cgpFile)
+				showPluginInstallDialog(state.aipFile)
 			}
 		}
 		// Refresh the toolbar icons (e.g., the run/stop button).
@@ -257,9 +257,9 @@ abstract class ProjectHandlerActivity :
 
 	private var pluginInstallDialog: AlertDialog? = null
 
-	private fun showPluginInstallDialog(cgpFile: File) {
+	private fun showPluginInstallDialog(aipFile: File) {
 		if (pluginInstallDialog?.isShowing == true) return
-		if (!cgpFile.exists()) {
+		if (!aipFile.exists()) {
 			flashError(getString(string.msg_plugin_file_not_found))
 			buildViewModel.pluginInstallationAttempted()
 			return
@@ -267,10 +267,10 @@ abstract class ProjectHandlerActivity :
 		pluginInstallDialog =
 			newMaterialDialogBuilder(this)
 				.setTitle(string.title_install_plugin)
-				.setMessage(getString(string.msg_install_plugin_prompt, cgpFile.nameWithoutExtension))
+				.setMessage(getString(string.msg_install_plugin_prompt, aipFile.nameWithoutExtension))
 				.setPositiveButton(string.btn_install) { dialog, _ ->
 					dialog.dismiss()
-					installPlugin(cgpFile)
+					installPlugin(aipFile)
 				}.setNegativeButton(string.btn_later) { dialog, _ ->
 					dialog.dismiss()
 					buildViewModel.pluginInstallationAttempted()
@@ -279,13 +279,13 @@ abstract class ProjectHandlerActivity :
 				}.show()
 	}
 
-	private fun installPlugin(cgpFile: File) {
+	private fun installPlugin(aipFile: File) {
 		val pluginRepository: PluginRepository = GlobalContext.get().get()
 		lifecycleScope.launch {
 			setStatus(getString(string.status_installing_plugin))
 			// Installing deletes the file it is given. A copy keeps the built plugin.
-			val copy = InstallTempFiles.newTempFile(filesDir, "built_plugin", cgpFile.extension)
-			installFromCopy(cgpFile, copy) { pluginRepository.installPluginFromFile(it) }
+			val copy = InstallTempFiles.newTempFile(filesDir, "built_plugin", aipFile.extension)
+			installFromCopy(aipFile, copy) { pluginRepository.installPluginFromFile(it) }
 				.onSuccess {
 					showRestartPrompt(this@ProjectHandlerActivity)
 				}.onFailure { error ->

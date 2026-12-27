@@ -78,7 +78,7 @@ data class ManifestBuildAction(
 )
 
 /**
- * Absent and blank state the same thing -- the `.cgp` carries no revision -- so both become null.
+ * Absent and blank state the same thing -- the `.aip` carries no revision -- so both become null.
  * A blank value would reach the plugin details dialog as an empty "Built From" row, which reads as
  * "built from nothing" rather than "this build predates provenance".
  */

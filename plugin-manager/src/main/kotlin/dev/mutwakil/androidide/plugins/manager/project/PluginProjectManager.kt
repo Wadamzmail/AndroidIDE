@@ -16,8 +16,8 @@ class PluginProjectManager private constructor() {
 				instance ?: PluginProjectManager().also { instance = it }
 			}
 
-		private const val PLUGIN_CGT_PREFIX = "plugin_"
-		private const val CGT_EXTENSION = "cgt"
+		private const val PLUGIN_AIT_PREFIX = "plugin_"
+		private const val AIT_EXTENSION = "ait"
 	}
 
 	private var templateReloadListener: (() -> Unit)? = null
@@ -26,7 +26,7 @@ class PluginProjectManager private constructor() {
 		this.templateReloadListener = listener
 	}
 
-	fun extractBundledCgtTemplates(
+	fun extractBundledAitTemplates(
 		pluginId: String,
 		classLoader: ClassLoader,
 	) {
@@ -34,7 +34,7 @@ class PluginProjectManager private constructor() {
 
 		val extracted =
 			searchPaths.flatMap { basePath ->
-				extractCgtFromPath(pluginId, classLoader, basePath)
+				extractAitFromPath(pluginId, classLoader, basePath)
 			}
 
 		if (extracted.isNotEmpty()) {
@@ -42,7 +42,7 @@ class PluginProjectManager private constructor() {
 		}
 	}
 
-	private fun extractCgtFromPath(
+	private fun extractAitFromPath(
 		pluginId: String,
 		classLoader: ClassLoader,
 		basePath: String,
@@ -55,10 +55,10 @@ class PluginProjectManager private constructor() {
 				?: return emptyList()
 
 		return entries
-			.filter { it.endsWith(".$CGT_EXTENSION") }
+			.filter { it.endsWith(".$AIT_EXTENSION") }
 			.mapNotNull { entry ->
 				val inputStream = classLoader.getResourceAsStream("$basePath$entry") ?: return@mapNotNull null
-				val destFile = File(Environment.TEMPLATES_DIR, "${PLUGIN_CGT_PREFIX}${pluginId}_$entry")
+				val destFile = File(Environment.TEMPLATES_DIR, "${PLUGIN_AIT_PREFIX}${pluginId}_$entry")
 
 				runCatching {
 					inputStream.use { input ->
@@ -92,10 +92,10 @@ class PluginProjectManager private constructor() {
 }
 
 /**
- * Whether [fileName] in the templates folder is a template of [pluginId]: `plugin_<id>_<file>.cgt`.
+ * Whether [fileName] in the templates folder is a template of [pluginId]: `plugin_<id>_<file>.ait`.
  * Another plugin whose ID extends this one's (`<id>_tools`) has names that start the same way, so
  * its names are excluded. Templates exist only for loaded plugins, so [otherPluginIds] is the other
- * loaded plugins. Undecidable: this plugin's own `tools_x.cgt` while `<id>_tools` is loaded is
+ * loaded plugins. Undecidable: this plugin's own `tools_x.ait` while `<id>_tools` is loaded is
  * kept, which leaves a file behind rather than deleting another plugin's.
  */
 internal fun isTemplateOf(
@@ -104,5 +104,5 @@ internal fun isTemplateOf(
 	otherPluginIds: Collection<String>,
 ): Boolean =
 	fileName.startsWith("plugin_${pluginId}_") &&
-		fileName.substringAfterLast('.', "") == "cgt" &&
+		fileName.substringAfterLast('.', "") == "ait" &&
 		otherPluginIds.none { it.startsWith("${pluginId}_") && fileName.startsWith("plugin_${it}_") }

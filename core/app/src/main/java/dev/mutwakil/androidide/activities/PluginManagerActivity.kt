@@ -50,7 +50,7 @@ class PluginManagerActivity : EdgeToEdgeIDEActivity() {
 		handleViewIntent(intent)
 	}
 
-	/** A `.cgp` opened from outside the app goes through the same confirmation as a picked file. */
+	/** A `.aip` opened from outside the app goes through the same confirmation as a picked file. */
 	private fun handleViewIntent(intent: Intent) {
 		if (intent.action != Intent.ACTION_VIEW) return
 		val uri: Uri = intent.data ?: return

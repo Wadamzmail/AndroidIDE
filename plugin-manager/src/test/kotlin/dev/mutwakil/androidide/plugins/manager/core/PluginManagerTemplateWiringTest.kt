@@ -29,12 +29,12 @@ class PluginManagerTemplateWiringTest {
 	fun loadTwoPluginsWithTemplates() {
 		templates = File(RuntimeEnvironment.getApplication().filesDir, "templates").apply { mkdirs() }
 		Environment.TEMPLATES_DIR = templates
-		own = template("plugin_x_starter.cgt")
-		other = template("plugin_x_tools_starter.cgt")
+		own = template("plugin_x_starter.ait")
+		other = template("plugin_x_tools_starter.ait")
 		val pluginsDir = File(RuntimeEnvironment.getApplication().filesDir, "plugins")
 		val main = NoopPlugin::class.java.name
 		listOf("x", "x_tools").forEach {
-			val result = pluginManager().loadPlugin(fakePlugin(File(pluginsDir, "$it-0123456789012345.cgp"), it, main))
+			val result = pluginManager().loadPlugin(fakePlugin(File(pluginsDir, "$it-0123456789012345.aip"), it, main))
 			assertWithMessage("plugin $it did not load: ${result.exceptionOrNull()}").that(result.isSuccess).isTrue()
 		}
 		assertThat(pluginManager().getLoadedPluginIds()).containsExactly("x", "x_tools")
@@ -67,7 +67,7 @@ class PluginManagerTemplateWiringTest {
 		val plugin = pluginManager().getPlugin("x") as NoopPlugin
 		val service = plugin.context.services.get(IdeTemplateService::class.java)!!
 
-		assertThat(service.getRegisteredTemplates()).containsExactly("starter.cgt")
+		assertThat(service.getRegisteredTemplates()).containsExactly("starter.ait")
 	}
 
 	private fun template(name: String): File = File(templates, name).apply { writeText(name) }

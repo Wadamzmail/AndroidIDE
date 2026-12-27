@@ -8,21 +8,21 @@ import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 
-/** Renders the provenance record packaged into every `.cgp`. */
-object CgpBuildProperties {
+/** Renders the provenance record packaged into every `.aip`. */
+object AipBuildProperties {
 	/**
-	 * Packaged at `assets/cgp-build.properties`, i.e. inside the APK before signing, so it is
+	 * Packaged at `assets/aip-build.properties`, i.e. inside the APK before signing, so it is
 	 * covered by the v2/v3 signature and readable through the plugin's own `AssetManager`.
 	 * Appending it to the finished archive instead would invalidate that signature and, for a
 	 * plugin bundling native libraries, rewrite a ~100 MB zip on every build.
 	 */
-	const val FILE_NAME = "cgp-build.properties"
+	const val FILE_NAME = "aip-build.properties"
 
 	private val PRINTABLE_ASCII = 0x20..0x7E
 
 	/**
 	 * A fixed key order and no generated comment, because [java.util.Properties.store] stamps the
-	 * current date into its output -- which would make the file, and therefore the `.cgp`, differ
+	 * current date into its output -- which would make the file, and therefore the `.aip`, differ
 	 * between two builds of the same commit.
 	 */
 	fun render(
@@ -72,14 +72,14 @@ object CgpBuildProperties {
 }
 
 /**
- * Writes `cgp-build.properties` into a generated assets directory wired into the variant's asset
+ * Writes `aip-build.properties` into a generated assets directory wired into the variant's asset
  * sources, so AGP packages and signs it with everything else.
  *
  * The file is always written, even when nothing could be resolved: a present record saying
  * `revision=unknown` is a statement, whereas a missing file is ambiguous between an old builder,
  * a community build, and tampering.
  */
-abstract class GenerateCgpBuildProperties : DefaultTask() {
+abstract class GenerateAipBuildProperties : DefaultTask() {
 	@get:Input
 	abstract val pluginName: Property<String>
 
@@ -110,15 +110,15 @@ abstract class GenerateCgpBuildProperties : DefaultTask() {
 
 	init {
 		group = "build"
-		description = "Generates the ${CgpBuildProperties.FILE_NAME} provenance record for the plugin"
+		description = "Generates the ${AipBuildProperties.FILE_NAME} provenance record for the plugin"
 	}
 
 	@TaskAction
 	fun generate() {
 		val target = outputDir.get().asFile
 		target.mkdirs()
-		target.resolve(CgpBuildProperties.FILE_NAME).writeText(
-			CgpBuildProperties.render(
+		target.resolve(AipBuildProperties.FILE_NAME).writeText(
+			AipBuildProperties.render(
 				pluginName = pluginName.get(),
 				version = pluginVersion.get(),
 				variantName = variantName.get(),

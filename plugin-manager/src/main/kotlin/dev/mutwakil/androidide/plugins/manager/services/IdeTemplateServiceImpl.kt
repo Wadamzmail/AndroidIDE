@@ -3,7 +3,7 @@ package dev.mutwakil.androidide.plugins.manager.services
 import dev.mutwakil.androidide.plugins.PluginPermission
 import dev.mutwakil.androidide.plugins.manager.project.isTemplateOf
 import dev.mutwakil.androidide.plugins.services.IdeTemplateService
-import dev.mutwakil.androidide.plugins.templates.CgtTemplateBuilder
+import dev.mutwakil.androidide.plugins.templates.AitTemplateBuilder
 import dev.mutwakil.androidide.utils.Environment
 import org.slf4j.LoggerFactory
 import java.io.DataInputStream
@@ -19,34 +19,34 @@ class IdeTemplateServiceImpl(
 	companion object {
 		private val log = LoggerFactory.getLogger(IdeTemplateServiceImpl::class.java)
 		private const val PLUGIN_PREFIX = "plugin_"
-		private const val CGT_EXTENSION = "cgt"
+		private const val AIT_EXTENSION = "ait"
 		private const val COMPARE_CHUNK = 8192
 	}
 
 	private fun prefixedName(fileName: String): String = "${PLUGIN_PREFIX}${pluginId}_$fileName"
 
-	override fun createTemplateBuilder(name: String): CgtTemplateBuilder = CgtTemplateBuilder(name)
+	override fun createTemplateBuilder(name: String): AitTemplateBuilder = AitTemplateBuilder(name)
 
-	override fun registerTemplate(cgtFile: File): Boolean {
+	override fun registerTemplate(aitFile: File): Boolean {
 		if (!permissions.contains(PluginPermission.FILESYSTEM_WRITE)) {
 			log.warn("Plugin $pluginId lacks FILESYSTEM_WRITE permission for template registration")
 			return false
 		}
 
-		if (!cgtFile.exists() || cgtFile.extension != CGT_EXTENSION) {
-			log.warn("Invalid template file for plugin $pluginId: ${cgtFile.absolutePath}")
+		if (!aitFile.exists() || aitFile.extension != AIT_EXTENSION) {
+			log.warn("Invalid template file for plugin $pluginId: ${aitFile.absolutePath}")
 			return false
 		}
 
-		val destFile = File(Environment.TEMPLATES_DIR, prefixedName(cgtFile.name))
+		val destFile = File(Environment.TEMPLATES_DIR, prefixedName(aitFile.name))
 		return try {
 			// Plugins register their templates on every activation. An identical copy is left
 			// alone, and there is no change to report (ADFA-7287).
-			if (destFile.hasSameContentAs(cgtFile)) {
+			if (destFile.hasSameContentAs(aitFile)) {
 				log.debug("Plugin {} template unchanged: {}", pluginId, destFile.name)
 				return true
 			}
-			cgtFile.copyTo(destFile, overwrite = true)
+			aitFile.copyTo(destFile, overwrite = true)
 			log.info("Plugin $pluginId registered template: ${destFile.name}")
 			runCatching { onTemplatesChanged() }
 				.onFailure { log.warn("Failed to notify template change for plugin $pluginId", it) }

@@ -18,8 +18,8 @@ import java.util.zip.ZipFile
  * Every build gets paths of its own. Android caches a plugin's resources and assets by file path,
  * and refuses to open a native library at a path another class loader already opened, so a build
  * installed at the previous build's paths runs against the previous build's files until the app
- * restarts. Plugin files are named `<pluginId>-<hash>.cgp`, after their content. A file installed
- * before that, `<pluginId>.cgp`, keeps loading until its plugin is next updated. An older AndroidIDE
+ * restarts. Plugin files are named `<pluginId>-<hash>.aip`, after their content. A file installed
+ * before that, `<pluginId>.aip`, keeps loading until its plugin is next updated. An older AndroidIDE
  * build updates that file in place, so its libraries' folder is named after its size and time.
  *
  * [legacyNativeLibsDir] is where AndroidIDE builds before per-build folders extracted libraries. It is
@@ -49,7 +49,7 @@ class PluginBuildFiles internal constructor(
 	/**
 	 * Whether [file] is ART's compiled code for a file of [pluginId] that is gone. Call it after
 	 * [delete], which removed all of [pluginId]'s plugin files. The name can't tell the plugin: an
-	 * older AndroidIDE build's `<id>.cgp` may have an ID that looks like `<pluginId>-<hash>`. So a plugin
+	 * older AndroidIDE build's `<id>.aip` may have an ID that looks like `<pluginId>-<hash>`. So a plugin
 	 * file left under the stem belongs to another plugin, and its compiled code is kept.
 	 */
 	fun isLeftoverCompiledCodeOf(
@@ -58,7 +58,7 @@ class PluginBuildFiles internal constructor(
 	): Boolean {
 		if (!isCompiledCodeOf(pluginId, file)) return false
 		val stem = file.name.replace(COMPILED_CODE_END, "")
-		// loadPlugins loads .CGP too, so any case of the extension keeps the code.
+		// loadPlugins loads .AIP too, so any case of the extension keeps the code.
 		return pluginsDir.listFiles { f -> isPluginFile(f) && f.nameWithoutExtension == stem }.isNullOrEmpty()
 	}
 
@@ -232,7 +232,7 @@ class PluginBuildFiles internal constructor(
 
 		private const val HASH_CHARS = 16
 
-		// ART's files for `<stem>.cgp`, or `.CGP`: it names profiles after the file. One list for matching
+		// ART's files for `<stem>.aip`, or `.AIP`: it names profiles after the file. One list for matching
 		// and for finding the stem: a suffix missing from either would leave the stem unmatched and delete another plugin's code.
 		private const val COMPILED_CODE_SUFFIX = "(odex|vdex|art|(?i:$PLUGIN_ARCHIVE_EXTENSION)\\.(cur\\.)?prof)"
 		private val COMPILED_CODE_END = Regex("\\.$COMPILED_CODE_SUFFIX$")
@@ -257,7 +257,7 @@ class PluginBuildFiles internal constructor(
 		): String = "$pluginId-${sha256Hex(build).take(HASH_CHARS)}"
 
 		/**
-		 * The name of [installed]'s library folder: the hash in its name. A `<pluginId>.cgp` installed
+		 * The name of [installed]'s library folder: the hash in its name. A `<pluginId>.aip` installed
 		 * before hashes gets `legacy-<size>-<modified time>`, since an older AndroidIDE build rewrites it in
 		 * place. Its name alone would keep the previous content's libraries.
 		 */
@@ -273,7 +273,7 @@ class PluginBuildFiles internal constructor(
 
 		/**
 		 * Whether [file] is ART's compiled code for a file of [pluginId]: `<stem>.odex`, `.vdex` or
-		 * `.art`, or `<stem>.cgp.prof` or `.cgp.cur.prof`. Matched exactly, since another plugin's ID
+		 * `.art`, or `<stem>.aip.prof` or `.aip.cur.prof`. Matched exactly, since another plugin's ID
 		 * or content hash can contain this ID. By name only: see [isLeftoverCompiledCodeOf].
 		 */
 		internal fun isCompiledCodeOf(

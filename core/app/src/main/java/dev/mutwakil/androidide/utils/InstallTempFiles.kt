@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Shared `filesDir/temp` staging area for the .cgp/.cgt install flows (ExternalFileInstallViewModel,
+ * Shared `filesDir/temp` staging area for the .aip/.ait install flows (ExternalFileInstallViewModel,
  * and PluginManagerViewModel's PickedUri branch) - centralizes temp-file naming so both ViewModels
  * don't duplicate it, and sweeps orphans left behind by a hand-off that never completed (e.g.
  * process death between ExternalFileInstallViewModel sending ForwardToPluginManager and

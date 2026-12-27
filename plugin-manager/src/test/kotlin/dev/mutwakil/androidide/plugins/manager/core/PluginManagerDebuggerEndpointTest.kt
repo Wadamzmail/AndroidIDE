@@ -266,7 +266,7 @@ class PluginManagerDebuggerEndpointTest {
 			FailingInitializePlugin.service = null
 			val file =
 				fakePlugin(
-					File(RuntimeEnvironment.getApplication().filesDir, "plugins/failing.cgp"),
+					File(RuntimeEnvironment.getApplication().filesDir, "plugins/failing.aip"),
 					"failing",
 					"debugger.endpoints",
 					FailingInitializePlugin::class.java,
@@ -288,7 +288,7 @@ class PluginManagerDebuggerEndpointTest {
 		QuietLogger.failOn = "Registered resource context for plugin: keeper"
 		val file =
 			fakePlugin(
-				File(RuntimeEnvironment.getApplication().filesDir, "plugins/keeper.cgp"),
+				File(RuntimeEnvironment.getApplication().filesDir, "plugins/keeper.aip"),
 				"keeper",
 				"debugger.endpoints",
 				ServiceKeepingPlugin::class.java,
@@ -406,7 +406,7 @@ class PluginManagerDebuggerEndpointTest {
 		permissions: String,
 		mainClass: Class<out IPlugin> = ContextKeepingPlugin::class.java,
 	): DebuggerEndpointService {
-		val file = fakePlugin(File(RuntimeEnvironment.getApplication().filesDir, "plugins/$id.cgp"), id, permissions, mainClass)
+		val file = fakePlugin(File(RuntimeEnvironment.getApplication().filesDir, "plugins/$id.aip"), id, permissions, mainClass)
 		val result = pluginManager().loadPlugin(file)
 		assertWithMessage("plugin $id did not load: ${result.exceptionOrNull()}").that(result.isSuccess).isTrue()
 		val plugin = pluginManager().getPlugin(id) as ContextKeepingPlugin

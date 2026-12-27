@@ -53,8 +53,8 @@
 	<string name="msg_restart_for_plugin_changes">Plugin changes will take effect after restarting the app. Do you want to restart now?</string>
 	<string name="msg_source_delete_failed">Could not delete the installation file</string>
 	<string name="msg_uninstall_plugin_confirm">Are you sure you want to uninstall \'%1$s\'?</string>
-	<string name="msg_unsupported_extension_file">Unsupported file type. Please select a .cgp plugin or .cgt template file</string>
-	<string name="msg_unsupported_plugin_file">Unsupported file type. Please select a .cgp file</string>
+	<string name="msg_unsupported_extension_file">Unsupported file type. Please select a .aip plugin or .ait template file</string>
+	<string name="msg_unsupported_plugin_file">Unsupported file type. Please select a .aip file</string>
 	<string name="no_plugins_installed">No plugins installed</string>
 	<string name="no_plugins_installed_hint">Tap the + button to install your first plugin</string>
 	<string name="plugin_details">Plugin Details</string>

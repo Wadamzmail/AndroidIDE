@@ -11,7 +11,7 @@ import java.util.GregorianCalendar
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-class CgtTemplateBuilder(
+class AitTemplateBuilder(
 	private val templateName: String,
 ) {
 	private var description: String = ""
@@ -125,7 +125,7 @@ class CgtTemplateBuilder(
 	}
 
 	/**
-	 * Writes the template to `<outputDir>/<name>.cgt`, where `<name>` is the template name's
+	 * Writes the template to `<outputDir>/<name>.ait`, where `<name>` is the template name's
 	 * letters and digits, and returns that file. On one device, building the same template again
 	 * gives the same bytes, and a file that already holds them is left untouched, so its
 	 * modification time shows when the template last changed, not when it was last built.
@@ -136,7 +136,7 @@ class CgtTemplateBuilder(
 		outputDir.mkdirs()
 		val dirName = templateName.replace(DIR_NAME_REGEX, "")
 		require(dirName.isNotBlank()) { "Template name must contain at least one letter or digit" }
-		val outputFile = File(outputDir, "$dirName.cgt")
+		val outputFile = File(outputDir, "$dirName.ait")
 
 		val bytes = ByteArrayOutputStream()
 		ZipOutputStream(bytes).use { zip ->
@@ -150,9 +150,9 @@ class CgtTemplateBuilder(
 
 		// Plugins build their templates on every activation, so leave an identical file alone
 		// rather than rewrite it at each start (ADFA-7287).
-		val cgt = bytes.toByteArray()
-		if (!outputFile.hasContent(cgt)) {
-			outputFile.writeBytes(cgt)
+		val ait = bytes.toByteArray()
+		if (!outputFile.hasContent(ait)) {
+			outputFile.writeBytes(ait)
 		}
 		return outputFile
 	}
@@ -387,7 +387,7 @@ class CgtTemplateBuilder(
 	)
 
 	companion object {
-		private val log = LoggerFactory.getLogger(CgtTemplateBuilder::class.java)
+		private val log = LoggerFactory.getLogger(AitTemplateBuilder::class.java)
 		private val DIR_NAME_REGEX = Regex("[^\\p{L}\\p{N}]")
 
 		// 1980-02-01 00:00 local time, the time Gradle gives entries of reproducible archives.

@@ -120,7 +120,7 @@ internal object PluginRunAppCoordinator {
 			}
 
 			is BuildState.AwaitingPluginInstall -> {
-				true to "Build succeeded. Installing plugin ${cgpFile.name} - confirm the prompt in the IDE."
+				true to "Build succeeded. Installing plugin ${aipFile.name} - confirm the prompt in the IDE."
 			}
 
 			is BuildState.Error -> {

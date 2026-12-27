@@ -55,7 +55,7 @@ public final class Environment {
 
 	public static File SNIPPETS_DIR;
 
-	/** Holds the .cgt template archives, including the ones plugins register. */
+	/** Holds the .ait template archives, including the ones plugins register. */
 	public static File TEMPLATES_DIR;
 
 	public static File NDK_DIR;

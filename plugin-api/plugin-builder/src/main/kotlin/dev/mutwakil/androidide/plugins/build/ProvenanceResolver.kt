@@ -15,7 +15,7 @@ fun interface GitClient {
 }
 
 /**
- * Turns a project's surroundings into the [PluginProvenanceRecord] packaged into its `.cgp`: runs
+ * Turns a project's surroundings into the [PluginProvenanceRecord] packaged into its `.aip`: runs
  * the revision fallback chain, decides whether `+dirty` is attributable, and prefers the commit's
  * own date over the clock.
  */
