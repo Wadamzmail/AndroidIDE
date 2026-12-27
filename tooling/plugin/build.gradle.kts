@@ -20,6 +20,7 @@ import dev.mutwakil.androidide.build.config.AGP_VERSION_MINIMUM
 import dev.mutwakil.androidide.build.config.BuildConfig
 import dev.mutwakil.androidide.build.config.MVN_GROUP_ID
 import dev.mutwakil.androidide.build.config.ProjectConfig
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 
 plugins {
   id("java-gradle-plugin")
@@ -99,4 +100,28 @@ tasks.named<Jar>("jar") {
   archiveBaseName.set("androidide-gradle-plugin")
   archiveClassifier.set("") // Removes the default "all" classifier
   archiveVersion.set("")
+}
+
+// The jar the IDE puts on the init script's classpath. The init script finds it as a file, so there is no
+// POM to bring this module's dependencies: the other modules' classes have to be inside. Gradle has Kotlin's.
+val bundledJar = tasks.register<Jar>("bundledJar") {
+  archiveBaseName.set("androidide-gradle-plugin")
+  archiveClassifier.set("")
+  archiveVersion.set("")
+  destinationDirectory.set(layout.buildDirectory.dir("libs/bundled"))
+  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+  isPreserveFileTimestamps = false
+  isReproducibleFileOrder = true
+
+  from(sourceSets.main.map { it.output })
+  val modules = configurations.runtimeClasspath.get().incoming.artifactView {
+    componentFilter { it is ProjectComponentIdentifier }
+  }
+  from(modules.files.elements.map { jars -> jars.map { zipTree(it) } })
+}
+
+tasks.named<Test>("test") {
+  val plugin = bundledJar.flatMap { it.archiveFile }
+  inputs.file(plugin).withPathSensitivity(PathSensitivity.NONE)
+  doFirst { systemProperty("androidide.bundledPlugin", plugin.get().asFile.path) }
 }
