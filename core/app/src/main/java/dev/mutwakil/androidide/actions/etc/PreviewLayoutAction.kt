@@ -49,8 +49,6 @@ class PreviewLayoutAction(
 
 	override var requiresUIThread: Boolean = false
 
-	private var isLayoutFile = false
-
 	init {
 		label = context.getString(R.string.title_preview_layout)
 		icon = ContextCompat.getDrawable(context, R.drawable.ic_preview_layout)
@@ -59,32 +57,28 @@ class PreviewLayoutAction(
 	override fun prepare(data: ActionData) {
 		super.prepare(data)
 
-		isLayoutFile = false
-
 		if (data.getActivity() == null) {
 			markInvisible()
 			return
 		}
 
 		val file = data.getEditor()?.file
-		if (file == null || data.requireActivity().editorViewModel.isInitializing || !file.name.endsWith(".xml")) {
+		if (file == null || data.requireActivity().editorViewModel.isInitializing || !isLayoutFile(file)) {
 			markInvisible()
 			return
 		}
 
-		isLayoutFile =
+		visible = true
+		enabled = true
+	}
+
+	private fun isLayoutFile(file: File): Boolean =
+		file.name.endsWith(".xml") &&
 			try {
 				extractPathData(file).type == LAYOUT
 			} catch (err: Throwable) {
 				false
 			}
-		if (isLayoutFile) {
-			visible = true
-			enabled = true
-		} else {
-			markInvisible()
-		}
-	}
 
 	override fun getShowAsActionFlags(data: ActionData): Int {
 		val activity = data.getActivity() ?: return super.getShowAsActionFlags(data)
@@ -105,10 +99,9 @@ class PreviewLayoutAction(
 		data: ActionData,
 		result: Any,
 	) {
-		if (!isLayoutFile) return
 		val activity = data.requireActivity()
 		val editor = data.getEditor() ?: return
-		val file = editor.file ?: return
+		val file = editor.file?.takeIf(::isLayoutFile) ?: return
 		val sourceCode = editor.text.toString()
 
 		try {
@@ -137,8 +130,10 @@ class PreviewLayoutAction(
 	}
 
 	private fun EditorHandlerActivity.previewXmlLayout(file: File) {
+		val layoutDir = file.absoluteFile.parentFile ?: return
 		val intent = Intent(this, EditorActivity::class.java)
-		intent.putExtra(Constants.EXTRA_KEY_FILE_PATH, file.absolutePath.substringBefore("layout"))
+		intent.putExtra(Constants.EXTRA_KEY_FILE_PATH, layoutDir.parent)
+		intent.putExtra(Constants.EXTRA_KEY_LAYOUT_DIR_NAME, layoutDir.name)
 		intent.putExtra(Constants.EXTRA_KEY_LAYOUT_FILE_NAME, file.name.substringBefore("."))
 		uiDesignerResultLauncher?.launch(intent)
 	}

@@ -452,7 +452,9 @@ class XmlLayoutParser(
         }
 
         val layoutName = layoutAttr.substringAfterLast("/")
-        val file = File(basePath, "$layoutName.xml")
+        // A variant directory such as layout-land may leave the included layout to the default one.
+        val file = File(basePath, "$layoutName.xml").takeIf { it.exists() }
+            ?: File(File(basePath).parentFile, "layout/$layoutName.xml")
 
         if (!file.exists()) {
             Log.e(

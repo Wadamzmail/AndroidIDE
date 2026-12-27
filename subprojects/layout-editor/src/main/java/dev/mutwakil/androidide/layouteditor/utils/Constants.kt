@@ -76,6 +76,9 @@ object Constants {
   const val EXTRA_KEY_FILE_PATH = "EXTRA_KEY_FILE_PATH"
   const val EXTRA_KEY_LAYOUT_FILE_NAME = "EXTRA_KEY_LAYOUT_FILE_NAME"
 
+  /** Resource directory of the layout to open, such as `layout-land`. Defaults to `layout`. */
+  const val EXTRA_KEY_LAYOUT_DIR_NAME = "EXTRA_KEY_LAYOUT_DIR_NAME"
+
   init {
     gravityMap["left"] = Gravity.START
     gravityMap["right"] = Gravity.END
