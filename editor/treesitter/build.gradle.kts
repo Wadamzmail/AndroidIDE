@@ -1,4 +1,4 @@
-/*******************************************************************************
+/*
  *    sora-editor - the awesome code editor for Android
  *    https://github.com/Rosemoe/sora-editor
  *    Copyright (C) 2020-2023  Rosemoe
@@ -22,26 +22,24 @@
  *     additional information or have any questions
  ******************************************************************************/
 
-
 plugins {
-    alias(libs.plugins.android.library)
+	alias(libs.plugins.android.library)
 }
 
-
-
 android {
-    namespace = "io.github.rosemoe.sora.ts"
+	namespace = "io.github.rosemoe.sora.ts"
 }
 
 dependencies {
-    api(libs.common.editor)
-    api(libs.common.kotlin.coroutines.android)
-    api(libs.androidide.ts) {
-        isChanging = true
-    }
-    api(libs.androidx.collection)
+	api(libs.common.editor)
+	api(libs.common.kotlin.coroutines.android)
+	api(libs.androidide.ts) {
+		isChanging = true
+	}
+	api(libs.androidx.collection)
 
-    api(projects.core.common)
-    api(projects.editor.api)
-    api(projects.logging.logger)
+	api(projects.core.common)
+	implementation(projects.pluginApi)
+	api(projects.editor.api)
+	api(projects.logging.logger)
 }

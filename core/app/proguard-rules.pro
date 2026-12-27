@@ -211,3 +211,11 @@
 -keep class com.itsaky.androidide.** { *; }
 -keep class * implements java.nio.file.spi.FileSystemProvider { *; }
 -keep class * extends java.nio.charset.spi.CharsetProvider { *; }
+
+## Plugins load parent-first through DexClassLoader, so they link against the app's copy of the
+## libraries they share with it (androidx, material, kotlin, sora and slf4j are kept above).
+-keep class com.google.gson.** { *; }
+-keep class org.snakeyaml.engine.** { *; }
+-keep class io.noties.markwon.** { *; }
+-keep class io.pebbletemplates.pebble.** { *; }
+-keep class org.greenrobot.eventbus.** { *; }

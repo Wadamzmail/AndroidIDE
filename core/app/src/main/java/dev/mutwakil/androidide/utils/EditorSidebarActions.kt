@@ -19,6 +19,7 @@ package dev.mutwakil.androidide.utils
 
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import androidx.annotation.IdRes
 import androidx.core.view.forEach
@@ -41,7 +42,9 @@ import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.ActionItem
 import dev.mutwakil.androidide.actions.ActionsRegistry
 import dev.mutwakil.androidide.actions.FillMenuParams
+import dev.mutwakil.androidide.actions.PluginSidebarActionItem
 import dev.mutwakil.androidide.actions.SidebarActionItem
+import dev.mutwakil.androidide.actions.SidebarSlotManager
 import dev.mutwakil.androidide.actions.internal.DefaultActionsRegistry
 import dev.mutwakil.androidide.actions.sidebar.AssetStudioSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.BuildVariantsSidebarAction
@@ -52,10 +55,15 @@ import dev.mutwakil.androidide.actions.sidebar.PreferencesSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.SubModuleSidebarAction
 import dev.mutwakil.androidide.actions.sidebar.TerminalSidebarAction
 import dev.mutwakil.androidide.databinding.FragmentEditorSidebarBinding
+import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
 import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.fragments.sidebar.FileTreeFragment
+import dev.mutwakil.androidide.plugins.IPlugin
+import dev.mutwakil.androidide.plugins.extensions.UIExtension
+import dev.mutwakil.androidide.plugins.manager.core.PluginManager
+import org.greenrobot.eventbus.EventBus
+import org.slf4j.LoggerFactory
 import java.lang.ref.WeakReference
-
 
 /**
  * Sets up the actions that are shown in the
@@ -64,188 +72,243 @@ import java.lang.ref.WeakReference
  * @author Akash Yadav
  */
 internal object EditorSidebarActions {
+	@JvmStatic
+	fun registerActions(context: Context) {
+		val registry = ActionsRegistry.getInstance()
+		var order = -1
+		// Drops the items of plugins that were disabled since the last registration.
+		registry.clearActions(ActionItem.Location.EDITOR_SIDEBAR)
 
-    @JvmStatic
-    fun registerActions(context: Context) {
-        val registry = ActionsRegistry.getInstance()
-        var order = -1
+		@Suppress("KotlinConstantConditions")
+		registry.registerAction(FileTreeSidebarAction(context, ++order))
+		registry.registerAction(OutlineSidebarAction(context, ++order))
+		registry.registerAction(BuildVariantsSidebarAction(context, ++order))
+		registry.registerAction(AssetStudioSidebarAction(context, ++order))
+		registry.registerAction(SubModuleSidebarAction(context, ++order))
+		registry.registerAction(TerminalSidebarAction(context, ++order))
+		registry.registerAction(PreferencesSidebarAction(context, ++order))
+		registry.registerAction(CloseProjectSidebarAction(context, ++order))
+		registerPluginSidebarActions(context, registry, ++order)
+	}
 
-        @Suppress("KotlinConstantConditions")
-        registry.registerAction(FileTreeSidebarAction(context, ++order))
-        registry.registerAction(OutlineSidebarAction(context, ++order))
-        registry.registerAction(BuildVariantsSidebarAction(context, ++order))
-        registry.registerAction(AssetStudioSidebarAction(context, ++order))
-        registry.registerAction(SubModuleSidebarAction(context, ++order))
-        registry.registerAction(TerminalSidebarAction(context, ++order))
-        registry.registerAction(PreferencesSidebarAction(context, ++order))
-        registry.registerAction(CloseProjectSidebarAction(context, ++order))
-    }
+	private fun registerPluginSidebarActions(
+		context: Context,
+		registry: ActionsRegistry,
+		startOrder: Int,
+	) {
+		var order = startOrder
+		val pluginManager = PluginManager.getInstance() ?: return
 
-    @JvmStatic
-    fun setup(sidebarFragment: EditorSidebarFragment) {
-        val binding = sidebarFragment.getBinding() ?: return
-        val controller = binding.editorSidebarFragmentContainer.getFragment<NavHostFragment>().navController
-        val context = sidebarFragment.requireContext()
-        val rail = binding.navigation
+		pluginManager
+			.getAllPluginInstances()
+			.filterIsInstance<UIExtension>()
+			.forEach { plugin ->
+				val pluginId = pluginManager.getPluginIdForInstance(plugin as IPlugin) ?: return@forEach
+				try {
+					val declaredSlots = SidebarSlotManager.getDeclaredSlots(pluginId)
+					val items = plugin.getSideMenuItems()
+					if (items.size > declaredSlots) {
+						log.warn(
+							"Plugin '{}' returned {} sidebar items but declared {}, skipping",
+							pluginId,
+							items.size,
+							declaredSlots,
+						)
+						return@forEach
+					}
+					items.forEach {
+						registry.registerAction(PluginSidebarActionItem(context, it, order++, pluginId))
+					}
+				} catch (e: Exception) {
+					log.error("Plugin '{}' crashed in getSideMenuItems()", pluginId, e)
+					val result = pluginManager.recordPluginCrash(pluginId)
+					val wasDisabled = result is PluginManager.CrashResult.Disabled
+					val crashCount =
+						when (result) {
+							is PluginManager.CrashResult.Recorded -> result.crashCount
+							is PluginManager.CrashResult.Disabled -> pluginManager.crashTracker.getCrashCount(pluginId)
+						}
+					EventBus.getDefault().post(
+						PluginCrashedEvent(pluginId, result.pluginName, crashCount, wasDisabled, Log.getStackTraceString(e)),
+					)
+				}
+			}
+	}
 
-        val registry = ActionsRegistry.getInstance()
-        val actions = registry.getActions(ActionItem.Location.EDITOR_SIDEBAR)
-        if (actions.isEmpty()) {
-            return
-        }
+	private val log = LoggerFactory.getLogger("EditorSidebarActions")
 
-        rail.background = (rail.background as MaterialShapeDrawable).apply {
-            shapeAppearanceModel = shapeAppearanceModel.roundedOnRight()
-        }
+	@JvmStatic
+	fun setup(sidebarFragment: EditorSidebarFragment) {
+		val binding = sidebarFragment.getBinding() ?: return
+		val controller = binding.editorSidebarFragmentContainer.getFragment<NavHostFragment>().navController
+		val context = sidebarFragment.requireContext()
+		val rail = binding.navigation
 
-        rail.menu.clear()
+		val registry = ActionsRegistry.getInstance()
+		val actions = registry.getActions(ActionItem.Location.EDITOR_SIDEBAR)
+		if (actions.isEmpty()) {
+			return
+		}
 
-        val data = ActionData()
-        data.put(Context::class.java, context) // needed for inflating the menu
+		rail.background =
+			(rail.background as MaterialShapeDrawable).apply {
+				shapeAppearanceModel = shapeAppearanceModel.roundedOnRight()
+			}
 
-        val titleRef = WeakReference(binding.title)
-        val fileTreeSearchRef = WeakReference(binding.fileTreeSearch)
-        binding.fileTreeSearch?.setOnClickListener {
-            val navHostFragment = binding.editorSidebarFragmentContainer.getFragment<NavHostFragment>()
-            val fileTreeFragment =
-                navHostFragment.childFragmentManager.primaryNavigationFragment as? FileTreeFragment
-            fileTreeFragment?.toggleSearch()
-        }
-        val params = FillMenuParams(
-            data, ActionItem.Location.EDITOR_SIDEBAR,
-            rail.menu
-        ) { actionsRegistry, action, item, actionsData ->
+		rail.menu.clear()
 
-            action as SidebarActionItem
+		val data = ActionData()
+		data.put(Context::class.java, context) // needed for inflating the menu
 
-            if (action.fragmentClass == null) {
-                // this action does not show any fragment
-                // execute the action instead
-                (actionsRegistry as DefaultActionsRegistry).executeAction(action, actionsData)
-                return@FillMenuParams true
-            }
+		val titleRef = WeakReference(binding.title)
+		val fileTreeSearchRef = WeakReference(binding.fileTreeSearch)
+		binding.fileTreeSearch?.setOnClickListener {
+			val navHostFragment = binding.editorSidebarFragmentContainer.getFragment<NavHostFragment>()
+			val fileTreeFragment =
+				navHostFragment.childFragmentManager.primaryNavigationFragment as? FileTreeFragment
+			fileTreeFragment?.toggleSearch()
+		}
+		val params =
+			FillMenuParams(
+				data,
+				ActionItem.Location.EDITOR_SIDEBAR,
+				rail.menu,
+			) { actionsRegistry, action, item, actionsData ->
 
-            return@FillMenuParams try {
-                controller.navigate(action.id, navOptions {
-                    launchSingleTop = true
-                    restoreState = true
-                })
+				action as SidebarActionItem
 
-                // Return true only if the destination we've navigated to matches the MenuItem
-                val result = controller.currentDestination?.matchDestination(action.id) == true
-                if (result) {
-                    item.isChecked = true
-                    titleRef.get()?.text = item.title
-                }
+				if (action.fragmentClass == null) {
+					// this action does not show any fragment
+					// execute the action instead
+					(actionsRegistry as DefaultActionsRegistry).executeAction(action, actionsData)
+					return@FillMenuParams true
+				}
 
-                result
-            } catch (e: IllegalArgumentException) {
-                false
-            }
-        }
+				return@FillMenuParams try {
+					controller.navigate(
+						action.id,
+						navOptions {
+							launchSingleTop = true
+							restoreState = true
+						},
+					)
 
-        registry.fillMenu(params)
+					// Return true only if the destination we've navigated to matches the MenuItem
+					val result = controller.currentDestination?.matchDestination(action.id) == true
+					if (result) {
+						item.isChecked = true
+						titleRef.get()?.text = item.title
+					}
 
-        controller.graph = controller.createGraph(startDestination = FileTreeSidebarAction.ID) {
-            actions.forEach { (actionId, action) ->
-                if (action !is SidebarActionItem) {
-                    throw IllegalStateException(
-                        "Actions registered at location ${ActionItem.Location.EDITOR_SIDEBAR}" +
-                                " must implement ${SidebarActionItem::class.java.simpleName}"
-                    )
-                }
+					result
+				} catch (e: IllegalArgumentException) {
+					false
+				}
+			}
 
-                val fragment = action.fragmentClass ?: return@forEach
+		registry.fillMenu(params)
 
-                val builder = FragmentNavigatorDestinationBuilder(
-                    provider[FragmentNavigator::class],
-                    actionId,
-                    fragment
-                )
+		controller.graph =
+			controller.createGraph(startDestination = FileTreeSidebarAction.ID) {
+				actions.forEach { (actionId, action) ->
+					if (action !is SidebarActionItem) {
+						throw IllegalStateException(
+							"Actions registered at location ${ActionItem.Location.EDITOR_SIDEBAR}" +
+								" must implement ${SidebarActionItem::class.java.simpleName}",
+						)
+					}
 
-                builder.apply {
-                    action.apply { buildNavigation() }
-                }
+					val fragment = action.fragmentClass ?: return@forEach
 
-                destination(builder)
-            }
-        }
+					val builder =
+						FragmentNavigatorDestinationBuilder(
+							provider[FragmentNavigator::class],
+							actionId,
+							fragment,
+						)
 
-        val railRef = WeakReference(rail)
-        controller.addOnDestinationChangedListener(
-            object : NavController.OnDestinationChangedListener {
-                override fun onDestinationChanged(
-                    controller: NavController,
-                    destination: NavDestination,
-                    arguments: Bundle?
-                ) {
-                    val railView = railRef.get()
-                    if (railView == null) {
-                        controller.removeOnDestinationChangedListener(this)
-                        return
-                    }
-                    railView.menu.forEach { item ->
-                        if (destination.matchDestination(item.itemId)) {
-                            item.isChecked = true
-                            titleRef.get()?.text = item.title
-                        }
-                    }
-                    fileTreeSearchRef.get()?.isVisible =
-                        destination.matchDestination(FileTreeSidebarAction.ID)
-                }
-            })
-        // make sure the 'File tree' item is checked by default
-        rail.menu.findItem(FileTreeSidebarAction.ID.hashCode())?.also {
-            it.isChecked = true
-            binding.title.text = it.title
-        }
+					builder.apply {
+						action.apply { buildNavigation() }
+					}
 
-        rail.viewTreeObserver.addOnPreDrawListener {
-            val railView = railRef.get()
-            if (railView != null) {
+					destination(builder)
+				}
+			}
 
-                // set long click action to terminal action
-                // noinspection RestrictedApi
-                (railView.menuView as NavigationBarMenuView)
-                    .findViewById<View>(TerminalSidebarAction.ID.hashCode())
-                    ?.setOnLongClickListener {
-                        TerminalSidebarAction.startTerminalActivity(data, true)
-                        true
-                    }
-            }
-            true
-        }
-    }
+		val railRef = WeakReference(rail)
+		controller.addOnDestinationChangedListener(
+			object : NavController.OnDestinationChangedListener {
+				override fun onDestinationChanged(
+					controller: NavController,
+					destination: NavDestination,
+					arguments: Bundle?,
+				) {
+					val railView = railRef.get()
+					if (railView == null) {
+						controller.removeOnDestinationChangedListener(this)
+						return
+					}
+					railView.menu.forEach { item ->
+						if (destination.matchDestination(item.itemId)) {
+							item.isChecked = true
+							titleRef.get()?.text = item.title
+						}
+					}
+					fileTreeSearchRef.get()?.isVisible =
+						destination.matchDestination(FileTreeSidebarAction.ID)
+				}
+			},
+		)
+		// make sure the 'File tree' item is checked by default
+		rail.menu.findItem(FileTreeSidebarAction.ID.hashCode())?.also {
+			it.isChecked = true
+			binding.title.text = it.title
+		}
 
-    /**
-     * Determines whether the given `route` matches the NavDestination. This handles
-     * both the default case (the destination's route matches the given route) and the nested case where
-     * the given route is a parent/grandparent/etc of the destination.
-     */
-    @JvmStatic
-    internal fun NavDestination.matchDestination(route: String): Boolean =
-        hierarchy.any { it.route == route }
+		rail.viewTreeObserver.addOnPreDrawListener {
+			val railView = railRef.get()
+			if (railView != null) {
+				// set long click action to terminal action
+				// noinspection RestrictedApi
+				(railView.menuView as NavigationBarMenuView)
+					.findViewById<View>(TerminalSidebarAction.ID.hashCode())
+					?.setOnLongClickListener {
+						TerminalSidebarAction.startTerminalActivity(data, true)
+						true
+					}
+			}
+			true
+		}
+	}
 
-    @JvmStatic
-    internal fun NavDestination.matchDestination(@IdRes destId: Int): Boolean =
-        hierarchy.any { it.id == destId }
+	/**
+	 * Determines whether the given `route` matches the NavDestination. This handles
+	 * both the default case (the destination's route matches the given route) and the nested case where
+	 * the given route is a parent/grandparent/etc of the destination.
+	 */
+	@JvmStatic
+	internal fun NavDestination.matchDestination(route: String): Boolean = hierarchy.any { it.route == route }
 
-    @JvmStatic
-    internal fun ShapeAppearanceModel.roundedOnRight(cornerSize: Float = 28f): ShapeAppearanceModel {
-        return toBuilder().run {
-            setTopRightCorner(CornerFamily.ROUNDED, cornerSize)
-            setBottomRightCorner(CornerFamily.ROUNDED, cornerSize)
-            build()
-        }
-    }
+	@JvmStatic
+	internal fun NavDestination.matchDestination(
+		@IdRes destId: Int,
+	): Boolean = hierarchy.any { it.id == destId }
 
-    @JvmStatic
-    fun removeFragmentFromCache(fragmentId: String) {
-        //TODO
-    }
+	@JvmStatic
+	internal fun ShapeAppearanceModel.roundedOnRight(cornerSize: Float = 28f): ShapeAppearanceModel =
+		toBuilder().run {
+			setTopRightCorner(CornerFamily.ROUNDED, cornerSize)
+			setBottomRightCorner(CornerFamily.ROUNDED, cornerSize)
+			build()
+		}
+
+	@JvmStatic
+	fun removeFragmentFromCache(fragmentId: String) {
+		// TODO
+	}
 }
 
 inline fun <reified T : Fragment> FragmentEditorSidebarBinding.getSidebarFragment(): T? {
-    val navHostFragment = editorSidebarFragmentContainer.getFragment<NavHostFragment>()
-    return navHostFragment.childFragmentManager.primaryNavigationFragment as? T
+	val navHostFragment = editorSidebarFragmentContainer.getFragment<NavHostFragment>()
+	return navHostFragment.childFragmentManager.primaryNavigationFragment as? T
 }
