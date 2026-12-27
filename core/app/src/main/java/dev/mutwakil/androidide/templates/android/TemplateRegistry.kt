@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.templates.android
 
+import android.content.Context
 import dev.mutwakil.androidide.templates.plugin.AitTemplate
 
 /*
@@ -24,33 +25,6 @@ import dev.mutwakil.androidide.templates.plugin.AitTemplate
  */
 
 object TemplateRegistry {
-	private val templates = mutableListOf<Template>()
-
-	init {
-		// Register all templates here
-		register(NoActivity())
-		register(BasicActivity())
-		register(EmptyActivity())
-		register(ComposeEmptyActivity())
-		register(BottomNavigationActivity())
-		register(NavigationDrawerActivity())
-		register(ResponsiveActivity())
-		register(GameActivity())
-		register(NativeCpp())
-		// register(FullscreenActivity())
-		// register(TabbedActivity())
-		// register(ScrollingActivity())
-		// register(EmptyComposeActivity())
-		// register(BlankFragment())
-		// register(ListFragment())
-		// register(CppProject())
-	}
-
-	private fun register(template: Template) {
-		templates.add(template)
-	}
-
-	fun getAllTemplates(): List<Template> = templates + AitTemplate.installed()
-
-	fun getTemplateByName(displayName: String): Template? = getAllTemplates().find { it.displayName == displayName }
+	/** The IDE's own templates, then the ones plugins installed. All of them are `.ait` templates. */
+	fun getAllTemplates(context: Context): List<Template> = AitTemplate.builtIn(context) + AitTemplate.installed()
 }

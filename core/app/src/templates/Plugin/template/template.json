@@ -1,0 +1,61 @@
+{
+    "name": "Plugin",
+    "description": "Creates a new plugin",
+    "defaultAppName": "My Plugin",
+    "version": "0.1",
+    "parameters": {
+        "required": {
+            "appName": {
+                "identifier": "APP_NAME"
+            },
+            "packageName": {
+                "identifier": "PACKAGE_NAME"
+            },
+            "saveLocation": {
+                "identifier": "SAVE_LOCATION"
+            }
+        },
+        "user": {
+            "text": [
+                {
+                    "label": "Author",
+                    "identifier": "PLUGIN_AUTHOR",
+                    "default": ""
+                }
+            ],
+            "checkbox": [
+                {
+                    "label": "Include Sample Code",
+                    "identifier": "PLUGIN_SAMPLE",
+                    "default": true
+                }
+            ]
+        }
+    },
+    "system": {
+        "agpVersion": {
+            "identifier": "AGP_VERSION"
+        },
+        "kotlinVersion": {
+            "identifier": "KOTLIN_VERSION"
+        },
+        "gradleVersion": {
+            "identifier": "GRADLE_VERSION"
+        },
+        "compileSdk": {
+            "identifier": "COMPILE_SDK"
+        },
+        "targetSdk": {
+            "identifier": "TARGET_SDK"
+        },
+        "javaSourceCompat": {
+            "identifier": "JAVA_SOURCE_COMPAT"
+        },
+        "javaTargetCompat": {
+            "identifier": "JAVA_TARGET_COMPAT"
+        },
+        "javaTarget": {
+            "identifier": "JAVA_TARGET"
+        }
+    }
+}

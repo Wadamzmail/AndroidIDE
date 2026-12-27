@@ -223,7 +223,6 @@ include(
 	":subprojects:vectormaster",
 	":subprojects:ide-configurations",
 	":subprojects:ide-provider",
-	":subprojects:atc",
 	":subprojects:markdown-previewer",
 	":subprojects:floating-window",
 	":subprojects:pebble",

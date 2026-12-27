@@ -52,6 +52,17 @@ data class TemplateJson(
 	val defaultAppName: String? = null,
 	val parameters: ParametersJson? = null,
 	val system: SystemParametersJson? = null,
+	val ide: IdeOptionsJson? = null,
+)
+
+/** What a template asks of AndroidIDE's wizard beyond the parameters above. Other IDEs ignore it. */
+data class IdeOptionsJson(
+	/** The template has both Gradle DSLs, under `USE_KTS` and `USE_GROOVY` directories. */
+	val gradleDsl: Boolean = false,
+	/** A project with native code: needs an NDK, and offers CMake or ndk-build and C or C++. */
+	val native: Boolean = false,
+	/** A GameActivity project, which has to be saved in the IDE's home directory. */
+	val gameActivity: Boolean = false,
 )
 
 data class ParametersJson(

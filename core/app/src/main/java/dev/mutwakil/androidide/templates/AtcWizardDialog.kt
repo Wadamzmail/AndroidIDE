@@ -207,14 +207,14 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 	}
 
 	private fun setupTemplatesGrid(ctx: Context) {
-		val templates = TemplateRegistry.getAllTemplates()
+		val templates = TemplateRegistry.getAllTemplates(ctx)
 		binding.templatesGrid.layoutManager = GridLayoutManager(ctx, 2)
 		binding.templatesGrid.adapter =
 			TemplateAdapter(ctx, templates) { template ->
 				selectedTemplate = template
 				template.configureOptions()
 
-				if (template.javaClass.simpleName == "NativeCpp") {
+				if ((template as? AitTemplate)?.isNative == true) {
 					validateNativeTemplate(ctx)
 				} else {
 					proceedToOptionsPage(ctx)
@@ -295,6 +295,10 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 			binding.projectNameInput.setText(templateName)
 			binding.packageNameInput.setText("com.example.$packageSuffix")
 
+			binding.languageInputLayout.visibility = visibleIf(ait?.hasLanguageChoice != false)
+			binding.minSdkInputLayout.visibility = visibleIf(ait?.hasMinSdkChoice != false)
+			binding.useKtsSwitch.visibility = visibleIf(ait?.supportsGradleDsl == true)
+
 			val isNative = Options.OPT_IS_NATIVE_CPP
 			binding.useCMakeSwitch.visibility = if (isNative) View.VISIBLE else View.GONE
 			binding.nativeLanguageInputLayout.visibility = if (isNative) View.VISIBLE else View.GONE
@@ -312,6 +316,8 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 			binding.createButton.visibility = View.VISIBLE
 		}
 	}
+
+	private fun visibleIf(visible: Boolean) = if (visible) View.VISIBLE else View.GONE
 
 	private fun createProject(ctx: Context) {
 		val proj =
@@ -333,7 +339,8 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 		val minSdkDisplay = sdkValues.map { it.displayName() }.toTypedArray()
 		val selectedIdx =
 			minSdkDisplay.indexOf(binding.minSdkInput.text?.toString()).coerceAtLeast(0)
-		val sdkApi = Options.OPT_MIN_SDK ?: 21
+		// the dropdown, not Options: selecting a template resets those
+		val sdkApi = sdkValues[selectedIdx].api
 
 		val savePath =
 			binding.saveLocationInput.text?.toString()?.trim().takeUnless { it.isNullOrBlank() }
@@ -360,7 +367,7 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 		WizardPreferences.addRecentProject(ctx, projectDir.absolutePath)
 
 		selectedTemplate?.let { t ->
-			if (t.javaClass.simpleName.contains("Compose", ignoreCase = true)) {
+			if ((t as? AitTemplate)?.hasLanguageChoice == false) {
 				lang = LanguageType.KOTLIN
 			}
 
@@ -584,17 +591,11 @@ class TemplateAdapter(
 		val template = templates[position]
 		holder.title.text = template.displayName
 
-		val resId =
-			ctx.resources.getIdentifier(
-				template.javaClass.simpleName.replace(Regex("([a-z])([A-Z])"), "$1_$2").lowercase(),
-				"drawable",
-				ctx.packageName,
-			)
 		val thumbnail = (template as? AitTemplate)?.thumbnail()
 		if (thumbnail != null) {
 			holder.image.setImageBitmap(thumbnail)
 		} else {
-			holder.image.setImageResource(if (resId != 0) resId else android.R.drawable.ic_menu_gallery)
+			holder.image.setImageResource(android.R.drawable.ic_menu_gallery)
 		}
 		holder.card.setOnClickListener { onTemplateClick(template) }
 	}

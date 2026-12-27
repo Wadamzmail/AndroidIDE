@@ -1,0 +1,27 @@
+[versions]
+agp = "${{AGP_VERSION}}"
+${% if LANGUAGE == 'kotlin' %}
+kotlin = "${{KOTLIN_VERSION}}"
+coreKtx = "1.18.0"
+${% else %}
+core = "1.18.0"
+${% endif %}
+appcompat = "1.7.1"
+material = "1.14.0"
+constraintlayout = "2.2.1"
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+${% if LANGUAGE == 'kotlin' %}
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+${% endif %}
+
+[libraries]
+${% if LANGUAGE == 'kotlin' %}
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+${% else %}
+androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
+${% endif %}
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
