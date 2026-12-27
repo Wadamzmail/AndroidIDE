@@ -8,6 +8,7 @@
 	<string name="btn_restart_now">Restart now</string>
 	<string name="by_author">by %1$s</string>
 	<string name="cd_navigate_back">Navigate back</string>
+	<string name="cd_plugin_crash_view_logs">View crash logs</string>
 	<string name="checkbox_delete_source_after_install">Delete installation file after install</string>
 	<string name="disable_plugin">Disable</string>
 	<string name="enable_plugin">Enable</string>
@@ -23,6 +24,9 @@
 	<string name="msg_install_plugin_prompt">Plugin \'%1$s\' built successfully. Would you like to install it now?</string>
 	<string name="msg_no_file_manager">No file manager found</string>
 	<string name="msg_open_plugin_settings_failed">Could not open this plugin\'s settings</string>
+	<string name="msg_plugin_crash">\"%1$s\" crashed (%2$d of 3).</string>
+	<string name="msg_plugin_crash_dev_hint">If you\'re the plugin developer, tap the info icon to view the crash logs.</string>
+	<string name="msg_plugin_crash_disabled">\"%1$s\" was disabled after repeated crashes.</string>
 	<string name="msg_plugin_disable_error">Error disabling plugin: %1$s</string>
 	<string name="msg_plugin_disable_failed">Failed to disable plugin</string>
 	<string name="msg_plugin_disabled">Plugin disabled</string>
@@ -50,6 +54,7 @@
 	<string name="no_plugins_installed">No plugins installed</string>
 	<string name="no_plugins_installed_hint">Tap the + button to install your first plugin</string>
 	<string name="plugin_details">Plugin Details</string>
+	<string name="plugin_manager">Plugin Manager</string>
 	<string name="plugin_permissions">Permissions</string>
 	<string name="status_disabled">Disabled</string>
 	<string name="status_enabled">Enabled</string>
@@ -57,6 +62,8 @@
 	<string name="status_not_loaded">Not Loaded</string>
 	<string name="title_install_plugin">Install Plugin</string>
 	<string name="title_plugin_already_installed">Plugin Already Installed</string>
+	<string name="title_plugin_crash_log">Crash log: %1$s</string>
+	<string name="title_plugin_crashed">Plugin crashed</string>
 	<string name="title_plugin_manager">Plugin Manager</string>
 	<string name="title_restart_required">Restart required</string>
 	<string name="title_uninstall_plugin">Uninstall Plugin</string>

@@ -17,6 +17,15 @@
 
 package dev.mutwakil.androidide.utils
 
+import org.slf4j.LoggerFactory
+import org.greenrobot.eventbus.EventBus
+import dev.mutwakil.androidide.plugins.manager.core.PluginManager
+import dev.mutwakil.androidide.plugins.extensions.UIExtension
+import dev.mutwakil.androidide.plugins.IPlugin
+import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
+import dev.mutwakil.androidide.actions.SidebarSlotManager
+import dev.mutwakil.androidide.actions.PluginSidebarActionItem
+import android.util.Log
 import android.content.Context
 import android.os.Bundle
 import android.view.View
@@ -69,6 +78,8 @@ internal object EditorSidebarActions {
     fun registerActions(context: Context) {
         val registry = ActionsRegistry.getInstance()
         var order = -1
+        // Drops the items of plugins that were disabled since the last registration.
+        registry.clearActions(ActionItem.Location.EDITOR_SIDEBAR)
 
         @Suppress("KotlinConstantConditions")
         registry.registerAction(FileTreeSidebarAction(context, ++order))
@@ -79,7 +90,46 @@ internal object EditorSidebarActions {
         registry.registerAction(TerminalSidebarAction(context, ++order))
         registry.registerAction(PreferencesSidebarAction(context, ++order))
         registry.registerAction(CloseProjectSidebarAction(context, ++order))
+        registerPluginSidebarActions(context, registry, ++order)
     }
+
+    private fun registerPluginSidebarActions(context: Context, registry: ActionsRegistry, startOrder: Int) {
+        var order = startOrder
+        val pluginManager = PluginManager.getInstance() ?: return
+
+        pluginManager.getAllPluginInstances()
+            .filterIsInstance<UIExtension>()
+            .forEach { plugin ->
+                val pluginId = pluginManager.getPluginIdForInstance(plugin as IPlugin) ?: return@forEach
+                try {
+                    val declaredSlots = SidebarSlotManager.getDeclaredSlots(pluginId)
+                    val items = plugin.getSideMenuItems()
+                    if (items.size > declaredSlots) {
+                        log.warn(
+                            "Plugin '{}' returned {} sidebar items but declared {}, skipping",
+                            pluginId, items.size, declaredSlots
+                        )
+                        return@forEach
+                    }
+                    items.forEach {
+                        registry.registerAction(PluginSidebarActionItem(context, it, order++, pluginId))
+                    }
+                } catch (e: Exception) {
+                    log.error("Plugin '{}' crashed in getSideMenuItems()", pluginId, e)
+                    val result = pluginManager.recordPluginCrash(pluginId)
+                    val wasDisabled = result is PluginManager.CrashResult.Disabled
+                    val crashCount = when (result) {
+                        is PluginManager.CrashResult.Recorded -> result.crashCount
+                        is PluginManager.CrashResult.Disabled -> pluginManager.crashTracker.getCrashCount(pluginId)
+                    }
+                    EventBus.getDefault().post(
+                        PluginCrashedEvent(pluginId, result.pluginName, crashCount, wasDisabled, Log.getStackTraceString(e))
+                    )
+                }
+            }
+    }
+
+    private val log = LoggerFactory.getLogger("EditorSidebarActions")
 
     @JvmStatic
     fun setup(sidebarFragment: EditorSidebarFragment) {

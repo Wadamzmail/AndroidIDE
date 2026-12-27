@@ -16,6 +16,14 @@
  */
 package dev.mutwakil.androidide.utils
 
+import org.slf4j.LoggerFactory
+import dev.mutwakil.androidide.plugins.manager.core.PluginManager
+import dev.mutwakil.androidide.plugins.manager.build.PluginBuildActionManager
+import dev.mutwakil.androidide.plugins.extensions.UIExtension
+import dev.mutwakil.androidide.plugins.IPlugin
+import dev.mutwakil.androidide.actions.build.PluginBuildActionItem
+import dev.mutwakil.androidide.actions.PluginToolbarActionItem
+import dev.mutwakil.androidide.actions.PluginActionItem
 import android.content.Context
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TABS
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TREE
@@ -61,6 +69,8 @@ class EditorActivityActions {
 
   companion object {
 
+    private val log = LoggerFactory.getLogger(EditorActivityActions::class.java)
+
     @JvmStatic
     fun register(context: Context) {
       clear()
@@ -104,6 +114,50 @@ class EditorActivityActions {
       registry.registerAction(NewFolderAction(context, order++))
       registry.registerAction(OpenWithAction(context, order++))
       registry.registerAction(RenameAction(context, order++))
+
+      // plugin contributions
+      order = registerPluginActions(context, registry, order)
+      registerPluginBuildActions(context, registry, order)
+    }
+
+    private fun registerPluginActions(
+      context: Context,
+      registry: ActionsRegistry,
+      startOrder: Int,
+    ): Int {
+      var order = startOrder
+      val pluginManager = PluginManager.getInstance() ?: return order
+      pluginManager
+        .getAllPluginInstances()
+        .filterIsInstance<UIExtension>()
+        .forEach { plugin ->
+          try {
+            val pluginId = pluginManager.getPluginIdForInstance(plugin as IPlugin) ?: ""
+            plugin.getMainMenuItems().forEach { menuItem ->
+              registry.registerAction(PluginActionItem(context, menuItem, order++, pluginId))
+            }
+            // Toolbar actions carry their own order, so they do not consume the counter.
+            plugin.getToolbarActions().forEach { toolbarAction ->
+              registry.registerAction(PluginToolbarActionItem(context, toolbarAction, pluginId))
+            }
+          } catch (e: Exception) {
+            log.warn("Failed to register the actions of plugin {}", plugin.javaClass.name, e)
+          }
+        }
+      return order
+    }
+
+    private fun registerPluginBuildActions(
+      context: Context,
+      registry: ActionsRegistry,
+      startOrder: Int,
+    ) {
+      var order = startOrder
+      PluginBuildActionManager.getInstance().getAllBuildActions().forEach { registered ->
+        runCatching {
+          registry.registerAction(PluginBuildActionItem(context, registered, order++))
+        }.onFailure { log.warn("Failed to register build action {}", registered.action.id, it) }
+      }
     }
 
     @JvmStatic

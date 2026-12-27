@@ -15,8 +15,7 @@ import dev.mutwakil.androidide.plugins.manager.ui.PluginDrawableResolver
  *
  * Unlike [PluginActionItem] (which wraps `getMainMenuItems()`), this is the dedicated
  * path for toolbar icons: it carries the action's own [ToolbarAction.order] so a plugin
- * can position its icon among the built-in actions, and it opts into [honorVisibility]
- * so the toolbar fully removes it (instead of greying it) when not applicable.
+ * can position its icon among the built-in actions.
  */
 class PluginToolbarActionItem(
 	private val context: Context,
@@ -26,8 +25,6 @@ class PluginToolbarActionItem(
 	override val id: String = "plugin.toolbar.${toolbarAction.id}"
 
 	override val order: Int = toolbarAction.order
-
-	override val honorVisibility: Boolean get() = true
 
 	init {
 		label = toolbarAction.title

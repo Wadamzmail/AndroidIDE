@@ -340,6 +340,25 @@ abstract class BaseEditorActivity :
 
 	protected abstract fun provideEditorAt(index: Int): CodeEditorView?
 
+	protected open fun hasPluginTabs(): Boolean = false
+
+	protected open fun isPluginTab(position: Int): Boolean = false
+
+	protected open fun showPluginTabMenu(
+		anchor: View,
+		position: Int,
+	) = Unit
+
+	/** Shows the tabs while a file or a plugin tab is open, the empty screen otherwise. */
+	internal fun updateEditorVisibility() {
+		val empty = editorViewModel.getOpenedFileCount() == 0 && !hasPluginTabs()
+		content.apply {
+			tabs.visibility = if (empty) View.GONE else View.VISIBLE
+			viewContainer.displayedChild = if (empty) 1 else 0
+		}
+		invalidateOptionsMenu()
+	}
+
 	abstract fun doOpenFile(
 		file: File,
 		selection: Range?,
@@ -861,7 +880,16 @@ abstract class BaseEditorActivity :
 		val position = tab.position
 		editorViewModel.displayedFileIndex = position
 
-		val editorView = provideEditorAt(position)!!
+		if (isPluginTab(position)) {
+			// No editor is active while a plugin tab is shown.
+			editorViewModel.setCurrentFile(-1, null)
+			editorViewModel.displayedFileIndex = position
+			invalidateOptionsMenu()
+			return
+		}
+
+		// A tab being inserted can be selected before its editor is registered.
+		val editorView = provideEditorAt(position) ?: return
 		editorView.onEditorSelected()
 
 		editorViewModel.setCurrentFile(position, editorView.file)
@@ -872,6 +900,10 @@ abstract class BaseEditorActivity :
 	override fun onTabUnselected(tab: Tab) {}
 
 	override fun onTabReselected(tab: Tab) {
+		if (isPluginTab(tab.position)) {
+			showPluginTabMenu(tab.view, tab.position)
+			return
+		}
 		createMenu(this, tab.view, EDITOR_FILE_TABS, true).show()
 	}
 
@@ -1134,19 +1166,7 @@ abstract class BaseEditorActivity :
 			}
 		}
 
-		editorViewModel.observeFiles(this) { files ->
-			content.apply {
-				if (files.isNullOrEmpty()) {
-					tabs.visibility = View.GONE
-					viewContainer.displayedChild = 1
-				} else {
-					tabs.visibility = View.VISIBLE
-					viewContainer.displayedChild = 0
-				}
-			}
-
-			invalidateOptionsMenu()
-		}
+		editorViewModel.observeFiles(this) { updateEditorVisibility() }
 
 		if (!app.prefManager.getBoolean(
 				KEY_BOTTOM_SHEET_SHOWN,

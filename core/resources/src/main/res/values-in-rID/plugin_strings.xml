@@ -9,6 +9,7 @@
 	<string name="by_author">oleh %1$s</string>
 	<string name="cd_add">Tambah</string>
 	<string name="cd_navigate_back">Kembali</string>
+	<string name="cd_plugin_crash_view_logs">Tampilkan log crash</string>
 	<string name="checkbox_delete_source_after_install">Hapus file instalasi setelah terinstal</string>
 	<string name="disable_plugin">Nonaktifkan</string>
 	<string name="enable_plugin">Aktifkan</string>
@@ -24,6 +25,9 @@
 	<string name="msg_install_plugin_prompt">Plugin \'%1$s\' berhasil di-build. Apakah Anda ingin menginstalnya sekarang?</string>
 	<string name="msg_no_file_manager">Tidak ada pengelola file ditemukan</string>
 	<string name="msg_open_plugin_settings_failed">Tidak dapat membuka pengaturan plugin ini</string>
+	<string name="msg_plugin_crash">\"%1$s\" mengalami crash (%2$d dari 3).</string>
+	<string name="msg_plugin_crash_dev_hint">Jika Anda adalah pengembang plugin, ketuk ikon info untuk menampilkan log crash.</string>
+	<string name="msg_plugin_crash_disabled">\"%1$s\" dinonaktifkan setelah mengalami crash berulang kali.</string>
 	<string name="msg_plugin_disable_error">Terjadi kesalahan saat menonaktifkan plugin: %1$s</string>
 	<string name="msg_plugin_disable_failed">Gagal menonaktifkan plugin</string>
 	<string name="msg_plugin_disabled">Plugin dinonaktifkan</string>
@@ -50,6 +54,7 @@
 	<string name="no_plugins_installed">Tidak ada plugin yang terinstal</string>
 	<string name="no_plugins_installed_hint">Ketuk tombol + untuk menginstal plugin pertama Anda</string>
 	<string name="plugin_details">Detail plugin</string>
+	<string name="plugin_manager">Pengelola Plugin</string>
 	<string name="plugin_permissions">Izin</string>
 	<string name="status_disabled">Dinonaktifkan</string>
 	<string name="status_enabled">Diaktifkan</string>
@@ -57,6 +62,8 @@
 	<string name="status_not_loaded">Belum Dimuat</string>
 	<string name="title_install_plugin">Instal plugin</string>
 	<string name="title_plugin_already_installed">Plugin Sudah Terinstal</string>
+	<string name="title_plugin_crash_log">Log crash: %1$s</string>
+	<string name="title_plugin_crashed">Plugin mengalami crash</string>
 	<string name="title_plugin_manager">Pengelola Plugin</string>
 	<string name="title_restart_required">Perlu memulai ulang</string>
 	<string name="title_uninstall_plugin">Hapus Instalasi Plugin</string>

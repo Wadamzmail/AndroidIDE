@@ -7,6 +7,7 @@
 	<string name="by_author">por %1$s</string>
 	<string name="cd_add">Adicionar</string>
 	<string name="cd_navigate_back">Navegar de volta</string>
+	<string name="cd_plugin_crash_view_logs">Ver logs de falha</string>
 	<string name="checkbox_delete_source_after_install">Excluir o arquivo de instalação após instalar</string>
 	<string name="disable_plugin">Desativar</string>
 	<string name="enable_plugin">Ativar</string>
@@ -22,6 +23,9 @@
 	<string name="msg_install_plugin_prompt">O plugin \'%1$s\' foi compilado com sucesso. Deseja instalá-lo agora?</string>
 	<string name="msg_no_file_manager">Nenhum gerenciador de arquivos encontrado</string>
 	<string name="msg_open_plugin_settings_failed">Não foi possível abrir as configurações deste plugin</string>
+	<string name="msg_plugin_crash">“%1$s” falhou (%2$d de 3).</string>
+	<string name="msg_plugin_crash_dev_hint">Se você é o desenvolvedor do plugin, toque no ícone de informações para ver os logs de falha.</string>
+	<string name="msg_plugin_crash_disabled">“%1$s” foi desativado após falhas repetidas.</string>
 	<string name="msg_plugin_disable_error">Erro ao desativar o plugin: %1$s</string>
 	<string name="msg_plugin_disable_failed">Falha ao desativar o plugin</string>
 	<string name="msg_plugin_disabled">Plugin desativado</string>
@@ -48,6 +52,7 @@
 	<string name="no_plugins_installed">Nenhum plugin instalado</string>
 	<string name="no_plugins_installed_hint">Toque no botão + para instalar seu primeiro plugin</string>
 	<string name="plugin_details">Detalhes do plugin</string>
+	<string name="plugin_manager">Gerenciador de plugins</string>
 	<string name="plugin_permissions">Permissões</string>
 	<string name="status_disabled">Desativado</string>
 	<string name="status_enabled">Ativado</string>
@@ -55,6 +60,8 @@
 	<string name="status_not_loaded">Não carregado</string>
 	<string name="title_install_plugin">Instalar plugin</string>
 	<string name="title_plugin_already_installed">Plugin já instalado</string>
+	<string name="title_plugin_crash_log">Log de falha: %1$s</string>
+	<string name="title_plugin_crashed">O plugin falhou</string>
 	<string name="title_plugin_manager">Gerenciador de plugins</string>
 	<string name="title_restart_required">Reinicialização necessária</string>
 	<string name="title_uninstall_plugin">Desinstalar plugin</string>

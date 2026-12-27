@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.ui
 
+import io.github.rosemoe.sora.lang.EmptyLanguage
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -196,6 +197,15 @@ class CodeEditorView(
    * Update the file of this editor. This only updates the file reference of the editor and does
    * not resets the content.
    */
+  /** Detaches the current language, so that it can be replaced by [reloadLanguage]. */
+  fun releaseLanguage() {
+    _binding?.editor?.setEditorLanguage(EmptyLanguage())
+  }
+
+  fun reloadLanguage() {
+    postRead(_binding?.editor?.file ?: return)
+  }
+
   fun updateFile(file: File) {
     val editor = _binding?.editor ?: return
     editor.file = file
