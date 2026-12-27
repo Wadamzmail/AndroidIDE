@@ -569,6 +569,7 @@ class DesignEditor : LinearLayout {
 	}
 
 	fun updateUndoRedoHistory() {
+		markAsModified()
 		if (undoRedoManager == null) return
 		val result = XmlLayoutGenerator().generate(this, false)
 
@@ -576,7 +577,6 @@ class DesignEditor : LinearLayout {
 		if (result.isEmpty()) return
 
 		undoRedoManager!!.addToHistory(result)
-		markAsModified()
 	}
 
 	fun markAsModified() {
@@ -988,6 +988,7 @@ class DesignEditor : LinearLayout {
 				}
 			}
 			updateStructure()
+			updateUndoRedoHistory()
 			return target
 		}
 

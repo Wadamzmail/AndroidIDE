@@ -16,6 +16,14 @@ class DrawerLayoutDesign(
 
 	private val logger: Logger = LoggerFactory.getLogger(DrawerLayoutDesign::class.java)
 
+	/** Fills the space it gets, because a [DrawerLayout] throws when its size is not exact. */
+	override fun onMeasure(
+		widthMeasureSpec: Int,
+		heightMeasureSpec: Int,
+	) = super.onMeasure(exactly(widthMeasureSpec), exactly(heightMeasureSpec))
+
+	private fun exactly(spec: Int) = MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(spec), MeasureSpec.EXACTLY)
+
 	override fun dispatchDraw(canvas: Canvas) {
 		super.dispatchDraw(canvas)
 

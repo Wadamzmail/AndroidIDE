@@ -114,6 +114,22 @@
       "dimensionUnit": "dp"
     }
   ],
+  "androidx.drawerlayout.widget.DrawerLayout": [
+    {
+      "name": "android:layout_gravity",
+      "methodName": "setLayoutGravity",
+      "className": "parentcallers.DrawerLayoutCaller",
+      "attributeName": "android:layout_gravity",
+      "argumentType": "flag",
+      "arguments": [
+        "left",
+        "right",
+        "start",
+        "end"
+      ],
+      "defaultValue": "-1"
+    }
+  ],
   "android.widget.RelativeLayout": [
     {
       "name": "android:layout_centerHorizontal",

@@ -2,6 +2,7 @@ package dev.mutwakil.androidide.layouteditor.tools
 
 import android.content.Context
 import androidx.appcompat.view.ContextThemeWrapper
+import com.google.android.material.tabs.TabLayout
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dev.mutwakil.androidide.layouteditor.editor.convert.ConvertImportedXml
@@ -124,6 +125,60 @@ class LayoutRoundTripTest {
 	fun `a custom view named like a framework one is not replaced by it`() {
 		assertUnchanged(layout("""<dev.mutwakil.ui.Button $size /><dev.my_app.ui.Text_View2 $size />"""))
 	}
+
+	@Test
+	fun `a drawer keeps what is in it`() {
+		assertUnchanged(drawer("""android:layout_gravity="start" app:menu="@menu/main"""", "<TextView $size />"))
+	}
+
+	@Test
+	fun `a navigation view that is not converted is kept`() {
+		val xml = drawer("""android:layout_gravity="start"""", "")
+		val parser = XmlLayoutParser(context)
+		parser.processXml(xml, context)
+
+		assertThat(outline(save(parser))).isEqualTo(outline(xml))
+	}
+
+	@Test
+	fun `tab items are kept`() {
+		val tabs = "com.google.android.material.tabs"
+		assertUnchanged(
+			layout(
+				"""
+				<$tabs.TabLayout $size>
+					<$tabs.TabItem $size android:text="a" />
+					<$tabs.TabItem $size android:text="b" />
+				</$tabs.TabLayout>
+				<TextView $size android:text="after" />
+				""",
+			),
+		)
+	}
+
+	@Test
+	fun `tabs show the text of their items`() {
+		val tabs = "com.google.android.material.tabs"
+		val items = listOf("a", "b").joinToString("") { """<$tabs.TabItem $size android:text="$it" />""" }
+		val tabLayout =
+			parse(layout("<$tabs.TabLayout $size>$items</$tabs.TabLayout>")).root!!.designChildren.single() as TabLayout
+
+		assertThat(List(tabLayout.tabCount) { tabLayout.getTabAt(it)!!.text }).containsExactly("a", "b").inOrder()
+	}
+
+	private fun drawer(
+		attributes: String,
+		body: String,
+	) = """
+		<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+			xmlns:app="http://schemas.android.com/apk/res-auto"
+			android:layout_width="match_parent" android:layout_height="match_parent">
+			<LinearLayout $size />
+			<com.google.android.material.navigation.NavigationView $size $attributes>
+				$body
+			</com.google.android.material.navigation.NavigationView>
+		</androidx.drawerlayout.widget.DrawerLayout>
+		""".trimIndent()
 
 	@Test
 	fun `library and framework views without a design class keep their names`() {

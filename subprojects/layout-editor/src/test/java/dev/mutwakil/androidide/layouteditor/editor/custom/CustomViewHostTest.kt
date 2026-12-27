@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.util.AttributeSet
+import android.util.Xml
 import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
@@ -18,6 +19,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.StringReader
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -160,6 +162,18 @@ class CustomViewHostTest {
 
 		assertThat(host.content).isNull()
 		assertThat(host.designChildren).containsExactly(first, second).inOrder()
+	}
+
+	@Test
+	fun `a view element has the name of its class`() {
+		fun nameOf(xml: String): String {
+			val parser = Xml.newPullParser().apply { setInput(StringReader(xml)) }
+			parser.nextTag()
+			return with(ProjectViews) { parser.viewClassName }
+		}
+
+		assertThat(nameOf("""<view class="a.Badge" />""")).isEqualTo("a.Badge")
+		assertThat(nameOf("<a.Badge />")).isEqualTo("a.Badge")
 	}
 
 	class OnlyContext(

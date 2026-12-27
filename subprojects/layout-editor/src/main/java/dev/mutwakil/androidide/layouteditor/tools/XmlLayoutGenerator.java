@@ -8,7 +8,6 @@ import android.widget.SearchView;
 import androidx.annotation.NonNull;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.tabs.TabLayout;
 
 import org.apache.commons.text.StringEscapeUtils;
@@ -83,7 +82,6 @@ public class XmlLayoutGenerator {
     List<View> children = new ArrayList<>(Objects.requireNonNull(attributeMap.get(view)).getHiddenElements());
     if (!(view instanceof CalendarView
             || view instanceof SearchView
-            || view instanceof NavigationView
             || view instanceof BottomNavigationView
             || view instanceof TabLayout)) {
       children.addAll(DesignTree.getDesignChildren(view));

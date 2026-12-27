@@ -176,7 +176,7 @@ object ProjectViews {
 		val parser = resources.getLayout(layout)
 		var index = 0
 		while (parser.next() != XmlPullParser.END_DOCUMENT) {
-			if (parser.eventType != XmlPullParser.START_TAG || parser.name != className) continue
+			if (parser.eventType != XmlPullParser.START_TAG || parser.viewClassName != className) continue
 			val id = parser.getIdAttributeResourceValue(0)
 			val isMatch =
 				if (position.id == null) {
@@ -190,6 +190,10 @@ object ProjectViews {
 		parser.close()
 		return none
 	}
+
+	/** The class of the element's view, which `<view class="...">` has in an attribute. */
+	internal val XmlPullParser.viewClassName: String
+		get() = if (name == "view") getAttributeValue(null, "class") ?: name else name
 
 	/** The newest APK of the layout's module, or else of the project. A debug one goes first. */
 	internal fun findApk(layoutFile: File): File? {

@@ -786,7 +786,7 @@
 	<string name="title_begin_long_select">দীর্ঘ নির্বাচন শুরু করুন</string>
 
 	<!-- Editor: actions -->
-	<string name="copy" tools:override="true">অনুকরন</string>
+	<string name="copy" tools:override="true">কপি করুন</string>
 	<string name="close_without_saving">ফাইল সংরক্ষণ না করে বন্ধ করুন</string>
 	<string name="action_closeAll">সব বন্ধ করুন</string>
 	<string name="action_closeOthers">অন্যদের বন্ধ করুন</string>

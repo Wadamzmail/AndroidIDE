@@ -250,6 +250,15 @@
       "defaultValue": "false"
     }
   ],
+  "com.google.android.material.tabs.TabItem": [
+    {
+      "name": "android:text",
+      "methodName": "setText",
+      "className": "containers.TabItemCaller",
+      "attributeName": "android:text",
+      "argumentType": "text|string"
+    }
+  ],
   "android.widget.TextView": [
     {
       "name": "android:text",

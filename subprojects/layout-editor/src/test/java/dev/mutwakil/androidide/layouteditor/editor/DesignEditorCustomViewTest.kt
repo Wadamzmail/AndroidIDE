@@ -119,6 +119,30 @@ class DesignEditorCustomViewTest {
 	}
 
 	@Test
+	fun `removing only an id counts as a change`() {
+		editor.bindUndoRedoManager(UndoRedoManager(null, null))
+		load()
+		editor.viewAttributeMap[card]!!.putValue("android:id", "@+id/card")
+		editor.markAsSaved()
+
+		removeAttribute(card, "android:id")
+
+		assertThat(editor.isLayoutModified()).isTrue()
+	}
+
+	@Test
+	fun `deleting the only view counts as a change`() {
+		editor.bindUndoRedoManager(UndoRedoManager(null, null))
+		load()
+		editor.markAsSaved()
+		editor.removeAllViews()
+
+		editor.updateUndoRedoHistory()
+
+		assertThat(editor.isLayoutModified()).isTrue()
+	}
+
+	@Test
 	fun `deleting a view releases the ids of what is hidden in it`() {
 		val xml =
 			"""
