@@ -19,24 +19,32 @@ package dev.mutwakil.androidide.activities.editor
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import android.view.ViewGroup.LayoutParams
 import androidx.annotation.DrawableRes
 import androidx.appcompat.view.menu.MenuBuilder
+import androidx.appcompat.widget.PopupMenu
 import androidx.collection.MutableIntObjectMap
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.GravityCompat
 import androidx.lifecycle.lifecycleScope
 import com.blankj.utilcode.util.ImageUtils
+import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.R.string
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_TOOLBAR
 import dev.mutwakil.androidide.actions.ActionsRegistry.Companion.getInstance
 import dev.mutwakil.androidide.actions.FillMenuParams
+import dev.mutwakil.androidide.activities.PluginManagerActivity
 import dev.mutwakil.androidide.api.ActionContextProvider
+import dev.mutwakil.androidide.app.EditorEvents
+import dev.mutwakil.androidide.app.EditorProviderImpl
+import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.di.APPLICATION_SCOPE
 import dev.mutwakil.androidide.editor.floating.MetricsCarouselDockableContent
@@ -50,13 +58,22 @@ import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
 import dev.mutwakil.androidide.editor.ui.IDEEditor
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentChangeEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileRenameEvent
+import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
+import dev.mutwakil.androidide.events.PluginLanguagesChangedEvent
 import dev.mutwakil.androidide.floating.model.DockingManager
+import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.interfaces.IEditorHandler
+import dev.mutwakil.androidide.lsp.PluginLanguageSupport
 import dev.mutwakil.androidide.models.FileExtension
 import dev.mutwakil.androidide.models.OpenedFile
 import dev.mutwakil.androidide.models.OpenedFilesCache
 import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.models.SaveResult
+import dev.mutwakil.androidide.plugins.manager.build.PluginBuildActionManager
+import dev.mutwakil.androidide.plugins.manager.fragment.PluginFragmentFactory
+import dev.mutwakil.androidide.plugins.manager.ui.PluginEditorTabManager
+import dev.mutwakil.androidide.plugins.manager.ui.PluginToolbarHost
+import dev.mutwakil.androidide.plugins.manager.ui.PluginUiActionManager
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.builder.BuildResult
@@ -65,6 +82,8 @@ import dev.mutwakil.androidide.ui.ARCHIVE_EXTENSIONS
 import dev.mutwakil.androidide.ui.CodeEditorView
 import dev.mutwakil.androidide.utils.DialogUtils.newMaterialDialogBuilder
 import dev.mutwakil.androidide.utils.DialogUtils.newYesNoDialog
+import dev.mutwakil.androidide.utils.EditorActivityActions
+import dev.mutwakil.androidide.utils.EditorSidebarActions
 import dev.mutwakil.androidide.utils.IntentUtils.openImage
 import dev.mutwakil.androidide.utils.UniqueNameBuilder
 import dev.mutwakil.androidide.utils.flashError
@@ -94,7 +113,8 @@ import kotlin.collections.set
  */
 open class EditorHandlerActivity :
 	ProjectHandlerActivity(),
-	IEditorHandler {
+	IEditorHandler,
+	PluginToolbarHost {
 	private val singleBuildListeners = CopyOnWriteArrayList<Consumer<BuildResult>>()
 
 	protected val isOpenedFilesSaved = AtomicBoolean(false)
@@ -123,8 +143,140 @@ open class EditorHandlerActivity :
 
 	override fun provideEditorAt(index: Int): CodeEditorView? = getEditorAtIndex(index)
 
+	private val pluginTabs by lazy { PluginEditorTabs(this) }
+	private var pluginEditorProvider: EditorProviderImpl? = null
+
+	override fun hasPluginTabs(): Boolean = !pluginTabs.isEmpty
+
+	override fun isPluginTab(position: Int): Boolean = pluginTabs.idAt(position) != null
+
+	/** Also called reflectively by the plugin manager's editor tab service. */
+	fun selectPluginTabById(tabId: String): Boolean = pluginTabs.select(tabId)
+
+	internal fun onPluginTabSelected(position: Int) {
+		editorViewModel.setCurrentFile(-1, null)
+		editorViewModel.displayedFileIndex = position
+		invalidateOptionsMenu()
+	}
+
+	override fun showPluginTabMenu(
+		anchor: View,
+		position: Int,
+	) {
+		val tabId = pluginTabs.idAt(position) ?: return
+		val title =
+			content.tabs
+				.getTabAt(position)
+				?.text
+				?.toString()
+				.orEmpty()
+		PopupMenu(this, anchor).apply {
+			if (PluginEditorTabManager.getInstance().canCloseTab(tabId)) {
+				menu.add(0, MENU_CLOSE_PLUGIN_TAB, 0, string.action_closeThis)
+			}
+			menu.add(0, MENU_UNDOCK_PLUGIN_TAB, 1, string.undock)
+			setOnMenuItemClickListener { item ->
+				// The position is looked up again: tabs may have changed while the menu was open.
+				val current = pluginTabs.positionOf(tabId)
+				when (item.itemId) {
+					MENU_CLOSE_PLUGIN_TAB -> pluginTabs.close(current)
+					MENU_UNDOCK_PLUGIN_TAB -> floatingTabController.floatPluginTab(tabId, title) { pluginTabs.close(current) }
+				}
+				true
+			}
+			show()
+		}
+	}
+
+	override fun refreshPluginToolbarActions() {
+		runOnUiThread { invalidateOptionsMenu() }
+	}
+
+	private fun closeAllPluginTabs() {
+		pluginTabs.releaseAll()
+	}
+
+	@Subscribe(threadMode = ThreadMode.MAIN)
+	fun onPluginLanguagesChanged(
+		@Suppress("UNUSED_PARAMETER") event: PluginLanguagesChangedEvent,
+	) {
+		reloadChangedPluginLanguages()
+	}
+
+	private fun reloadChangedPluginLanguages() {
+		val fileTypes = PluginLanguageSupport.takeChangedFileTypes()
+		if (fileTypes.isEmpty()) return
+		val editors =
+			editorViewModel
+				.getOpenedFiles()
+				.filter { it.extension.lowercase() in fileTypes }
+				.mapNotNull { getEditorForFile(it) }
+		editors.forEach { it.releaseLanguage() }
+		editors.forEach { it.reloadLanguage() }
+	}
+
+	@Subscribe(threadMode = ThreadMode.MAIN)
+	fun onPluginCrashed(event: PluginCrashedEvent) {
+		if (event.wasDisabled) {
+			tearDownDisabledPluginContributions(event.pluginId)
+		}
+		showPluginCrashDialog(event)
+	}
+
+	private fun showPluginCrashDialog(event: PluginCrashedEvent) {
+		if (isFinishing || isDestroyed) return
+		val message =
+			if (event.wasDisabled) {
+				getString(string.msg_plugin_crash_disabled, event.pluginName)
+			} else {
+				getString(string.msg_plugin_crash, event.pluginName, event.crashCount)
+			}
+		newMaterialDialogBuilder(this)
+			.setTitle(string.title_plugin_crashed)
+			.setMessage(message)
+			.setPositiveButton(string.dismiss, null)
+			.setNeutralButton(string.cd_plugin_crash_view_logs) { _, _ ->
+				newMaterialDialogBuilder(this)
+					.setTitle(getString(string.title_plugin_crash_log, event.pluginName))
+					.setMessage(event.stackTrace)
+					.setPositiveButton(string.close, null)
+					.show()
+			}.apply {
+				if (event.wasDisabled) {
+					setNegativeButton(string.plugin_manager) { _, _ ->
+						startActivity(Intent(this@EditorHandlerActivity, PluginManagerActivity::class.java))
+					}
+				}
+			}.show()
+	}
+
+	private fun registerPluginActions() {
+		EditorActivityActions.register(this)
+		EditorSidebarActions.registerActions(this)
+		(supportFragmentManager.findFragmentById(R.id.drawer_sidebar) as? EditorSidebarFragment)
+			?.let(EditorSidebarActions::setup)
+	}
+
+	private fun tearDownDisabledPluginContributions(pluginId: String) {
+		runCatching {
+			val pluginManager = IDEApplication.getPluginManager() ?: return
+			val tabManager = PluginEditorTabManager.getInstance()
+			pluginTabs.openTabIds
+				.filter { tabManager.getPluginIdForTab(it) == pluginId }
+				.forEach { pluginTabs.close(pluginTabs.positionOf(it)) }
+			tabManager.loadPluginTabs(pluginManager)
+			registerPluginActions()
+			invalidateOptionsMenu()
+		}.onFailure { log.error("Failed to remove the contributions of plugin {}", pluginId, it) }
+	}
+
 	override fun preDestroy() {
 		super.preDestroy()
+		if (pluginEditorProvider != null) {
+			IDEApplication.getPluginManager()?.setEditorProvider(null)
+			pluginEditorProvider?.dispose()
+			pluginEditorProvider = null
+		}
 		if (didCompleteLiveOnCreate) {
 			TSLanguageRegistry.instance.destroy()
 		}
@@ -138,6 +290,8 @@ open class EditorHandlerActivity :
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		mBuildEventListener.setActivity(this)
+		// Must be in place before the fragment manager recreates any plugin fragment.
+		supportFragmentManager.fragmentFactory = PluginFragmentFactory(supportFragmentManager.fragmentFactory)
 		super.onCreate(savedInstanceState)
 
 		if (isFinishing) {
@@ -145,12 +299,20 @@ open class EditorHandlerActivity :
 		}
 
 		didCompleteLiveOnCreate = true
+		pluginTabs.removeStaleFragments()
+		pluginEditorProvider =
+			EditorProviderImpl(this).also { provider ->
+				IDEApplication.getPluginManager()?.setEditorProvider(provider)
+			}
 
 		ActionContextProvider.setActivity(this)
 
 		floatingTabController.start()
 
-		editorViewModel._displayedFile.observe(this) { this.content.editorContainer.displayedChild = it }
+		editorViewModel._displayedFile.observe(this) {
+			this.content.editorContainer.displayedChild = it
+			EditorEvents.notifyFileChanged(editorViewModel.getCurrentFile())
+		}
 		editorViewModel._startDrawerOpened.observe(this) { opened ->
 			this.binding.editorDrawerLayout.apply {
 				if (opened) openDrawer(GravityCompat.START) else closeDrawer(GravityCompat.START)
@@ -163,7 +325,7 @@ open class EditorHandlerActivity :
 		editorViewModel.observeFiles(this) {
 			// rewrite the cached files index if there are any opened files
 			val currentFile =
-				getCurrentEditor()?.editor?.file?.absolutePath
+				(getCurrentEditor()?.editor?.file ?: it?.lastOrNull())?.absolutePath
 					?: run {
 						editorViewModel.writeOpenedFiles(null)
 						editorViewModel.openedFilesCache = null
@@ -183,6 +345,7 @@ open class EditorHandlerActivity :
 			TSLanguageRegistry.instance.registerIfNeeded(LogLanguage.TS_TYPE, LogLanguage.FACTORY)
 			TSLanguageRegistry.instance.registerIfNeeded(JsonLanguage.TS_TYPE, JsonLanguage.FACTORY)
 			TSLanguageRegistry.instance.registerIfNeeded(XMLLanguage.TS_TYPE, XMLLanguage.FACTORY)
+			PluginLanguageSupport.registerGrammars()
 			IDEColorSchemeProvider.initIfNeeded()
 		}
 	}
@@ -201,6 +364,7 @@ open class EditorHandlerActivity :
 		// in this case, don't overwrite the already saved cache
 		if (!isOpenedFilesSaved.get()) {
 			saveOpenedFiles()
+			pluginTabs.save()
 		}
 	}
 
@@ -213,6 +377,7 @@ open class EditorHandlerActivity :
 		super.onResume()
 		ActionContextProvider.setActivity(this)
 		isOpenedFilesSaved.set(false)
+		reloadChangedPluginLanguages()
 		checkForExternalFileChanges()
 	}
 
@@ -251,7 +416,9 @@ open class EditorHandlerActivity :
 	}
 
 	override fun saveOpenedFiles() {
-		writeOpenedFilesCache(getOpenedFiles(), getCurrentEditor()?.editor?.file)
+		// A selected plugin tab leaves no current editor; that must not discard the open files.
+		val selected = getCurrentEditor()?.editor?.file ?: editorViewModel.getOpenedFiles().lastOrNull()
+		writeOpenedFilesCache(getOpenedFiles(), selected)
 	}
 
 	private fun writeOpenedFilesCache(
@@ -278,7 +445,10 @@ open class EditorHandlerActivity :
 		super.onStart()
 
 		try {
-			editorViewModel.getOrReadOpenedFilesCache(this::onReadOpenedFilesCache)
+			editorViewModel.getOrReadOpenedFilesCache { cache ->
+				onReadOpenedFilesCache(cache)
+				pluginTabs.restore()
+			}
 			editorViewModel.openedFilesCache = null
 		} catch (err: Throwable) {
 			log.error("Failed to reopen recently opened files", err)
@@ -312,11 +482,13 @@ open class EditorHandlerActivity :
 	open fun prepareOptionsMenu(menu: Menu) {
 		val data = createToolbarActionData()
 		val actions = getInstance().getActions(EDITOR_TOOLBAR)
+		val hiddenIds =
+			PluginBuildActionManager.getInstance().getHiddenActionIds() + PluginUiActionManager.getHiddenActionIds()
 		actions.forEach { (_, action) ->
 			menu.findItem(action.itemId)?.let { item ->
 				action.prepare(data)
 
-				item.isVisible = action.visible
+				item.isVisible = action.visible && action.id !in hiddenIds
 				item.isEnabled = action.enabled
 				item.title = action.label
 
@@ -369,7 +541,7 @@ open class EditorHandlerActivity :
 			null
 		}
 
-	override fun getEditorAtIndex(index: Int): CodeEditorView? = _binding?.content?.editorContainer?.getChildAt(index) as CodeEditorView?
+	override fun getEditorAtIndex(index: Int): CodeEditorView? = _binding?.content?.editorContainer?.getChildAt(index) as? CodeEditorView
 
 	override fun onMetricsCarouselUndockRequested() {
 		floatingTabController.floatMetricsCarousel(
@@ -391,6 +563,59 @@ open class EditorHandlerActivity :
 	/** The floating carousel has closed or re-docked; put the editor's own carousel back. */
 	fun onFloatingMetricsCarouselGone() {
 		setMetricsCarouselUndocked(false)
+	}
+
+	/** [openFile] for callers that cannot take the view as a return value, such as plugins. */
+	fun openFileAsync(
+		file: File,
+		selection: Range? = null,
+		onResult: (CodeEditorView?) -> Unit,
+	) {
+		lifecycleScope.launch {
+			onResult(openFile(file, selection))
+		}
+	}
+
+	/**
+	 * Saves the buffer for [file] whichever tab has focus, and reports whether its content is on
+	 * disk. [outcome] is set inside the non-cancellable section, so it stays truthful for a caller
+	 * whose timeout elapses during the write.
+	 */
+	internal suspend fun saveFileResult(
+		file: File,
+		outcome: AtomicReference<FileSaveOutcome> = AtomicReference(FileSaveOutcome.FAILED),
+	): Boolean {
+		try {
+			withContext(Dispatchers.Main.immediate + NonCancellable) {
+				val index = findIndexOfEditorByFile(file)
+				val view = if (index < 0) null else getEditorAtIndex(index)
+				when {
+					view == null -> {
+						outcome.set(FileSaveOutcome.NOT_OPEN)
+					}
+
+					!view.isModified && file.exists() -> {
+						outcome.set(FileSaveOutcome.ALREADY_CLEAN)
+					}
+
+					else -> {
+						val result = SaveResult()
+						performFileSave { saveResultInternal(index, result) }
+						val written = !view.isModified && file.exists()
+						outcome.set(if (written) FileSaveOutcome.WRITTEN else FileSaveOutcome.FAILED)
+						// The same follow-ups the UI save paths run.
+						if (written && result.gradleSaved) editorViewModel.isSyncNeeded = true
+						if (written && result.xmlSaved) ProjectManagerImpl.getInstance().generateSources()
+					}
+				}
+			}
+		} catch (e: CancellationException) {
+			throw e
+		} catch (e: Exception) {
+			log.error("Failed to save {}", file.name, e)
+			outcome.set(FileSaveOutcome.FAILED)
+		}
+		return outcome.get().reachedDisk
 	}
 
 	override fun openFileAndSelect(
@@ -452,6 +677,11 @@ open class EditorHandlerActivity :
 			return -1
 		}
 
+		// A plugin may open this file type itself, for example in its own tab.
+		if (IDEApplication.getPluginManager()?.delegateFileOpen(file) == true) {
+			return -1
+		}
+
 		val position = editorViewModel.getOpenedFileCount()
 
 		log.info("Opening file at index {} file:{}", position, file)
@@ -459,10 +689,12 @@ open class EditorHandlerActivity :
 		val editor = CodeEditorView(this, file, selection!!)
 		editor.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
 
-		content.editorContainer.addView(editor)
-		content.tabs.addTab(content.tabs.newTab())
+		// Before the plugin tabs, so the position stays equal to the file index.
+		content.editorContainer.addView(editor, position)
+		content.tabs.addTab(content.tabs.newTab(), position)
 
 		editorViewModel.addFile(file)
+		IDEApplication.getPluginManager()?.notifyFileOpened(file)
 		editorViewModel.setCurrentFile(position, file)
 
 		updateTabs()
@@ -745,6 +977,11 @@ open class EditorHandlerActivity :
 		index: Int,
 		runAfter: () -> Unit,
 	) {
+		if (pluginTabs.close(index)) {
+			runAfter()
+			return
+		}
+
 		if (index < 0 || index >= editorViewModel.getOpenedFileCount()) {
 			log.error("Invalid file index. Cannot close.")
 			return
@@ -766,11 +1003,14 @@ open class EditorHandlerActivity :
 			log.error("Cannot save file before close. Editor instance is null")
 		}
 
+		IDEApplication.getPluginManager()?.notifyFileClosed(opened)
 		editorViewModel.removeFile(index)
 		content.apply {
 			tabs.removeTabAt(index)
 			editorContainer.removeViewAt(index)
 		}
+		updateEditorVisibility()
+		EditorEvents.notifyFileClosed(opened)
 
 		editorViewModel.areFilesModified = hasUnsavedFiles()
 
@@ -854,6 +1094,10 @@ open class EditorHandlerActivity :
 			getEditorAtIndex(i)?.close()
 		}
 
+		editorViewModel.getOpenedFiles().toList().forEach {
+			IDEApplication.getPluginManager()?.notifyFileClosed(it)
+		}
+		closeAllPluginTabs()
 		editorViewModel.removeAllFiles()
 		content.apply {
 			tabs.removeAllTabs()
@@ -1024,5 +1268,10 @@ open class EditorHandlerActivity :
 				}
 			}
 		}
+	}
+
+	private companion object {
+		private const val MENU_CLOSE_PLUGIN_TAB = 1
+		private const val MENU_UNDOCK_PLUGIN_TAB = 2
 	}
 }

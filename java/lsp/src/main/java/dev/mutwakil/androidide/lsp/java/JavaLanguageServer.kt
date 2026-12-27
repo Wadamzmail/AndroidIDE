@@ -385,7 +385,10 @@ class JavaLanguageServer : ILanguageServer {
 	@Suppress("unused")
 	fun onFileSelected(event: DocumentSelectedEvent) {
 		if (isKotlinStubFile(event.selectedFile)) return
+		// Closing the previous target cancelled the timer, along with any pass still pending.
+		val hadNoTarget = selectedFile == null
 		selectedFile = event.selectedFile
+		if (hadNoTarget) startOrRestartAnalyzeTimer()
 	}
 
 	@Subscribe(threadMode = ThreadMode.ASYNC)

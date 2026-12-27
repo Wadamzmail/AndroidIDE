@@ -82,6 +82,7 @@ import io.github.rosemoe.sora.lang.EmptyLanguage
 import io.github.rosemoe.sora.lang.Language
 import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.EditorRenderer
+import android.view.KeyEvent
 import io.github.rosemoe.sora.widget.EditorSearcher
 import io.github.rosemoe.sora.widget.IDEEditorSearcher
 import io.github.rosemoe.sora.widget.component.EditorAutoCompletion
@@ -495,10 +496,65 @@ open class IDEEditor @JvmOverloads constructor(
 		return super.getComponent(clazz)
 	}
 
-	/** Uses [TracingEditorRenderer], which guards block-line drawing against the
-	 * styles.blocks data race that otherwise crashes onDraw. */
-	override fun onCreateRenderer(): EditorRenderer {
-		return TracingEditorRenderer(editor = this)
+	/** [GhostTextRenderer] extends [TracingEditorRenderer], so this keeps the block-line
+	 * data-race guards while also drawing inline ghost text. */
+	override fun onCreateRenderer(): EditorRenderer = GhostTextRenderer(this)
+
+	private val ghostRenderer: GhostTextRenderer?
+		get() = renderer as? GhostTextRenderer
+
+	/**
+	 * Shows [text] as dimmed inline ghost text at the current cursor position, owned by
+	 * [pluginId], so that another plugin cannot dismiss it.
+	 */
+	fun showInlineSuggestion(pluginId: String, text: String) {
+		if (isReleased || text.isEmpty()) return
+		val renderer = ghostRenderer ?: return
+		renderer.setSuggestion(text, cursor.leftLine, cursor.leftColumn, pluginId)
+		invalidate()
+	}
+
+	/** Removes the showing ghost text only if it is owned by [pluginId]. */
+	fun dismissInlineSuggestion(pluginId: String) {
+		if (ghostRenderer?.clearSuggestionFor(pluginId) == true) {
+			invalidate()
+		}
+	}
+
+	/** Removes any ghost text: an edit or a cursor move makes its anchor meaningless. */
+	fun dismissInlineSuggestion() {
+		val renderer = ghostRenderer ?: return
+		if (renderer.hasSuggestion) {
+			renderer.clearSuggestion()
+			invalidate()
+		}
+	}
+
+	/** Commits the showing ghost text at the cursor. Returns false if there was none. */
+	fun acceptInlineSuggestion(): Boolean {
+		if (isReleased) return false
+		val renderer = ghostRenderer ?: return false
+		val suggestion = renderer.takeSuggestion() ?: return false
+		commitText(suggestion)
+		invalidate()
+		return true
+	}
+
+	/** The Tab action for the symbol bar: ghost text first, like the hardware Tab key. */
+	fun dispatchTab() {
+		if (isReleased || acceptInlineSuggestion()) return
+		if (snippetController.isInSnippet()) {
+			snippetController.shiftToNextTabStop()
+			return
+		}
+		indentOrCommitTab()
+	}
+
+	override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+		if (keyCode == KeyEvent.KEYCODE_TAB && event.hasNoModifiers() && acceptInlineSuggestion()) {
+			return true
+		}
+		return super.onKeyDown(keyCode, event)
 	}
 
 	private var layoutRebuildPending = false
@@ -846,6 +902,7 @@ open class IDEEditor @JvmOverloads constructor(
 				return@subscribeEvent
 			}
 
+			dismissInlineSuggestion()
 			markModified()
 			file ?: return@subscribeEvent
 
@@ -859,6 +916,8 @@ open class IDEEditor @JvmOverloads constructor(
 			if (isReleased) {
 				return@subscribeEvent
 			}
+
+			dismissInlineSuggestion()
 
 			if (_diagnosticWindow?.isShowing == true) {
 				_diagnosticWindow?.dismiss()

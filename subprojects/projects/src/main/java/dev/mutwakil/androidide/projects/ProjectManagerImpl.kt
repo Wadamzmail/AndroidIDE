@@ -20,6 +20,7 @@ package dev.mutwakil.androidide.projects
 import androidx.annotation.RestrictTo
 import com.google.auto.service.AutoService
 import com.google.common.collect.ImmutableList
+import dev.mutwakil.androidide.app.BaseApplication
 import dev.mutwakil.androidide.eventbus.events.EventReceiver
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentSaveEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileCreationEvent
@@ -27,9 +28,9 @@ import dev.mutwakil.androidide.eventbus.events.file.FileDeletionEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileRenameEvent
 import dev.mutwakil.androidide.eventbus.events.project.ProjectInitializedEvent
-import dev.mutwakil.androidide.app.BaseApplication
+import dev.mutwakil.androidide.indexing.service.IndexingServiceManager
 import dev.mutwakil.androidide.lookup.Lookup
-import dev.mutwakil.androidide.memprof.Memprof 
+import dev.mutwakil.androidide.memprof.Memprof
 import dev.mutwakil.androidide.project.AndroidModels
 import dev.mutwakil.androidide.project.GradleModels
 import dev.mutwakil.androidide.projects.api.AndroidModule
@@ -45,6 +46,7 @@ import dev.mutwakil.androidide.tooling.api.IAndroidProject
 import dev.mutwakil.androidide.tooling.api.models.BuildVariantInfo
 import dev.mutwakil.androidide.tooling.api.sync.ProjectSyncHelper
 import dev.mutwakil.androidide.utils.DocumentUtils
+import dev.mutwakil.androidide.utils.Environment
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.withStopWatch
 import kotlinx.coroutines.CoroutineScope
@@ -54,7 +56,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
-import dev.mutwakil.androidide.indexing.service.IndexingServiceManager
+import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -77,30 +79,34 @@ import kotlin.io.path.pathString
 class ProjectManagerImpl :
 	IProjectManager,
 	EventReceiver {
-	
 	private val indexingServiceManagerLock = Any()
-	private var _indexingServiceManager : IndexingServiceManager? = null 
-	
+	private var _indexingServiceManager: IndexingServiceManager? = null
+
 	lateinit var projectPath: String
-	
+
 	/**
 	 * The indexing service manager of the current project session, created on first access after
 	 * construction or [destroy].
 	 *
 	 * Read from language-server worker threads as well as the main thread, so creation is guarded by
 	 * a lock: two racing first reads must not each create, and leak, a manager.
-	 */ 
-	val indexingServiceManager : IndexingServiceManager
+	 */
+	val indexingServiceManager: IndexingServiceManager
 		get() =
 			synchronized(indexingServiceManagerLock) {
 				_indexingServiceManager ?: IndexingServiceManager().also { _indexingServiceManager = it }
 			}
+
 	/** The indexing service manager of the current project session, or null if none exists; never creates one. */
 	val currentIndexingServiceManager: IndexingServiceManager?
-		get() = synchronized(indexingServiceManagerLock) { _indexingServiceManager }		
+		get() = synchronized(indexingServiceManagerLock) { _indexingServiceManager }
 
 	override var gradleBuild: GradleModels.GradleBuild? = null
 	override var workspace: Workspace? = null
+
+	/** Whether the open project builds a plugin package; `null` until it is set up. */
+	@Volatile
+	internal var pluginProjectCached: Boolean? = null
 
 	override var androidBuildVariants: Map<String, BuildVariantInfo> = emptyMap()
 		private set
@@ -122,6 +128,10 @@ class ProjectManagerImpl :
 	suspend fun isGradleSyncNeeded(projectDir: File): Boolean = ProjectSyncHelper.checkSyncNeeded(projectDir)
 
 	override suspend fun setup(gradleBuild: GradleModels.GradleBuild) {
+		pluginProjectCached =
+			projectDirPath.takeIf { it.isNotEmpty() }?.let { dir ->
+				withContext(Dispatchers.IO) { File(dir, Environment.PLUGIN_API_JAR_RELATIVE_PATH).exists() }
+			}
 		this.gradleBuild = gradleBuild
 		this.workspace =
 			Workspace(
@@ -151,7 +161,7 @@ class ProjectManagerImpl :
 			gradleBuild.syncIssueList,
 		)
 
-		withStopWatch("notify indexing service"){
+		withStopWatch("notify indexing service") {
 			indexingServiceManager.onProjectSynced()
 		}
 
@@ -247,7 +257,7 @@ class ProjectManagerImpl :
 	override fun destroy() {
 		log.info("Destroying project manager")
 		this.workspace = null
-
+		pluginProjectCached = null
 
 		/*
 		 * Closed inside the lock, so the getter cannot create the next manager before this close is
@@ -392,7 +402,7 @@ class ProjectManagerImpl :
 			}
 
 			val isResource =
-				module.defaultSources(ArtifactScope.Main)?.resDirs?.any{
+				module.defaultSources(ArtifactScope.Main)?.resDirs?.any {
 					this.pathString.contains(it.path)
 				} ?: false
 
@@ -429,7 +439,7 @@ class ProjectManagerImpl :
 			removeJavaSource(event.file)
 		}
 	}
-	
+
 	/** Removes [file] from every Java source trie of its module. */
 	private fun removeJavaSource(file: File) {
 		IProjectManager

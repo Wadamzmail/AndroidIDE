@@ -17,6 +17,9 @@
 
 package dev.mutwakil.androidide.ui
 
+import dev.mutwakil.androidide.plugins.manager.services.PluginWorkspaceEvents
+import dev.mutwakil.androidide.lsp.PluginLanguageSupport
+import io.github.rosemoe.sora.lang.EmptyLanguage
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -77,7 +80,7 @@ private const val DEFAULT_FONT_SIZE = EditorPreferences.FONT_SIZE_DEFAULT
 private const val MAX_FONT_SIZE = EditorPreferences.FONT_SIZE_MAX
 
 /** File extensions [CodeEditorView.save] never writes -- these are opened read-only. */
-internal val ARCHIVE_EXTENSIONS = setOf("apk","cgt","cgp", "zip")
+internal val ARCHIVE_EXTENSIONS = setOf("apk","ait","aip", "zip")
 
 /**
  * A view that handles opened code editor.
@@ -200,6 +203,15 @@ fun requireFile(): File {
 * Update the file of this editor. This only updates the file reference of the editor and does
 * not resets the content.
 */
+/** Detaches the current language, so that it can be replaced by [reloadLanguage]. */
+fun releaseLanguage() {
+	_binding?.editor?.setEditorLanguage(EmptyLanguage())
+}
+
+fun reloadLanguage() {
+	postRead(_binding?.editor?.file ?: return)
+}
+
 fun updateFile(file: File) {
 	val editor = _binding?.editor ?: return
 	editor.file = file
@@ -275,6 +287,9 @@ suspend fun save(): Boolean {
 
 	markUnmodified()
 	notifySaved()
+	// Reporting to plugins must never fail a save.
+	runCatching { PluginWorkspaceEvents.getInstance().fileSaved(file) }
+	.onFailure { log.error("Failed to report a file save to plugins", it) }
 
 	return true
 }
@@ -371,7 +386,7 @@ private fun createLanguageServer(file: File): ILanguageServer? {
 	"java" -> JavaLanguageServer.SERVER_ID
 	"kt","kts"-> KotlinLanguageServer.SERVER_ID
 	"xml" -> XMLLanguageServer.SERVER_ID
-	else -> return null
+	else -> PluginLanguageSupport.serverIdFor(file) ?: return null
 	}
 
 	return ILanguageServerRegistry.default.getServer(serverID)

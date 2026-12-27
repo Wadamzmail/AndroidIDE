@@ -27,6 +27,7 @@ import android.text.Spanned
 import android.text.TextUtils
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver.OnGlobalLayoutListener
@@ -65,7 +66,10 @@ import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TABS
 import dev.mutwakil.androidide.activities.MainActivity
 import dev.mutwakil.androidide.adapters.DiagnosticsAdapter
 import dev.mutwakil.androidide.adapters.SearchListAdapter
+import dev.mutwakil.androidide.api.BuildOutputProvider
+import dev.mutwakil.androidide.api.LogsProvider
 import dev.mutwakil.androidide.app.EdgeToEdgeIDEActivity
+import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.databinding.ActivityEditorBinding
 import dev.mutwakil.androidide.databinding.ContentEditorBinding
@@ -78,6 +82,8 @@ import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.fragments.sidebar.FileTreeFragment
 import dev.mutwakil.androidide.handlers.EditorActivityLifecyclerObserver
 import dev.mutwakil.androidide.handlers.LspHandler.registerLanguageServers
+import dev.mutwakil.androidide.handlers.SnippetHandler.loadPluginSnippets
+import dev.mutwakil.androidide.handlers.SnippetHandler.refreshPluginSnippets
 import dev.mutwakil.androidide.indexing.service.IndexingState
 import dev.mutwakil.androidide.interfaces.DiagnosticClickListener
 import dev.mutwakil.androidide.lookup.Lookup
@@ -117,6 +123,7 @@ import dev.mutwakil.androidide.viewmodel.BottomSheetViewModel
 import dev.mutwakil.androidide.viewmodel.EditorViewModel
 import dev.mutwakil.androidide.viewmodel.FileManagerViewModel
 import dev.mutwakil.androidide.viewmodel.FileOpResult
+import dev.mutwakil.androidide.viewmodel.IDELogsViewModel
 import dev.mutwakil.androidide.viewmodel.IndexingStatusFormatter
 import dev.mutwakil.androidide.viewmodel.MetricsViewModel
 import dev.mutwakil.androidide.viewmodel.RecentProjectsViewModel
@@ -340,6 +347,46 @@ abstract class BaseEditorActivity :
 
 	protected abstract fun provideEditorAt(index: Int): CodeEditorView?
 
+	private fun addPluginFileTabItems(
+		menu: Menu,
+		position: Int,
+	) {
+		if (position !in 0 until editorViewModel.getOpenedFileCount()) return
+		val file = editorViewModel.getOpenedFile(position)
+		IDEApplication
+			.getPluginManager()
+			?.getFileTabMenuItems(file)
+			?.filter { it.isVisible }
+			?.forEach { item ->
+				menu.add(item.title).apply {
+					isEnabled = item.isEnabled
+					setOnMenuItemClickListener {
+						runCatching { item.action() }.onFailure { log.error("Plugin file tab action failed", it) }
+						true
+					}
+				}
+			}
+	}
+
+	protected open fun hasPluginTabs(): Boolean = false
+
+	protected open fun isPluginTab(position: Int): Boolean = false
+
+	protected open fun showPluginTabMenu(
+		anchor: View,
+		position: Int,
+	) = Unit
+
+	/** Shows the tabs while a file or a plugin tab is open, the empty screen otherwise. */
+	internal fun updateEditorVisibility() {
+		val empty = editorViewModel.getOpenedFileCount() == 0 && !hasPluginTabs()
+		content.apply {
+			tabs.visibility = if (empty) View.GONE else View.VISIBLE
+			viewContainer.displayedChild = if (empty) 1 else 0
+		}
+		invalidateOptionsMenu()
+	}
+
 	abstract fun doOpenFile(
 		file: File,
 		selection: Range?,
@@ -354,7 +401,18 @@ abstract class BaseEditorActivity :
 	// whatever a genuinely live sibling instance set up instead.
 	private var didCompleteLiveOnCreate = false
 
+	// Set once onCreate gets past its early return: a doomed instance must not detach a live one.
+	private var attachedToPlugins = false
+
+	val ideLogsViewModel by viewModels<IDELogsViewModel>()
+
 	protected open fun preDestroy() {
+		if (attachedToPlugins) {
+			BuildOutputProvider.clearBottomSheet()
+			// A rotation keeps both view models and re-attaches them in the new onCreate.
+			if (!isChangingConfigurations) LogsProvider.detach(appLogsViewModel, ideLogsViewModel)
+			IDEApplication.getPluginManager()?.setSnippetRefreshListener(null)
+		}
 		// Same reasoning as onPause: a floating carousel is bound to the window, not to these
 		// views. On a real teardown the window goes with the editor, so releasing the controller
 		// then is correct -- but the window has to be told, first. Closing the controller under a
@@ -520,6 +578,11 @@ abstract class BaseEditorActivity :
 		this.optionsMenuInvalidator = Runnable { super.invalidateOptionsMenu() }
 
 		registerLanguageServers()
+
+		LogsProvider.attach(appLogsViewModel, ideLogsViewModel)
+		loadPluginSnippets()
+		IDEApplication.getPluginManager()?.setSnippetRefreshListener(::refreshPluginSnippets)
+		attachedToPlugins = true
 
 		onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 		lifecycle.addObserver(mLifecycleObserver)
@@ -861,7 +924,16 @@ abstract class BaseEditorActivity :
 		val position = tab.position
 		editorViewModel.displayedFileIndex = position
 
-		val editorView = provideEditorAt(position)!!
+		if (isPluginTab(position)) {
+			// No editor is active while a plugin tab is shown.
+			editorViewModel.setCurrentFile(-1, null)
+			editorViewModel.displayedFileIndex = position
+			invalidateOptionsMenu()
+			return
+		}
+
+		// A tab being inserted can be selected before its editor is registered.
+		val editorView = provideEditorAt(position) ?: return
 		editorView.onEditorSelected()
 
 		editorViewModel.setCurrentFile(position, editorView.file)
@@ -872,7 +944,13 @@ abstract class BaseEditorActivity :
 	override fun onTabUnselected(tab: Tab) {}
 
 	override fun onTabReselected(tab: Tab) {
-		createMenu(this, tab.view, EDITOR_FILE_TABS, true).show()
+		if (isPluginTab(tab.position)) {
+			showPluginTabMenu(tab.view, tab.position)
+			return
+		}
+		val popup = createMenu(this, tab.view, EDITOR_FILE_TABS, true)
+		addPluginFileTabItems(popup.menu, tab.position)
+		popup.show()
 	}
 
 	override fun onGroupClick(group: DiagnosticGroup?) {
@@ -1134,19 +1212,7 @@ abstract class BaseEditorActivity :
 			}
 		}
 
-		editorViewModel.observeFiles(this) { files ->
-			content.apply {
-				if (files.isNullOrEmpty()) {
-					tabs.visibility = View.GONE
-					viewContainer.displayedChild = 1
-				} else {
-					tabs.visibility = View.VISIBLE
-					viewContainer.displayedChild = 0
-				}
-			}
-
-			invalidateOptionsMenu()
-		}
+		editorViewModel.observeFiles(this) { updateEditorVisibility() }
 
 		if (!app.prefManager.getBoolean(
 				KEY_BOTTOM_SHEET_SHOWN,
@@ -1233,6 +1299,7 @@ abstract class BaseEditorActivity :
 
 	private fun setupBottomSheet() {
 		editorBottomSheet = BottomSheetBehavior.from<View>(content.bottomSheet)
+		BuildOutputProvider.setBottomSheet(content.bottomSheet)
 		editorBottomSheet?.addBottomSheetCallback(
 			object : BottomSheetCallback() {
 				override fun onStateChanged(

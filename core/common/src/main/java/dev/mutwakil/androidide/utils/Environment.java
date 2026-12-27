@@ -48,9 +48,17 @@ public final class Environment {
 	public static File BIN_DIR;
 	public static File LIB_DIR;
 	public static File PROJECTS_DIR;
+
+	/** Where a plugin project keeps the plugin API jar, relative to its root. */
+	public static final String PLUGIN_API_JAR_RELATIVE_PATH = "libs/plugin-api.jar";
 	public static File REALM_DB_DIR;
 
 	public static File SNIPPETS_DIR;
+
+	/** Holds the .ait template archives, including the ones plugins register. */
+	public static File TEMPLATES_DIR;
+
+	public static File NDK_DIR;
 	public static File DOWNLOAD_KT_SCRIPT;
 
 	/**
@@ -125,6 +133,9 @@ public final class Environment {
 		LOGIN_SHELL = new File(BIN_DIR, "login");
 
 		SNIPPETS_DIR = mkdirIfNotExists(new File(ANDROIDIDE_HOME, "snippets"));
+
+		TEMPLATES_DIR = mkdirIfNotExists(new File(ANDROIDIDE_HOME, "templates"));
+		NDK_DIR = new File(ANDROID_HOME, "ndk");
 
 		setExecutable(JAVA);
 		setExecutable(BASH_SHELL);

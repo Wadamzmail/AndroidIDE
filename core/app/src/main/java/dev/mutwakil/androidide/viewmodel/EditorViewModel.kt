@@ -273,6 +273,13 @@ class EditorViewModel : ViewModel() {
 			_isInternalBuildInProgress.value = value
 		}
 
+	/**
+	 * The project this editor last reported open to plugins. Held here so that a recreated editor
+	 * closes the project its predecessor opened.
+	 */
+	@Volatile
+	var pluginOpenedProjectDir: File? = null
+
 	var isInitializing: Boolean
 		get() = _isInitializing.value ?: false
 		set(value) {

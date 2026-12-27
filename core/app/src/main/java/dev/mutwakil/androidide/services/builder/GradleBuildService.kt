@@ -18,6 +18,7 @@
 
 package dev.mutwakil.androidide.services.builder
 
+import dev.mutwakil.androidide.plugins.manager.services.IdeBuildServiceImpl
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -186,7 +187,10 @@ private val isGradleWrapperAvailable: Boolean
 			}
 		} ?: "unknown"
 
-	fun nextBuildId(runType: BuildRunType): BuildId =
+	override var currentBuildId: BuildId? = null
+		private set
+
+	override fun nextBuildId(runType: BuildRunType): BuildId =
 		BuildId(
 			buildSessionId = buildSessionId,
 			buildId = buildId.incrementAndGet(),
@@ -384,6 +388,7 @@ override fun logMessage(params: LogMessageParams) {
 
 override fun logOutput(line: String) {
 	eventListener?.onOutput(line)
+	IdeBuildServiceImpl.getInstance().onBuildOutput(line)
 }
 
 override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleBuildConfig> =
@@ -425,6 +430,7 @@ override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleB
 				buildParams = GradleBuildParams(gradleArgs = extraArgs + BuildCpuCores.untunedArgs(coreLimit))
 			}
 
+			currentBuildId = buildInfo.buildId
 			EventBus.getDefault().post(BuildStartedEvent(buildInfo))
 			eventListener?.prepareBuild(buildInfo)
 
@@ -478,6 +484,7 @@ override fun onBuildFailed(result: BuildResult) {
 }
 
 private fun dispatchBuildResult(result: BuildResult,isSuccess: Boolean){
+	currentBuildId = null
 	// Before the event, whose subscribers wait for the indexing this requests. It only launches the work.
 	ProjectManagerImpl.getInstance().indexingServiceManager.onBuildCompleted()
 	EventBus.getDefault().post(BuildCompletedEvent(result = result))

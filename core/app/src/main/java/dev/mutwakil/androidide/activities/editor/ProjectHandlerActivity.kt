@@ -32,6 +32,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.R.string
+import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.compose.preview.compiler.SharedCompilerDaemon
 import dev.mutwakil.androidide.databinding.LayoutSearchProjectBinding
 import dev.mutwakil.androidide.flashbar.Flashbar
@@ -43,11 +44,21 @@ import dev.mutwakil.androidide.lookup.Lookup
 import dev.mutwakil.androidide.lsp.IDELanguageClientImpl
 import dev.mutwakil.androidide.lsp.java.utils.CancelChecker
 import dev.mutwakil.androidide.memprof.Memprof
+import dev.mutwakil.androidide.models.Position
+import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.models.SearchResult
+import dev.mutwakil.androidide.plugins.IPlugin
+import dev.mutwakil.androidide.plugins.extensions.ProjectSearchExtension
+import dev.mutwakil.androidide.plugins.extensions.ProjectSearchRequest
+import dev.mutwakil.androidide.plugins.extensions.ProjectSearchResult
+import dev.mutwakil.androidide.plugins.extensions.ProjectSearchSection
+import dev.mutwakil.androidide.plugins.manager.services.PluginWorkspaceEvents
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.builder.BuildService
 import dev.mutwakil.androidide.projects.models.projectDir
+import dev.mutwakil.androidide.repositories.PluginRepository
+import dev.mutwakil.androidide.repositories.PluginStillLoadedException
 import dev.mutwakil.androidide.search.replace.ReplaceCoordinator
 import dev.mutwakil.androidide.search.replace.ReplaceHost
 import dev.mutwakil.androidide.search.replace.ReplaceSession
@@ -75,6 +86,8 @@ import dev.mutwakil.androidide.ui.CodeEditorView
 import dev.mutwakil.androidide.utils.DURATION_INDEFINITE
 import dev.mutwakil.androidide.utils.DURATION_LONG
 import dev.mutwakil.androidide.utils.DialogUtils.newMaterialDialogBuilder
+import dev.mutwakil.androidide.utils.DialogUtils.showRestartPrompt
+import dev.mutwakil.androidide.utils.InstallTempFiles
 import dev.mutwakil.androidide.utils.ProjectSearchOptions
 import dev.mutwakil.androidide.utils.RecursiveFileSearcher
 import dev.mutwakil.androidide.utils.dpToPx
@@ -82,15 +95,21 @@ import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashInfo
 import dev.mutwakil.androidide.utils.flashSuccess
 import dev.mutwakil.androidide.utils.flashbarBuilder
+import dev.mutwakil.androidide.utils.installFromCopy
 import dev.mutwakil.androidide.utils.resolveAttr
 import dev.mutwakil.androidide.utils.showOnUiThread
 import dev.mutwakil.androidide.utils.withIcon
 import dev.mutwakil.androidide.viewmodel.BuildState
 import dev.mutwakil.androidide.viewmodel.BuildVariantsViewModel
 import dev.mutwakil.androidide.viewmodel.BuildViewModel
+import dev.mutwakil.androidide.viewmodel.EditorViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.koin.core.context.GlobalContext
 import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.regex.Pattern
@@ -142,6 +161,8 @@ abstract class ProjectHandlerActivity :
 	private var didCompleteLiveOnCreate = false
 
 	companion object {
+		private const val PLUGIN_SEARCH_TIMEOUT_MS = 30_000L
+
 		const val STATE_KEY_FROM_SAVED_INSTANACE = "ide.editor.isFromSavedInstance"
 		const val STATE_KEY_SHOULD_INITIALIZE = "ide.editor.isInitializing"
 	}
@@ -217,6 +238,10 @@ abstract class ProjectHandlerActivity :
 				installApk(state)
 				buildViewModel.installationAttempted()
 			}
+
+			is BuildState.AwaitingPluginInstall -> {
+				showPluginInstallDialog(state.aipFile)
+			}
 		}
 		// Refresh the toolbar icons (e.g., the run/stop button).
 		invalidateOptionsMenu()
@@ -228,6 +253,53 @@ abstract class ProjectHandlerActivity :
 			apk = state.apkFile,
 			launchInDebugMode = state.launchInDebugMode,
 		)
+	}
+
+	private var pluginInstallDialog: AlertDialog? = null
+
+	private fun showPluginInstallDialog(aipFile: File) {
+		if (pluginInstallDialog?.isShowing == true) return
+		if (!aipFile.exists()) {
+			flashError(getString(string.msg_plugin_file_not_found))
+			buildViewModel.pluginInstallationAttempted()
+			return
+		}
+		pluginInstallDialog =
+			newMaterialDialogBuilder(this)
+				.setTitle(string.title_install_plugin)
+				.setMessage(getString(string.msg_install_plugin_prompt, aipFile.nameWithoutExtension))
+				.setPositiveButton(string.btn_install) { dialog, _ ->
+					dialog.dismiss()
+					installPlugin(aipFile)
+				}.setNegativeButton(string.btn_later) { dialog, _ ->
+					dialog.dismiss()
+					buildViewModel.pluginInstallationAttempted()
+				}.setOnCancelListener {
+					buildViewModel.pluginInstallationAttempted()
+				}.show()
+	}
+
+	private fun installPlugin(aipFile: File) {
+		val pluginRepository: PluginRepository = GlobalContext.get().get()
+		lifecycleScope.launch {
+			setStatus(getString(string.status_installing_plugin))
+			// Installing deletes the file it is given. A copy keeps the built plugin.
+			val copy = InstallTempFiles.newTempFile(filesDir, "built_plugin", aipFile.extension)
+			installFromCopy(aipFile, copy) { pluginRepository.installPluginFromFile(it) }
+				.onSuccess {
+					showRestartPrompt(this@ProjectHandlerActivity)
+				}.onFailure { error ->
+					flashError(
+						if (error is PluginStillLoadedException) {
+							getString(string.msg_plugin_install_still_loaded, error.pluginId)
+						} else {
+							getString(string.msg_plugin_install_failed, error.message ?: "")
+						},
+					)
+				}
+			setStatus("")
+			buildViewModel.pluginInstallationAttempted()
+		}
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -259,6 +331,7 @@ abstract class ProjectHandlerActivity :
 	}
 
 	private fun closeProjectState() {
+		reportProjectClosedToPlugins()
 		// reset these values here
 		// sometimes, when the IDE closed and reopened instantly, these values prevent initialization
 		// of the project
@@ -267,6 +340,28 @@ abstract class ProjectHandlerActivity :
 		editorViewModel.isInitializing = false
 		editorViewModel.isBuildInProgress = false
 	}
+
+	// Both are under one lock: the open runs on a background thread and can race the teardown.
+	private fun reportProjectOpenedToPlugins(projectDir: File) {
+		synchronized(pluginProjectLock) {
+			if (isDestroying || isFinishing) return
+			// Reporting to plugins must never stop the project from opening.
+			runCatching { PluginWorkspaceEvents.getInstance().projectOpened(projectDir) }
+				.onSuccess { editorViewModel.pluginOpenedProjectDir = it }
+				.onFailure { log.error("Failed to report a project open to plugins", it) }
+		}
+	}
+
+	private fun reportProjectClosedToPlugins() {
+		synchronized(pluginProjectLock) {
+			val dir = editorViewModel.pluginOpenedProjectDir ?: return
+			runCatching { PluginWorkspaceEvents.getInstance().projectClosed(dir) }
+				.onFailure { log.error("Failed to report a project close to plugins", it) }
+			editorViewModel.pluginOpenedProjectDir = null
+		}
+	}
+
+	private val pluginProjectLock = Any()
 
 	override fun onResume() {
 		super.onResume()
@@ -457,6 +552,8 @@ abstract class ProjectHandlerActivity :
 			log.error("GradleProject directory does not exist. Cannot initialize project")
 			return@launch
 		}
+
+		reportProjectOpenedToPlugins(projectDir)
 
 		val needsSync = forceSync || manager.isGradleSyncNeeded(projectDir)
 
@@ -901,7 +998,12 @@ abstract class ProjectHandlerActivity :
 					onReplaceSearchResults(text, replacement, options, results)
 					return@searchRecursiveAsync
 				}
-				handleSearchResults(results)
+				val plugins = projectSearchPlugins()
+				// With no built-in match a plugin may still find one: keep the progress up until then.
+				handleSearchResults(results, dismissProgress = plugins.isEmpty() || results.isNotEmpty())
+				if (plugins.isNotEmpty()) {
+					requestPluginSearchSections(plugins, text, extensionList, searchDirs, results)
+				}
 			}
 		}
 
@@ -928,6 +1030,89 @@ abstract class ProjectHandlerActivity :
 					?.toString()
 					?.let { file.absoluteFile to it }
 			}.toMap()
+
+	private fun projectSearchPlugins(): List<ProjectSearchExtension> =
+		IDEApplication
+			.getPluginManager()
+			?.getAllPluginInstances()
+			?.filterIsInstance<ProjectSearchExtension>()
+			.orEmpty()
+
+	private fun requestPluginSearchSections(
+		plugins: List<ProjectSearchExtension>,
+		query: String,
+		extensions: List<String>,
+		searchDirs: List<File>,
+		exactResults: Map<File, List<SearchResult>>,
+	) {
+		val pluginManager = IDEApplication.getPluginManager() ?: return
+		// A newer search invalidates the late results of this one.
+		val generation = editorViewModel.currentSearchGeneration
+		val request = ProjectSearchRequest(query = query, roots = searchDirs, extensions = extensions)
+		// searchProject() is contractually called on the UI thread.
+		val futures =
+			plugins.mapNotNull { plugin ->
+				val pluginId =
+					(plugin as? IPlugin)?.let(pluginManager::getPluginIdForInstance) ?: plugin.javaClass.name
+				try {
+					plugin.searchProject(request).exceptionally { error ->
+						log.warn("Project search plugin '{}' failed", pluginId, error)
+						runOnUiThread { pluginManager.recordPluginCrash(pluginId) }
+						emptyList()
+					}
+				} catch (error: Exception) {
+					log.warn("Project search plugin '{}' failed", pluginId, error)
+					pluginManager.recordPluginCrash(pluginId)
+					null
+				}
+			}
+		if (futures.isEmpty()) {
+			doDismissSearchProgress()
+			return
+		}
+
+		lifecycleScope.launch {
+			val pluginSections =
+				withContext(Dispatchers.Default) {
+					try {
+						withTimeoutOrNull(PLUGIN_SEARCH_TIMEOUT_MS) {
+							CompletableFuture.allOf(*futures.toTypedArray()).await()
+						}
+						futures
+							// getNow() skips the futures still pending after the timeout.
+							.flatMap { it.getNow(emptyList()).orEmpty() }
+							// A Java plugin can hand back a null section.
+							.mapNotNull { section: ProjectSearchSection? -> section?.toSearchResultSection() }
+					} catch (cancellation: CancellationException) {
+						throw cancellation
+					} catch (error: Exception) {
+						log.warn("Failed to collect project search plugin results", error)
+						emptyList()
+					}
+				}
+			val sections =
+				buildList {
+					if (exactResults.isNotEmpty()) {
+						add(EditorViewModel.SearchResultSection(title = null, results = exactResults))
+					}
+					addAll(pluginSections)
+				}
+			editorViewModel.onSearchResultSectionsReady(generation, sections)
+			doDismissSearchProgress()
+		}
+	}
+
+	private fun ProjectSearchSection.toSearchResultSection(): EditorViewModel.SearchResultSection? {
+		val grouped =
+			results
+				.mapNotNull { result: ProjectSearchResult? ->
+					result?.let {
+						val range = Range(Position(it.startLine, it.startColumn), Position(it.endLine, it.endColumn))
+						SearchResult(range, it.file, it.linePreview, it.matchText)
+					}
+				}.groupBy { it.file }
+		return grouped.takeIf { it.isNotEmpty() }?.let { EditorViewModel.SearchResultSection(title, it) }
+	}
 
 	private fun onReplaceSearchResults(
 		query: String,

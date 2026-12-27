@@ -60,6 +60,17 @@ libsu-core = "6.0.0"
 brotli4j = "1.18.0"
 
 [libraries]
+# Plugin system (ported from CodeOnTheGo)
+plugin-api-appcompat = { module = "androidx.appcompat:appcompat", version = "1.6.1" }
+plugin-api-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version = "1.6.2" }
+plugin-api-material = { module = "com.google.android.material:material", version = "1.11.0" }
+plugin-api-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version = "1.9.0" }
+snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version = "2.10" }
+gson-v2101 = { module = "com.google.code.gson:gson", version = "2.10.1" }
+commons-compress = { module = "org.apache.commons:commons-compress", version = "1.27.1" }
+tukaani-xz = { module = "org.tukaani:xz", version = "1.9" }
+unbescape = { module = "org.unbescape:unbescape", version = "1.1.6.RELEASE" }
+tooling-agp = { module = "com.android.tools.build:gradle", version.ref = "agp-tooling" }
 
 # ktlint ruleset for Jetpack Compose (used by spotless via customRuleSets)
 compose-rules-ktlint = { module = "io.nlopez.compose.rules:ktlint", version.ref = "composeRulesKtlint" }
@@ -144,6 +155,7 @@ common-incap = { module = "net.ltgt.gradle.incap:incap", version.ref = "incap" }
 common-incap-processor = { module = "net.ltgt.gradle.incap:incap-processor", version.ref = "incap" }
 common-ksp = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
 common-jsonrpc = { module = "org.eclipse.lsp4j:org.eclipse.lsp4j.jsonrpc", version = "0.24.0" }
+common-lsp4j = { module = "org.eclipse.lsp4j:org.eclipse.lsp4j", version = "0.24.0" }
 common-leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version = "2.13" }
 common-retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 common-retrofit-gson = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
