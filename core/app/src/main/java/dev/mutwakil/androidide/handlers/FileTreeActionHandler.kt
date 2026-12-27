@@ -18,6 +18,7 @@
 package dev.mutwakil.androidide.handlers
 
 import android.content.Context
+import android.net.Uri
 import androidx.core.view.GravityCompat
 import com.unnamed.b.atv.model.TreeNode
 import dev.mutwakil.androidide.actions.ActionData
@@ -25,6 +26,7 @@ import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TREE
 import dev.mutwakil.androidide.actions.ActionMenu
 import dev.mutwakil.androidide.actions.ActionsRegistry
 import dev.mutwakil.androidide.actions.internal.DefaultActionsRegistry
+import dev.mutwakil.androidide.activities.ExternalFileInstallActivity
 import dev.mutwakil.androidide.activities.editor.EditorHandlerActivity
 import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.eventbus.events.filetree.FileClickEvent
@@ -36,6 +38,8 @@ import dev.mutwakil.androidide.events.ListProjectFilesRequestEvent
 import dev.mutwakil.androidide.fragments.sheets.OptionsListFragment
 import dev.mutwakil.androidide.models.SheetOption
 import dev.mutwakil.androidide.plugins.extensions.FileTabMenuItem
+import dev.mutwakil.androidide.templates.impl.zip.AitFormat
+import dev.mutwakil.androidide.utils.PLUGIN_ARCHIVE_EXTENSION
 import dev.mutwakil.androidide.utils.flashError
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -54,6 +58,7 @@ class FileTreeActionHandler : BaseEventHandler() {
 	companion object {
 		const val TAG_FILE_OPTIONS_FRAGMENT = "file_options_fragment"
 		const val MB_10: Long = 10 * 1024 * 1024
+		private val INSTALLABLE_EXTENSIONS = setOf(PLUGIN_ARCHIVE_EXTENSION, AitFormat.EXTENSION)
 	}
 
 	@Subscribe(threadMode = MAIN)
@@ -75,6 +80,11 @@ class FileTreeActionHandler : BaseEventHandler() {
 				apk = event.file,
 				launchInDebugMode = false,
 			)
+			return
+		}
+
+		if (event.file.extension.lowercase() in INSTALLABLE_EXTENSIONS) {
+			context.startActivity(ExternalFileInstallActivity.intent(context, Uri.fromFile(event.file)))
 			return
 		}
 

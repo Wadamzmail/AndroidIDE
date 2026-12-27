@@ -50,11 +50,16 @@
 	<string name="msg_plugin_uninstalled">插件已成功卸载</string>
 	<string name="msg_restart_for_plugin_changes">插件更改将在重启应用后生效 是否立即重启？</string>
 	<string name="msg_source_delete_failed">无法删除安装文件</string>
+	<string name="msg_template_uninstall_failed">无法卸载“%1$s”</string>
+	<string name="msg_template_uninstalled">已卸载“%1$s”</string>
 	<string name="msg_uninstall_plugin_confirm">确定要卸载“%1$s”吗？</string>
+	<string name="msg_uninstall_template_confirm">这会将“%1$s”从新建项目界面中移除。如需再次使用，请重新安装其 .ait 文件。</string>
 	<string name="msg_unsupported_extension_file">不支持的文件类型。请选择 .aip 插件或 .ait 模板文件</string>
 	<string name="msg_unsupported_plugin_file">不支持的文件类型 请选择 .aip 文件</string>
 	<string name="no_plugins_installed">未安装插件</string>
 	<string name="no_plugins_installed_hint">点击 + 按钮安装你的第一个插件</string>
+	<string name="no_templates_found">未找到模板</string>
+	<string name="no_templates_found_hint">您安装的模板和下载目录中的 .ait 文件会显示在这里。</string>
 	<string name="plugin_details">插件详情</string>
 	<string name="plugin_manager">插件管理器</string>
 	<string name="plugin_permissions">权限</string>
@@ -62,6 +67,11 @@
 	<string name="status_enabled">已启用</string>
 	<string name="status_installing_plugin">正在安装插件…</string>
 	<string name="status_not_loaded">未加载</string>
+	<string name="tab_plugins">插件</string>
+	<string name="tab_templates">模板</string>
+	<string name="template_from_plugin">由插件安装</string>
+	<string name="template_in_downloads">在下载目录中</string>
+	<string name="template_installed">已安装</string>
 	<string name="title_install_plugin">安装插件</string>
 	<string name="title_plugin_already_installed">插件已安装</string>
 	<string name="title_plugin_crash_log">崩溃日志：%1$s</string>
@@ -69,5 +79,6 @@
 	<string name="title_plugin_manager">插件管理器</string>
 	<string name="title_restart_required">需要重启</string>
 	<string name="title_uninstall_plugin">卸载插件</string>
+	<string name="title_uninstall_template">卸载模板？</string>
 	<string name="uninstall_plugin">卸载</string>
 </resources>

@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.activities
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -9,6 +10,7 @@ import android.widget.FrameLayout
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.mutwakil.androidide.app.IDEActivity
+import dev.mutwakil.androidide.repositories.templateArchiveFile
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.templates.impl.zip.AitFormat
 import dev.mutwakil.androidide.templates.impl.zip.AitTemplateReader
@@ -81,7 +83,7 @@ class ExternalFileInstallActivity : IDEActivity() {
 
 		val (file, templates) =
 			withContext(Dispatchers.IO) {
-				val file = File.createTempFile("incoming", ".$AitFormat.EXTENSION", cacheDir)
+				val file = File.createTempFile("incoming", ".${AitFormat.EXTENSION}", cacheDir)
 				tempFile = file
 				val templates =
 					runCatching {
@@ -93,7 +95,7 @@ class ExternalFileInstallActivity : IDEActivity() {
 			}
 		if (templates.isEmpty()) return fail(getString(R.string.msg_invalid_template_archive))
 
-		val target = File(directory, "${safeName(baseName)}.$AitFormat.EXTENSION")
+		val target = templateArchiveFile(directory, safeName(baseName))
 		val names = templates.joinToString { it.name }
 		val dialog =
 			MaterialAlertDialogBuilder(this)
@@ -119,7 +121,7 @@ class ExternalFileInstallActivity : IDEActivity() {
 	) {
 		val directory = existing.parentFile ?: return finish()
 		var index = 2
-		while (File(directory, "${existing.nameWithoutExtension} ($index).$AitFormat.EXTENSION").exists()) index++
+		while (templateArchiveFile(directory, "${existing.nameWithoutExtension} ($index)").exists()) index++
 		val input = EditText(this).apply { setText("${existing.nameWithoutExtension} ($index)") }
 		MaterialAlertDialogBuilder(this)
 			.setTitle(R.string.rename)
@@ -127,7 +129,7 @@ class ExternalFileInstallActivity : IDEActivity() {
 			.setOnCancelListener { finish() }
 			.setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
 			.setPositiveButton(R.string.action_install_file) { _, _ ->
-				val target = File(directory, "${safeName(input.text.toString())}.$AitFormat.EXTENSION")
+				val target = templateArchiveFile(directory, safeName(input.text.toString()))
 				if (target.exists()) askNewName(file, target) else install(file, target)
 			}.show()
 	}
@@ -161,7 +163,17 @@ class ExternalFileInstallActivity : IDEActivity() {
 			.trimStart('.')
 			.ifEmpty { "templates" }
 
-	private companion object {
+	companion object {
+		/** Installs the `.aip` or `.ait` at [uri] from inside the app, with the same questions. */
+		fun intent(
+			context: Context,
+			uri: Uri,
+		): Intent =
+			Intent(context, ExternalFileInstallActivity::class.java)
+				.setAction(Intent.ACTION_VIEW)
+				.setData(uri)
+				.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
 		private val log = LoggerFactory.getLogger(ExternalFileInstallActivity::class.java)
 
 		private const val SETUP_WAIT_ATTEMPTS = 20

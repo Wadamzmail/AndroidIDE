@@ -50,11 +50,16 @@
 	<string name="msg_plugin_uninstalled">Eklenti başarıyla kaldırıldı</string>
 	<string name="msg_restart_for_plugin_changes">Eklenti değişiklikleri uygulama yeniden başlatıldıktan sonra geçerli olur. Şimdi yeniden başlatmak ister misiniz?</string>
 	<string name="msg_source_delete_failed">Kurulum dosyası silinemedi</string>
+	<string name="msg_template_uninstall_failed">\'%1$s\' kaldırılamadı</string>
+	<string name="msg_template_uninstalled">\'%1$s\' kaldırıldı</string>
 	<string name="msg_uninstall_plugin_confirm">\'%1$s\' eklentisini kaldırmak istediğinizden emin misiniz?</string>
+	<string name="msg_uninstall_template_confirm">\'%1$s\' yeni proje ekranından kaldırılır. Yeniden kullanmak için .ait dosyasını tekrar yükleyin.</string>
 	<string name="msg_unsupported_extension_file">Desteklenmeyen dosya türü. Bir .aip eklentisi veya .ait şablon dosyası seçin</string>
 	<string name="msg_unsupported_plugin_file">Desteklenmeyen dosya türü. Bir .aip dosyası seçin</string>
 	<string name="no_plugins_installed">Yüklü eklenti yok</string>
 	<string name="no_plugins_installed_hint">İlk eklentinizi yüklemek için + düğmesine dokunun</string>
+	<string name="no_templates_found">Şablon bulunamadı</string>
+	<string name="no_templates_found_hint">Yüklediğiniz şablonlar ve İndirilenler\'deki .ait dosyaları burada listelenir.</string>
 	<string name="plugin_details">Eklenti ayrıntıları</string>
 	<string name="plugin_manager">Eklenti Yöneticisi</string>
 	<string name="plugin_permissions">İzinler</string>
@@ -62,6 +67,11 @@
 	<string name="status_enabled">Etkin</string>
 	<string name="status_installing_plugin">Eklenti yükleniyor…</string>
 	<string name="status_not_loaded">Yüklenmedi</string>
+	<string name="tab_plugins">Eklentiler</string>
+	<string name="tab_templates">Şablonlar</string>
+	<string name="template_from_plugin">Bir eklenti yükledi</string>
+	<string name="template_in_downloads">İndirilenler\'de</string>
+	<string name="template_installed">Yüklü</string>
 	<string name="title_install_plugin">Eklenti yükle</string>
 	<string name="title_plugin_already_installed">Eklenti zaten yüklü</string>
 	<string name="title_plugin_crash_log">Çökme günlüğü: %1$s</string>
@@ -69,5 +79,6 @@
 	<string name="title_plugin_manager">Eklenti Yöneticisi</string>
 	<string name="title_restart_required">Yeniden başlatma gerekli</string>
 	<string name="title_uninstall_plugin">Eklentiyi kaldır</string>
+	<string name="title_uninstall_template">Şablon kaldırılsın mı?</string>
 	<string name="uninstall_plugin">Kaldır</string>
 </resources>

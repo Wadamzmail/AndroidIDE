@@ -50,11 +50,16 @@
 	<string name="msg_plugin_uninstalled">প্লাগইন সফলভাবে আনইনস্টল হয়েছে</string>
 	<string name="msg_restart_for_plugin_changes">অ্যাপ রিস্টার্টের পরে প্লাগইনের পরিবর্তন কার্যকর হবে। এখনই রিস্টার্ট করতে চান?</string>
 	<string name="msg_source_delete_failed">ইনস্টলেশন ফাইল মোছা যায়নি</string>
+	<string name="msg_template_uninstall_failed">\'%1$s\' আনইনস্টল করা যায়নি</string>
+	<string name="msg_template_uninstalled">\'%1$s\' আনইনস্টল করা হয়েছে</string>
 	<string name="msg_uninstall_plugin_confirm">আপনি কি নিশ্চিতভাবে \'%1$s\' আনইনস্টল করতে চান?</string>
+	<string name="msg_uninstall_template_confirm">এটি নতুন প্রজেক্টের স্ক্রিন থেকে \'%1$s\' সরিয়ে দেবে। আবার ব্যবহার করতে এর .ait ফাইলটি আবার ইনস্টল করুন।</string>
 	<string name="msg_unsupported_extension_file">ফাইলের ধরন সমর্থিত নয়। একটি .aip প্লাগইন বা .ait টেমপ্লেট ফাইল বেছে নিন</string>
 	<string name="msg_unsupported_plugin_file">ফাইলের ধরন সমর্থিত নয়। একটি .aip ফাইল বেছে নিন</string>
 	<string name="no_plugins_installed">কোনো প্লাগইন ইনস্টল করা নেই</string>
 	<string name="no_plugins_installed_hint">প্রথম প্লাগইন ইনস্টল করতে + বোতামে ট্যাপ করুন</string>
+	<string name="no_templates_found">কোনো টেমপ্লেট পাওয়া যায়নি</string>
+	<string name="no_templates_found_hint">আপনার ইনস্টল করা টেমপ্লেট এবং ডাউনলোডের .ait ফাইলগুলো এখানে দেখা যাবে।</string>
 	<string name="plugin_details">প্লাগইনের বিবরণ</string>
 	<string name="plugin_manager">প্লাগইন ম্যানেজার</string>
 	<string name="plugin_permissions">অনুমতি</string>
@@ -62,6 +67,11 @@
 	<string name="status_enabled">সক্রিয়</string>
 	<string name="status_installing_plugin">প্লাগইন ইনস্টল হচ্ছে…</string>
 	<string name="status_not_loaded">লোড হয়নি</string>
+	<string name="tab_plugins">প্লাগইন</string>
+	<string name="tab_templates">টেমপ্লেট</string>
+	<string name="template_from_plugin">একটি প্লাগইন ইনস্টল করেছে</string>
+	<string name="template_in_downloads">ডাউনলোডে আছে</string>
+	<string name="template_installed">ইনস্টল করা আছে</string>
 	<string name="title_install_plugin">প্লাগইন ইনস্টল করুন</string>
 	<string name="title_plugin_already_installed">প্লাগইন ইতিমধ্যে ইনস্টল করা আছে</string>
 	<string name="title_plugin_crash_log">ক্র্যাশ লগ: %1$s</string>
@@ -69,5 +79,6 @@
 	<string name="title_plugin_manager">প্লাগইন ম্যানেজার</string>
 	<string name="title_restart_required">রিস্টার্ট প্রয়োজন</string>
 	<string name="title_uninstall_plugin">প্লাগইন আনইনস্টল করুন</string>
+	<string name="title_uninstall_template">টেমপ্লেট আনইনস্টল করবেন?</string>
 	<string name="uninstall_plugin">আনইনস্টল</string>
 </resources>
