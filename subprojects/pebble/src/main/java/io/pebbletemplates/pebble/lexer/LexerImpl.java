@@ -666,7 +666,7 @@ public final class LexerImpl implements Lexer {
   }
 
   /*
-   * Code On The Go (ADFA-3305): on Android, java.util.regex runs on ICU, and creating a Matcher
+   * AndroidIDE-Dev (ADFA-3305): on Android, java.util.regex runs on ICU, and creating a Matcher
    * copies its whole input twice: TemplateSource.toString(), then ICU's own buffer (libcore
    * Matcher.reset, ICU MatcherState::updateInput). Matching each token against the rest of the
    * template made lexing quadratic: an 807 KB template took 93-114 s to compile on a Pixel 6 Pro.
@@ -698,7 +698,7 @@ public final class LexerImpl implements Lexer {
   }
 
   /*
-   * Code On The Go (ADFA-3305): on Android a new Matcher allocates native ICU state, which the GC
+   * AndroidIDE-Dev (ADFA-3305): on Android a new Matcher allocates native ICU state, which the GC
    * counts as a native allocation. A Matcher per pattern tried at every position, over a new String
    * copy of the window each time, was most of lexing's cost there. So each pattern keeps one
    * Matcher, reset onto the window, and the patterns tried at one position share one String copy of
@@ -810,7 +810,7 @@ public final class LexerImpl implements Lexer {
       }
     }
 
-    // Code On The Go (ADFA-3305): compiled once per set of operators instead of once per template,
+    // AndroidIDE-Dev (ADFA-3305): compiled once per set of operators instead of once per template,
     // since building an ICU Pattern is costly on Android. A Pattern is immutable, so lexers on any
     // thread may share it. The regex is built from the operators' symbols alone and is its own key,
     // so lexers with different operators never share one.

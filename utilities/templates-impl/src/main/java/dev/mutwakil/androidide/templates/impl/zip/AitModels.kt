@@ -31,7 +31,7 @@ object AitFormat {
 	const val KEY_JAVA_TARGET_COMPAT = "JAVA_TARGET_COMPAT"
 	const val KEY_JAVA_TARGET = "JAVA_TARGET"
 
-	// Named by the archives built for Code on the Go; kept so that they render unchanged.
+	// Named by the archives built for AndroidIDE-Dev; kept so that they render unchanged.
 	const val KEY_AIT_PATH = "COGO_AIT_PATH"
 	const val KEY_AIT_DIRECTORY = "COGO_AIT_DIRECTORY"
 }

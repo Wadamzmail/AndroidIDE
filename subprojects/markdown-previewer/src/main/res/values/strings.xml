@@ -30,7 +30,7 @@
 
     <!-- Off-device content -->
     <string name="md_remote_image_blocked">Remote image not loaded</string>
-    <string name="md_open_link_title">Open link outside Code on the Go?</string>
+    <string name="md_open_link_title">Open link outside AndroidIDE-Dev?</string>
     <string name="md_open_link_message">This link leaves your device:\n\n%1$s</string>
     <string name="md_open_link_proceed">Open</string>
     <string name="md_open_link_no_app">No app can open this link</string>

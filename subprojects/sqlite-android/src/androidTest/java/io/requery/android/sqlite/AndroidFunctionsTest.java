@@ -25,7 +25,7 @@ public class AndroidFunctionsTest {
 	 * AOSP's own cases for the phone-number comparison (android/*PhoneNumberUtilsTest.cpp), except NULL and the ones AOSP comments out there.
 	 */
 	/**
-	 * Whether to also check the phone's own SQLite: on Android 9 and later, which CoGo needs and which these results were checked on. Older Android may have an older AOSP comparator with other results.
+	 * Whether to also check the phone's own SQLite: on Android 9 and later, which AndroidIDE-Dev needs and which these results were checked on. Older Android may have an older AOSP comparator with other results.
 	 */
 	private static final boolean COMPARE_WITH_ANDROID = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
 

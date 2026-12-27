@@ -1,12 +1,12 @@
 package dev.mutwakil.androidide.indexing.jvm
 
 import android.content.Context
+import dev.mutwakil.androidide.indexing.IndexWriteSettings
+import dev.mutwakil.androidide.indexing.SQLiteIndex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import dev.mutwakil.androidide.indexing.IndexWriteSettings
-import dev.mutwakil.androidide.indexing.SQLiteIndex
 import org.slf4j.LoggerFactory
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -14,7 +14,7 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 
 /**
- * Builds the JVM library index from the libraries CoGo ships prebuilt while CoGo installs its assets
+ * Builds the JVM library index from the libraries AndroidIDE-Dev ships prebuilt while AndroidIDE-Dev installs its assets
  * (ADFA-7441), so the first project opened finds them indexed instead of importing each while it scans
  * the rest.
  *
@@ -39,7 +39,7 @@ object PrebuiltIndexBuilder {
 	 * [onLibraryFailure] for each library that failed to import. An exception [onLibraryFailure] throws is
 	 * logged, and the build goes on.
 	 *
-	 * A database already at [dbName] is deleted first: the build runs while CoGo installs its assets, before
+	 * A database already at [dbName] is deleted first: the build runs while AndroidIDE-Dev installs its assets, before
 	 * any project opens the index, so one there was left by an earlier setup, such as an installation that
 	 * failed after the build and is being retried, and may be stale. An index created while the build runs
 	 * is kept, though, and the build then discarded.

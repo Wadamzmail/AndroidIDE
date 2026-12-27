@@ -14,7 +14,7 @@ import java.nio.file.Path
  * build run immediately, so no progress listener sees them; each one leaves a cache entry instead.
  *
  * An accepted limit: the caches belong to the whole Gradle user home, not to one run, so another
- * build that shares it at the same time (a `./gradlew` in CoGo's terminal during an IDE sync) adds
+ * build that shares it at the same time (a `./gradlew` in AndroidIDE-Dev's terminal during an IDE sync) adds
  * its transforms to this count, to the progress shown and to the total the app saves afterwards.
  * The app can't tell such a build apart: the daemons it is told about (`onGradleDaemonStarted`)
  * are only the ones the Tooling API started, never a terminal build's.
