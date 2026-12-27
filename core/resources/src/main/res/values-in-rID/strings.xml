@@ -1222,4 +1222,16 @@
 	<string name="idepref_devOptions_enableLogsender_summary">Saat dinonaktifkan, log dari aplikasi tidak akan ditampilkan di AndroidIDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">Debugging log IDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">Sertakan log debug dalam log IDE</string>
+	<string name="action_install_file">Instal</string>
+	<string name="action_overwrite_file">Timpa</string>
+	<string name="title_install_templates">Instal template</string>
+	<string name="msg_install_templates_confirm">Instal template ini?\n%1$s</string>
+	<string name="msg_templates_name_conflict">\"%1$s\" sudah terinstal. Timpa dengan template ini?\n%2$s</string>
+	<string name="msg_templates_installed">\"%1$s\" terinstal</string>
+	<string name="msg_templates_install_failed">Template tidak dapat diinstal</string>
+	<string name="msg_invalid_template_archive">Ini bukan arsip template yang valid</string>
+	<string name="msg_unsupported_install_file">Hanya plugin .aip dan template .ait yang dapat diinstal</string>
+	<string name="msg_ide_setup_incomplete">Penyiapan IDE belum selesai. Buka sekali, lalu coba lagi</string>
+	<string name="title_thanks_code_on_the_go">Terima kasih kepada tim Code on the Go</string>
+	<string name="summary_thanks_code_on_the_go">Sistem plugin, template, dan banyak lagi berasal dari tim Code on the Go di App Dev for All. Terima kasih atas kerja hebat kalian.</string>
 </resources>

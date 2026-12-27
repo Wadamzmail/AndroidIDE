@@ -1239,4 +1239,16 @@ Dernier projet ouvert : \n%s</string>
 	<string name="idepref_devOptions_enableLogsender_summary">Si désactivé, les journaux des applications ne s\'affichent pas dans AndroidIDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">Débogage des journaux de l\'IDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">Inclure les journaux de débogage dans les journaux de l\'IDE</string>
+	<string name="action_install_file">Installer</string>
+	<string name="action_overwrite_file">Écraser</string>
+	<string name="title_install_templates">Installer des modèles</string>
+	<string name="msg_install_templates_confirm">Installer ces modèles ?\n%1$s</string>
+	<string name="msg_templates_name_conflict">« %1$s » est déjà installé. L\'écraser avec ces modèles ?\n%2$s</string>
+	<string name="msg_templates_installed">« %1$s » installé</string>
+	<string name="msg_templates_install_failed">Impossible d\'installer les modèles</string>
+	<string name="msg_invalid_template_archive">Ce n\'est pas une archive de modèles valide</string>
+	<string name="msg_unsupported_install_file">Seuls les plugins .aip et les modèles .ait peuvent être installés</string>
+	<string name="msg_ide_setup_incomplete">La configuration de l\'IDE n\'est pas terminée. Ouvrez-le une fois, puis réessayez</string>
+	<string name="title_thanks_code_on_the_go">Merci à l\'équipe Code on the Go</string>
+	<string name="summary_thanks_code_on_the_go">Le système de plugins, les modèles et bien plus viennent de l\'équipe Code on the Go d\'App Dev for All. Merci pour votre excellent travail.</string>
 </resources>

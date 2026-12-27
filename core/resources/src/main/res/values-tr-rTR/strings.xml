@@ -1230,4 +1230,16 @@
 	<string name="idepref_devOptions_enableLogsender_summary">Devre dışı bırakıldığında, uygulamalardan gelen loglar AndroidIDE de görüntülenmeyecek</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">IDE günlüklerinde hata ayıklama</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">IDE günlüklerine hata ayıklama günlüklerini ekle</string>
+	<string name="action_install_file">Yükle</string>
+	<string name="action_overwrite_file">Üzerine yaz</string>
+	<string name="title_install_templates">Şablonları yükle</string>
+	<string name="msg_install_templates_confirm">Bu şablonlar yüklensin mi?\n%1$s</string>
+	<string name="msg_templates_name_conflict">\"%1$s\" zaten yüklü. Bu şablonlarla üzerine yazılsın mı?\n%2$s</string>
+	<string name="msg_templates_installed">\"%1$s\" yüklendi</string>
+	<string name="msg_templates_install_failed">Şablonlar yüklenemedi</string>
+	<string name="msg_invalid_template_archive">Bu geçerli bir şablon arşivi değil</string>
+	<string name="msg_unsupported_install_file">Yalnızca .aip eklentileri ve .ait şablonları yüklenebilir</string>
+	<string name="msg_ide_setup_incomplete">IDE kurulumu tamamlanmadı. Bir kez açıp tekrar deneyin</string>
+	<string name="title_thanks_code_on_the_go">Code on the Go ekibine teşekkürler</string>
+	<string name="summary_thanks_code_on_the_go">Eklenti sistemi, şablonlar ve çok daha fazlası App Dev for All bünyesindeki Code on the Go ekibinden geliyor. Harika çalışmanız için teşekkürler.</string>
 </resources>

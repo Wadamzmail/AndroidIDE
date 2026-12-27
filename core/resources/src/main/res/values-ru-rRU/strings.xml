@@ -1246,4 +1246,16 @@
 	<string name="idepref_devOptions_enableLogsender_summary">Если отключено, журналы из приложений не будут отображаться в AndroidIDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">Отладка журналов IDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">Включать отладочные записи в журналы IDE</string>
+	<string name="action_install_file">Установить</string>
+	<string name="action_overwrite_file">Перезаписать</string>
+	<string name="title_install_templates">Установить шаблоны</string>
+	<string name="msg_install_templates_confirm">Установить эти шаблоны?\n%1$s</string>
+	<string name="msg_templates_name_conflict">«%1$s» уже установлен. Перезаписать этими шаблонами?\n%2$s</string>
+	<string name="msg_templates_installed">Установлено: «%1$s»</string>
+	<string name="msg_templates_install_failed">Не удалось установить шаблоны</string>
+	<string name="msg_invalid_template_archive">Это недопустимый архив шаблонов</string>
+	<string name="msg_unsupported_install_file">Можно установить только плагины .aip и шаблоны .ait</string>
+	<string name="msg_ide_setup_incomplete">Настройка IDE не завершена. Откройте её один раз и повторите попытку</string>
+	<string name="title_thanks_code_on_the_go">Спасибо команде Code on the Go</string>
+	<string name="summary_thanks_code_on_the_go">Система плагинов, шаблоны и многое другое созданы командой Code on the Go из App Dev for All. Спасибо за вашу отличную работу.</string>
 </resources>
