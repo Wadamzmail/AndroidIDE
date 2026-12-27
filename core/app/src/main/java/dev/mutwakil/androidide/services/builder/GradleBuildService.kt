@@ -18,6 +18,7 @@
 
 package dev.mutwakil.androidide.services.builder
 
+import dev.mutwakil.androidide.plugins.manager.services.IdeBuildServiceImpl
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -387,6 +388,7 @@ override fun logMessage(params: LogMessageParams) {
 
 override fun logOutput(line: String) {
 	eventListener?.onOutput(line)
+	IdeBuildServiceImpl.getInstance().onBuildOutput(line)
 }
 
 override fun prepareBuild(buildInfo: BuildInfo): CompletableFuture<ClientGradleBuildConfig> =

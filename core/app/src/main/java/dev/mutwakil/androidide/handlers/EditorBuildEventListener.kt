@@ -17,6 +17,7 @@
 
 package dev.mutwakil.androidide.handlers
 
+import dev.mutwakil.androidide.plugins.manager.services.IdeBuildServiceImpl
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -142,6 +143,8 @@ class EditorBuildEventListener(
 	internal var annotatedBuild = false
 
 	private var enabled = true
+	private val pluginBuildService
+		get() = IdeBuildServiceImpl.getInstance()
 	private var activityReference: WeakReference<EditorHandlerActivity> = WeakReference(null)
 
 	companion object {
@@ -191,6 +194,8 @@ class EditorBuildEventListener(
 		lastStatusLine = ""
 
 		val act = checkActivity("prepareBuild") ?: return
+
+		pluginBuildService.setBuildInProgress(true)
 
 		// A project sync runs through the same callbacks with no tasks, so annotating every
 		// prepareBuild put a "Build started" marker on the chart merely for opening a project --
@@ -279,6 +284,8 @@ class EditorBuildEventListener(
 		val transformLineWasShown = transformLineShown || transformLineBlanked
 		stopTransformLine()
 		val act = checkActivity("onBuildSuccessful") ?: return
+
+		pluginBuildService.notifyBuildFinished()
 
 		if (annotatedBuild) {
 			act.recordBuildAnnotation(MetricsAnnotationStore.Kind.BUILD_FINISHED)
@@ -441,6 +448,8 @@ class EditorBuildEventListener(
 		val act = checkActivity("onBuildFailed") ?: return
 
 		val cancelled = isCancelled(failure)
+		// The plugin API cannot say "cancelled": the message is all a plugin is told.
+		pluginBuildService.notifyBuildFailed(if (cancelled) "Build cancelled" else "Build failed")
 
 		if (annotatedBuild) {
 			// A build the user stopped arrives through this same callback. Marking it as a failure

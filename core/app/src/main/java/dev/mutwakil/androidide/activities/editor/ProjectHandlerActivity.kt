@@ -18,6 +18,18 @@
 package dev.mutwakil.androidide.activities.editor
 
 // import io.sentry.Sentry
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.future.await
+import kotlinx.coroutines.CancellationException
+import dev.mutwakil.androidide.viewmodel.EditorViewModel
+import dev.mutwakil.androidide.plugins.extensions.ProjectSearchSection
+import dev.mutwakil.androidide.plugins.extensions.ProjectSearchResult
+import dev.mutwakil.androidide.plugins.extensions.ProjectSearchRequest
+import dev.mutwakil.androidide.plugins.extensions.ProjectSearchExtension
+import dev.mutwakil.androidide.plugins.IPlugin
+import dev.mutwakil.androidide.models.Range
+import dev.mutwakil.androidide.models.Position
+import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.plugins.manager.services.PluginWorkspaceEvents
 import org.koin.core.context.GlobalContext
 import dev.mutwakil.androidide.utils.installFromCopy
@@ -149,6 +161,8 @@ abstract class ProjectHandlerActivity :
 	private var didCompleteLiveOnCreate = false
 
 	companion object {
+		private const val PLUGIN_SEARCH_TIMEOUT_MS = 30_000L
+
 		const val STATE_KEY_FROM_SAVED_INSTANACE = "ide.editor.isFromSavedInstance"
 		const val STATE_KEY_SHOULD_INITIALIZE = "ide.editor.isInitializing"
 	}
@@ -984,7 +998,12 @@ abstract class ProjectHandlerActivity :
 					onReplaceSearchResults(text, replacement, options, results)
 					return@searchRecursiveAsync
 				}
-				handleSearchResults(results)
+				val plugins = projectSearchPlugins()
+				// With no built-in match a plugin may still find one: keep the progress up until then.
+				handleSearchResults(results, dismissProgress = plugins.isEmpty() || results.isNotEmpty())
+				if (plugins.isNotEmpty()) {
+					requestPluginSearchSections(plugins, text, extensionList, searchDirs, results)
+				}
 			}
 		}
 
@@ -1011,6 +1030,89 @@ abstract class ProjectHandlerActivity :
 					?.toString()
 					?.let { file.absoluteFile to it }
 			}.toMap()
+
+	private fun projectSearchPlugins(): List<ProjectSearchExtension> =
+		IDEApplication
+			.getPluginManager()
+			?.getAllPluginInstances()
+			?.filterIsInstance<ProjectSearchExtension>()
+			.orEmpty()
+
+	private fun requestPluginSearchSections(
+		plugins: List<ProjectSearchExtension>,
+		query: String,
+		extensions: List<String>,
+		searchDirs: List<File>,
+		exactResults: Map<File, List<SearchResult>>,
+	) {
+		val pluginManager = IDEApplication.getPluginManager() ?: return
+		// A newer search invalidates the late results of this one.
+		val generation = editorViewModel.currentSearchGeneration
+		val request = ProjectSearchRequest(query = query, roots = searchDirs, extensions = extensions)
+		// searchProject() is contractually called on the UI thread.
+		val futures =
+			plugins.mapNotNull { plugin ->
+				val pluginId =
+					(plugin as? IPlugin)?.let(pluginManager::getPluginIdForInstance) ?: plugin.javaClass.name
+				try {
+					plugin.searchProject(request).exceptionally { error ->
+						log.warn("Project search plugin '{}' failed", pluginId, error)
+						runOnUiThread { pluginManager.recordPluginCrash(pluginId) }
+						emptyList()
+					}
+				} catch (error: Exception) {
+					log.warn("Project search plugin '{}' failed", pluginId, error)
+					pluginManager.recordPluginCrash(pluginId)
+					null
+				}
+			}
+		if (futures.isEmpty()) {
+			doDismissSearchProgress()
+			return
+		}
+
+		lifecycleScope.launch {
+			val pluginSections =
+				withContext(Dispatchers.Default) {
+					try {
+						withTimeoutOrNull(PLUGIN_SEARCH_TIMEOUT_MS) {
+							CompletableFuture.allOf(*futures.toTypedArray()).await()
+						}
+						futures
+							// getNow() skips the futures still pending after the timeout.
+							.flatMap { it.getNow(emptyList()).orEmpty() }
+							// A Java plugin can hand back a null section.
+							.mapNotNull { section: ProjectSearchSection? -> section?.toSearchResultSection() }
+					} catch (cancellation: CancellationException) {
+						throw cancellation
+					} catch (error: Exception) {
+						log.warn("Failed to collect project search plugin results", error)
+						emptyList()
+					}
+				}
+			val sections =
+				buildList {
+					if (exactResults.isNotEmpty()) {
+						add(EditorViewModel.SearchResultSection(title = null, results = exactResults))
+					}
+					addAll(pluginSections)
+				}
+			editorViewModel.onSearchResultSectionsReady(generation, sections)
+			doDismissSearchProgress()
+		}
+	}
+
+	private fun ProjectSearchSection.toSearchResultSection(): EditorViewModel.SearchResultSection? {
+		val grouped =
+			results
+				.mapNotNull { result: ProjectSearchResult? ->
+					result?.let {
+						val range = Range(Position(it.startLine, it.startColumn), Position(it.endLine, it.endColumn))
+						SearchResult(range, it.file, it.linePreview, it.matchText)
+					}
+				}.groupBy { it.file }
+		return grouped.takeIf { it.isNotEmpty() }?.let { EditorViewModel.SearchResultSection(title, it) }
+	}
 
 	private fun onReplaceSearchResults(
 		query: String,
