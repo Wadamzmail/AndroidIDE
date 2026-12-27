@@ -161,7 +161,13 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 			}
 		)
 
-		binding.saveLocationInput.addTextChangedListener(SimpleTextWatcher { validateProjectName() })
+		binding.saveLocationInput.addTextChangedListener(
+			SimpleTextWatcher {
+				// The user chose another location after the switch, which is the one to keep.
+				if (it.toString() != Environment.AT_AIDEHOME_PROJECTS.toString()) locationBeforeGame = null
+				validateProjectName()
+			}
+		)
 
 		binding.saveLocationLayout.setEndIconOnClickListener {
 			(activity as? FragmentActivity)?.let { act ->
@@ -218,7 +224,6 @@ class AtcWizardDialog : BottomSheetDialogFragment() {
 				template.configureOptions()
 				if (!Options.OPT_IS_NATIVE_GAME_ACTIVITY) {
 					locationBeforeGame?.let(binding.saveLocationInput::setText)
-					locationBeforeGame = null
 				}
 
 				if ((template as? AitTemplate)?.isNative == true) {
