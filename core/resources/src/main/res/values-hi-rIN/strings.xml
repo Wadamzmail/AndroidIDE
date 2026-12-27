@@ -472,26 +472,6 @@
 	<string name="cd_disable_word_wrap">वर्ड रैप बंद करें</string>
 	<string name="cd_output_view_options">व्यू विकल्प</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Compose पूर्वावलोकन</string>
-	<string name="title_compose_preview">Compose पूर्वावलोकन</string>
-	<string name="preview_empty_title">कोई @Preview कंपोज़ेबल नहीं मिला</string>
-	<string name="preview_build_required_title">बिल्ड ज़रूरी है</string>
-	<string name="preview_error_title">पूर्वावलोकन त्रुटि</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">पूर्वावलोकन मोड बदलें</string>
-	<string name="preview_build_project">प्रोजेक्ट बिल्ड करें</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Compose पूर्वावलोकन</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Compose पूर्वावलोकन शुरू हो रहा है…</string>
-	<string name="preview_empty_message">यहाँ देखने के लिए किसी @Composable फ़ंक्शन में @Preview एनोटेशन जोड़ें</string>
-	<string name="preview_building_project">प्रोजेक्ट बिल्ड हो रहा है…</string>
-	<string name="preview_build_required_message">कई फ़ाइलों का पूर्वावलोकन चालू करने के लिए प्रोजेक्ट बिल्ड करें</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">पूर्वावलोकन उपलब्ध नहीं है</string>
 	<string name="xml_validation_error_title">लेआउट XML त्रुटि</string>
@@ -1250,4 +1230,16 @@
 	<string name="idepref_devOptions_enableLogsender_summary">अक्षम होने पर, एप्लिकेशन के लॉग AndroidIDE में नहीं दिखाए जाएंगे</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">IDE लॉग डीबगिंग</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">IDE लॉग में डीबग लॉग शामिल करें</string>
+	<string name="action_install_file">इंस्टॉल करें</string>
+	<string name="action_overwrite_file">ओवरराइट करें</string>
+	<string name="title_install_templates">टेम्पलेट इंस्टॉल करें</string>
+	<string name="msg_install_templates_confirm">ये टेम्पलेट इंस्टॉल करें?\n%1$s</string>
+	<string name="msg_templates_name_conflict">\"%1$s\" पहले से इंस्टॉल है। इसे इन टेम्पलेट से ओवरराइट करें?\n%2$s</string>
+	<string name="msg_templates_installed">\"%1$s\" इंस्टॉल हुआ</string>
+	<string name="msg_templates_install_failed">टेम्पलेट इंस्टॉल नहीं हो सके</string>
+	<string name="msg_invalid_template_archive">यह मान्य टेम्पलेट आर्काइव नहीं है</string>
+	<string name="msg_unsupported_install_file">केवल .aip प्लगइन और .ait टेम्पलेट इंस्टॉल किए जा सकते हैं</string>
+	<string name="msg_ide_setup_incomplete">IDE का सेटअप पूरा नहीं हुआ है। इसे एक बार खोलें, फिर दोबारा कोशिश करें</string>
+	<string name="title_thanks_code_on_the_go">Code on the Go टीम को धन्यवाद</string>
+	<string name="summary_thanks_code_on_the_go">प्लगइन सिस्टम, टेम्पलेट और बहुत कुछ App Dev for All की Code on the Go टीम से आया है। आपके बेहतरीन काम के लिए धन्यवाद।</string>
 </resources>

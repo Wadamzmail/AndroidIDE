@@ -54,7 +54,7 @@
 - [ ] String Translator
 - [x] Asset Studio (Drawable & Icon Maker)
 - [x] Git
-- [x] Jetpack Compose preview
+- [x] Jetpack Compose preview (with the [Jetpack Compose Preview plugin](https://github.com/Wadamzmail/addons/tree/main/plugins/Jetpack-Compose-Preview))
 - [x] Plugin Creator (Create sub-modules or plugins inside your project)
 
 ## Installation

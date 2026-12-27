@@ -3,6 +3,8 @@
 	xmlns:tools="http://schemas.android.com/tools"
 	xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 	<string name="action_discover_addons">Descobrir complementos</string>
+	<string name="addons_manager_summary">Gerencie as extensões da IDE</string>
+	<string name="addons_manager_title">Gerenciador de complementos</string>
 	<string name="btn_install">Instalar</string>
 	<string name="btn_later">Mais tarde</string>
 	<string name="btn_restart_now">Reiniciar agora</string>
@@ -36,6 +38,7 @@
 	<string name="msg_plugin_error_clip_label">Erro do plugin</string>
 	<string name="msg_plugin_file_not_found">Arquivo de plugin não encontrado</string>
 	<string name="msg_plugin_install_failed">Falha ao instalar o plugin: %1$s</string>
+	<string name="msg_plugin_install_still_loaded">Falha ao instalar o plugin: a versão instalada de %1$s não pôde ser descarregada. Reinicie o AndroidIDE e tente novamente.</string>
 	<string name="msg_plugin_installed">Plugin instalado com sucesso</string>
 	<string name="msg_plugin_invalid_file">Arquivo de plugin inválido ou corrompido. Não é possível ler os metadados do plugin.</string>
 	<string name="msg_plugin_load_failed">Falha ao carregar os plugins: %1$s</string>

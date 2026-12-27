@@ -474,26 +474,6 @@
 	<string name="cd_disable_word_wrap">Dezactivează încadrarea textului</string>
 	<string name="cd_output_view_options">Opțiuni de vizualizare</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Previzualizare Compose</string>
-	<string name="title_compose_preview">Previzualizare Compose</string>
-	<string name="preview_empty_title">Nu s-au găsit composable-uri @Preview</string>
-	<string name="preview_build_required_title">Este necesar un build</string>
-	<string name="preview_error_title">Eroare de previzualizare</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Schimbă modul de previzualizare</string>
-	<string name="preview_build_project">Compilează proiectul</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Previzualizare Compose</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Se inițializează previzualizarea Compose…</string>
-	<string name="preview_empty_message">Adaugă adnotarea @Preview unei funcții @Composable pentru a o vedea aici</string>
-	<string name="preview_building_project">Se compilează proiectul…</string>
-	<string name="preview_build_required_message">Compilează proiectul pentru a activa previzualizarea mai multor fișiere</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Previzualizare indisponibilă</string>
 	<string name="xml_validation_error_title">Eroare în XML-ul layoutului</string>
@@ -1258,4 +1238,16 @@
 	<string name="idepref_devOptions_enableLogsender_summary">Când este dezactivat, jurnalele aplicațiilor nu sunt afișate în AndroidIDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_title">Depanarea jurnalelor IDE</string>
 	<string name="idepref_devOptions_ideLogsDebugging_summary">Include jurnalele de depanare în jurnalele IDE</string>
+	<string name="action_install_file">Instalează</string>
+	<string name="action_overwrite_file">Suprascrie</string>
+	<string name="title_install_templates">Instalează șabloane</string>
+	<string name="msg_install_templates_confirm">Instalezi aceste șabloane?\n%1$s</string>
+	<string name="msg_templates_name_conflict">„%1$s” este deja instalat. Îl suprascrii cu aceste șabloane?\n%2$s</string>
+	<string name="msg_templates_installed">„%1$s” a fost instalat</string>
+	<string name="msg_templates_install_failed">Șabloanele nu au putut fi instalate</string>
+	<string name="msg_invalid_template_archive">Aceasta nu este o arhivă de șabloane validă</string>
+	<string name="msg_unsupported_install_file">Pot fi instalate doar pluginuri .aip și șabloane .ait</string>
+	<string name="msg_ide_setup_incomplete">Configurarea IDE-ului nu s-a încheiat. Deschide-l o dată, apoi încearcă din nou</string>
+	<string name="title_thanks_code_on_the_go">Mulțumiri echipei Code on the Go</string>
+	<string name="summary_thanks_code_on_the_go">Sistemul de pluginuri, șabloanele și multe altele provin de la echipa Code on the Go din App Dev for All. Vă mulțumim pentru munca excelentă.</string>
 </resources>

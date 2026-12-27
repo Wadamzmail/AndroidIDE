@@ -499,26 +499,6 @@
 	<string name="cd_disable_word_wrap">Disable word wrap</string>
 	<string name="cd_output_view_options">View options</string>
 
-	<!-- Compose preview: titles -->
-	<string name="title_preview_compose">Preview Compose</string>
-	<string name="title_compose_preview">Compose Preview</string>
-	<string name="preview_empty_title">No @Preview composables found</string>
-	<string name="preview_build_required_title">Build Required</string>
-	<string name="preview_error_title">Preview Error</string>
-
-	<!-- Compose preview: actions -->
-	<string name="toggle_preview_mode">Toggle preview mode</string>
-	<string name="preview_build_project">Build Project</string>
-
-	<!-- Compose preview: labels -->
-	<string name="compose_preview_label">Compose Preview</string>
-
-	<!-- Compose preview: messages -->
-	<string name="preview_initializing">Initializing Compose preview…</string>
-	<string name="preview_empty_message">Add @Preview annotation to a @Composable function to see it here</string>
-	<string name="preview_building_project">Building project…</string>
-	<string name="preview_build_required_message">Build the project to enable multi-file preview support</string>
-
 	<!-- Layout designer: titles -->
 	<string name="preview_render_error_title">Preview Unavailable</string>
 	<string name="xml_validation_error_title">Layout XML error</string>
