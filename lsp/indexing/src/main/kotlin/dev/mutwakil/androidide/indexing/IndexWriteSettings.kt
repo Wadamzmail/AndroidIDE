@@ -81,7 +81,7 @@ data class IndexWriteSettings(
 
 		/**
 		 * Settings for building a new database that nothing reads until it is complete, such as the JVM
-		 * symbol index CoGo builds from its prebuilt libraries while it installs its assets (ADFA-7441):
+		 * symbol index AndroidIDE-Dev builds from its prebuilt libraries while it installs its assets (ADFA-7441):
 		 * each transaction is as large as the caller makes it, commits neither journal to disk nor wait
 		 * for it, and the table's indexes are created once the rows are in. The caller deletes the file
 		 * if the build does not finish.

@@ -17,6 +17,7 @@
 package dev.mutwakil.androidide.lsp.java
 
 import androidx.annotation.RestrictTo
+import androidx.annotation.VisibleForTesting
 import dev.mutwakil.androidide.app.BaseApplication
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentChangeEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentCloseEvent
@@ -46,6 +47,7 @@ import dev.mutwakil.androidide.lsp.java.providers.SignatureProvider
 import dev.mutwakil.androidide.lsp.java.providers.snippet.JavaSnippetRepository
 import dev.mutwakil.androidide.lsp.java.utils.AnalyzeTimer
 import dev.mutwakil.androidide.lsp.java.utils.CancelChecker.Companion.isCancelled
+import dev.mutwakil.androidide.lsp.java.utils.isKotlinStubFile
 import dev.mutwakil.androidide.lsp.models.CodeFormatResult
 import dev.mutwakil.androidide.lsp.models.CompletionParams
 import dev.mutwakil.androidide.lsp.models.CompletionResult
@@ -93,7 +95,10 @@ class JavaLanguageServer : ILanguageServer {
 		private set
 
 	private var _settings: IServerSettings? = null
-	private var selectedFile: Path? = null
+
+	@VisibleForTesting
+	internal var selectedFile: Path? = null
+		private set
 	private val timer = AnalyzeTimer { analyzeSelected() }
 
 	/**
@@ -289,7 +294,7 @@ class JavaLanguageServer : ILanguageServer {
 	}
 
 	override suspend fun analyze(file: Path): DiagnosticResult {
-		if (!settings.diagnosticsEnabled() || !DocumentUtils.isJavaFile(file)) {
+		if (!settings.diagnosticsEnabled() || !DocumentUtils.isJavaFile(file) || isKotlinStubFile(file)) {
 			return DiagnosticResult.NO_UPDATE
 		}
 
@@ -358,7 +363,7 @@ class JavaLanguageServer : ILanguageServer {
 	@Subscribe(threadMode = ThreadMode.ASYNC)
 	@Suppress("unused")
 	fun onContentChange(event: DocumentChangeEvent) {
-		if (!DocumentUtils.isJavaFile(event.changedFile)) {
+		if (!DocumentUtils.isJavaFile(event.changedFile) || isKotlinStubFile(event.changedFile)) {
 			return
 		}
 
@@ -379,12 +384,17 @@ class JavaLanguageServer : ILanguageServer {
 	@Subscribe(threadMode = ThreadMode.ASYNC)
 	@Suppress("unused")
 	fun onFileSelected(event: DocumentSelectedEvent) {
+		if (isKotlinStubFile(event.selectedFile)) return
+		// Closing the previous target cancelled the timer, along with any pass still pending.
+		val hadNoTarget = selectedFile == null
 		selectedFile = event.selectedFile
+		if (hadNoTarget) startOrRestartAnalyzeTimer()
 	}
 
 	@Subscribe(threadMode = ThreadMode.ASYNC)
 	@Suppress("unused")
 	fun onFileOpened(event: DocumentOpenEvent) {
+		if (isKotlinStubFile(event.openedFile)) return
 		selectedFile = event.openedFile
 		startOrRestartAnalyzeTimer()
 	}
@@ -392,9 +402,13 @@ class JavaLanguageServer : ILanguageServer {
 	@Subscribe(threadMode = ThreadMode.ASYNC)
 	@Suppress("unused")
 	fun onFileClosed(event: DocumentCloseEvent) {
-		diagnosticProvider.clearTimestamp(event.closedFile)
+		if (!isKotlinStubFile(event.closedFile)) {
+			diagnosticProvider.clearTimestamp(event.closedFile)
+		}
 
-		if (getActiveDocumentCount() == 0) {
+		// A stub that stays open is never selected here, so it cannot replace the closed file.
+		// Also after a stub closes: it may be the last open document.
+		if (event.closedFile == selectedFile || getActiveDocumentCount() == 0) {
 			selectedFile = null
 			timer.cancel()
 		}
@@ -407,7 +421,7 @@ class JavaLanguageServer : ILanguageServer {
 		if (!Files.exists(file)) return
 
 		CoroutineScope(Dispatchers.Default).launch {
-			val result = analyze(selectedFile!!)
+			val result = analyze(file)
 			withContext(Dispatchers.Main) {
 				client?.publishDiagnostics(result)
 			}

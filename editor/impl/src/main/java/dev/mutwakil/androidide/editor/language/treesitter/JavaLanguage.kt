@@ -18,6 +18,8 @@
 package dev.mutwakil.androidide.editor.language.treesitter
 
 import android.content.Context
+import com.itsaky.androidide.treesitter.java.TSLanguageJava
+import dev.mutwakil.androidide.editor.language.newline.BraceIndent
 import dev.mutwakil.androidide.editor.language.newline.TSBracketsHandler
 import dev.mutwakil.androidide.editor.language.newline.TSCStyleBracketsHandler
 import dev.mutwakil.androidide.editor.language.treesitter.TreeSitterLanguage.Factory
@@ -25,8 +27,8 @@ import dev.mutwakil.androidide.editor.language.utils.CommonSymbolPairs
 import dev.mutwakil.androidide.lsp.api.ILanguageServer
 import dev.mutwakil.androidide.lsp.api.ILanguageServerRegistry
 import dev.mutwakil.androidide.lsp.java.JavaLanguageServer
-import com.itsaky.androidide.treesitter.java.TSLanguageJava
 import io.github.rosemoe.sora.lang.Language.INTERRUPTION_LEVEL_SLIGHT
+import io.github.rosemoe.sora.text.ContentReference
 import io.github.rosemoe.sora.util.MyCharacter
 import io.github.rosemoe.sora.widget.SymbolPairMatch
 
@@ -35,39 +37,38 @@ import io.github.rosemoe.sora.widget.SymbolPairMatch
  *
  * @author Akash Yadav
  */
-class JavaLanguage(context: Context) :
-  TreeSitterLanguage(context, TSLanguageJava.getInstance(), TS_TYPE) {
+class JavaLanguage(
+	context: Context,
+) : TreeSitterLanguage(context, TSLanguageJava.getInstance(), TS_TYPE) {
+	companion object {
+		const val TS_TYPE = "java"
 
-  companion object {
+		@JvmField
+		val FACTORY = Factory { JavaLanguage(it) }
+	}
 
-    const val TS_TYPE = "java"
+	override val languageServer: ILanguageServer?
+		get() = ILanguageServerRegistry.default.getServer(JavaLanguageServer.SERVER_ID)
 
-    @JvmField
-    val FACTORY = Factory { JavaLanguage(it) }
-  }
+	override fun checkIsCompletionChar(c: Char): Boolean = MyCharacter.isJavaIdentifierPart(c) || c == '.'
 
-  override val languageServer: ILanguageServer?
-    get() = ILanguageServerRegistry.default.getServer(JavaLanguageServer.SERVER_ID)
+	override fun getInterruptionLevel(): Int = INTERRUPTION_LEVEL_SLIGHT
 
-  override fun checkIsCompletionChar(c: Char): Boolean {
-    return MyCharacter.isJavaIdentifierPart(c) || c == '.'
-  }
+	override fun getSymbolPairs(): SymbolPairMatch = JavaSymbolPairs()
 
-  override fun getInterruptionLevel(): Int {
-    return INTERRUPTION_LEVEL_SLIGHT
-  }
+	override fun getIndentAdvance(
+		content: ContentReference,
+		line: Int,
+		column: Int,
+		spaceCountOnLine: Int,
+		tabCountOnLine: Int,
+	): Int = BraceIndent.advance({ content.reference.getLine(it) }, line, column, getTabSize())
 
-  override fun getSymbolPairs(): SymbolPairMatch {
-    return JavaSymbolPairs()
-  }
+	override fun createNewlineHandlers(): Array<TSBracketsHandler> = arrayOf(TSCStyleBracketsHandler(this))
 
-  override fun createNewlineHandlers(): Array<TSBracketsHandler> {
-    return arrayOf(TSCStyleBracketsHandler(this))
-  }
-
-  internal open class JavaSymbolPairs : CommonSymbolPairs() {
-    init {
-      super.putPair('<', SymbolPair("<", ">"))
-    }
-  }
+	internal open class JavaSymbolPairs : CommonSymbolPairs() {
+		init {
+			super.putPair('<', SymbolPair("<", ">"))
+		}
+	}
 }

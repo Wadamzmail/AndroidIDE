@@ -12,7 +12,7 @@ import java.io.FileNotFoundException
 import java.io.InputStream
 
 /**
- * The library rows CoGo ships prebuilt (ADFA-7441), so a library whose content identity is listed is
+ * The library rows AndroidIDE-Dev ships prebuilt (ADFA-7441), so a library whose content identity is listed is
  * imported instead of scanned. Each library is one file written by
  * [SQLiteIndex.exportSource][dev.mutwakil.androidide.indexing.SQLiteIndex.exportSource] and
  * Brotli-compressed; the [manifest][MANIFEST] lists each library's identity, file and row count.

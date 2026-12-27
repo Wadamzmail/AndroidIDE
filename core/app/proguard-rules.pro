@@ -171,4 +171,51 @@
 -keep class dev.mutwakil.androidide.utils.StopWatch { *; }
 -keepclassmembers class dev.mutwakil.androidide.utils.StopWatch** { *; }
 
--dontshrink
+-dontoptimize
+
+# Unused code is removed, and with it the resources that only that code uses. What follows is reached by
+# name, from native code or through extension points, which R8 cannot see. When you add a library like
+# that, add it here: a missing rule shows only when the release build runs.
+
+## The Compose preview runs the user's code on these, and the layout editors create their views by name.
+-keep class androidx.** { *; }
+-keep class com.google.android.material.** { *; }
+-keep class kotlin.** { *; }
+-keep class kotlinx.** { *; }
+
+## The Kotlin compiler and analysis API load most of themselves by name, from XML and services.
+-keep class org.jetbrains.** { *; }
+-keep class com.github.benmanes.caffeine.** { *; }
+-keep class com.sun.jna.** { *; }
+
+## Terminal, code editor and grammars.
+-keep class com.termux.** { *; }
+-keep class io.github.rosemoe.** { *; }
+-keep class org.jcodings.** { *; }
+-keep class org.joni.** { *; }
+-keep class org.antlr.** { *; }
+
+## Protobuf's full runtime calls accessors by name, and its lite one reads fields by name.
+-keep class com.google.protobuf.** { *; }
+-keep class com.android.aapt.** { *; }
+-keepclassmembers class * extends com.google.crypto.tink.shaded.protobuf.GeneratedMessageLite {
+    <fields>;
+}
+
+## Configured or created by class name.
+-keep class ch.qos.logback.** { *; }
+-keep class org.slf4j.** { *; }
+-keep class com.github.javaparser.** { *; }
+-keep class com.google.googlejavaformat.** { *; }
+-keep class com.blankj.utilcode.** { *; }
+-keep class com.itsaky.androidide.** { *; }
+-keep class * implements java.nio.file.spi.FileSystemProvider { *; }
+-keep class * extends java.nio.charset.spi.CharsetProvider { *; }
+
+## Plugins load parent-first through DexClassLoader, so they link against the app's copy of the
+## libraries they share with it (androidx, material, kotlin, sora and slf4j are kept above).
+-keep class com.google.gson.** { *; }
+-keep class org.snakeyaml.engine.** { *; }
+-keep class io.noties.markwon.** { *; }
+-keep class io.pebbletemplates.pebble.** { *; }
+-keep class org.greenrobot.eventbus.** { *; }

@@ -41,136 +41,132 @@ import org.slf4j.LoggerFactory
  * @author Akash Yadav
  */
 abstract class TreeSitterLanguage(
-  context: Context,
-  lang: TSLanguage,
-  private val langType: String
+private val langType: String,
+private val languageSpec: TreeSitterLanguageSpec,
 ) : IDELanguage() {
 
-  private lateinit var tsTheme: TsTheme
-  private lateinit var languageSpec: TreeSitterLanguageSpec
-  private lateinit var _indentProvider: TreeSitterIndentProvider
-  private val analyzer by lazy { TreeSitterAnalyzeManager(languageSpec.spec, tsTheme) }
-  private val newlineHandlersLazy by lazy { createNewlineHandlers() }
+constructor(context: Context, lang: TSLanguage, langType: String) :
+	this(langType, getLanguageSpec(context, langType, lang, newLocalCaptureSpec(langType)))
 
-  private var languageScheme: LanguageScheme? = null
+private val tsTheme = TsTheme(languageSpec.spec.tsQuery)
+private lateinit var _indentProvider: TreeSitterIndentProvider
+private val analyzer by lazy { TreeSitterAnalyzeManager(languageSpec.spec, tsTheme) }
+private val newlineHandlersLazy by lazy { createNewlineHandlers() }
 
-  private val indentProvider: TreeSitterIndentProvider
-    get() {
-      if (!this::_indentProvider.isInitialized) {
-        this._indentProvider = TreeSitterIndentProvider(
-          languageSpec,
-          analyzer.analyzeWorker!!,
-          getTabSize()
-        )
-      }
+private var languageScheme: LanguageScheme? = null
 
-      return _indentProvider
-    }
+private val indentProvider: TreeSitterIndentProvider
+	get() {
+	if (!this::_indentProvider.isInitialized) {
+		this._indentProvider = TreeSitterIndentProvider(
+		languageSpec,
+		analyzer.analyzeWorker!!,
+		getTabSize()
+		)
+	}
 
-  companion object {
+	return _indentProvider
+	}
 
-    private val log = LoggerFactory.getLogger(TreeSitterLanguage::class.java)
-    private const val DEF_IDENT_ADV = 0
-  }
+companion object {
 
-  init {
-    this.languageSpec = getLanguageSpec(context, langType, lang, newLocalCaptureSpec(langType))
-    this.tsTheme = TsTheme(languageSpec.spec.tsQuery)
-  }
+	private val log = LoggerFactory.getLogger(TreeSitterLanguage::class.java)
+	private const val DEF_IDENT_ADV = 0
+}
 
-  fun setupWith(scheme: IDEColorScheme?) {
-    val langScheme = scheme?.languages?.get(langType)
-    this.languageScheme = langScheme
-    this.analyzer.langScheme = languageScheme
-    langScheme?.styles?.forEach { tsTheme.putStyleRule(it.key, it.value.makeStyle()) }
-  }
+fun setupWith(scheme: IDEColorScheme?) {
+	val langScheme = scheme?.getLanguageScheme(langType)
+	this.languageScheme = langScheme
+	this.analyzer.langScheme = languageScheme
+	langScheme?.styles?.forEach { tsTheme.putStyleRule(it.key, it.value.makeStyle()) }
+}
 
-  override fun getAnalyzeManager(): AnalyzeManager {
-    return this.analyzer
-  }
+override fun getAnalyzeManager(): AnalyzeManager {
+	return this.analyzer
+}
 
-  override fun getSymbolPairs(): SymbolPairMatch {
-    return CommonSymbolPairs()
-  }
+override fun getSymbolPairs(): SymbolPairMatch {
+	return CommonSymbolPairs()
+}
 
-  open fun createNewlineHandlers(): Array<TSBracketsHandler> {
-    return emptyArray()
-  }
+open fun createNewlineHandlers(): Array<TSBracketsHandler> {
+	return emptyArray()
+}
 
-  override fun getNewlineHandlers(): Array<TSBracketsHandler> {
-    return newlineHandlersLazy
-  }
+override fun getNewlineHandlers(): Array<TSBracketsHandler> {
+	return newlineHandlersLazy
+}
 
-  override fun getInterruptionLevel(): Int {
-    return INTERRUPTION_LEVEL_STRONG
-  }
+override fun getInterruptionLevel(): Int {
+	return INTERRUPTION_LEVEL_STRONG
+}
 
-  override fun getIndentAdvance(
-    content: ContentReference,
-    line: Int,
-    column: Int,
-    spaceCountOnLine: Int,
-    tabCountOnLine: Int
-  ): Int {
-    return try {
-      if (line == content.reference.lineCount - 1) {
-        // line + 1 does not exist
-        // TODO(itsaky): Update this implementation when this behavior is fixed in sora-editor
-        return DEF_IDENT_ADV
-      }
+override fun getIndentAdvance(
+	content: ContentReference,
+	line: Int,
+	column: Int,
+	spaceCountOnLine: Int,
+	tabCountOnLine: Int
+): Int {
+	return try {
+	if (line == content.reference.lineCount - 1) {
+		// line + 1 does not exist
+		// TODO(itsaky): Update this implementation when this behavior is fixed in sora-editor
+		return DEF_IDENT_ADV
+	}
 
-      var linesToReq = LongArray(1)
-      linesToReq[0] = IntPair.pack(line, column)
+	var linesToReq = LongArray(1)
+	linesToReq[0] = IntPair.pack(line, column)
 
-      if (content.reference.isNonBlankLine(line + 1)) {
-        // consider the indentation of the next line only if it is non-blank
-        linesToReq += IntPair.pack(line + 1, 0)
-      }
+	if (content.reference.isNonBlankLine(line + 1)) {
+		// consider the indentation of the next line only if it is non-blank
+		linesToReq += IntPair.pack(line + 1, 0)
+	}
 
-      val indents = this.indentProvider.getIndentsForLines(
-        content = content.reference,
-        positions = linesToReq,
-      )
+	val indents = this.indentProvider.getIndentsForLines(
+		content = content.reference,
+		positions = linesToReq,
+	)
 
-      if (indents.size == 1) {
-        val indent = indents[0]
-        if (indent == TreeSitterIndentProvider.INDENTATION_ERR) {
-          return DEF_IDENT_ADV
-        }
+	if (indents.size == 1) {
+		val indent = indents[0]
+		if (indent == TreeSitterIndentProvider.INDENTATION_ERR) {
+		return DEF_IDENT_ADV
+		}
 
-        return indent - (spaceCountOnLine + (tabCountOnLine * getTabSize()))
-      }
+		return indent - (spaceCountOnLine + (tabCountOnLine * getTabSize()))
+	}
 
-      val (indentLine, indentNxtLine) = indents
-      if (indentLine == TreeSitterIndentProvider.INDENTATION_ERR
-        || indentNxtLine == TreeSitterIndentProvider.INDENTATION_ERR) {
-        log.debug(
-          "expectedIndent[{}]={}, expectedIndentNextLine[{}]={}, returning default indent advance",
-          line, indentLine, line + 1, indentNxtLine)
-        return DEF_IDENT_ADV
-      }
+	val (indentLine, indentNxtLine) = indents
+	if (indentLine == TreeSitterIndentProvider.INDENTATION_ERR
+		|| indentNxtLine == TreeSitterIndentProvider.INDENTATION_ERR) {
+		log.debug(
+		"expectedIndent[{}]={}, expectedIndentNextLine[{}]={}, returning default indent advance",
+		line, indentLine, line + 1, indentNxtLine)
+		return DEF_IDENT_ADV
+	}
 
-      return indentNxtLine - indentLine
-    } catch (e: Exception) {
-      log.error("An error occurred computing indentation at line:column::{}:{}", line, column, e)
-      DEF_IDENT_ADV
-    }
+	return indentNxtLine - indentLine
+	} catch (e: Exception) {
+	log.error("An error occurred computing indentation at line:column::{}:{}", line, column, e)
+	DEF_IDENT_ADV
+	}
 
-  }
+}
 
-  override fun destroy() {
-    this.languageSpec.close()
-    this.languageScheme = null
-  }
+override fun destroy() {
+	this.languageSpec.close()
+	this.languageScheme = null
+}
 
-  /** A [Factory] creates instance of a specific [TreeSitterLanguage] implementation. */
-  fun interface Factory<T : TreeSitterLanguage> {
+/** A [Factory] creates instance of a specific [TreeSitterLanguage] implementation. */
+fun interface Factory<T : TreeSitterLanguage> {
 
-    /**
-     * Create the instance of the [TreeSitterLanguage] implementation.
-     *
-     * @param context The current context.
-     */
-    fun create(context: Context): T
-  }
+	/**
+	 * Create the instance of the [TreeSitterLanguage] implementation.
+	 *
+	 * @param context The current context.
+	 */
+	fun create(context: Context): T
+}
 }

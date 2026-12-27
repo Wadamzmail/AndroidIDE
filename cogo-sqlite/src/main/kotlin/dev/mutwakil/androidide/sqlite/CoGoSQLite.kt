@@ -7,7 +7,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import io.requery.android.database.sqlite.RequerySQLiteOpenHelperFactory
 
 /**
- * The SQLite that CoGo's own databases use (ADFA-7451): `:subprojects:sqlite-android`, requery's
+ * The SQLite that AndroidIDE-Dev's own databases use (ADFA-7451): `:subprojects:sqlite-android`, requery's
  * sqlite-android on a newer SQLite than the phone's, so every phone runs the same SQLite.
  *
  * No database file is open in both SQLite builds at the same time. Each build keeps its own record
@@ -24,13 +24,13 @@ object CoGoSQLite {
 	 */
 	private val underRobolectric = Build.FINGERPRINT == "robolectric"
 
-	/** The factory every CoGo database opens through. */
+	/** The factory every AndroidIDE-Dev database opens through. */
 	fun openHelperFactory(): SupportSQLiteOpenHelper.Factory =
 		if (underRobolectric) FrameworkSQLiteOpenHelperFactory() else RequerySQLiteOpenHelperFactory()
 
 	/**
 	 * Deletes the database [name] in [context]'s database directory, with its journal, WAL and
-	 * shared-memory files, if they exist. For a file an earlier CoGo wrote with Android's SQLite,
+	 * shared-memory files, if they exist. For a file an earlier AndroidIDE-Dev wrote with Android's SQLite,
 	 * which is stale now that the database starts over under a new name.
 	 *
 	 * @return whether the database file itself was deleted

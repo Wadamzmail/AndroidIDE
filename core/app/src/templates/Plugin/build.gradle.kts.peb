@@ -1,0 +1,95 @@
+plugins {
+    id("com.android.application")
+    id("dev.mutwakil.androidide.plugins.build")
+}
+
+pluginBuilder {
+    pluginName = "${{CLASS_NAME | lower}}"
+}
+
+android {
+    namespace = "${{PACKAGE_NAME}}"
+    compileSdk = ${{COMPILE_SDK}} 
+
+    defaultConfig {
+        applicationId = "${{PACKAGE_NAME}}"
+        // At least 24: below it D8 rewrites the plugin API's default methods to
+        // $-CC helper classes the IDE does not have, and the plugin fails to load.
+        minSdk = 28
+        targetSdk = ${{TARGET_SDK}} 
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    buildFeatures {
+        viewBinding = true
+    }
+
+    compileOptions {
+        sourceCompatibility = ${{JAVA_SOURCE_COMPAT}} 
+        targetCompatibility = ${{JAVA_TARGET_COMPAT}} 
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt"
+            )
+        }
+    }
+}
+
+dependencies {
+    compileOnly(files("libs/plugin-api.jar"))
+
+    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.8")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:${{KOTLIN_VERSION}}")
+}
+
+configurations.all {
+    resolutionStrategy {
+        // One version of each for every template, so the offline Maven repo holds one copy.
+        // Pinning one module of a group pins the rest: these groups publish alignment
+        // constraints. Keep this list identical across templates.
+        force("androidx.annotation:annotation:1.9.1")
+        force("androidx.annotation:annotation-experimental:1.5.0")
+        force("androidx.collection:collection:1.5.0")
+        force("androidx.collection:collection-ktx:1.5.0")
+        force("androidx.constraintlayout:constraintlayout:2.1.4")
+        force("androidx.core:core-ktx:1.15.0")
+        force("androidx.lifecycle:lifecycle-runtime:2.9.4")
+        force("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    }
+}
+
+tasks.wrapper {
+    gradleVersion = "9.6.1"
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+tasks.matching {
+    it.name.contains("checkDebugAarMetadata") ||
+    it.name.contains("checkReleaseAarMetadata")
+}.configureEach {
+    enabled = false
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget("${{JAVA_TARGET}}"))
+    }
+}

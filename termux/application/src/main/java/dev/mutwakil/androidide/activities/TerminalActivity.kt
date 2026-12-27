@@ -17,6 +17,10 @@
 
 package dev.mutwakil.androidide.activities
 
+import com.termux.terminal.TerminalSession
+import com.termux.app.TermuxService
+import dev.mutwakil.androidide.terminal.TerminalSessionFactory
+import dev.mutwakil.androidide.terminal.CommandIntentRouter
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
@@ -46,6 +50,12 @@ class TerminalActivity : TermuxActivity() {
   override val statusBarColor: Int
     get() = ContextCompat.getColor(this, android.R.color.black)
 
+  // Each plugin command request that arrived before the service connected, in order.
+  private val pendingCommandRequestIds = mutableListOf<String>()
+
+  // True when this instance was started only to run a plugin's command, not recreated or reused.
+  private var launchedForCommand = false
+
   private var canAddNewSessions = true
     set(value) {
       field = value
@@ -69,6 +79,9 @@ class TerminalActivity : TermuxActivity() {
       window, window.decorView)
     controller.isAppearanceLightNavigationBars = false
     controller.isAppearanceLightStatusBars = false
+    // Read before super: TermuxActivity consumes the intent once its service connects.
+    CommandIntentRouter.shared.requestId(intent)?.let(pendingCommandRequestIds::add)
+    launchedForCommand = savedInstanceState == null && pendingCommandRequestIds.isNotEmpty()
     super.onCreate(savedInstanceState)
 
     canAddNewSessions = savedInstanceState?.getBoolean(
@@ -87,6 +100,57 @@ class TerminalActivity : TermuxActivity() {
   override fun onServiceConnected(componentName: ComponentName?, service: IBinder?) {
     super.onServiceConnected(componentName, service)
     Environment.mkdirIfNotExists(Environment.TMP_DIR)
+
+    // No service yet: keep the requests and launchedForCommand for the next connection.
+    val termuxService = mTermuxService ?: return
+    val requestIds = pendingCommandRequestIds.toList()
+    pendingCommandRequestIds.clear()
+    val closeIfNoneStarts = launchedForCommand
+    launchedForCommand = false
+    var unrouted = requestIds.size
+    var anyStarted = false
+    requestIds.forEach { requestId ->
+      runCommand(termuxService, requestId) { started ->
+        anyStarted = anyStarted || started
+        // Withdrawn or cancelled before their sessions started: close the window opened for them.
+        if (--unrouted == 0 && !anyStarted && closeIfNoneStarts) finishActivityIfNotFinishing()
+      }
+    }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    val requestId = CommandIntentRouter.shared.requestId(intent) ?: return
+    val service = mTermuxService
+    if (service != null) runCommand(service, requestId) else pendingCommandRequestIds += requestId
+  }
+
+  /**
+   * Runs a plugin's command in an idle session of that plugin, or a new one, and shows it. Tells
+   * [onRouted] whether it started.
+   */
+  private fun runCommand(service: TermuxService, requestId: String, onRouted: (Boolean) -> Unit = {}) {
+    CommandIntentRouter.shared.route(requestId, sessionFactory(service), screenClosing = { isFinishing }) { session ->
+      // Destroyed meanwhile: there is no window to show it in.
+      if (isDestroyed) return@route
+      if (session != null) mTermuxTerminalSessionActivityClient.setCurrentSession(session)
+      onRouted(session != null)
+    }
+  }
+
+  private fun sessionFactory(service: TermuxService) = object : TerminalSessionFactory {
+    override fun isOpen(session: TerminalSession) = service.getIndexOfSession(session) >= 0 && session.isRunning
+
+    override fun open(name: String, bashArguments: Array<String>, workingDirectory: String?) =
+      service.createTermuxSession(
+        Environment.BASH_SHELL.absolutePath,
+        bashArguments,
+        null,
+        workingDirectory,
+        false,
+        name
+      )?.terminalSession
   }
 
   override fun onCreateNewSession(
@@ -108,6 +172,9 @@ class TerminalActivity : TermuxActivity() {
     existingSession: TermuxSession?,
     launchFailsafe: Boolean
   ) {
+    // The command runs in a plugin session; a default shell beside it would be left behind.
+    if (launchedForCommand && mTermuxService.isTermuxSessionsEmpty) return
+
     if (intent != null) {
       val runIdesetup = intent.getBooleanExtra(EXTRA_ONBOARDING_RUN_IDESETUP, false)
       val runIdesetupArgs = intent.getStringArrayExtra(EXTRA_ONBOARDING_RUN_IDESETUP_ARGS)

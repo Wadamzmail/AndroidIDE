@@ -1367,7 +1367,7 @@ private fun KaSession.isSuspendLambda(lambda: KtFunctionLiteral): Boolean =
 	}.getOrNull() == true
 
 /**
- * `@Composable` is added when the region uses one. Not polish: CoGo users write Compose apps on the
+ * `@Composable` is added when the region uses one. Not polish: AndroidIDE-Dev users write Compose apps on the
  * device, and an extracted composable without the annotation does not compile (R10).
  *
  * Property *getters* count, not only calls. `MaterialTheme.colorScheme` and `LocalDensity.current` are

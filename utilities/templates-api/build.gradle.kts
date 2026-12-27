@@ -15,30 +15,28 @@
  *   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-
 import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
-  alias(libs.plugins.android.library)
+	alias(libs.plugins.android.library)
 }
 
-
-
 android {
-  namespace = "${BuildConfig.PACKAGE_NAME}.templates"
+	namespace = "${BuildConfig.PACKAGE_NAME}.templates"
 }
 
 dependencies {
-  api(libs.composite.javapoet)
+	api(projects.subprojects.pebble)
+	api(libs.composite.javapoet)
 
-  api(projects.core.common)
-  api(projects.core.resources)
-  api(projects.logging.logger)
-  api(projects.xml.dom)
-  api(projects.xml.utils)
+	api(projects.core.common)
+	api(projects.core.resources)
+	api(projects.logging.logger)
+	api(projects.xml.dom)
+	api(projects.xml.utils)
 
-  api(libs.aapt2.common)
-  api(libs.androidx.annotation)
-  api(libs.androidx.appcompat)
-  api(libs.google.material)
+	api(libs.aapt2.common)
+	api(libs.androidx.annotation)
+	api(libs.androidx.appcompat)
+	api(libs.google.material)
 }

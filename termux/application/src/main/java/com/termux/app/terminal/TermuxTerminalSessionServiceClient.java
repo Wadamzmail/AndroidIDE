@@ -1,5 +1,6 @@
 package com.termux.app.terminal;
 
+import dev.mutwakil.androidide.terminal.TerminalCommandRequests;
 import android.app.Service;
 import androidx.annotation.NonNull;
 import com.termux.app.TermuxService;
@@ -31,5 +32,11 @@ public class TermuxTerminalSessionServiceClient extends TermuxTerminalSessionCli
     @Override
     public void close() {
         mService = null;
+    }
+
+    @Override
+    public void onSessionFinished(@NonNull TerminalSession finishedSession) {
+        // The activity is gone; its client is not there to report a plugin command's exit.
+        TerminalCommandRequests.shared.onSessionFinished(finishedSession);
     }
 }

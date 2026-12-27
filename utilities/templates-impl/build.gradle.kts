@@ -15,39 +15,37 @@
  *   along with AndroidIDE.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-
 import dev.mutwakil.androidide.build.config.BuildConfig
 
 plugins {
-  alias(libs.plugins.android.library)
-  alias(libs.plugins.android.legacy.kapt)
+	alias(libs.plugins.android.library)
+	alias(libs.plugins.android.legacy.kapt)
 }
 
-
-
 android {
-  namespace = "${BuildConfig.PACKAGE_NAME}.templates.impl"
+	namespace = "${BuildConfig.PACKAGE_NAME}.templates.impl"
 }
 
 dependencies {
-  kapt(libs.google.auto.service)
+	kapt(libs.google.auto.service)
 
-  api(projects.utilities.templatesApi)
+	api(projects.utilities.templatesApi)
 
-  implementation(projects.core.common)
+	implementation(projects.core.common)
 //  implementation(projects.core.projects)
-  implementation(projects.utilities.preferences)
-  implementation(projects.utilities.shared)
+	implementation(projects.utilities.preferences)
+	implementation(projects.utilities.shared)
 
-  implementation(libs.androidx.annotation)
-  implementation(libs.androidx.core.ktx)
-  implementation(libs.google.auto.service.annotations)
+	implementation(libs.androidx.annotation)
+	implementation(libs.androidx.core.ktx)
+	implementation(libs.google.auto.service.annotations)
+	implementation(libs.google.gson)
 
-  testImplementation(projects.core.lspApi)
-  testImplementation(projects.testing.unitTest)
-  testImplementation(projects.testing.gradleToolingTest)
-  testImplementation(projects.utilities.templatesApi)
-  testImplementation(projects.utilities.preferences)
-  
-  implementation(projects.subprojects.projects)
+	testImplementation(projects.core.lspApi)
+	testImplementation(projects.testing.unitTest)
+	testImplementation(projects.testing.gradleToolingTest)
+	testImplementation(projects.utilities.templatesApi)
+	testImplementation(projects.utilities.preferences)
+
+	implementation(projects.subprojects.projects)
 }

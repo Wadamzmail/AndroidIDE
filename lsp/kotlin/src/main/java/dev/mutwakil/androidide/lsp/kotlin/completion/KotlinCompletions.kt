@@ -6,6 +6,7 @@ import dev.mutwakil.androidide.indexing.api.indexQuery
 import dev.mutwakil.androidide.indexing.jvm.CompletionCandidate
 import dev.mutwakil.androidide.indexing.jvm.JvmClassInfo
 import dev.mutwakil.androidide.indexing.jvm.JvmFunctionInfo
+import dev.mutwakil.androidide.indexing.jvm.JvmSourceLanguage
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbol
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolDescriptor
 import dev.mutwakil.androidide.indexing.jvm.JvmSymbolIndex
@@ -52,6 +53,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaEnumEntrySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaPackageSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
@@ -62,6 +64,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.receiverType
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
@@ -69,10 +72,13 @@ import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtElement
+import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtImportDirective
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
+import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.KtWhenExpression
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.startOffset
@@ -261,6 +267,8 @@ internal fun doComplete(params: CompletionParams): CompletionResult {
 						val importDirective = ctx.psiElement.getParentOfType<KtImportDirective>(strict = false)
 						if (importDirective != null) {
 							collectImportCompletions(importDirective, items)
+						} else if (ctx.psiElement.getParentOfType<KtUserType>(strict = false)?.qualifier != null) {
+							collectQualifiedTypeCompletions(to = items)
 						} else {
 							val completionContext = determineCompletionContext(ctx.psiElement)
 							collectNamedArgumentCompletions(offset = completionOffset, to = items)
@@ -309,6 +317,12 @@ private fun KaSession.collectMemberCompletions(to: MutableList<CompletionItem>) 
 
 	val receiver = qualifiedExpr.receiverExpression
 	abortIfCancelled()
+	packageQualifier(receiver)?.let { packageName ->
+		collectQualifiedNameCompletions(packageName, QualifiedNameUse.EXPRESSION, to)
+		// Nothing below it: the name may still be a value whose type has members.
+		if (to.isNotEmpty()) return
+	}
+
 	val symbols =
 		memberCompletionSymbols(receiver, isSafeCall = qualifiedExpr is KtSafeQualifiedExpression) { name ->
 			matchesFilter(name)
@@ -429,6 +443,44 @@ private fun KaSession.collectUnimportedExtensions(
 	}
 }
 
+/** [receiver] as the package name it spells, or null if it names something else. */
+private fun KaSession.packageQualifier(receiver: KtExpression): String? {
+	val segments = receiver.importPathSegments()
+	if (segments.isEmpty()) return null
+	val last = if (receiver is KtQualifiedExpression) receiver.selectorExpression else receiver
+	val symbol = (last as? KtNameReferenceExpression)?.mainReference?.resolveToSymbol()
+	return segments.joinToString(".").takeIf { symbol == null || symbol is KaPackageSymbol }
+}
+
+/** Completes the last name of a qualified type, such as `java.util.Li` or `Map.Ent`. */
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+private fun KaSession.collectQualifiedTypeCompletions(to: MutableList<CompletionItem>) {
+	val qualifier = ctx.psiElement.getParentOfType<KtUserType>(strict = false)?.qualifier ?: return
+	val classSymbol = qualifier.referenceExpression?.mainReference?.resolveToSymbol() as? KaClassSymbol
+	if (classSymbol != null) {
+		to +=
+			classSymbol.staticMemberScope
+				.classifiers { name -> matchesFilter(name) }
+				.mapNotNull { classifierSymbolToCompletionItem(it) }
+		return
+	}
+
+	val packageName =
+		generateSequence(qualifier) { it.qualifier }
+			.toList()
+			.asReversed()
+			.joinToString(".") { it.referencedName.orEmpty() }
+	collectQualifiedNameCompletions(packageName, QualifiedNameUse.TYPE, to)
+}
+
+/** Adds the top-level packages, with which a fully qualified name starts. */
+context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
+private fun KaSession.collectRootPackages(to: MutableList<CompletionItem>) {
+	for (candidate in qualifiedCandidates(parentPath = "", partial = ctx.partial)) {
+		if (candidate.isPackage) to += importCandidateToCompletionItem(candidate, inImportDirective = false) ?: continue
+	}
+}
+
 context(env: AbstractCompilationEnvironment, ctx: AnalysisContext)
 private fun KaSession.collectScopeCompletions(to: MutableList<CompletionItem>) {
 	if (ctx.partial.isBlank()) {
@@ -471,6 +523,7 @@ private fun KaSession.collectScopeCompletions(to: MutableList<CompletionItem>) {
 	to += scopeClassifierItems(classifiers)
 
 	keepingOthers("unimported symbols") { collectUnimportedSymbols(to, importableNamesOf(callables + classifiers)) }
+	keepingOthers("root packages") { collectRootPackages(to) }
 	collectSnippetCompletions(to)
 	collectKeywordCompletions(to)
 	keepingOthers("overrides") { collectOverrideCompletions(to) }
@@ -491,7 +544,8 @@ private fun KaSession.collectUnimportedSymbols(
 	fun addCompletionItem(symbol: JvmSymbol): Boolean {
 		abortIfCancelled()
 
-		if (symbol.packageName == currentPackage || symbol.fqName in available) return false
+		if (symbol.fqName in available) return false
+		if (symbol.packageName == currentPackage && !isMissingFromPackageScope(symbol)) return false
 		if (!visibility.isVisible(symbol, useSitePackage = currentPackage)) return false
 
 		val item = buildUnimportedSymbolItem(symbol) ?: return false
@@ -503,6 +557,7 @@ private fun KaSession.collectUnimportedSymbols(
 		indexes = env.unimportedSymbolIndexes,
 		javaSources = JavaSourceClasses.visibleFrom(env, ctx.file),
 		partial = ctx.partial,
+		currentPackage = currentPackage,
 		limit = UNIMPORTED_SYMBOL_DISPLAY_LIMIT,
 		fetchBudget = UNIMPORTED_SYMBOL_FETCH_BUDGET,
 		accept = ::addCompletionItem,
@@ -531,6 +586,7 @@ private fun KaSession.collectUnimportedSymbols(
  * Each stage asks for [CompletionCandidate.ANYWHERE] and then [CompletionCandidate.TOP_LEVEL] rows.
  *
  * [javaSources], which no index holds, come first in each stage, like the project's own Kotlin sources.
+ * Those of [currentPackage] come before all, so that the query limits do not leave them out.
  */
 internal fun collectUnimportedSymbolMatches(
 	indexes: List<JvmSymbolIndex>,
@@ -538,6 +594,7 @@ internal fun collectUnimportedSymbolMatches(
 	limit: Int,
 	fetchBudget: Int,
 	javaSources: JavaSourceClasses? = null,
+	currentPackage: String? = null,
 	accept: (JvmSymbol) -> Boolean,
 ): Int {
 	val seen = mutableSetOf<String>()
@@ -576,12 +633,13 @@ internal fun collectUnimportedSymbolMatches(
 	val exactSources = indexes.map { index -> { exactMatches(index) } }
 	val prefixSources = indexes.map { index -> { prefixMatches(index) } }
 
+	val ownJavaSources = listOfNotNull(javaSources?.let { java -> currentPackage?.let { { java.inPackage(it, partial) } } })
 	val exactJavaSources = listOfNotNull(javaSources?.let { { it.named(partial) } })
 	val prefixJavaSources = listOfNotNull(javaSources?.let { { it.startingWith(partial) } })
 
 	return collectUpToLimit(
 		limit = limit,
-		sources = exactJavaSources + exactSources + prefixJavaSources + prefixSources,
+		sources = ownJavaSources + exactJavaSources + exactSources + prefixJavaSources + prefixSources,
 		accept = ::acceptFirstOccurrence,
 	)
 }
@@ -654,7 +712,11 @@ private fun KaSession.buildUnimportedSymbolItem(
 		)
 
 	item.overrideTypeText = symbol.returnTypeDisplay
-	val needsImport = !isUsableThroughStarImport(symbol)
+	// Only a top-level declaration of the file's own package goes by its bare name; a member of an
+	// object there still has to be imported.
+	val needsImport =
+		(symbol.packageName != ctx.ktFile.packageFqName.asString() || !symbol.isTopLevel) &&
+			!isUsableThroughStarImport(symbol)
 	if (needsImport) {
 		// setClassCompletionData swaps in an equivalent handler.
 		item.additionalEditHandler =
@@ -699,6 +761,19 @@ private fun KaSession.buildUnimportedSymbolItem(
 
 	return item
 }
+
+/**
+ * Whether [symbol], of the file's own package, is one the scope does not list although its bare name means it:
+ * a Java source class. An import of the same name by another class would win over it.
+ */
+context(ctx: AnalysisContext)
+private fun isMissingFromPackageScope(symbol: JvmSymbol): Boolean =
+	symbol.language == JvmSourceLanguage.JAVA &&
+		symbol.kind in JvmSymbolKind.CLASSIFIER_KINDS &&
+		symbol.isTopLevel &&
+		ctx.ktFile.importDirectives.none {
+			!it.isAllUnder && it.aliasName == null && it.importedFqName?.shortName()?.asString() == symbol.shortName
+		}
 
 /**
  * Whether [symbol] is a class that a star import brings in and no other class in scope takes the name of.

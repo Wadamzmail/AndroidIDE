@@ -1,0 +1,48 @@
+{
+    "name": "Game Activity",
+    "description": "Creates a GameActivity game with a native renderer",
+    "version": "1.0",
+    "parameters": {
+        "required": {
+            "appName": {
+                "identifier": "APP_NAME"
+            },
+            "packageName": {
+                "identifier": "PACKAGE_NAME"
+            },
+            "saveLocation": {
+                "identifier": "SAVE_LOCATION"
+            }
+        },
+        "optional": {
+            "language": {
+                "identifier": "LANGUAGE"
+            },
+            "minsdk": {
+                "identifier": "MIN_SDK"
+            }
+        }
+    },
+    "system": {
+        "agpVersion": {
+            "identifier": "AGP_VERSION"
+        },
+        "kotlinVersion": {
+            "identifier": "KOTLIN_VERSION"
+        },
+        "gradleVersion": {
+            "identifier": "GRADLE_VERSION"
+        },
+        "compileSdk": {
+            "identifier": "COMPILE_SDK"
+        },
+        "targetSdk": {
+            "identifier": "TARGET_SDK"
+        }
+    },
+    "ide": {
+        "gradleDsl": true,
+        "native": true,
+        "gameActivity": true
+    }
+}

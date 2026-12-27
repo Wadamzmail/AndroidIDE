@@ -1,0 +1,55 @@
+plugins {
+	`kotlin-dsl`
+	`maven-publish`
+}
+
+group = "dev.mutwakil.androidide.plugins"
+version = "1.0.0"
+
+dependencies {
+	// AGP is provided at runtime by the plugin project's own `com.android.application`,
+	// and on-device plugin builds use the tooling AGP (`agp-tooling`), which is what
+	// the harvested localMvnRepository ships. Keep it compileOnly so the published
+	// POM stays dependency-free: forcing it as a transitive would make the coordinate
+	// unresolvable offline whenever the harvested AGP differs from a pinned version.
+	compileOnly(libs.tooling.agp)
+
+	// Test-only, so it never reaches the published POM the on-device build resolves.
+	testImplementation(libs.tests.junit.jupiter)
+	testImplementation(libs.tests.google.truth)
+	testRuntimeOnly(libs.tests.junit.platformLauncher)
+}
+
+tasks.withType<Test>().configureEach {
+	useJUnitPlatform()
+}
+
+gradlePlugin {
+	plugins {
+		create("pluginBuilder") {
+			id = "dev.mutwakil.androidide.plugins.build"
+			implementationClass = "dev.mutwakil.androidide.plugins.build.PluginBuilder"
+			displayName = "AndroidIDE Plugin Builder"
+			description = "Gradle plugin for building AndroidIDE plugins"
+		}
+	}
+}
+
+publishing {
+	repositories {
+		maven {
+			name = "pluginMavenRepo"
+			url = uri(layout.buildDirectory.dir("plugin-maven-repo"))
+		}
+	}
+}
+
+// Ship POMs only (parity with the harvested repo); marker/plugin resolution works off POMs.
+tasks.withType<GenerateModuleMetadata>().configureEach { enabled = false }
+
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
+	compilerOptions {
+		apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_1)
+		languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_1)
+	}
+}

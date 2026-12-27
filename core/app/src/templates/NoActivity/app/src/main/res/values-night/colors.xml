@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="brand_primary">#B9C3FF</color>
+	<color name="brand_on_primary">#0B1A5E</color>
+	<color name="brand_primary_container">#1A276D</color>
+	<color name="brand_on_primary_container">#DCE1FF</color>
+	<color name="brand_accent">#00BE00</color>
+	<color name="brand_on_accent">#FFFFFF</color>
+	<color name="brand_secondary_container">#1A276D</color>
+	<color name="brand_on_secondary_container">#FFFFFF</color>
+	<color name="brand_tertiary">#B9C3FF</color>
+	<color name="brand_outline">#90909A</color>
+	<color name="surface_background">#121212</color>
+	<color name="on_surface">#FFFFFF</color>
+</resources>

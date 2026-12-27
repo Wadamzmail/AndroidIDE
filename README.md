@@ -95,6 +95,18 @@ See the [contributing guide](./CONTRIBUTING.md).
 
 For translations, visit the [Crowdin project page](https://crowdin.com/project/androidide).
 
+## Special thanks to Code on the Go
+
+A large part of what AndroidIDE-Dev can do today comes from the team behind [Code on the Go](https://github.com/appdevforall/CodeOnTheGo), by [App Dev for All](https://github.com/appdevforall):
+
+- The plugin system: `plugin-api`, `plugin-manager` and the plugin builder
+- The plugins and templates in [appdevforall/addons](https://github.com/appdevforall/addons)
+- The `.ait` template format and most of the built-in project templates
+- Plugin terminal sessions
+- The bundled SQLite build used by the code index, and many fixes to the editor and language support
+
+Thank you for keeping the project moving, for building it in the open, and for the care that shows in the code, the tests and the documentation. This project stands on your work.
+
 ## Thanks to
 
 - [Rosemoe](https://github.com/Rosemoe) for the
