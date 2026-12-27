@@ -22,7 +22,11 @@ import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.tasks.createJobCancelChecker
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaIdeApi
+import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.components.KaScopeKind
+import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
 import org.jetbrains.kotlin.com.intellij.openapi.util.TextRange
 import org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace
 import org.jetbrains.kotlin.diagnostics.WhenMissingCase
@@ -120,13 +124,24 @@ private fun whenExpressionsAround(
 		.sortedByDescending { it.textRange.startOffset }
 		.filter { it.closeBrace != null && it.openBrace != null && it.elseExpression == null && it.entries.none { entry -> entry.isElse } }
 
-private fun branchEdits(
+@OptIn(KaExperimentalApi::class)
+private fun KaSession.branchEdits(
 	file: KtFile,
 	whenExpression: KtWhenExpression,
 	missing: List<WhenMissingCase>,
 ): List<TextEdit> {
 	val closeBrace = whenExpression.closeBrace ?: return emptyList()
-	val names = CaseNames(file)
+	val scopeContext = file.scopeContext(whenExpression)
+	// Declared nearer than the file: locals, parameters, and members, inherited ones too.
+	val nearer =
+		scopeContext.compositeScope {
+			it is KaScopeKind.LocalScope || it is KaScopeKind.TypeScope || it is KaScopeKind.StaticMemberScope ||
+				it is KaScopeKind.TypeParameterScope
+		}
+	val names =
+		CaseNames(file) { name, fqName ->
+			nearer.callables(name).any() || nearer.classifiers(name).any { (it as? KaClassLikeSymbol)?.classId?.asSingleFqName() != fqName }
+		}
 	val conditions = missing.map { conditionOf(it, names) }
 	// `else` covers the rest too, so naming some cases beside it would only be noise.
 	val branches = if (null in conditions) listOf("else") else conditions.filterNotNull().distinct()
@@ -176,6 +191,8 @@ private fun conditionOf(
 /** Writes names as short as the imports of [file] allow, and collects the [imports] that takes. */
 private class CaseNames(
 	private val file: KtFile,
+	/** Whether something other than the given declaration has its name where the branches go. */
+	private val isShadowed: (Name, FqName) -> Boolean,
 ) {
 	val imports = linkedSetOf<String>()
 
@@ -198,7 +215,9 @@ private class CaseNames(
 			return renderPath(listOf(name) + segments.drop(count))
 		}
 		val outermost = segments.first()
-		if (outermost.asString() in declared || explicitImports.any { it.second == outermost }) {
+		if (outermost.asString() in declared || explicitImports.any { it.second == outermost } ||
+			isShadowed(outermost, packageName.child(outermost))
+		) {
 			return renderPath(packageName.pathSegments() + segments)
 		}
 		imports += packageName.child(outermost).asString()
@@ -209,10 +228,10 @@ private class CaseNames(
 		fqName: FqName,
 		isTopLevel: Boolean,
 	): Name? {
-		explicitImports.firstOrNull { it.first == fqName }?.let { return it.second }
+		explicitImports.firstOrNull { it.first == fqName }?.let { (_, name) -> return name.takeUnless { isShadowed(it, fqName) } }
 		val name = fqName.shortName()
 		// Something else has the name, and wins over a star import and the package.
-		if (explicitImports.any { it.second == name }) return null
+		if (explicitImports.any { it.second == name } || isShadowed(name, fqName)) return null
 		val parent = fqName.parent()
 		if (isTopLevel && parent == file.packageFqName) return name
 		if (name.asString() in declared) return null

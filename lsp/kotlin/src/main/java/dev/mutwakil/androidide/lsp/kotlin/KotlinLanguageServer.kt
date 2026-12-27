@@ -32,7 +32,7 @@ import dev.mutwakil.androidide.indexing.IndexWriteSettings
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.api.ILanguageServer
 import dev.mutwakil.androidide.lsp.api.IServerSettings
-import dev.mutwakil.androidide.lsp.kotlin.compiler.CompilationEnvironment
+import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.compiler.Compiler
 import dev.mutwakil.androidide.lsp.kotlin.compiler.KotlinModuleLayout
 import dev.mutwakil.androidide.lsp.kotlin.compiler.KotlinProjectModel
@@ -41,7 +41,7 @@ import dev.mutwakil.androidide.lsp.kotlin.completion.KotlinSnippetRepository
 import dev.mutwakil.androidide.lsp.kotlin.completion.codeComplete
 import dev.mutwakil.androidide.lsp.kotlin.format.KotlinCodeFormatter
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findDefinitionAt
-import dev.mutwakil.androidide.lsp.kotlin.navigation.findJavaDeclaration
+import dev.mutwakil.androidide.lsp.kotlin.navigation.findJavaDeclarationIn
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findUsagesAt
 import dev.mutwakil.androidide.lsp.kotlin.selection.expandSelectionOf
 import dev.mutwakil.androidide.lsp.kotlin.signaturehelp.doSignatureHelp
@@ -218,8 +218,8 @@ class KotlinLanguageServer : ILanguageServer {
 		this.compiler?.updateLanguageClient(client)
 	}
 
-	/** Returns the [CompilationEnvironment] responsible for [file], or null if the compiler is not ready. */
-	internal fun compilationEnvironmentFor(file: Path): CompilationEnvironment? = compiler?.compilationEnvironmentFor(file)
+	/** Returns the environment responsible for [file], or null if the compiler is not ready. */
+	internal fun compilationEnvironmentFor(file: Path): AbstractCompilationEnvironment? = compiler?.compilationEnvironmentFor(file)
 
 	private val _projectUpdates = MutableStateFlow(0L)
 
@@ -395,8 +395,8 @@ class KotlinLanguageServer : ILanguageServer {
 		declaration: JavaDeclaration,
 		cancelChecker: ICancelChecker,
 	): Location? {
-		val environment = compiler?.compilationEnvironmentFor(file) ?: return null
-		return context(environment) { findJavaDeclaration(file, declaration, cancelChecker) }
+		val environment = compilationEnvironmentFor(file) ?: return null
+		return context(environment) { findJavaDeclarationIn(file, declaration, cancelChecker) }
 	}
 
 	override suspend fun expandSelection(params: ExpandSelectionParams): Range {

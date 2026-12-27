@@ -1,15 +1,27 @@
 package dev.mutwakil.androidide.lsp.kotlin.navigation
 
 import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.lsp.kotlin.KotlinLanguageServer
 import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
 import dev.mutwakil.androidide.lsp.models.JavaDeclaration
 import dev.mutwakil.androidide.lsp.models.JavaDeclaration.Companion.CONSTRUCTOR
 import dev.mutwakil.androidide.progress.ICancelChecker
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class JavaDeclarationLookupTest : KtLspTest() {
 	override val enableParserEventSystem = true
+
+	/** The real request, on this test's environment instead of a project's. */
+	private val server by lazy {
+		mockk<KotlinLanguageServer> {
+			every { compilationEnvironmentFor(any()) } returns env
+			coEvery { findJavaDeclaration(any(), any(), any()) } answers { callOriginal() }
+		}
+	}
 
 	private val text =
 		"""
@@ -39,6 +51,10 @@ class JavaDeclarationLookupTest : KtLspTest() {
 		}
 
 		fun String.shout() = uppercase()
+
+		fun on(date: java.util.Date) = 1
+
+		fun on(date: java.sql.Date) = 2
 		""".trimIndent()
 
 	/** The source text from the found place to the end of its line. */
@@ -52,7 +68,7 @@ class JavaDeclarationLookupTest : KtLspTest() {
 		val file = env.sourceRoots.first().resolve("User.kt")
 		val types = if (member == null || !isMethod) null else parameters.toList()
 		val declaration = JavaDeclaration(classes.split('.'), member, types)
-		val location = runBlocking { context(env) { findJavaDeclaration(file, declaration, ICancelChecker.NOOP) } } ?: return null
+		val location = runBlocking { server.findJavaDeclaration(file, declaration, ICancelChecker.NOOP) } ?: return null
 		assertThat(location.file).isEqualTo(file)
 		return text.substring(location.range.start.index).lineSequence().first()
 	}
@@ -77,6 +93,17 @@ class JavaDeclarationLookupTest : KtLspTest() {
 		assertThat(find("User.Address", "move", "T")).startsWith("move(to")
 		assertThat(find("User", CONSTRUCTOR, "int")).startsWith("constructor(id")
 		assertThat(find("User", CONSTRUCTOR, "String", "boolean")).startsWith("(val name")
+	}
+
+	@Test
+	fun `tells types of the same simple name apart`() {
+		assertThat(find("Tools", "on", "java.util.Date")).endsWith("= 1")
+		assertThat(find("Tools", "on", "java.sql.Date")).endsWith("= 2")
+	}
+
+	@Test
+	fun `finds a member whose parameters are unknown`() {
+		assertThat(find("User", "greet", isMethod = false)).startsWith("greet(times")
 	}
 
 	@Test

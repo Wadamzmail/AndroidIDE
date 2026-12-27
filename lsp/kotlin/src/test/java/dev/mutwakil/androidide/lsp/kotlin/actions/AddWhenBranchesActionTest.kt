@@ -6,13 +6,16 @@ import dev.mutwakil.androidide.progress.ICancelChecker
 import org.junit.Test
 
 class AddWhenBranchesActionTest : KtLspTest() {
+	private var files = 0
+
 	/** Runs the action at the `|` of [marked] and applies its edits in order, as the editor does. */
 	private fun run(marked: String): String {
 		val source = marked.trimIndent()
 		val caret = source.indexOf('|').also { check(it >= 0) }
 		val text = source.removeRange(caret, caret + 1)
-		createSourceFile("Main.kt", text)
-		val path = env.sourceRoots.first().resolve("Main.kt")
+		val name = "Main${files++}.kt"
+		createSourceFile(name, text)
+		val path = env.sourceRoots.first().resolve(name)
 		return AddWhenBranchesAction().computeEdits(env, path, caret, ICancelChecker.NOOP).fold(text) { result, edit ->
 			result.replaceRange(edit.range.start.index, edit.range.end.index, edit.newText)
 		}
@@ -185,6 +188,51 @@ class AddWhenBranchesActionTest : KtLspTest() {
 			}
 			""",
 		)
+	}
+
+	@Test
+	fun `qualifies a class whose name a nearer declaration has`() {
+		assertBecomes(
+			"""
+			package p
+			enum class Color { RED }
+			fun f(c: Color, Color: String) = when (c) {|}
+			""",
+			"""
+			package p
+			enum class Color { RED }
+			fun f(c: Color, Color: String) = when (c) {
+				p.Color.RED -> TODO()
+			}
+			""",
+		)
+		assertBecomes(
+			"""
+			package q
+			enum class Color { RED }
+			open class Base { val Color = "" }
+			class A : Base() {
+				fun f(c: q.Color) = when (c) {|}
+			}
+			""",
+			"""
+			package q
+			enum class Color { RED }
+			open class Base { val Color = "" }
+			class A : Base() {
+				fun f(c: q.Color) = when (c) {
+					q.Color.RED -> TODO()
+				}
+			}
+			""",
+		)
+	}
+
+	@Test
+	fun `escapes a keyword in an import`() {
+		createSourceFile("Other.kt", "package other.`when`\nenum class Color { RED }\nval color = Color.RED")
+		assertThat(run("package p\n\nimport other.`when`.color\n\nfun f() = when (color) {|}"))
+			.isEqualTo("package p\n\nimport other.`when`.Color\nimport other.`when`.color\n\nfun f() = when (color) {\n\tColor.RED -> TODO()\n}")
 	}
 
 	@Test

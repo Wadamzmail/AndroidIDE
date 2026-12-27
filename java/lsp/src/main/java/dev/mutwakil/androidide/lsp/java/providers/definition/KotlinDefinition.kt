@@ -31,27 +31,24 @@ object JavaDeclarations {
 	/** [element] must be a class or a member of one. */
 	@JvmStatic
 	fun describe(element: Element): JavaDeclaration {
+		// javac makes a class of any member it cannot find, such as a method whose arguments match no overload.
+		val isUnknownMember = element.asType().kind == TypeKind.ERROR && element.enclosingElement is TypeElement
 		val classes =
-			generateSequence(element, Element::getEnclosingElement)
+			generateSequence(if (isUnknownMember) element.enclosingElement else element, Element::getEnclosingElement)
 				.filterIsInstance<TypeElement>()
 				.mapTo(ArrayList()) { it.simpleName.toString() }
 				.asReversed()
 		return JavaDeclaration(
 			classNames = classes,
-			memberName = if (element is TypeElement) null else element.simpleName.toString(),
-			// An erroneous method is one whose arguments match no overload: any of them will do.
-			parameterTypes =
-				(element as? ExecutableElement)
-					?.takeUnless { it.asType().kind == TypeKind.ERROR }
-					?.parameters
-					?.map { simpleName(it.asType()) },
+			memberName = if (element is TypeElement && !isUnknownMember) null else element.simpleName.toString(),
+			parameterTypes = (element as? ExecutableElement)?.parameters?.map { typeName(it.asType()) },
 		)
 	}
 
-	private fun simpleName(type: TypeMirror): String =
+	private fun typeName(type: TypeMirror): String =
 		when (type) {
-			is ArrayType -> simpleName(type.componentType) + "[]"
-			is DeclaredType -> type.asElement().simpleName.toString()
+			is ArrayType -> typeName(type.componentType) + "[]"
+			is DeclaredType -> (type.asElement() as TypeElement).qualifiedName.toString()
 			is TypeVariable -> type.asElement().simpleName.toString()
 			else -> type.kind.name.lowercase()
 		}

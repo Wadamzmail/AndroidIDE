@@ -185,7 +185,9 @@ class KotlinStubsIntegrationTest {
 		) = assertThat(kotlinDefinition(code)).isEqualTo(KotlinDefinition(stub.toPath(), JavaDeclaration(classes, member, parameters)))
 
 		assertAsked("int i = stubs.User.LI|MIT;", listOf("User"), "LIMIT")
-		assertAsked("stubs.User u = null; u.pu|t(1, null, null);", listOf("User"), "put", listOf("T", "List", "int[]", "String[]"))
+		assertAsked("stubs.User u = null; u.pu|t(1, null, null);", listOf("User"), "put", listOf("T", "java.util.List", "int[]", "java.lang.String[]"))
+		assertAsked("stubs.User u = null; u.pu|t(1);", listOf("User"), "put")
+		assertAsked("stubs.User u = null; u.miss|ing();", listOf("User"), "missing")
 		assertAsked("stubs.User.Addr|ess a = null;", listOf("User", "Address"))
 		assertThat(kotlinDefinition("int local = 1; int b = loc|al;")).isNull()
 	}

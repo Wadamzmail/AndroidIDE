@@ -438,6 +438,7 @@ open class IDEEditor @JvmOverloads constructor(
 		val file = file ?: return
 
 		launchCancellableAsyncWithProgress(string.please_wait) { _, _ ->
+			val textVersion = text.documentVersion
 			val initialRange = cursorLSPRange
 			val result = safeGet("expand selection request") {
 				val params = ExpandSelectionParams(file.toPath(), initialRange)
@@ -445,7 +446,10 @@ open class IDEEditor @JvmOverloads constructor(
 			} ?: initialRange
 
 			withContext(Dispatchers.Main) {
-				setSelection(result)
+				// The result has the positions of the text it was asked for.
+				if (!isReleased && text.documentVersion == textVersion) {
+					setSelection(result)
+				}
 			}
 		}?.logError("expand selection request")
 	}

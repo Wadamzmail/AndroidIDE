@@ -5,7 +5,7 @@ package dev.mutwakil.androidide.lsp.models
  *
  * @property classNames The simple names of the class and those around it, outermost first.
  * @property memberName The method or field, [CONSTRUCTOR], or null for the class itself.
- * @property parameterTypes The simple names of the parameter types without type arguments, `[]` appended
+ * @property parameterTypes The qualified names of the parameter types without type arguments, `[]` appended
  *   for an array, or null when the member is a field or its parameters are unknown.
  */
 data class JavaDeclaration(

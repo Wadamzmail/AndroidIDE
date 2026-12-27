@@ -33,7 +33,7 @@ private val logger = LoggerFactory.getLogger("JavaDeclarationLookup")
  * the file has no such class, or could not be analyzed.
  */
 context(env: AbstractCompilationEnvironment)
-internal suspend fun findJavaDeclaration(
+internal suspend fun findJavaDeclarationIn(
 	file: Path,
 	declaration: JavaDeclaration,
 	cancelChecker: ICancelChecker,
@@ -93,13 +93,26 @@ private fun closestOverload(
 		if (parameters.size != parameterTypes.size) {
 			-1
 		} else {
-			parameters.indices.count { simpleName(parameters[it].type) == parameterTypes[it] }
+			parameters.indices.sumOf { likeness(typeName(parameters[it].type), parameterTypes[it]) }
 		}
 	}
 
-private fun simpleName(type: PsiType): String =
+private fun likeness(
+	type: String,
+	other: String,
+): Int =
+	when {
+		type == other -> 2
+
+		// One side could not resolve the type, and knows it only as written.
+		type.substringAfterLast('.') == other.substringAfterLast('.') -> 1
+
+		else -> 0
+	}
+
+private fun typeName(type: PsiType): String =
 	when (type) {
-		is PsiArrayType -> simpleName(type.componentType) + "[]"
-		is PsiClassType -> type.className.orEmpty()
+		is PsiArrayType -> typeName(type.componentType) + "[]"
+		is PsiClassType -> type.rawType().canonicalText
 		else -> type.canonicalText
 	}
