@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
 import org.slf4j.LoggerFactory
 import java.io.File
+import java.util.concurrent.CompletableFuture
 
 /** Builds what [ProjectViews] loads, without packaging an APK. */
 internal class PreviewBuild private constructor(
@@ -24,8 +25,7 @@ internal class PreviewBuild private constructor(
 ) {
 	private val variantName = variant.replaceFirstChar(Char::uppercase)
 
-	/** The build that runs for this one, if any. */
-	private var buildId: BuildId? = null
+	@Volatile
 	private var isCancelled = false
 
 	sealed interface Result {
@@ -61,15 +61,14 @@ internal class PreviewBuild private constructor(
 			val id = service.nextBuildId(BuildRunType.TaskRun)
 			val result =
 				try {
-					buildId = id
 					// A stage of its own, because cancelling the one of the service would skip its cleanup.
-					service.executeTasks(TaskExecutionMessage(paths, id)).thenApply { it }.await()
+					val execution = service.executeTasks(TaskExecutionMessage(paths, id)).thenApply { it }
+					cancelOnRequest(execution, id)
+					execution.await()
 				} catch (e: Exception) {
 					if (e is CancellationException) throw e
 					log.warn("Cannot run {}", paths, e)
 					null
-				} finally {
-					buildId = null
 				}
 			if (result?.failure == TaskExecutionResult.Failure.BUILD_IN_PROGRESS) continue
 			if (isCancelled || result?.failure == TaskExecutionResult.Failure.BUILD_CANCELLED) break
@@ -78,11 +77,24 @@ internal class PreviewBuild private constructor(
 		return Result.Cancelled
 	}
 
+	/** Stops this build, or waiting for another one, which goes on. */
 	fun cancel() {
 		isCancelled = true
-		// Another build may be running: one that this one waits for, or that started right after it.
-		val id = buildId ?: return
-		if (service.currentBuildId == id) runCatching { service.cancelCurrentBuild() }
+	}
+
+	/** Returns when [execution] ends. The service knows its [id] only a while after it was submitted. */
+	private suspend fun cancelOnRequest(
+		execution: CompletableFuture<*>,
+		id: BuildId,
+	) {
+		var isSent = false
+		while (!execution.isDone) {
+			if (isCancelled && !isSent && service.currentBuildId == id) {
+				isSent = true
+				runCatching { service.cancelCurrentBuild() }
+			}
+			delay(POLL_MILLIS)
+		}
 	}
 
 	companion object {
@@ -112,14 +124,16 @@ internal class PreviewBuild private constructor(
 				?: projects.getAndroidAppModules().firstOrNull { app -> app.getCompileModuleProjects().any { it.path == owner.path } }
 		}
 
-		/** The tasks of [available] that write the variant's dex files. A minified variant has none, so it is assembled. */
+		/** The tasks of [available] that write the variant's dex files and native libraries. A minified variant has none, so it is assembled. */
 		fun dexTasks(
 			available: Collection<String>,
 			variantName: String,
 			assembleTask: String,
 		): List<String> {
 			val name = Regex("merge(Ext|Lib|Project)?Dex${Regex.escape(variantName)}")
-			return available.filter(name::matches).distinct().ifEmpty { listOf(assembleTask) }
+			val dex = available.filter(name::matches).distinct().ifEmpty { return listOf(assembleTask) }
+			// For views that load a native library.
+			return dex + listOf("merge${variantName}NativeLibs").filter { it in available }
 		}
 	}
 }

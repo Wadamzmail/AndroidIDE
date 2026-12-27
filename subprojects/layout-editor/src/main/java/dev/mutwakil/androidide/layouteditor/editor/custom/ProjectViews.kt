@@ -69,17 +69,20 @@ object ProjectViews {
 		built: PreviewBuild.Result.Success? = null,
 	) {
 		sources = SourceViews(sourceRoots(layoutFile))
-		val build = BuildOutput.find(layoutFile, PreviewBuild.targetOf(layoutFile))
-		if (build == null) {
-			loaded = null
+		val outputs = BuildOutput.find(layoutFile, PreviewBuild.targetOf(layoutFile))
+		// If the newest one cannot be loaded, such as after a build that failed, an older one may be.
+		for ((i, output) in outputs.withIndex()) {
+			val finished = built.takeIf { i == 0 }
+			val key = "${keyOf(output.code)}-${output.linkedResources?.lastModified()}"
+			if (finished == null && loaded?.key == key) return
+			val build =
+				runCatching { load(context.applicationContext, output, key, finished) }
+					.onFailure { Log.w(TAG, "Cannot load ${output.code}", it) }
+					.getOrNull() ?: continue
+			loaded = build
 			return
 		}
-		val key = "${keyOf(build.code)}-${build.linkedResources?.lastModified()}"
-		if (built == null && loaded?.key == key) return
-		loaded =
-			runCatching { load(context.applicationContext, build, key, built) }
-				.onFailure { Log.w(TAG, "Cannot load ${build.code}", it) }
-				.getOrNull()
+		loaded = null
 	}
 
 	fun clear() {
@@ -104,18 +107,21 @@ object ProjectViews {
 	): LoadedBuild? {
 		// Copies, because the next build writes over the files while they are mapped.
 		val cache = File(context.cacheDir, "layout-editor")
-		val dir = File(cache, keyOf(build.code)).apply { mkdirs() }
-		deleteOthers(cache, dir)
-		val code = build.code.mapIndexed { i, file -> copy(file, File(dir, "$i.${file.extension}")) }
+		val dir = File(cache, keyOf(build.code))
 
 		// The ids in the code are those of the resources it was built with. Of dex files, those are known
 		// if they were linked before it, or in the same build.
 		val linked = build.linkedResources
-		val original = if (build.isApk) code.single() else File(dir, ORIGINAL_RESOURCES)
-		if (!original.exists()) {
+		val dexResources = File(dir, ORIGINAL_RESOURCES)
+		if (!build.isApk && !dexResources.exists()) {
 			if (linked == null || built?.hasCode != true && linked.lastModified() > build.modified) return null
-			copy(linked, original)
+			dir.mkdirs()
+			copy(linked, dexResources)
 		}
+		dir.mkdirs()
+		deleteOthers(cache, dir)
+		val code = build.code.mapIndexed { i, file -> copy(file, File(dir, "$i.${file.extension}")) }
+		val original = if (build.isApk) code.single() else dexResources
 		val base = resourcesOf(context, original) ?: return null
 		val latest =
 			linked
@@ -126,12 +132,15 @@ object ProjectViews {
 
 		// The parent has the framework only. AndroidX must come from the build, not from the IDE, to match
 		// the resource ids in it.
-		val libraries = Build.SUPPORTED_ABIS.joinToString(File.pathSeparator) { "${code.first().path}!/lib/$it" }
+		val libraries =
+			Build.SUPPORTED_ABIS.flatMap { abi ->
+				if (build.isApk) listOf("${code.single().path}!/lib/$abi") else build.nativeLibraries.filter { it.name == abi }.map { it.path }
+			}
 		val classLoader =
 			DexClassLoader(
 				code.joinToString(File.pathSeparator) { it.path },
 				null,
-				libraries.takeIf { build.isApk },
+				libraries.joinToString(File.pathSeparator),
 				View::class.java.classLoader,
 			)
 		val resourcesModified = if (latest == null) original.lastModified() else linked.lastModified()
@@ -158,7 +167,7 @@ object ProjectViews {
 		return marker.lastModified()
 	}
 
-	/** Frees the space of other builds, but keeps the resources that the last ones were compiled with. */
+	/** Frees the space of other builds, but keeps the resources that the last ones were compiled with, and when they were checked. */
 	private fun deleteOthers(
 		cache: File,
 		dir: File,
@@ -166,10 +175,10 @@ object ProjectViews {
 		val others = cache.listFiles().orEmpty().filter { it != dir }.sortedByDescending { it.lastModified() }
 		for ((i, other) in others.withIndex()) {
 			val files = other.listFiles().orEmpty()
-			if (i >= KEPT_BUILDS || files.none { it.name == ORIGINAL_RESOURCES }) {
+			if (i >= KEPT_BUILDS) {
 				other.deleteRecursively()
 			} else {
-				files.filter { it.name != ORIGINAL_RESOURCES }.forEach { it.delete() }
+				files.filter { it.name != ORIGINAL_RESOURCES && it.extension != "time" }.forEach { it.delete() }
 			}
 		}
 	}

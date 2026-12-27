@@ -29,7 +29,7 @@ class BuildOutputTest {
 
 	@Test
 	fun `nothing is found before the first build`() {
-		assertThat(BuildOutput.find(layout)).isNull()
+		assertThat(BuildOutput.find(layout)).isEmpty()
 	}
 
 	@Test
@@ -39,7 +39,7 @@ class BuildOutputTest {
 		file("app/build/outputs/apk/release/app-release.apk", 9_000)
 		file("app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk", 9_000)
 
-		assertThat(BuildOutput.find(layout)!!.code).containsExactly(expected)
+		assertThat(BuildOutput.find(layout).first().code).containsExactly(expected)
 	}
 
 	@Test
@@ -47,7 +47,7 @@ class BuildOutputTest {
 		val expected = file("app/build/outputs/apk/free/debug/app-free-debug.apk")
 		val resources = file("app/build/intermediates/linked_resources_binary_format/freeDebug/processFreeDebugResources/linked.ap_")
 
-		val build = BuildOutput.find(file("libs/ui/src/main/res/layout/row.xml"))!!
+		val build = BuildOutput.find(file("libs/ui/src/main/res/layout/row.xml")).first()
 		assertThat(build.code).containsExactly(expected)
 		assertThat(build.linkedResources).isEqualTo(resources)
 	}
@@ -57,11 +57,23 @@ class BuildOutputTest {
 		file("app/build/outputs/apk/debug/app-debug.apk", 5_000)
 		val libraries = file("app/build/intermediates/dex/debug/mergeExtDexDebug/classes.dex", 1_000)
 		val sources = file("app/build/intermediates/dex/debug/mergeProjectDexDebug/3/classes.dex", 9_000)
+		val native = file("app/build/intermediates/merged_native_libs/debug/mergeDebugNativeLibs/out/lib/arm64-v8a/liba.so").parentFile
 		file("app/build/intermediates/dex/debugAndroidTest/mergeProjectDexDebugAndroidTest/0/classes.dex", 9_500)
 
-		val build = BuildOutput.find(layout)!!
+		val build = BuildOutput.find(layout).first()
 		assertThat(build.code).containsExactly(libraries, sources)
 		assertThat(build.isApk).isFalse()
+		assertThat(build.nativeLibraries).containsExactly(native)
+	}
+
+	@Test
+	fun `the APK is left as a second choice, and libraries alone are none`() {
+		val apk = file("app/build/outputs/apk/debug/app-debug.apk", 5_000)
+		file("app/build/intermediates/dex/debug/mergeExtDexDebug/classes.dex", 9_000)
+		assertThat(BuildOutput.find(layout).map { it.code }).containsExactly(listOf(apk))
+
+		file("app/build/intermediates/dex/debug/mergeProjectDexDebug/0/classes.dex", 9_000)
+		assertThat(BuildOutput.find(layout).map { it.isApk }).containsExactly(false, true).inOrder()
 	}
 
 	@Test
@@ -69,7 +81,7 @@ class BuildOutputTest {
 		val apk = file("app/build/outputs/apk/debug/app-debug.apk", 5_000)
 		file("app/build/intermediates/dex/debug/mergeProjectDexDebug/0/classes.dex", 4_000)
 
-		assertThat(BuildOutput.find(layout)!!.code).containsExactly(apk)
+		assertThat(BuildOutput.find(layout).first().code).containsExactly(apk)
 	}
 
 	@Test
@@ -80,8 +92,8 @@ class BuildOutputTest {
 		val library = file("ui/src/main/res/layout/row.xml")
 		val buildDir = File(project.root, "app/build")
 
-		assertThat(BuildOutput.find(library, BuildTarget(buildDir, "release"))!!.code).containsExactly(expected)
-		assertThat(BuildOutput.find(library, BuildTarget(buildDir, "staging"))!!.isApk).isTrue()
+		assertThat(BuildOutput.find(library, BuildTarget(buildDir, "release")).first().code).containsExactly(expected)
+		assertThat(BuildOutput.find(library, BuildTarget(buildDir, "staging")).first().isApk).isTrue()
 	}
 
 	@Test
@@ -95,10 +107,10 @@ class BuildOutputTest {
 
 	@Test
 	fun `only the tasks that merge the variant's dex files are run`() {
-		val tasks = listOf("mergeExtDexDebug", "mergeLibDexDebug", "mergeProjectDexDebug", "mergeExtDexDebugAndroidTest", "mergeDebugAssets", "mergeDexRelease")
+		val tasks = listOf("mergeExtDexDebug", "mergeLibDexDebug", "mergeProjectDexDebug", "mergeExtDexDebugAndroidTest", "mergeDebugAssets", "mergeDebugNativeLibs", "mergeDexRelease")
 
 		assertThat(PreviewBuild.dexTasks(tasks, "Debug", "assembleDebug"))
-			.containsExactly("mergeExtDexDebug", "mergeLibDexDebug", "mergeProjectDexDebug")
+			.containsExactly("mergeExtDexDebug", "mergeLibDexDebug", "mergeProjectDexDebug", "mergeDebugNativeLibs")
 		assertThat(PreviewBuild.dexTasks(tasks, "Minified", "assembleMinified")).containsExactly("assembleMinified")
 	}
 }

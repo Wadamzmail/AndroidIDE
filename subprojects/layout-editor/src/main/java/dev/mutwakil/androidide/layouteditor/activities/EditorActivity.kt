@@ -1,6 +1,7 @@
 package dev.mutwakil.androidide.layouteditor.activities
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -13,6 +14,7 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.viewModels
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.widget.PopupMenu
@@ -30,6 +32,7 @@ import dev.mutwakil.androidide.utils.flashInfo
 import dev.mutwakil.androidide.utils.getCreatedTime
 import dev.mutwakil.androidide.utils.getLastModifiedTime
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.mutwakil.androidide.layouteditor.BaseActivity
@@ -45,6 +48,7 @@ import dev.mutwakil.androidide.layouteditor.editor.DeviceConfiguration
 import dev.mutwakil.androidide.layouteditor.editor.DeviceSize
 import dev.mutwakil.androidide.layouteditor.editor.convert.ConvertImportedXml
 import dev.mutwakil.androidide.layouteditor.editor.custom.PreviewBuild
+import dev.mutwakil.androidide.layouteditor.editor.custom.PreviewBuildModel
 import dev.mutwakil.androidide.layouteditor.editor.custom.ProjectViews
 import dev.mutwakil.androidide.layouteditor.managers.DrawableManager
 import dev.mutwakil.androidide.layouteditor.managers.IdManager.clear
@@ -86,6 +90,8 @@ class EditorActivity : BaseActivity() {
 	private var originalDesignXml: String? = null
     private var currentLayoutBasePath: String? = null
 	private var openedLayout: LayoutFile? = null
+	private val previewBuilds by viewModels<PreviewBuildModel>()
+	private var buildProgress: Dialog? = null
 
 	private val onBackPressedCallback =
 		object : OnBackPressedCallback(true) {
@@ -136,6 +142,7 @@ class EditorActivity : BaseActivity() {
 		setupStructureView()
 		setupDrawerNavigationRail()
 		setToolbarButtonOnClickListener(binding)
+		observeBuild()
 
 		// todo extract file_key to layouteditor constants and use it in both modules.
 		// todo extract replace 0 date with actual value.
@@ -577,6 +584,7 @@ class EditorActivity : BaseActivity() {
 
 	override fun onDestroy() {
 		super.onDestroy()
+		buildProgress?.dismiss()
 		projectManager.closeProject()
 		if (isFinishing) ProjectViews.clear()
 	}
@@ -734,6 +742,8 @@ class EditorActivity : BaseActivity() {
 
 	/** Offers to build the project's views if they are not up to date, and refreshes their attributes. */
 	private suspend fun updateCustomViews(layoutFile: LayoutFile, build: PreviewBuild) {
+		// Started before this activity was created again. It loads the views when it ends.
+		if (previewBuilds.running.value != null) return
 		val classNames = binding.editorLayout.customViews().map { it.className }.distinct()
 		if (classNames.isEmpty()) return
 
@@ -761,38 +771,41 @@ class EditorActivity : BaseActivity() {
 		MaterialAlertDialogBuilder(this)
 			.setTitle(string.layout_editor_build_title)
 			.setMessage(string.layout_editor_build_message)
-			.setPositiveButton(string.yes) { _, _ -> lifecycleScope.launch { buildCustomViews(layoutFile, build) } }
+			.setPositiveButton(string.yes) { _, _ -> previewBuilds.start(layoutFile, build) }
 			.setNegativeButton(string.no, null)
 			.show()
 	}
 
-	private suspend fun buildCustomViews(layoutFile: File, build: PreviewBuild) {
-		val progress =
-			MaterialAlertDialogBuilder(this)
-				.setTitle(string.layout_editor_building)
-				.setView(R.layout.dialog_layout_editor_build)
-				.setNegativeButton(string.cancel) { _, _ -> build.cancel() }
-				.setCancelable(false)
-				.show()
-		val result =
-			try {
-				val result = build.buildViews()
-				if (result is PreviewBuild.Result.Success) {
-					withContext(Dispatchers.IO) { ProjectViews.prepare(this@EditorActivity, layoutFile, result) }
-				}
-				result
-			} finally {
-				progress.dismiss()
+	private fun observeBuild() {
+		lifecycleScope.launch {
+			previewBuilds.running.collect { build ->
+				buildProgress?.dismiss()
+				buildProgress = if (build == null) null else showBuildProgress()
 			}
+		}
+		lifecycleScope.launch {
+			previewBuilds.finished.filterNotNull().collect { build ->
+				previewBuilds.consumeFinished()
+				onBuildFinished(build)
+			}
+		}
+	}
 
-		// After a failure the views stay as they are: the default, or the last build.
-		when (result) {
-			is PreviewBuild.Result.Success -> {
-				binding.editorLayout.reload()
-				if (binding.editorLayout.hasUnavailableViews()) flashInfo(getString(string.layout_editor_views_not_created))
-			}
-			PreviewBuild.Result.Failed -> flashError(getString(string.layout_editor_build_failed))
-			PreviewBuild.Result.Cancelled -> Unit
+	private fun showBuildProgress(): Dialog =
+		MaterialAlertDialogBuilder(this)
+			.setTitle(string.layout_editor_building)
+			.setView(R.layout.dialog_layout_editor_build)
+			.setNegativeButton(string.cancel) { _, _ -> previewBuilds.cancel() }
+			.setCancelable(false)
+			.show()
+
+	private fun onBuildFinished(build: PreviewBuildModel.Finished) {
+		if (!build.isSuccessful) {
+			// The views stay as they are: the default, or the last build.
+			flashError(getString(string.layout_editor_build_failed))
+		} else if (openedLayout?.path == build.layoutFile.path) {
+			binding.editorLayout.reload()
+			if (binding.editorLayout.hasUnavailableViews()) flashInfo(getString(string.layout_editor_views_not_created))
 		}
 	}
 

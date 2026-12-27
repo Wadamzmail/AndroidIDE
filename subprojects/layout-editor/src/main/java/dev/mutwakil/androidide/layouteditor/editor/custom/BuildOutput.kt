@@ -14,6 +14,8 @@ internal class BuildOutput(
 	val code: List<File>,
 	/** The resources of the same variant as they were linked last, which can be after [code] was built. */
 	val linkedResources: File?,
+	/** The directories with the native libraries of each ABI, if [code] does not have them. */
+	val nativeLibraries: List<File>,
 	private val variant: String,
 ) {
 	private val isDebug = variant.endsWith("debug", ignoreCase = true)
@@ -23,39 +25,38 @@ internal class BuildOutput(
 	val modified: Long = code.maxOf { it.lastModified() }
 
 	companion object {
-		private val DEBUG_THEN_NEWEST = compareBy<BuildOutput> { it.isDebug }.thenBy { it.modified }
+		private val DEBUG_THEN_NEWEST = compareByDescending<BuildOutput> { it.isDebug }.thenByDescending { it.modified }
 
 		/**
-		 * The newest output of [target]'s variant, or else of its app. Without a [target], it is the one of
-		 * the module that has [layoutFile], or else of the project. A debug one goes first.
+		 * The outputs of [target]'s app, those of its variant first. Without a [target], they are the ones of
+		 * the module that has [layoutFile], or else of the project. Debug ones go first, and then newer ones.
 		 */
 		fun find(
 			layoutFile: File,
 			target: BuildTarget? = null,
-		): BuildOutput? {
+		): List<BuildOutput> {
 			if (target != null) {
-				val outputs = outputsIn(target.buildDir).toList()
-				return outputs.filter { it.variant == target.variant }.maxByOrNull { it.modified } ?: outputs.maxWithOrNull(DEBUG_THEN_NEWEST)
+				val outputs = outputsIn(target.buildDir)
+				return outputs.sortedByDescending { it.variant == target.variant }
 			}
 			val parents = generateSequence(layoutFile.absoluteFile.parentFile) { it.parentFile }.toList()
-			val module = parents.firstOrNull { it.name == "src" }?.parentFile ?: return null
-			newestIn(module)?.let { return it }
+			val module = parents.firstOrNull { it.name == "src" }?.parentFile ?: return emptyList()
+			outputsIn(File(module, "build")).ifEmpty { null }?.let { return it }
 
 			val root =
 				parents.lastOrNull { File(it, "settings.gradle").isFile || File(it, "settings.gradle.kts").isFile }
-					?: return null
+					?: return emptyList()
 			return root
 				.walkTopDown()
 				.maxDepth(3)
 				.onEnter { it == root || (it.name != "build" && it.name != "src" && !it.name.startsWith(".")) }
 				.filter { File(it, "build").isDirectory }
-				.mapNotNull(::newestIn)
-				.maxWithOrNull(DEBUG_THEN_NEWEST)
+				.flatMap { outputsIn(File(it, "build")) }
+				.sortedWith(DEBUG_THEN_NEWEST)
+				.toList()
 		}
 
-		private fun newestIn(module: File): BuildOutput? = outputsIn(File(module, "build")).maxWithOrNull(DEBUG_THEN_NEWEST)
-
-		private fun outputsIn(buildDir: File): Sequence<BuildOutput> = apksIn(buildDir) + dexIn(buildDir)
+		private fun outputsIn(buildDir: File): List<BuildOutput> = (apksIn(buildDir) + dexIn(buildDir)).sortedWith(DEBUG_THEN_NEWEST).toList()
 
 		private fun apksIn(buildDir: File): Sequence<BuildOutput> =
 			sequenceOf("outputs/apk", "intermediates/apk")
@@ -79,14 +80,25 @@ internal class BuildOutput(
 				.orEmpty()
 				.asSequence()
 				.map { dir -> dir.name to dir.walkTopDown().filter { it.isFile && it.extension == "dex" }.sortedBy { it.path }.toList() }
-				.filter { (_, dex) -> dex.isNotEmpty() }
+				// Libraries alone are left by a build that failed before the app's own code.
+				.filter { (_, dex) -> dex.any { "mergeExtDex" !in it.path && "mergeLibDex" !in it.path } }
 				.map { (variant, dex) -> output(buildDir, variant, dex) }
 
 		private fun output(
 			buildDir: File,
 			variant: String,
 			code: List<File>,
-		) = BuildOutput(code, linkedResources(buildDir, variant), variant)
+		) = BuildOutput(code, linkedResources(buildDir, variant), nativeLibraries(buildDir, variant), variant)
+
+		private fun nativeLibraries(
+			buildDir: File,
+			variant: String,
+		): List<File> =
+			File(buildDir, "intermediates/merged_native_libs/$variant")
+				.walkTopDown()
+				.maxDepth(4)
+				.filter { it.isDirectory && it.parentFile?.name == "lib" }
+				.toList()
 
 		private fun linkedResources(
 			buildDir: File,
