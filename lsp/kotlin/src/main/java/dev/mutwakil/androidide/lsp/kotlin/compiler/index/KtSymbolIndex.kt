@@ -64,6 +64,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.StampedLock
+import kotlin.io.path.name
 import kotlin.io.path.pathString
 import kotlin.time.Duration.Companion.seconds
 
@@ -514,7 +515,8 @@ internal class KtSymbolIndex(
 	): VersionedKtFile {
 		val (path, version) = target
 		val content = FileManager.getDocumentContents(path)
-		val newKtFile = project.read { parser.createFile(path.pathString, content) }
+		// The name alone: Kotlin names the class of the top-level declarations after it. The path is in backingFilePath.
+		val newKtFile = project.read { parser.createFile(path.name, content) }
 		newKtFile.backingFilePath = path
 		beforeParsedDocumentPublished?.invoke()
 		// A close during the parse already ran invalidateCurrent, and a reopen may have published its own
