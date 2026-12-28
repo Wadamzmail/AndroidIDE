@@ -1288,5 +1288,6 @@
 	<string name="msg_sdk_sources_unreachable">No se pudo acceder al repositorio del SDK de Google. Comprueba tu conexión a Internet.</string>
 	<string name="msg_sdk_sources_downloaded">Código fuente de %1$s descargado</string>
 	<string name="msg_sdk_sources_failed">No se pudo descargar el código fuente de %1$s. Inténtalo de nuevo; si es posible, continuará donde se detuvo.</string>
+	<string name="msg_sdk_sources_busy">Aún se está descargando el código fuente de %1$s. Inténtalo de nuevo cuando termine.</string>
 	<string name="download">Descargar</string>
 </resources>

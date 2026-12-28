@@ -5,10 +5,15 @@ import android.app.Notification
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.sdk.SdkSourcePackage
 import dev.mutwakil.androidide.sdk.SdkSources
+import dev.mutwakil.androidide.utils.flashError
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.verify
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -72,5 +77,24 @@ class SdkSourcesDownloadServiceTest {
 			controller.destroy()
 		}
 		assertThat(isStopped.await(5, TimeUnit.SECONDS)).isTrue()
+	}
+
+	@Test
+	fun `says so when another download is asked for meanwhile`() {
+		mockkStatic("dev.mutwakil.androidide.utils.FlashbarUtilsKt")
+		every { flashError(any<String>()) } just Runs
+		SdkSourcesDownloadService.start(app, source)
+		val controller =
+			Robolectric.buildService(SdkSourcesDownloadService::class.java, shadowOf(app).nextStartedService).create().startCommand(0, 1)
+		try {
+			verify(exactly = 0) { flashError(any<String>()) }
+
+			SdkSourcesDownloadService.start(app, source.copy(platform = "android-36"))
+			controller.withIntent(shadowOf(app).nextStartedService).startCommand(0, 2)
+
+			verify(exactly = 1) { flashError(match<String> { "android-37.0" in it }) }
+		} finally {
+			controller.destroy()
+		}
 	}
 }

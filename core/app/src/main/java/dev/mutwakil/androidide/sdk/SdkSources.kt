@@ -60,7 +60,7 @@ class SdkSources(
 		if (!archives.isDirectory && !archives.mkdirs()) throw IOException("Cannot create $archives")
 		// The name has the checksum, so that parts of another revision are never joined.
 		val part = File(archives, "${source.platform}-${source.sha1}.part")
-		archives.listFiles { file -> file.name.startsWith("${source.platform}-") && file != part }?.forEach(File::delete)
+		archives.listFiles { file -> isPartOf(file, source.platform) && file != part }?.forEach(File::delete)
 		if (part.length() > source.size) part.delete()
 		if (part.length() < source.size) fetch(source, part, onProgress)
 		if (part.length() != source.size || sha1(part) != source.sha1) {
@@ -71,6 +71,12 @@ class SdkSources(
 		if (!part.renameTo(target)) throw IOException("Cannot create $target")
 		log.info("Downloaded {}", target)
 	}
+
+	/** The name of another platform can start with [platform] too. */
+	private fun isPartOf(
+		file: File,
+		platform: String,
+	) = file.extension == "part" && file.nameWithoutExtension.substringBeforeLast('-') == platform
 
 	private fun fetch(
 		source: SdkSourcePackage,
@@ -160,7 +166,7 @@ class SdkSources(
 					val sha1 = values["checksum"]
 					val url = values["url"]
 					// Both become file names.
-					val isSafe = listOf(platform, url, sha1).all { it != null && SAFE_NAME.matches(it) }
+					val isSafe = listOf(platform, url).all { it != null && SAFE_NAME.matches(it) } && sha1 != null && SHA1.matches(sha1)
 					if (size != null && sha1 != null && url != null && isSafe) packages += SdkSourcePackage(platform, url, size, sha1.lowercase())
 					platform = null
 				}
@@ -169,5 +175,6 @@ class SdkSources(
 		}
 
 		private val SAFE_NAME = Regex("""[A-Za-z0-9][\w.-]*""")
+		private val SHA1 = Regex("""[0-9A-Fa-f]{40}""")
 	}
 }

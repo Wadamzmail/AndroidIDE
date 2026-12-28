@@ -55,6 +55,8 @@ class SdkSourcesDownloadService : Service() {
 		if (current == null) {
 			current = shown
 			scope.launch { download(shown) }
+		} else if (requested != null) {
+			flashError(getString(R.string.msg_sdk_sources_busy, shown.platform))
 		}
 		return START_NOT_STICKY
 	}

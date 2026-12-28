@@ -143,6 +143,17 @@ class SdkSourcesTest {
 	}
 
 	@Test
+	fun `the files of a platform whose name starts the same are kept`() {
+		archives.mkdirs()
+		val others = listOf("android-37.0-ext1.zip", "android-37.0-ext1-$sha1.part")
+		others.forEach { File(archives, it).writeText("other") }
+
+		sources.download(source) {}
+
+		assertThat(archives.list()).asList().containsExactly("android-37.0.zip", *others.toTypedArray())
+	}
+
+	@Test
 	fun `a second download waits for the first to let go`() {
 		val isRunning = CountDownLatch(1)
 		val mayEnd = CountDownLatch(1)

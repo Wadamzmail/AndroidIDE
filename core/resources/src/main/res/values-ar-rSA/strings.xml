@@ -1312,5 +1312,6 @@
 	<string name="msg_sdk_sources_unreachable">تعذر الوصول إلى مستودع SDK من Google. تحقق من اتصالك بالإنترنت.</string>
 	<string name="msg_sdk_sources_downloaded">تم تنزيل مصادر %1$s</string>
 	<string name="msg_sdk_sources_failed">تعذر تنزيل مصادر %1$s. حاول مرة أخرى، وسيُتابع من حيث توقف إن أمكن.</string>
+	<string name="msg_sdk_sources_busy">لا يزال تنزيل مصادر %1$s جاريًا. حاول مرة أخرى بعد انتهائه.</string>
 	<string name="download">تنزيل</string>
 </resources>

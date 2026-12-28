@@ -1289,5 +1289,6 @@ Dernier projet ouvert : \n%s</string>
 	<string name="msg_sdk_sources_unreachable">Impossible de joindre le dépôt SDK de Google. Vérifiez votre connexion Internet.</string>
 	<string name="msg_sdk_sources_downloaded">Sources de %1$s téléchargées</string>
 	<string name="msg_sdk_sources_failed">Impossible de télécharger les sources de %1$s. Réessayez : le téléchargement reprendra si possible là où il s’est arrêté.</string>
+	<string name="msg_sdk_sources_busy">Le téléchargement des sources de %1$s est encore en cours. Réessayez une fois terminé.</string>
 	<string name="download">Télécharger</string>
 </resources>

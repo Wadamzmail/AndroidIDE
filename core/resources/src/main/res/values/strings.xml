@@ -1388,5 +1388,6 @@
 	<string name="msg_sdk_sources_unreachable">Could not reach Google\'s SDK repository. Check your internet connection.</string>
 	<string name="msg_sdk_sources_downloaded">Downloaded the sources of %1$s</string>
 	<string name="msg_sdk_sources_failed">Could not download the sources of %1$s. Try again; it continues where it stopped if possible.</string>
+	<string name="msg_sdk_sources_busy">Still downloading the sources of %1$s. Try again when that has finished.</string>
 	<string name="download">Download</string>
 </resources>

@@ -1272,5 +1272,6 @@
 	<string name="msg_sdk_sources_unreachable">Tidak dapat menjangkau repositori SDK Google. Periksa koneksi internet Anda.</string>
 	<string name="msg_sdk_sources_downloaded">Sumber %1$s telah diunduh</string>
 	<string name="msg_sdk_sources_failed">Tidak dapat mengunduh sumber %1$s. Coba lagi; jika memungkinkan, unduhan dilanjutkan dari titik terakhir.</string>
+	<string name="msg_sdk_sources_busy">Sumber %1$s masih diunduh. Coba lagi setelah selesai.</string>
 	<string name="download">Unduh</string>
 </resources>

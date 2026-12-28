@@ -1281,5 +1281,6 @@
 	<string name="msg_sdk_sources_unreachable">Google-এর SDK রিপোজিটরিতে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখুন।</string>
 	<string name="msg_sdk_sources_downloaded">%1$s-এর সোর্স ডাউনলোড হয়েছে</string>
 	<string name="msg_sdk_sources_failed">%1$s-এর সোর্স ডাউনলোড করা যায়নি। আবার চেষ্টা করুন; সম্ভব হলে যেখানে থেমেছে সেখান থেকে চলবে।</string>
+	<string name="msg_sdk_sources_busy">%1$s-এর সোর্স এখনও ডাউনলোড হচ্ছে। সেটি শেষ হলে আবার চেষ্টা করুন।</string>
 	<string name="download">ডাউনলোড</string>
 </resources>

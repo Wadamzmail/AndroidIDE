@@ -1296,5 +1296,6 @@
 	<string name="msg_sdk_sources_unreachable">Не удалось связаться с репозиторием SDK Google. Проверьте подключение к интернету.</string>
 	<string name="msg_sdk_sources_downloaded">Исходники %1$s скачаны</string>
 	<string name="msg_sdk_sources_failed">Не удалось скачать исходники %1$s. Повторите попытку: если возможно, загрузка продолжится с места остановки.</string>
+	<string name="msg_sdk_sources_busy">Исходники %1$s ещё скачиваются. Повторите попытку после завершения.</string>
 	<string name="download">Скачать</string>
 </resources>

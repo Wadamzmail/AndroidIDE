@@ -8,6 +8,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FileFilter
 import java.util.concurrent.CancellationException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -136,6 +137,36 @@ class LibrarySourcesTest {
 
 		assertThat(sources.find(File(sdk, "platforms/android-37.0/android.jar"), "a/B.class", "B").toList())
 			.containsExactly(LibrarySource("B.java", "36"))
+	}
+
+	@Test
+	fun `only the archive that is chosen is opened`() {
+		val archives = temp.newFolder("archives")
+		for (level in 35..37) zip(File(archives, "android-$level.zip"), "src/a/B.java" to "$level")
+		val opened = mutableListOf<String>()
+
+		class Archive(
+			file: File,
+		) : File(file.path) {
+			override fun isFile() = super.isFile().also { opened += name }
+		}
+		val directory =
+			object : File(archives.path) {
+				override fun listFiles(filter: FileFilter) = super.listFiles(filter)?.map(::Archive)?.toTypedArray()
+			}
+		val sources = LibrarySources({ sdk }, { gradle }, { directory })
+
+		assertThat(sources.find(File(sdk, "platforms/android-36/android.jar"), "a/B.class", "B").toList())
+			.containsExactly(LibrarySource("B.java", "36"))
+		assertThat(opened).containsExactly("android-36.zip")
+	}
+
+	@Test
+	fun `the stubs of a platform can be below any directory`() {
+		val jar = File(sdk, "platforms/android-37.0/android.jar")
+		zip(File(jar.parentFile, "android-stubs-src.jar"), "stubs/a/B.java" to "stub")
+
+		assertThat(sources.find(jar, "a/B.class", "B").toList()).containsExactly(LibrarySource("B.java", "stub"))
 	}
 
 	@Test

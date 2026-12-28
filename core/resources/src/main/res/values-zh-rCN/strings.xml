@@ -1272,5 +1272,6 @@
 	<string name="msg_sdk_sources_unreachable">无法访问 Google 的 SDK 仓库。请检查网络连接。</string>
 	<string name="msg_sdk_sources_downloaded">已下载 %1$s 的源码</string>
 	<string name="msg_sdk_sources_failed">无法下载 %1$s 的源码。请重试；如有可能，将从中断处继续。</string>
+	<string name="msg_sdk_sources_busy">仍在下载 %1$s 的源码。请在完成后重试。</string>
 	<string name="download">下载</string>
 </resources>

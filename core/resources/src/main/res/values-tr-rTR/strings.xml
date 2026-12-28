@@ -1280,5 +1280,6 @@
 	<string name="msg_sdk_sources_unreachable">Google SDK deposuna ulaşılamadı. İnternet bağlantınızı kontrol edin.</string>
 	<string name="msg_sdk_sources_downloaded">%1$s kaynakları indirildi</string>
 	<string name="msg_sdk_sources_failed">%1$s kaynakları indirilemedi. Tekrar deneyin; mümkünse kaldığı yerden devam eder.</string>
+	<string name="msg_sdk_sources_busy">%1$s kaynakları hâlâ indiriliyor. Bittiğinde tekrar deneyin.</string>
 	<string name="download">İndir</string>
 </resources>
