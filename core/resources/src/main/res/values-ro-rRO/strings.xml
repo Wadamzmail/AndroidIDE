@@ -659,6 +659,7 @@
 	<string name="action_null_safety_safe_call">Schimbă în apel sigur (?.)</string>
 	<string name="action_null_safety_elvis">Adaugă operatorul Elvis (?:)</string>
 	<string name="action_implement_members">Implementează membrii</string>
+	<string name="action_add_when_branches">Adaugă ramurile rămase</string>
 	<string name="action_override_superclass_methods">Suprascrie metodele superclass</string>
 	<string name="action_generate_toString">Generează toString()</string>
 	<string name="action_remove_unused_imports">Eliminarea importurilor neutilizate</string>

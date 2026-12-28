@@ -212,6 +212,10 @@ class KotlinStubCoordinator(
 		onStubsChanged(modules().filterTo(HashSet()) { it.projectDirPath in dirs })
 	}
 
+	/** The Kotlin sources [stub] was generated from. */
+	suspend fun sourcesOf(stub: File): List<File> =
+		modules().filter { stub.startsWith(File(it.projectDirPath)) }.flatMap { storeOf(it).sourcesOf(stub) }
+
 	private fun modules(): List<ModuleProject> = workspace()?.subProjects.orEmpty().filterIsInstance<ModuleProject>()
 
 	private fun storeOf(module: ModuleProject): KotlinStubStore =

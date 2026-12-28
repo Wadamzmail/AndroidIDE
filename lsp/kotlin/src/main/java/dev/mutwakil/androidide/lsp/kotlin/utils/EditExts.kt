@@ -7,7 +7,9 @@ import org.jetbrains.kotlin.com.intellij.openapi.util.TextRange
 import org.jetbrains.kotlin.com.intellij.psi.PsiDocumentManager
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.com.intellij.psi.PsiFile
+import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.renderer.render
 import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("EditExts")
@@ -48,7 +50,7 @@ internal fun insertImport(
 	fqn: String,
 ): List<TextEdit> {
 	val imports = ktFile.importDirectives
-	val importText = "import $fqn"
+	val importText = "import ${FqName(fqn).render()}"
 	for (import in imports) {
 		val thisFqn = import.importedFqName?.asString() ?: ""
 		if (thisFqn == fqn) return emptyList()

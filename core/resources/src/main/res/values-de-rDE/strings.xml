@@ -654,6 +654,7 @@
 	<string name="action_null_safety_safe_call">In sicheren Aufruf ändern (?.)</string>
 	<string name="action_null_safety_elvis">Elvis-Operator hinzufügen (?:)</string>
 	<string name="action_implement_members">Member implementieren</string>
+	<string name="action_add_when_branches">Fehlende Zweige hinzufügen</string>
 	<string name="action_override_superclass_methods">Überschreibe Superclass Methoden</string>
 	<string name="action_generate_toString">toString() generieren</string>
 	<string name="action_remove_unused_imports">Unbenutzte Importe entfernen</string>

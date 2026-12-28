@@ -19,11 +19,14 @@ package dev.mutwakil.androidide.lsp.java.providers;
 
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import dev.mutwakil.androidide.lsp.api.IServerSettings;
 import dev.mutwakil.androidide.lsp.java.compiler.JavaCompilerService;
 import dev.mutwakil.androidide.lsp.java.compiler.SynchronizedTask;
 import dev.mutwakil.androidide.lsp.java.providers.definition.ErroneousDefinitionProvider;
 import dev.mutwakil.androidide.lsp.java.providers.definition.IJavaDefinitionProvider;
+import dev.mutwakil.androidide.lsp.java.providers.definition.JavaDeclarations;
+import dev.mutwakil.androidide.lsp.java.providers.definition.KotlinDefinition;
 import dev.mutwakil.androidide.lsp.java.providers.definition.LocalDefinitionProvider;
 import dev.mutwakil.androidide.lsp.java.providers.definition.RemoteDefinitionProvider;
 import dev.mutwakil.androidide.lsp.java.utils.NavigationHelper;
@@ -55,6 +58,7 @@ public class DefinitionProvider extends CancelableServiceProvider {
   private Path file;
   private Position position;
   private int line, column;
+  private KotlinDefinition kotlinDefinition;
 
   public DefinitionProvider(JavaCompilerService compiler, IServerSettings settings,
       ICancelChecker cancelChecker) {
@@ -77,6 +81,15 @@ public class DefinitionProvider extends CancelableServiceProvider {
     return new DefinitionResult(locations);
   }
 
+  /**
+   * What the last request pointed at, when that is declared in Kotlin. The result is empty then,
+   * because javac only knows the generated stub, and opening it would invite edits that get lost.
+   */
+  @Nullable
+  public KotlinDefinition getKotlinDefinition() {
+    return kotlinDefinition;
+  }
+
   public List<Location> findDefinition() {
     abortIfCancelled();
     final SynchronizedTask compile = compiler.compile(file);
@@ -90,10 +103,18 @@ public class DefinitionProvider extends CancelableServiceProvider {
     }
 
     IJavaDefinitionProvider provider = null;
+    final boolean isLocal = NavigationHelper.isLocal(element);
+    if (!isLocal) {
+      final Path stub = kotlinStubOf(element);
+      if (stub != null) {
+        kotlinDefinition = new KotlinDefinition(stub, JavaDeclarations.describe(element));
+        return NOT_SUPPORTED;
+      }
+    }
 
     if (element.asType().getKind() == TypeKind.ERROR) {
       provider = new ErroneousDefinitionProvider(position, file, compiler, settings, this);
-    } else if (NavigationHelper.isLocal(element)) {
+    } else if (isLocal) {
       provider = new LocalDefinitionProvider(position, file, compiler, settings, this);
     }
 
@@ -111,12 +132,6 @@ public class DefinitionProvider extends CancelableServiceProvider {
       }
 
       final JavaFileObject jfo = optional.get();
-      if (ModuleProject.isJavaStub(Paths.get(jfo.toUri()))) {
-        // The definition is in Kotlin; opening the generated stub would invite edits that get lost.
-        LOG.debug("{} is declared in Kotlin", className);
-        return NOT_SUPPORTED;
-      }
-
       if (DocumentUtils.isSameFile(Paths.get(jfo.toUri()), file)) {
         provider = new LocalDefinitionProvider(position, file, compiler, settings, this);
       } else {
@@ -126,6 +141,26 @@ public class DefinitionProvider extends CancelableServiceProvider {
     }
 
     return provider.findDefinition(element);
+  }
+
+  /** The stub that declares {@code element}, or null when it is not declared in Kotlin. */
+  @Nullable
+  private Path kotlinStubOf(Element element) {
+    // A stub is found by the name of its top-level class only.
+    TypeElement outermost = null;
+    for (Element e = element; e != null; e = e.getEnclosingElement()) {
+      if (e instanceof TypeElement) {
+        outermost = (TypeElement) e;
+      }
+    }
+    if (outermost == null || outermost.getQualifiedName().length() == 0) {
+      return null;
+    }
+    return compiler
+        .findAnywhere(outermost.getQualifiedName().toString())
+        .map(file -> Paths.get(file.toUri()))
+        .filter(ModuleProject::isJavaStub)
+        .orElse(null);
   }
 
   private String className(Element element) {

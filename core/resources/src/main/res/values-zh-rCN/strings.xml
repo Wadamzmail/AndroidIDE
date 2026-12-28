@@ -649,6 +649,7 @@
 	<string name="action_null_safety_safe_call">改为安全调用 (?.)</string>
 	<string name="action_null_safety_elvis">添加 Elvis 运算符 (?:)</string>
 	<string name="action_implement_members">实现成员</string>
+	<string name="action_add_when_branches">添加剩余分支</string>
 	<string name="action_override_superclass_methods">重写父类方法</string>
 	<string name="action_generate_toString">生成 toString()</string>
 	<string name="action_remove_unused_imports">删除未使用的导入</string>
