@@ -1,9 +1,14 @@
 package dev.mutwakil.androidide.projects.util
 
+import dev.mutwakil.androidide.project.Common.LibraryInfo
+import dev.mutwakil.androidide.projects.IProjectManager
+import dev.mutwakil.androidide.projects.models.compileJarFiles
 import dev.mutwakil.androidide.utils.Environment
 import org.slf4j.LoggerFactory
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.zip.ZipFile
 
 /** One source file of a library. */
@@ -17,156 +22,229 @@ data class LibrarySource(
 
 /**
  * Finds the sources of library classes where they are already on the device: the SDK's `sources`
- * package, and the `-sources.jar` files in Gradle's cache. Nothing is downloaded.
+ * package and the stubs of its platforms, and the `-sources.jar` files in Gradle's cache, which a sync
+ * downloads. [coordinatesOf] tells which library a JAR on the classpath belongs to.
  */
 class LibrarySources(
 	private val androidHome: () -> File?,
 	private val gradleHome: () -> File?,
+	private val coordinatesOf: (jar: File) -> LibraryInfo? = { null },
 ) {
 	/**
 	 * The files that can declare [classFile], such as `com/a/B$C.class` in [jar]; the likeliest first.
 	 * Kotlin does not name files after classes, so files of the same package that mention [name] follow.
 	 *
-	 * Reads archives, so never call it on the main thread.
+	 * Reads archives, so never call it on the main thread. A file is read only when the sequence gets to
+	 * it, after [checkCancelled]. The sequence ends early once it has read [MAX_TOTAL_SIZE], and leaves
+	 * out files above [MAX_FILE_SIZE].
 	 */
 	fun find(
 		jar: File,
 		classFile: String,
 		name: String,
+		checkCancelled: () -> Unit = {},
 	): Sequence<LibrarySource> {
 		val binaryName = classFile.removePrefix("/").removeSuffix(".class")
 		val packagePath = binaryName.substringBeforeLast('/', missingDelimiterValue = "")
 		val outermost = binaryName.substringAfterLast('/').substringBefore('$')
 		val fileNames = listOf("$outermost.java", "$outermost.kt", outermost.removeSuffix("Kt") + ".kt").distinct()
 		// Not remembered, since better sources can be downloaded at any time.
-		return rootsOf(jar).asSequence().flatMap { root ->
-			try {
-				if (root.isDirectory) {
-					inDirectory(File(root, packagePath), fileNames, name)
-				} else {
-					inArchive(root, packagePath, fileNames, name)
+		val roots = rootsOf(jar)
+		return sequence {
+			val budget = ReadBudget(checkCancelled)
+			for (root in roots) {
+				val files = if (root.isDirectory) filesIn(File(root, packagePath)) else entriesIn(root, packagePath)
+				val (named, others) = files.partition { it.fileName in fileNames }
+				// The others are read in small groups, since most searches end before the last.
+				val groups =
+					listOf(named.sortedBy { fileNames.indexOf(it.fileName) }) +
+						others.filter { it.fileName.endsWith(".kt") }.chunked(GROUP_SIZE)
+				for (group in groups) {
+					for (source in read(root, group, budget)) {
+						if (source.fileName in fileNames || name in source.text) yield(source)
+					}
+					if (budget.isSpent) {
+						log.info("Stopped looking for {} in {}: too much to read", classFile, root)
+						return@sequence
+					}
 				}
-			} catch (e: IOException) {
-				log.warn("Cannot read the sources of {} in {}", classFile, root, e)
-				emptySequence()
 			}
 		}
 	}
 
-	private fun inDirectory(
-		directory: File,
-		fileNames: List<String>,
-		name: String,
-	): Sequence<LibrarySource> {
-		val files = directory.listFiles().orEmpty().filter { it.isFile }
-		return ordered(files, fileNames, name, File::getName, ::readOrNull)
+	/** Where a source file is: its path in the directory or archive it was listed from. */
+	private class Listed(
+		val path: String,
+	) {
+		val fileName = path.substringAfterLast('/')
 	}
 
-	private fun inArchive(
+	private fun filesIn(directory: File): List<Listed> = directory.listFiles().orEmpty().filter { it.isFile }.map { Listed(it.path) }
+
+	private fun entriesIn(
 		archive: File,
 		packagePath: String,
-		fileNames: List<String>,
-		name: String,
-	): Sequence<LibrarySource> =
-		ZipFile(archive).use { zip ->
-			// A multiplatform library has a directory for each source set above its packages.
-			val entries =
+	): List<Listed> =
+		try {
+			ZipFile(archive).use { zip ->
 				zip
 					.entries()
 					.asSequence()
 					.filter { !it.isDirectory }
+					.map { it.name }
 					.filter {
-						val directory = it.name.substringBeforeLast('/', missingDelimiterValue = "")
+						// A multiplatform library has a directory for each source set above its packages.
+						val directory = it.substringBeforeLast('/', missingDelimiterValue = "")
 						directory == packagePath || directory.endsWith("/$packagePath")
-					}.toList()
-			ordered(entries, fileNames, name, { it.name.substringAfterLast('/') }) { entry ->
-				zip.getInputStream(entry).use { it.readBytes().decodeToString() }
-			}.toList().asSequence()
+					}.map(::Listed)
+					.toList()
+			}
+		} catch (e: IOException) {
+			log.warn("Cannot read {}", archive, e)
+			emptyList()
 		}
 
-	private fun <T> ordered(
-		files: List<T>,
-		fileNames: List<String>,
-		name: String,
-		nameOf: (T) -> String,
-		read: (T) -> String?,
-	): Sequence<LibrarySource> {
-		val (named, others) = files.partition { nameOf(it) in fileNames }
-		return named.sortedBy { fileNames.indexOf(nameOf(it)) }.asSequence().mapNotNull { file -> read(file)?.let { LibrarySource(nameOf(file), it) } } +
-			others
-				.asSequence()
-				.filter { nameOf(it).endsWith(".kt") }
-				.mapNotNull { file -> read(file)?.let { LibrarySource(nameOf(file), it) } }
-				.filter { name in it.text }
+	private fun read(
+		root: File,
+		files: List<Listed>,
+		budget: ReadBudget,
+	): List<LibrarySource> {
+		if (files.isEmpty()) return emptyList()
+		if (root.isDirectory) return files.mapNotNull { file -> readOne(file, budget) { File(file.path).inputStream() } }
+		return try {
+			ZipFile(root).use { zip ->
+				files.mapNotNull { file -> readOne(file, budget) { zip.getEntry(file.path)?.let(zip::getInputStream) } }
+			}
+		} catch (e: IOException) {
+			log.warn("Cannot read {}", root, e)
+			emptyList()
+		}
 	}
 
-	/** The file is read when the sequence gets to it, which can be long after [find]. */
-	private fun readOrNull(file: File): String? =
+	private fun readOne(
+		file: Listed,
+		budget: ReadBudget,
+		open: () -> InputStream?,
+	): LibrarySource? =
 		try {
-			file.readText()
+			budget.read(open)?.let { LibrarySource(file.fileName, it) }
 		} catch (e: IOException) {
-			log.warn("Cannot read {}", file, e)
+			log.warn("Cannot read {}", file.path, e)
 			null
 		}
 
+	/** What one search may still read. Sizes are counted while reading: an archive can state any. */
+	private class ReadBudget(
+		private val checkCancelled: () -> Unit,
+	) {
+		private var left = MAX_TOTAL_SIZE
+
+		val isSpent: Boolean
+			get() = left <= 0
+
+		/** The text [open] gives, or null when it is too long. */
+		fun read(open: () -> InputStream?): String? {
+			checkCancelled()
+			if (isSpent) return null
+			val limit = minOf(left, MAX_FILE_SIZE)
+			val bytes = ByteArrayOutputStream()
+			val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+			open()?.use { input ->
+				while (bytes.size() <= limit) {
+					val count = input.read(buffer)
+					if (count < 0) break
+					bytes.write(buffer, 0, count)
+				}
+			} ?: return null
+			left -= bytes.size()
+			return if (bytes.size() > limit) null else bytes.toByteArray().decodeToString()
+		}
+	}
+
 	private fun rootsOf(jar: File): List<File> =
 		if (jar.name == "android.jar") {
-			listOfNotNull(sdkSources(jar.parentFile?.name))
+			sdkSources(jar)
 		} else {
-			siblingSources(jar)?.let(::listOf) ?: extractedLibrarySources(jar)
+			listOfNotNull(librarySources(jar))
 		}
 
-	/** The sources of [platform], such as `android-37.0`, or those of the newest platform that has them. */
-	private fun sdkSources(platform: String?): File? {
-		val all = File(androidHome() ?: return null, "sources").listFiles { file -> file.isDirectory }.orEmpty()
-		val level = platform?.let(::apiLevel)
-		return all.firstOrNull { it.name == platform }
-			?: all.firstOrNull { level != null && apiLevel(it.name) == level }
-			?: all.maxByOrNull { apiLevel(it.name) ?: 0 }
+	/**
+	 * The sources of the platform of [androidJar], such as `android-37.0`, then its stubs, then,
+	 * without sources of its own, the newest ones of another platform. The stubs come with the platform, but have comments only for
+	 * the `java` packages and a few others.
+	 */
+	private fun sdkSources(androidJar: File): List<File> {
+		val platform = androidJar.parentFile ?: return emptyList()
+		val all = androidHome()?.let { File(it, "sources").listFiles { file -> file.isDirectory } }.orEmpty()
+		val level = apiLevel(platform.name)
+		val own = all.firstOrNull { it.name == platform.name } ?: all.firstOrNull { level != null && apiLevel(it.name) == level }
+		val stubs = File(platform, "android-stubs-src.jar").takeIf(File::isFile)
+		val closest = if (own == null) all.maxByOrNull { apiLevel(it.name) ?: 0 } else null
+		return listOfNotNull(own, stubs, closest)
 	}
 
 	private fun apiLevel(platform: String): Int? = PLATFORM.find(platform)?.groupValues?.get(1)?.toInt()
 
-	/** For a JAR in Gradle's cache, `<group>/<artifact>/<version>/<hash>/<artifact>-<version>.jar`. */
-	private fun siblingSources(jar: File): File? =
-		jar.parentFile
-			?.parentFile
-			?.takeIf { it.parentFile?.parentFile?.parentFile?.name == GRADLE_FILES }
-			?.let { sourcesIn(it, jar.nameWithoutExtension) }
+	private fun librarySources(jar: File): File? {
+		// In Gradle's cache, a JAR is at `<group>/<artifact>/<version>/<hash>/<artifact>-<version>.jar`.
+		val version = jar.parentFile?.parentFile
+		if (version?.parentFile?.parentFile?.parentFile?.name == GRADLE_FILES) return sourcesIn(version)
+		val library = coordinatesOf(jar) ?: return extractedLibrarySources(jar)
+		return moduleFiles()?.let { sourcesIn(File(it, "${library.group}/${library.name}/${library.version}")) }
+	}
+
+	private fun moduleFiles(): File? = gradleHome()?.let { File(it, "caches/modules-2/$GRADLE_FILES") }
 
 	/**
 	 * For the classes of an AAR, which Gradle extracts to `transforms/<hash>/transformed/<artifact>-<version>/jars/`.
-	 * The path does not hold the group, so there is one archive for each group that has such an artifact.
+	 * The path does not hold the group, so this finds nothing when several groups have such an artifact.
 	 */
-	private fun extractedLibrarySources(jar: File): List<File> {
-		val transformed = generateSequence(jar) { it.parentFile }.firstOrNull { it.parentFile?.name == "transformed" } ?: return emptyList()
+	private fun extractedLibrarySources(jar: File): File? {
+		val transformed = generateSequence(jar) { it.parentFile }.firstOrNull { it.parentFile?.name == "transformed" } ?: return null
 		val library = transformed.name.removeSuffix(".jar").removePrefix("jetified-")
-		val groups = File(gradleHome() ?: return emptyList(), "caches/modules-2/$GRADLE_FILES").listFiles().orEmpty()
+		val groups = moduleFiles()?.listFiles().orEmpty()
 		val dashes = library.indices.filter { library[it] == '-' }
-		return dashes.flatMap { dash ->
+		val found = dashes.flatMap { dash ->
 			val artifact = library.substring(0, dash)
 			val version = library.substring(dash + 1)
-			groups.mapNotNull { group -> sourcesIn(File(group, "$artifact/$version"), library) }
+			groups.mapNotNull { group -> sourcesIn(File(group, "$artifact/$version")) }
 		}
+		return found.singleOrNull()
 	}
 
-	private fun sourcesIn(
-		version: File,
-		library: String,
-	): File? =
+	private fun sourcesIn(version: File): File? =
 		version
 			.listFiles()
 			.orEmpty()
-			.map { File(it, "$library-sources.jar") }
-			.firstOrNull(File::isFile)
+			.flatMap { it.listFiles().orEmpty().asList() }
+			.firstOrNull { it.name.endsWith("-sources.jar") }
 
 	companion object {
 		private val log = LoggerFactory.getLogger(LibrarySources::class.java)
 		private const val GRADLE_FILES = "files-2.1"
+
+		/** The largest source of the SDK, `View.java`, has 1.4 MB. */
+		private const val MAX_FILE_SIZE = 2 * 1024 * 1024
+
+		/** For the files of one search together. */
+		private const val MAX_TOTAL_SIZE = 8 * 1024 * 1024
+		private const val GROUP_SIZE = 16
 		private val PLATFORM = Regex("""^android-(\d+)""")
 
 		/** The sources on this device. */
 		@JvmField
-		val instance = LibrarySources({ Environment.ANDROID_HOME }, { Environment.GRADLE_USER_HOME })
+		val instance = LibrarySources({ Environment.ANDROID_HOME }, { Environment.GRADLE_USER_HOME }, ::libraryOf)
+
+		/** The library of the open project whose classes are in [jar]. */
+		private fun libraryOf(jar: File): LibraryInfo? =
+			IProjectManager
+				.getInstance()
+				.workspace
+				?.findAndroidModules()
+				.orEmpty()
+				.asSequence()
+				.flatMap { it.variantDependencies.librariesMap.values }
+				.firstOrNull { it.hasLibraryInfo() && it.hasAndroidLibraryData() && jar in it.androidLibraryData.compileJarFiles }
+				?.libraryInfo
 	}
 }

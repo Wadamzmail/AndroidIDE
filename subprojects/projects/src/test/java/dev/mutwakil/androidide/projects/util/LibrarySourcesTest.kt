@@ -1,10 +1,13 @@
 package dev.mutwakil.androidide.projects.util
 
 import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.project.Common.LibraryInfo
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CancellationException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -98,14 +101,72 @@ class LibrarySourcesTest {
 	}
 
 	@Test
-	fun `artifacts of the same name in other groups are searched too`() {
-		for ((group, path) in listOf("a.group" to "x/Unrelated.java", "b.group" to "com/a/B.java")) {
-			zip(File(gradle, "caches/modules-2/files-2.1/$group/core/1.0/h/core-1.0-sources.jar"), path to group)
-			zip(File(gradle, "caches/modules-2/files-2.1/c$group/core/1.0/h/core-1.0-sources.jar"), path to "c$group")
-		}
+	fun `sources are not taken from one of several groups with such an artifact`() {
+		fun add(group: String) = zip(File(gradle, "caches/modules-2/files-2.1/$group/core/1.0/h/core-1.0-sources.jar"), "a/B.java" to group)
 		val jar = File(gradle, "caches/8.14/transforms/x/transformed/core-1.0/jars/classes.jar")
+		add("one")
+		assertThat(sources.find(jar, "a/B.class", "B").map { it.text }.toList()).containsExactly("one")
 
-		assertThat(sources.find(jar, "com/a/B.class", "B").map { it.text }.toList()).containsExactly("b.group", "cb.group")
+		add("two")
+		assertThat(sources.find(jar, "a/B.class", "B").toList()).isEmpty()
+	}
+
+	@Test
+	fun `the stubs of a platform follow its sources`() {
+		val jar = File(sdk, "platforms/android-37.0/android.jar")
+		zip(File(jar.parentFile, "android-stubs-src.jar"), "java/util/List.java" to "stub")
+		assertThat(sources.find(jar, "java/util/List.class", "List").map { it.text }.toList()).containsExactly("stub")
+
+		write(File(sdk, "sources/android-36/java/util/List.java"), "36")
+		assertThat(sources.find(jar, "java/util/List.class", "List").map { it.text }.toList()).containsExactly("stub", "36").inOrder()
+
+		write(File(sdk, "sources/android-37.0/java/util/List.java"), "37")
+		assertThat(sources.find(jar, "java/util/List.class", "List").map { it.text }.toList()).containsExactly("37", "stub").inOrder()
+	}
+
+	@Test
+	fun `an AAR with a name of its own is found by what the project says it is`() {
+		zip(File(gradle, "caches/modules-2/files-2.1/androidx.ui/ui-android/1.6.0/h/ui-android-1.6.0-sources.jar"), "a/B.kt" to "class B")
+		val jar = File(gradle, "caches/9.6/transforms/x/transformed/ui-release/jars/classes.jar")
+		val library = LibraryInfo.newBuilder().setGroup("androidx.ui").setName("ui-android").setVersion("1.6.0").build()
+
+		val found = LibrarySources({ sdk }, { gradle }, { if (it == jar) library else null }).find(jar, "a/B.class", "B")
+
+		assertThat(found.toList()).containsExactly(LibrarySource("B.kt", "class B"))
+	}
+
+	/** 40 files of 1 MB that all mention `f`; the class itself is in none. */
+	private fun largeLibrary(): File {
+		val version = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0")
+		val text = "fun f() {}" + " ".repeat(1024 * 1024)
+		zip(File(version, "h2/lib-1.0-sources.jar"), *Array(40) { "com/a/F$it.kt" to text })
+		return File(version, "h1/lib-1.0.jar")
+	}
+
+	@Test
+	fun `a search stops once it has read enough`() {
+		val found = sources.find(largeLibrary(), "com/a/B.class", "f").toList()
+
+		assertThat(found.size).isIn(1..8)
+	}
+
+	@Test
+	fun `a file above the limit is left out`() {
+		val version = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0")
+		zip(File(version, "h2/lib-1.0-sources.jar"), "com/a/B.java" to "x".repeat(3 * 1024 * 1024), "com/a/B.kt" to "class B")
+
+		val found = sources.find(File(version, "h1/lib-1.0.jar"), "com/a/B.class", "B")
+
+		assertThat(found.map { it.fileName }.toList()).containsExactly("B.kt")
+	}
+
+	@Test
+	fun `a search can be cancelled before each file`() {
+		var reads = 0
+		val found = sources.find(largeLibrary(), "com/a/B.class", "f") { if (++reads == 3) throw CancellationException() }
+
+		assertThrows(CancellationException::class.java) { found.toList() }
+		assertThat(reads).isEqualTo(3)
 	}
 
 	@Test

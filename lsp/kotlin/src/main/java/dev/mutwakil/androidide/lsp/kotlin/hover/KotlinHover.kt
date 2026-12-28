@@ -38,7 +38,10 @@ internal suspend fun findHoverAt(params: HoverParams): Hover? =
 				live.read { ktFile ->
 					val target = hoverTargetAt(ktFile, offset) ?: return@read null
 					live.analyzing(AnalysisPriority.COMMAND, cancelChecker, useSite = target.element) {
-						hoverOf(target, env.project, LibrarySources.instance::find, cancelChecker)
+						val librarySources: LibrarySourceFinder = { jar, classFile, name ->
+							LibrarySources.instance.find(jar, classFile, name, cancelChecker::abortIfCancelled)
+						}
+						hoverOf(target, env.project, librarySources, cancelChecker)
 					}
 				}
 			}
