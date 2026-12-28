@@ -7,7 +7,6 @@ import dev.mutwakil.androidide.indexing.jvm.KtFileMetadataIndex
 import dev.mutwakil.androidide.lsp.kotlin.compiler.CompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPreemptedException
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.backingFilePath
-import dev.mutwakil.androidide.lsp.kotlin.compiler.read
 import dev.mutwakil.androidide.memprof.Memprof
 import dev.mutwakil.androidide.memprof.MemprofSpan
 import dev.mutwakil.androidide.progress.ICancelChecker
@@ -19,7 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.kotlin.com.intellij.openapi.project.Project
-import org.jetbrains.kotlin.com.intellij.psi.PsiManager
+import org.jetbrains.kotlin.com.intellij.openapi.vfs.VirtualFile
 import org.jetbrains.kotlin.psi.KtFile
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
@@ -33,6 +32,8 @@ internal class IndexWorker(
 	private val scope: CoroutineScope,
 	/** [KtSymbolIndex.resolvesTo]. */
 	private val resolvesTo: (Path, KtFile) -> Boolean,
+	/** [KtSymbolIndex.diskCopyForIndexing]. */
+	private val diskCopy: (VirtualFile) -> KtFile?,
 ) {
 	companion object {
 		private val logger = LoggerFactory.getLogger(IndexWorker::class.java)
@@ -203,11 +204,7 @@ internal class IndexWorker(
 						is IndexCommand.ScanSourceFile -> {
 							if (project.isDisposed) break
 
-							val ktFile =
-								project.read {
-									PsiManager.getInstance(project).findFile(cmd.vf) as? KtFile
-								}
-									?: continue
+							val ktFile = diskCopy(cmd.vf) ?: continue
 
 							val newFile = ktFile.toMetadataOrNull(project, isIndexed = false) ?: continue
 							val existingFile = fileIndex.get(newFile.filePath)
@@ -259,11 +256,7 @@ internal class IndexWorker(
 		}
 
 		val ktFile =
-			project.read {
-				PsiManager
-					.getInstance(project)
-					.findFile(cmd.vf) as? KtFile
-			}
+			diskCopy(cmd.vf)
 				// probably a non-kotlin file
 				?: return IndexOutcome.SKIPPED
 
