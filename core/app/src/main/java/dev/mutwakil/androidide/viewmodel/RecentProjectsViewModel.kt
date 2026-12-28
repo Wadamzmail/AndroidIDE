@@ -229,7 +229,12 @@ class RecentProjectsViewModel(
 	fun insertProjectFromFolder(
 		name: String,
 		location: String,
-	) = viewModelScope.launch(Dispatchers.IO) {
+	) = viewModelScope.launch(Dispatchers.IO) { insertIfAbsent(name, location) }
+
+	private suspend fun insertIfAbsent(
+		name: String,
+		location: String,
+	) {
 		val projectLocation = File(location).canonicalProjectLocation()
 		// Check by location so different projects may share a name without blocking import.
 		val existingProject = recentProjectDao.getProjectByLocation(projectLocation)
@@ -324,11 +329,11 @@ class RecentProjectsViewModel(
 			val newProjectLocation = File(newLocation).canonicalProjectLocation()
 			// Loading can have merged the project into a row with another path to it since the user saw it.
 			val isUpdated =
-				setOf(oldLocation, File(oldLocation).canonicalProjectLocation())
+				setOfNotNull(oldLocation, File(oldLocation).canonicalProjectLocation(), findRenamed(oldLocation))
 					.any { recentProjectDao.updateNameAndLocation(it, newName, newProjectLocation) > 0 }
 			if (!isUpdated) {
 				logger.warn("No recent project at {}, adding {}", oldLocation, newProjectLocation)
-				insertProjectFromFolder(newName, newProjectLocation).join()
+				insertIfAbsent(newName, newProjectLocation)
 			}
 			recentProjectDao.updateLastModified(
 				location = newProjectLocation,
@@ -346,6 +351,20 @@ class RecentProjectsViewModel(
 			}
 			_renameStatus.emit(false)
 		}
+	}
+
+	/**
+	 * The path in Recents of the directory that was at [oldLocation] until it was renamed, when they are
+	 * two different canonical paths. The directory is gone from both, so only its name can tell.
+	 */
+	private suspend fun findRenamed(oldLocation: String): String? {
+		val name = File(oldLocation).name
+		return recentProjectDao
+			.dumpAll()
+			.orEmpty()
+			.map { it.location }
+			.filter { File(it).name.equals(name, ignoreCase = true) && File(it).isDeletedProjectDirectory() }
+			.singleOrNull()
 	}
 
 	fun updateProjectModifiedDate(location: String) =

@@ -31,6 +31,7 @@ import dev.mutwakil.androidide.templates.Template
 import dev.mutwakil.androidide.utils.canonicalProjectLocation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -118,7 +119,7 @@ class MainViewModel(
 		}
 	}
 
-	fun saveProjectToRecents(project: RecentProject) {
+	fun saveProjectToRecents(project: RecentProject): Job =
 		viewModelScope.launch(Dispatchers.IO) {
 			try {
 				// Insert is IGNOREd for projects already in recents, so refresh the
@@ -139,5 +140,4 @@ class MainViewModel(
 				logger.warn("Failed to save project to recents", e)
 			}
 		}
-	}
 }

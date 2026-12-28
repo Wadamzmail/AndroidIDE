@@ -29,7 +29,9 @@ internal fun reconcileRecentProjectLocations(projects: List<RecentProject>): Lis
         .groupBy { project -> File(project.location).canonicalProjectLocation() }
         .toList()
         .mergeSameDirectories()
-        .map { duplicates ->
+        .map { merged ->
+            // The newest known values are taken.
+            val duplicates = merged.sortedByDescending { it.lastModified.toLongOrNull() ?: 0 }
             val latest = duplicates.maxBy { it.id }
             val earliestCreatedAt =
                 duplicates
