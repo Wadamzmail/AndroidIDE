@@ -47,15 +47,15 @@ object ContentReadWrite {
 
       ContentLockAccessor.lock(this, false)
       var totalWrote = 0.0
-      var buffer = CharArray(256)
+      val buffer = CharArray(DEFAULT_BUFFER_SIZE)
       try {
         for (lineIdx in 0..lastLine) {
           val line = getLine(lineIdx)
-          if (line.length > buffer.size) {
-            buffer = CharArray(line.length * 2)
+          for (start in 0 until line.length step buffer.size) {
+            val end = minOf(start + buffer.size, line.length)
+            line.getChars(start, end, buffer, 0)
+            writer.write(buffer, 0, end - start)
           }
-          line.getChars(0, line.length, buffer, 0)
-          writer.write(buffer, 0, line.length)
 
           val separatorChars = line.lineSeparator.chars
           writer.write(separatorChars)

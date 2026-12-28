@@ -65,8 +65,9 @@ fun Project.configureAndroidModule(
   val frameworkStubsJar = findProject(":utilities:framework-stubs")!!.file("libs/android.jar")
     .also { it.parentFile.mkdirs() }
 
-  if (!(frameworkStubsJar.exists() && frameworkStubsJar.isFile)) {
-    androidJar.copyTo(frameworkStubsJar)
+  // The size tells one SDK's JAR from another's, so a change of compileSdk replaces the old copy.
+  if (!frameworkStubsJar.isFile || frameworkStubsJar.length() != androidJar.length()) {
+    androidJar.copyTo(frameworkStubsJar, overwrite = true)
   }
 
   val android = extensions.getByType(CommonExtension::class.java)
