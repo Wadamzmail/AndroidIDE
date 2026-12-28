@@ -34,6 +34,9 @@ description = "LogSender is used to read logs from applications built with Andro
 android {
   namespace = "${BuildConfig.PACKAGE_NAME}.logsender"
 
+  // Not BuildConfig.COMPILE_SDK: the AAR asks every project that uses it for at least this version.
+  compileSdk = 36
+
   defaultConfig {
     minSdk = 16
 
