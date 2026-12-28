@@ -138,6 +138,7 @@ open class IDEEditor @JvmOverloads constructor(
 	private var _signatureHelpWindow: SignatureHelpWindow? = null
 	private var _diagnosticWindow: DiagnosticWindow? = null
 	private var _hoverWindow: HoverWindow? = null
+	private var documentationRequest: Job? = null
 	private var pointerHover: Job? = null
 
 	/** The name whose documentation the mouse opened; null when the user asked for it by other means. */
@@ -444,15 +445,15 @@ open class IDEEditor @JvmOverloads constructor(
 		val file = file ?: return
 		// The start of a selection is inside the selected name; its end can be past it.
 		val position = cursorLSPRange.start
+		val textVersion = text.documentVersion
 
-		launchCancellableAsyncWithProgress(string.msg_loading_documentation) { _, cancelChecker ->
-			val hover =
-				safeGet("hover request") {
-					lastDocumentChange?.join()
-					languageServer.hover(HoverParams(file.toPath(), position, cancelChecker))
-				}
+		pointerHover?.cancel()
+		documentationRequest?.cancel()
+		documentationRequest = launchCancellableAsyncWithProgress(string.msg_loading_documentation) { _, cancelChecker ->
+			val hover = requestHover(languageServer, HoverParams(file.toPath(), position, cancelChecker))
 			withContext(Dispatchers.Main) {
-				if (isReleased) return@withContext
+				// The user has moved on from what was asked about.
+				if (isReleased || isOutdated(file, textVersion) || cursorLSPRange.start != position) return@withContext
 				if (hover == null) {
 					flashError(string.msg_no_documentation)
 					return@withContext
@@ -461,13 +462,33 @@ open class IDEEditor @JvmOverloads constructor(
 				pointerName = null
 				showHover(hover, position)
 			}
-		}?.logError("hover request")
+		}
+		documentationRequest?.logError("hover request")
 	}
+
+	private suspend fun requestHover(
+		languageServer: ILanguageServer,
+		params: HoverParams,
+	): Hover? =
+		safeGet("hover request") {
+			// Else the server could answer for the text before the last edit, whose positions differ.
+			lastDocumentChange?.join()
+			eventDispatcher.awaitDispatched()
+			languageServer.hover(params)
+		}
+
+	private fun isOutdated(
+		file: File,
+		textVersion: Long,
+	): Boolean = this.file != file || text.documentVersion != textVersion
+
+	internal val isShowingDocumentation: Boolean
+		get() = _hoverWindow?.isShowing == true
 
 	/** Closes the documentation, and tells whether there was any to close. */
 	fun dismissDocumentation(): Boolean {
-		val window = _hoverWindow?.takeIf { it.isShowing } ?: return false
-		window.dismiss()
+		if (!isShowingDocumentation) return false
+		_hoverWindow?.dismiss()
 		return true
 	}
 
@@ -491,22 +512,19 @@ open class IDEEditor @JvmOverloads constructor(
 		val file = file ?: return
 		val name =
 			if (event.motionRegion == EditorMotionEvent.REGION_TEXT) nameStartAt(event.line, event.column)?.let { event.line to it } else null
-		val isShowing = _hoverWindow?.isShowing == true
+		val isShowing = isShowingDocumentation
 		if (isShowing && (pointerName == null || pointerName == name)) return
 		if (isShowing) _hoverWindow?.dismiss()
 		if (name == null) return
 		val position = Position(event.line, event.column, event.index)
+		val textVersion = text.documentVersion
 		pointerHover =
 			editorScope.launch {
 				delay(POINTER_HOVER_DELAY)
 				val cancelChecker = JobCancelChecker(coroutineContext[Job])
-				val hover =
-					safeGet("hover request") {
-						lastDocumentChange?.join()
-						languageServer.hover(HoverParams(file.toPath(), position, cancelChecker))
-					}
+				val hover = requestHover(languageServer, HoverParams(file.toPath(), position, cancelChecker))
 				withContext(Dispatchers.Main) {
-					if (isReleased) return@withContext
+					if (isReleased || isOutdated(file, textVersion)) return@withContext
 					// What the user opened is not covered by a window that merely follows the pointer.
 					if (hover != null && !isShowingPopupWindow) {
 						pointerName = name

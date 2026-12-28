@@ -26,10 +26,15 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.typeParameters
+import org.jetbrains.kotlin.analysis.api.types.KaClassType
+import org.jetbrains.kotlin.name.StandardClassIds
 import org.jetbrains.kotlin.types.Variance
 
 /** Longer parameter lists get a line for each parameter, as Android Studio shows them. */
 private const val MAX_LINE = 48
+
+/** What every enum and every annotation class extends. */
+private val IMPLIED_SUPER_TYPES = setOf(StandardClassIds.Enum, StandardClassIds.Annotation)
 
 /** [symbol] as Kotlin would declare it, without a body; null for one that has no such form. */
 internal fun KaSession.renderSignature(symbol: KaSymbol): String? =
@@ -125,7 +130,7 @@ private fun KaSession.renderClass(symbol: KaNamedClassSymbol): String {
 private fun KaSession.superTypes(symbol: KaClassSymbol): String {
 	val shown =
 		symbol.superTypes
-			.filterNot { it.isAnyType || symbol.classKind == KaClassKind.ENUM_CLASS || symbol.classKind == KaClassKind.ANNOTATION_CLASS }
+			.filterNot { it.isAnyType || (it as? KaClassType)?.classId in IMPLIED_SUPER_TYPES }
 			.map { renderName(it) }
 			.filterNot { it == "Object" }
 	return if (shown.isEmpty()) "" else shown.joinToString(", ", " : ")

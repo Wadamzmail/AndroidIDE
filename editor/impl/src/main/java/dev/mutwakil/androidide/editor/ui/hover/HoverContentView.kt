@@ -28,6 +28,7 @@ import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonConfiguration
 import io.noties.markwon.core.MarkwonTheme
+import io.noties.markwon.movement.MovementMethodPlugin
 
 /**
  * The quick documentation as Android Studio lays it out: the signature, the text, a table of what the
@@ -49,6 +50,8 @@ internal class HoverContentView(
 	private val markwon =
 		Markwon
 			.builder(context)
+			// Links are shown as text; none may lead out of the IDE.
+			.usePlugin(MovementMethodPlugin.none())
 			.usePlugin(
 				object : AbstractMarkwonPlugin() {
 					override fun configureTheme(builder: MarkwonTheme.Builder) {
@@ -59,6 +62,7 @@ internal class HoverContentView(
 							.codeBackgroundColor(blend(0.1f))
 							.codeBlockBackgroundColor(blend(0.08f))
 							.linkColor(textColor)
+							.isLinkUnderlined(false)
 							.thematicBreakColor(lineColor)
 							.blockMargin(dp(16))
 					}

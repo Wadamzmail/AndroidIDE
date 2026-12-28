@@ -39,7 +39,9 @@ internal class CodeHighlighter(
 		language: String?,
 	): StyleDef? {
 		val text = token.value
-		val next = code.substring(token.range.last + 1).trimStart(' ').firstOrNull()
+		var after = token.range.last + 1
+		while (after < code.length && code[after] == ' ') after++
+		val next = code.getOrNull(after)
 		return when {
 			text.startsWith("//") || text.startsWith("/*") -> style(language, "comment", EditorColorScheme.COMMENT)
 			text[0] == '"' || text[0] == '\'' -> style(language, "string", EditorColorScheme.LITERAL)

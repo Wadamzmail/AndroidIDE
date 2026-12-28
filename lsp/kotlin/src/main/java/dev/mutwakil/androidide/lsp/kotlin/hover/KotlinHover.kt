@@ -1,9 +1,9 @@
 package dev.mutwakil.androidide.lsp.kotlin.hover
 
-import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.isAnalysisCancellation
-import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPriority
-import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.retryingOnPreemption
 import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
+import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPriority
+import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.isAnalysisCancellation
+import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.retryingOnPreemption
 import dev.mutwakil.androidide.lsp.kotlin.navigation.CaretTarget
 import dev.mutwakil.androidide.lsp.kotlin.navigation.symbolsAt
 import dev.mutwakil.androidide.lsp.kotlin.navigation.targetAtCaret
@@ -17,8 +17,11 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.com.intellij.openapi.project.Project
+import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("KotlinHover")
@@ -33,7 +36,7 @@ internal suspend fun findHoverAt(params: HoverParams): Hover? =
 			env.ktSymbolIndex.withLiveKtFileAsync(params.file) { live ->
 				cancelChecker.abortIfCancelled()
 				live.read { ktFile ->
-					val target = targetAtCaret(ktFile, offset) ?: return@read null
+					val target = hoverTargetAt(ktFile, offset) ?: return@read null
 					live.analyzing(AnalysisPriority.COMMAND, cancelChecker, useSite = target.element) {
 						hoverOf(target, env.project, LibrarySources.instance::find, cancelChecker)
 					}
@@ -44,6 +47,21 @@ internal suspend fun findHoverAt(params: HoverParams): Hover? =
 		if (!e.isAnalysisCancellation()) logger.warn("Hover failed for {}", params.file, e)
 		null
 	}
+
+/**
+ * Like [targetAtCaret], and a constructor at its keyword or its start: it has no name, and the start is
+ * where the Java server, which asks here about what it uses from Kotlin, was told it is.
+ */
+internal fun hoverTargetAt(
+	file: KtFile,
+	offset: Int,
+): CaretTarget? {
+	targetAtCaret(file, offset)?.let { return it }
+	val leaf = file.findElementAt(offset) ?: return null
+	val constructor = leaf.getParentOfType<KtConstructor<*>>(strict = false) ?: return null
+	val isNamed = leaf.node.elementType == KtTokens.CONSTRUCTOR_KEYWORD || constructor.textRange.startOffset == offset
+	return if (isNamed) CaretTarget.Declaration(constructor) else null
+}
 
 private val CaretTarget.element: KtElement
 	get() =

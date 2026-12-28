@@ -153,9 +153,9 @@ class ExternalLanguageServerTest {
 	@Test
 	fun `plain text of a hover is not read as Markdown`() {
 		val fake = FakeServer()
-		fake.hover = LspHover(MarkupContent("plaintext", "a * b * c"))
+		fake.hover = LspHover(MarkupContent("plaintext", "a\n```\n*b*"))
 
-		assertThat(hoverOf(fake)?.documentation?.description).isEqualTo("```\na * b * c\n```")
+		assertThat(hoverOf(fake)?.documentation?.description).isEqualTo("````\na\n```\n*b*\n````")
 	}
 
 	@Test

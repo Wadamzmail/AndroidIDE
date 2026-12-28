@@ -74,6 +74,41 @@ class LibrarySourcesTest {
 	}
 
 	@Test
+	fun `sources that are downloaded later take the place of another platform's`() {
+		File(sdk, "sources/android-36/a/B.java").apply { parentFile!!.mkdirs() }.writeText("36")
+		val jar = File(sdk, "platforms/android-37.0/android.jar")
+		assertThat(sources.find(jar, "a/B.class", "B").toList()).containsExactly(LibrarySource("B.java", "36"))
+
+		File(sdk, "sources/android-37.0/a/B.java").apply { parentFile!!.mkdirs() }.writeText("37")
+
+		assertThat(sources.find(jar, "a/B.class", "B").toList()).containsExactly(LibrarySource("B.java", "37"))
+	}
+
+	@Test
+	fun `a source file that is gone by the time it is read is left out`() {
+		val file = File(sdk, "sources/android-36/a/B.java").apply { parentFile!!.mkdirs() }
+		file.writeText("36")
+		val found = sources.find(File(sdk, "platforms/android-36/android.jar"), "a/B.class", "B")
+
+		// Unreadable even for root, unlike a file without permissions.
+		val lister = found.iterator()
+		file.delete()
+
+		assertThat(lister.asSequence().toList()).isEmpty()
+	}
+
+	@Test
+	fun `artifacts of the same name in other groups are searched too`() {
+		for ((group, path) in listOf("a.group" to "x/Unrelated.java", "b.group" to "com/a/B.java")) {
+			zip(File(gradle, "caches/modules-2/files-2.1/$group/core/1.0/h/core-1.0-sources.jar"), path to group)
+			zip(File(gradle, "caches/modules-2/files-2.1/c$group/core/1.0/h/core-1.0-sources.jar"), path to "c$group")
+		}
+		val jar = File(gradle, "caches/8.14/transforms/x/transformed/core-1.0/jars/classes.jar")
+
+		assertThat(sources.find(jar, "com/a/B.class", "B").map { it.text }.toList()).containsExactly("b.group", "cb.group")
+	}
+
+	@Test
 	fun `a library without sources has none`() {
 		val jar = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0/h1/lib-1.0.jar")
 

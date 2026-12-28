@@ -89,6 +89,31 @@ class JavaHoverProviderTest {
 	}
 
 	@Test
+	fun `a comment that only inherits is passed over`() {
+		val hover =
+			hover(
+				"interface A { /** Runs. */ void run(); }\nstatic class B implements A { /** {@inheritDoc} */ public void run() {} }\n" +
+					"static class C extends B { public void ru|n() {} }",
+			)!!
+
+		assertThat(hover.documentation.description).isEqualTo("Runs.")
+	}
+
+	@Test
+	fun `constants are written as Java literals`() {
+		assertThat(hover("static final String |NL = \"\\n\\\"\\\\\";")!!.signature).isEqualTo("static final String NL = \"\\n\\\"\\\\\"")
+		assertThat(hover("static final char |Q = '\\'';")!!.signature).isEqualTo("static final char Q = '\\''")
+	}
+
+	@Test
+	fun `overloads whose classes have the same name are told apart`() {
+		val members = "/** Util. */ void f(java.util.Date d) {}\n/** Sql. */ void f(java.sql.Date d) {}\n"
+
+		assertThat(hover(members + "void g(java.sql.Date d) { |f(d); }")!!.documentation.description).isEqualTo("Sql.")
+		assertThat(hover(members + "void g(java.util.Date d) { |f(d); }")!!.documentation.description).isEqualTo("Util.")
+	}
+
+	@Test
 	fun `a library method is documented from its sources`() {
 		val asked = mutableListOf<String>()
 		val hover =

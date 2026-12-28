@@ -6,10 +6,16 @@ package dev.mutwakil.androidide.lsp.models
  */
 object DocComments {
 	@JvmStatic
-	fun parseJavadoc(comment: String): Documentation = parse(comment, ::javadocToMarkdown)
+	fun parseJavadoc(comment: String): Documentation = parse(blocksOfJavadoc(comment), ::javadocToMarkdown)
 
 	@JvmStatic
-	fun parseKDoc(comment: String): Documentation = parse(comment, ::kdocToMarkdown)
+	fun parseKDoc(comment: String): Documentation = parse(blocksOfKDoc(comment), ::kdocToMarkdown)
+
+	/** Whether the Javadoc [comment] says nothing itself, which leaves what an overridden method says. */
+	@JvmStatic
+	fun isInheritOnly(comment: String): Boolean = INHERIT_ONLY.matches(contentLines(comment).joinToString("\n"))
+
+	private val INHERIT_ONLY = Regex("""\s*(\{@inheritDoc}\s*)?""")
 
 	/** What [comment], a KDoc or Javadoc, says about the parameter or property [name]; null if nothing. */
 	@JvmStatic
@@ -18,7 +24,7 @@ object DocComments {
 		name: String,
 		isKDoc: Boolean,
 	): String? =
-		blocksOf(comment)
+		(if (isKDoc) blocksOfKDoc(comment) else blocksOfJavadoc(comment))
 			.drop(1)
 			.mapNotNull(::tagOf)
 			.filter { it.name == "param" || it.name == "property" }
@@ -29,10 +35,9 @@ object DocComments {
 			?.takeIf(String::isNotBlank)
 
 	private fun parse(
-		comment: String,
+		blocks: List<String>,
 		toMarkdown: (String) -> String,
 	): Documentation {
-		val blocks = blocksOf(comment)
 		val description = StringBuilder(toMarkdown(blocks.first()))
 		val entries = sortedMapOf<SectionKind, MutableList<String>>()
 		for (tag in blocks.drop(1).mapNotNull(::tagOf)) {
@@ -46,10 +51,10 @@ object DocComments {
 					SectionKind.PARAMETERS, SectionKind.PROPERTIES, SectionKind.THROWS -> {
 						val (name, text) = tag.splitName()
 						if (name.isEmpty()) continue
-						listOf(code(name), toMarkdown(text)).filter(String::isNotBlank).joinToString(" – ")
+						listOf(MarkdownCode.inline(name), toMarkdown(text)).filter(String::isNotBlank).joinToString(" – ")
 					}
 
-					SectionKind.SAMPLES -> code(tag.content.trim())
+					SectionKind.SAMPLES -> MarkdownCode.inline(tag.content.trim())
 					SectionKind.SEE_ALSO -> seeAlso(tag.content.trim(), toMarkdown)
 					else -> toMarkdown(tag.content)
 				}
@@ -90,36 +95,120 @@ object DocComments {
 	}
 
 	private fun tagOf(block: String): Tag? =
-		TAG.find(block)?.let { Tag(it.groupValues[1], block.substring(it.range.last + 1)) }
+		TAG.matchAt(block, 0)?.let { Tag(it.groupValues[1], block.substring(it.range.last + 1).trimStart()) }
 
-	private val TAG = Regex("""^\s*@([A-Za-z]+)""")
+	private val TAG = Regex("""\s*@([A-Za-z]+)""")
 
-	/** The description, then one block for each block tag. A tag inside a code block is text. */
-	private fun blocksOf(comment: String): List<String> {
+	/** The description, then one block for each block tag. A tag inside code is text. */
+	private fun blocksOfKDoc(comment: String): List<String> {
 		val blocks = mutableListOf(StringBuilder())
-		var inFence = false
-		var inPre = false
+		var code = MarkdownCodeLines()
 		for (line in contentLines(comment)) {
-			if (!inFence && !inPre && TAG.containsMatchIn(line)) blocks += StringBuilder()
+			val isTag = !code.isCode(line) && TAG.matchesAt(line, 0)
+			if (isTag) {
+				blocks += StringBuilder()
+				code = MarkdownCodeLines().also { it.isCode(line.trimStart()) }
+			}
 			blocks.last().append(line).append('\n')
-			if (line.trimStart().startsWith("```")) inFence = !inFence
-			if (line.contains("<pre", ignoreCase = true)) inPre = true
-			if (line.contains("</pre", ignoreCase = true)) inPre = false
 		}
 		return blocks.map(StringBuilder::toString)
+	}
+
+	/** Like [blocksOfKDoc]. Inline tags and `<pre>` elements that are never closed hold nothing. */
+	private fun blocksOfJavadoc(comment: String): List<String> {
+		val text = contentLines(comment).joinToString("\n")
+		val blocks = mutableListOf<String>()
+		var blockStart = 0
+		var index = 0
+		while (index < text.length) {
+			if (index > blockStart && text[index - 1] == '\n' && TAG.matchesAt(text, index)) {
+				blocks += text.substring(blockStart, index)
+				blockStart = index
+			}
+			index = (literalEnd(text, index) ?: index) + 1
+		}
+		blocks += text.substring(blockStart)
+		// A comment can start with a tag.
+		return if (TAG.matchesAt(blocks.first(), 0)) listOf("") + blocks else blocks
+	}
+
+	/** The last index of the inline tag or `<pre>` element that starts at [start]; null when none does. */
+	private fun literalEnd(
+		text: String,
+		start: Int,
+	): Int? =
+		when {
+			text.startsWith("{@", start) -> inlineTagEnd(text, start)
+			text[start] == '<' -> PRE_START.matchAt(text, start)?.let { PRE_END.find(text, it.range.last)?.range?.last }
+			else -> null
+		}
+
+	/** The index of the brace that closes the inline tag at [start]; null when it stays open. */
+	private fun inlineTagEnd(
+		text: String,
+		start: Int,
+	): Int? {
+		var depth = 0
+		for (index in start until text.length) {
+			if (text[index] == '{') depth++
+			if (text[index] == '}' && --depth == 0) return index
+		}
+		return null
+	}
+
+	/** Tells, line by line, which lines of a Markdown text belong to a fenced or an indented code block. */
+	private class MarkdownCodeLines {
+		private var fence: String? = null
+		private var isAfterBlank = true
+		private var isInIndented = false
+		private var isInList = false
+
+		/** To be asked about each line in turn. The fences belong to their block. */
+		fun isCode(line: String): Boolean {
+			val opening = fence
+			if (opening != null) {
+				val text = line.trim()
+				if (text.length >= opening.length && text.all { it == opening[0] }) fence = null
+				return true
+			}
+			if (line.isBlank()) {
+				isAfterBlank = true
+				return isInIndented
+			}
+			// Below a list item, indentation continues the item.
+			isInIndented = !isInList && (isAfterBlank || isInIndented) && INDENTED.matchesAt(line, 0)
+			if (isInIndented) return true
+			if (LIST_ITEM.matchesAt(line, 0)) {
+				isInList = true
+			} else if (isAfterBlank && !line[0].isWhitespace()) {
+				isInList = false
+			}
+			isAfterBlank = false
+			fence = FENCE.matchAt(line, 0)?.groupValues?.get(1)
+			return fence != null
+		}
 	}
 
 	private fun contentLines(comment: String): List<String> {
 		val text = comment.trim()
 		if (!text.startsWith("/**")) return comment.lines()
-		return text
-			.removePrefix("/**")
-			.removeSuffix("*/")
-			.lines()
-			.mapIndexed { index, line ->
+		val lines =
+			text
+				.removePrefix("/**")
+				.removeSuffix("*/")
+				.lines()
+		// Without asterisks, what all lines are indented by is the indentation of the comment.
+		val margin =
+			lines.drop(1).filter { it.isNotBlank() && !it.trimStart().startsWith("*") }.minOfOrNull { line -> line.indexOfFirst { !it.isWhitespace() } } ?: 0
+		return lines.mapIndexed { index, line ->
+			val trimmed = line.trimStart()
+			when {
+				index == 0 -> trimmed
 				// Only one space after the asterisk belongs to the comment; more is the text's own indentation.
-				if (index == 0) line.trimStart() else line.trimStart().let { if (it.startsWith("*")) it.drop(1).removePrefix(" ") else line }
+				trimmed.startsWith("*") -> trimmed.drop(1).removePrefix(" ")
+				else -> line.drop(margin)
 			}
+		}
 	}
 
 	private fun seeAlso(
@@ -127,35 +216,32 @@ object DocComments {
 		toMarkdown: (String) -> String,
 	): String {
 		if (content.startsWith("<") || content.startsWith("\"")) return toMarkdown(content)
-		return code(content.removeSurrounding("[", "]").removePrefix("#").replace('#', '.').substringBefore('\n'))
+		return MarkdownCode.inline(content.removeSurrounding("[", "]").removePrefix("#").replace('#', '.').substringBefore('\n'))
 	}
 
 	/** KDoc is Markdown already, except that it links to declarations by name. */
 	private fun kdocToMarkdown(text: String): String {
-		val result = StringBuilder()
-		var inFence = false
-		for (line in text.trimIndent().trim('\n').lines()) {
-			val isFence = line.trimStart().startsWith("```")
-			if (isFence) inFence = !inFence
-			result.append(if (inFence || isFence) line else linkNamesToCode(line)).append('\n')
-		}
-		return result.toString().trim()
+		val code = MarkdownCodeLines()
+		return text
+			.trimIndent()
+			.trim('\n')
+			.lines()
+			.joinToString("\n") { if (code.isCode(it)) it else linkNamesToCode(it) }
+			.trimEnd()
 	}
 
 	private fun linkNamesToCode(line: String): String =
 		KDOC_LINK.replace(line) { match ->
-			val (codeSpan, label, target) = match.destructured
+			val (codeSpan, _, label, target) = match.destructured
 			when {
 				codeSpan.isNotEmpty() -> codeSpan
-				label.isNotEmpty() -> if (label.startsWith('`')) label else code(label)
-				else -> code(target)
+				label.isNotEmpty() -> if (label.startsWith('`')) label else MarkdownCode.inline(label)
+				else -> MarkdownCode.inline(target)
 			}
 		}
 
 	// A code span, [label][declaration], or [declaration] that no "(url)" follows.
-	private val KDOC_LINK = Regex("""(`[^`]*`)|\[([^\]\[]+)]\[[\w.`]+]|\[([\w.`]+)](?![(\[:])""")
-
-	private fun code(text: String): String = if (text.isEmpty()) "" else if ('`' in text) "`` $text ``" else "`$text`"
+	private val KDOC_LINK = Regex("""((?<!`)(`+)(?!`).*?(?<!`)\2(?!`))|\[([^\]\[]+)]\[[\w.`]+]|\[([\w.`]+)](?![(\[:])""")
 
 	private fun javadocToMarkdown(text: String): String = JavadocWriter().write(text)
 
@@ -166,14 +252,20 @@ object DocComments {
 		private var preDepth = 0
 		private var codeDepth = 0
 
+		/** Where the code that is being written starts; it gets its delimiters once it is complete. */
+		private var codeStart = 0
+
+		/** Where the text of a list item starts. A paragraph there would tear it from its marker. */
+		private var itemStart = -1
+
 		private val isLiteral: Boolean
 			get() = preDepth > 0 || codeDepth > 0
 
 		fun write(html: String): String {
 			appendAll(html)
 			if (preDepth > 0) closePre()
-			if (codeDepth > 0) out.append('`')
-			return out.toString().replace(BLANK_LINES, "\n\n").trim()
+			if (codeDepth > 0) closeCode()
+			return out.toString().trim()
 		}
 
 		private fun appendAll(html: String) {
@@ -195,7 +287,6 @@ object DocComments {
 				preDepth > 0 -> out.append(char)
 				char.isWhitespace() -> space()
 				codeDepth == 0 && char in MARKDOWN_SPECIALS -> out.append('\\').append(char)
-				codeDepth > 0 && char == '`' -> out.append('\'')
 				else -> out.append(char)
 			}
 		}
@@ -208,14 +299,8 @@ object DocComments {
 			html: String,
 			start: Int,
 		): Int {
-			var depth = 0
-			var end = start
-			while (end < html.length) {
-				if (html[end] == '{') depth++
-				if (html[end] == '}' && --depth == 0) break
-				end++
-			}
-			val body = html.substring(start + 2, end.coerceAtMost(html.length))
+			val end = inlineTagEnd(html, start) ?: html.length
+			val body = html.substring(start + 2, end)
 			val name = body.takeWhile(Char::isLetter)
 			val content = body.drop(name.length).trim()
 			when (name) {
@@ -245,18 +330,33 @@ object DocComments {
 				} ?: content.length
 			val label = content.substring(end).trim()
 			val shown = label.ifEmpty { content.substring(0, end).removePrefix("#").replace('#', '.') }
-			if (isPlain && label.isNotEmpty()) appendAll(shown) else codeSpan(shown.replace(LABEL_MARKUP, ""))
+			if (isPlain && label.isNotEmpty()) appendAll(shown) else codeSpan(decodeEntities(shown.replace(LABEL_MARKUP, "")))
 		}
 
 		private fun codeSpan(text: String) {
 			if (preDepth > 0) {
-				out.append(decodeEntities(text))
+				out.append(text)
 				return
 			}
-			if (codeDepth++ == 0) out.append('`')
-			decodeEntities(text).forEach(::character)
-			if (--codeDepth == 0) out.append('`')
+			openCode()
+			text.forEach(::character)
+			closeCodeElement()
 		}
+
+		private fun openCode() {
+			if (codeDepth++ == 0) codeStart = out.length
+		}
+
+		private fun closeCodeElement() {
+			if (codeDepth > 0 && --codeDepth == 0) closeCode()
+		}
+
+		private fun closeCode() {
+			codeDepth = 0
+			out.append(MarkdownCode.inline(takeCode().trim()))
+		}
+
+		private fun takeCode(): String = out.substring(codeStart).also { out.setLength(codeStart) }
 
 		private fun element(
 			html: String,
@@ -274,15 +374,15 @@ object DocComments {
 
 		private fun open(name: String) {
 			when (name) {
-				"pre" -> if (preDepth++ == 0) out.trimEndSpaces().append("\n\n```\n")
-				"code", "tt", "samp", "kbd" -> if (preDepth == 0 && codeDepth++ == 0) out.append('`')
+				"pre" -> openPre()
+				"code", "tt", "samp", "kbd" -> if (preDepth == 0) openCode()
 				"b", "strong" -> if (!isLiteral) out.append("**")
 				"i", "em", "var", "cite", "dfn" -> if (!isLiteral) out.append('*')
-				"h1", "h2", "h3", "h4", "h5", "h6" -> if (!isLiteral) out.trimEndSpaces().append("\n\n**")
+				"h1", "h2", "h3", "h4", "h5", "h6" -> if (!isLiteral) blankLine().append("**")
 				"p", "div", "table", "blockquote", "dl" -> paragraph()
-				"br" -> if (preDepth > 0) out.append('\n') else out.trimEndSpaces().append("  \n")
-				"hr" -> if (!isLiteral) out.trimEndSpaces().append("\n\n---\n\n")
-				"tr", "dt", "dd" -> if (!isLiteral) out.trimEndSpaces().append("  \n")
+				"br" -> if (preDepth > 0) out.append('\n') else lineBreak()
+				"hr" -> if (!isLiteral) blankLine().append("---\n\n")
+				"tr", "dt", "dd" -> if (!isLiteral) lineBreak()
 				"td", "th" -> if (!isLiteral) space()
 				"ul" -> openList(null)
 				"ol" -> openList(1)
@@ -293,7 +393,7 @@ object DocComments {
 		private fun close(name: String) {
 			when (name) {
 				"pre" -> if (preDepth > 0 && --preDepth == 0) closePre()
-				"code", "tt", "samp", "kbd" -> if (preDepth == 0 && codeDepth > 0 && --codeDepth == 0) out.append('`')
+				"code", "tt", "samp", "kbd" -> if (preDepth == 0) closeCodeElement()
 				"b", "strong" -> if (!isLiteral) out.trimEndSpaces().append("**")
 				"i", "em", "var", "cite", "dfn" -> if (!isLiteral) out.trimEndSpaces().append('*')
 				"h1", "h2", "h3", "h4", "h5", "h6" -> if (!isLiteral) out.trimEndSpaces().append("**\n\n")
@@ -303,7 +403,19 @@ object DocComments {
 		}
 
 		private fun paragraph() {
-			if (!isLiteral) out.trimEndSpaces().append("\n\n")
+			if (!isLiteral && out.length != itemStart) blankLine()
+		}
+
+		/** Ends the text so far with one blank line. */
+		private fun blankLine(): StringBuilder {
+			while (out.isNotEmpty() && out.last().isWhitespace()) out.setLength(out.length - 1)
+			return if (out.isEmpty()) out else out.append("\n\n")
+		}
+
+		private fun lineBreak() {
+			if (codeDepth > 0) return space()
+			val lineEnds = out.reversed().takeWhile(Char::isWhitespace).count { it == '\n' }
+			if (lineEnds < 2 && out.length != itemStart) out.trimEndSpaces().append("  \n")
 		}
 
 		private fun openList(firstNumber: Int?) {
@@ -316,15 +428,22 @@ object DocComments {
 			if (isLiteral) return
 			val number = lists.lastOrNull()
 			if (lists.isNotEmpty()) lists[lists.lastIndex] = number?.plus(1)
-			out.trimEndSpaces().append('\n')
+			if (out.trimEndSpaces().lastOrNull() != '\n') out.append('\n')
 			repeat(lists.size - 1) { out.append("    ") }
 			out.append(if (number == null) "- " else "$number. ")
+			itemStart = out.length
+		}
+
+		private fun openPre() {
+			if (preDepth++ > 0) return
+			if (codeDepth > 0) closeCode()
+			blankLine()
+			codeStart = out.length
 		}
 
 		private fun closePre() {
 			preDepth = 0
-			while (out.isNotEmpty() && out.last().isWhitespace()) out.setLength(out.length - 1)
-			out.append("\n```\n\n")
+			out.append(MarkdownCode.block(takeCode().trimEnd())).append("\n\n")
 		}
 
 		private fun entity(
@@ -351,7 +470,13 @@ object DocComments {
 	private val HTML_TAG = Regex("""<(/?)([A-Za-z][A-Za-z0-9]*)(?:\s[^<>]*)?/?>""")
 	private val LABEL_MARKUP = Regex("""</?(?:b|i|em|strong|code|tt|var)>""")
 	private val ENTITY = Regex("""&(#\d+|#[xX][0-9a-fA-F]+|[A-Za-z]+);""")
-	private val BLANK_LINES = Regex("""\n[ \t]*\n\s*\n""")
+	private val PRE_START = Regex("""<pre(?:\s[^<>]*)?>""", RegexOption.IGNORE_CASE)
+	private val PRE_END = Regex("""</pre\s*>""", RegexOption.IGNORE_CASE)
+	private val INDENTED = Regex(""" {4}| {0,3}\t""")
+	private val LIST_ITEM = Regex("""\s*(?:[-*+]|\d+[.)])\s""")
+
+	// What follows a fence of backticks has none, else the line is inline code.
+	private val FENCE = Regex("""\s*(`{3,}(?=[^`]*$)|~{3,})""")
 
 	private val NAMED_ENTITIES =
 		mapOf(

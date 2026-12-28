@@ -15,6 +15,7 @@ import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.util.LibrarySource
 import dev.mutwakil.androidide.projects.util.LibrarySources
+import dev.mutwakil.androidide.projects.util.SourceOverloads
 import jdkx.lang.model.element.Element
 import jdkx.lang.model.element.ElementKind
 import jdkx.lang.model.element.ExecutableElement
@@ -82,7 +83,7 @@ class JavaHoverProvider(
 		task: CompileTask,
 		element: Element,
 	): Documentation {
-		commentOf(element)?.takeUnless { INHERIT_ONLY.matches(it) }?.let { return DocComments.parseJavadoc(it) }
+		commentOf(element)?.let { return DocComments.parseJavadoc(it) }
 		if (element.kind == ElementKind.PARAMETER) {
 			return element.enclosingElement
 				?.let(::commentOf)
@@ -121,7 +122,10 @@ class JavaHoverProvider(
 			}
 		}
 
-	/** The comment at [element]'s declaration, in the project's sources or in the library's. */
+	/**
+	 * The comment at [element]'s declaration, in the project's sources or in the library's; null for one
+	 * that only inherits.
+	 */
 	private fun commentOf(element: Element): String? {
 		abortIfCancelled()
 		val outermost = KotlinStubs.outermostClass(element) ?: return null
@@ -147,7 +151,7 @@ class JavaHoverProvider(
 	): String? {
 		val tree = declarationIn(parse, element) ?: return null
 		val path = TreePath.getPath(parse.root, tree) ?: return null
-		return Trees.instance(parse.task).getDocComment(path)
+		return Trees.instance(parse.task).getDocComment(path)?.takeUnless(DocComments::isInheritOnly)
 	}
 
 	private fun declarationIn(
@@ -168,11 +172,12 @@ class JavaHoverProvider(
 		return when {
 			element is TypeElement -> owner
 			element is ExecutableElement -> {
-				val types = element.parameters.map { ShortTypePrinter.NO_PACKAGE.print(it.asType()).erased() }
-				val candidates =
-					members.filterIsInstance<MethodTree>().filter { it.name.contentEquals(element.simpleName) && it.parameters.size == types.size }
-				candidates.firstOrNull { method -> method.parameters.map { it.type.toString().erased() } == types }
-					?: candidates.singleOrNull()
+				val imports = parse.root.imports.filterNot { it.isStatic }.map { it.qualifiedIdentifier.toString() }
+				SourceOverloads.find(
+					members.filterIsInstance<MethodTree>().filter { it.name.contentEquals(element.simpleName) },
+					element.parameters.map { it.asType().toString() },
+					imports,
+				) { method -> method.parameters.map { it.type.toString() } }
 			}
 
 			element.kind.isField -> members.filterIsInstance<VariableTree>().firstOrNull { it.name.contentEquals(element.simpleName) }
@@ -180,16 +185,10 @@ class JavaHoverProvider(
 		}
 	}
 
-	private fun String.erased(): String = substringBefore('<').substringAfterLast('.') + if (endsWith("[]") && '<' in this) "[]" else ""
-
 	private class LibraryFileObject(
 		private val source: LibrarySource,
 	) : SimpleJavaFileObject(URI.create("library:///${source.fileName}"), JavaFileObject.Kind.SOURCE) {
 		override fun getCharContent(ignoreEncodingErrors: Boolean): CharSequence = source.text
-	}
-
-	private companion object {
-		val INHERIT_ONLY = Regex("""\s*(\{@inheritDoc}\s*)?""")
 	}
 }
 
@@ -266,11 +265,22 @@ internal object JavaSignatures {
 		val declaration = (modifiers(element) + print(element.asType()) + element.simpleName.toString()).joinToString(" ")
 		return when (val value = element.constantValue) {
 			null -> declaration
-			is String -> "$declaration = \"$value\""
-			is Char -> "$declaration = '$value'"
+			is String -> "$declaration = \"${value.map(::escape).joinToString("")}\""
+			is Char -> "$declaration = '${escape(value)}'"
 			else -> "$declaration = $value"
 		}
 	}
+
+	private fun escape(char: Char): String =
+		when (char) {
+			'\n' -> "\\n"
+			'\r' -> "\\r"
+			'\t' -> "\\t"
+			'\b' -> "\\b"
+			'\u000c' -> "\\f"
+			'"', '\'', '\\' -> "\\$char"
+			else -> if (char.isISOControl()) "\\u%04x".format(char.code) else char.toString()
+		}
 
 	private fun modifiers(element: Element): List<String> = element.modifiers.map { it.toString() }
 

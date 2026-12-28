@@ -119,6 +119,67 @@ class DocCommentsTest {
 	}
 
 	@Test
+	fun `a line that looks like a tag is text inside code`() {
+		val inline = javadoc("Example: {@code\n@Deprecated\nvoid f() {}\n}\n@return result")
+		assertThat(inline.description).isEqualTo("Example: `@Deprecated void f() {}`")
+		assertThat(inline.entriesOf(SectionKind.RETURNS)).containsExactly("result")
+
+		val pre = javadoc("<PRE class=\"x\">\n@Deprecated\n</PRE>\n@return result")
+		assertThat(pre.description).contains("@Deprecated")
+		assertThat(pre.entriesOf(SectionKind.RETURNS)).containsExactly("result")
+
+		// An element of another name, and tags that are never closed, hide nothing.
+		for (text in listOf("The {@code <prefix>} token.", "A <pre> block", "A {@code <pre>} block", "Like {@code this")) {
+			assertThat(javadoc("$text\n@return result").entriesOf(SectionKind.RETURNS)).containsExactly("result")
+		}
+	}
+
+	@Test
+	fun `a fence is closed by one of its own kind`() {
+		val nested = "````\n```\n@param no [x]\n````"
+		val doc = kdoc("$nested\n@param yes this")
+		assertThat(doc.description).isEqualTo(nested)
+		assertThat(doc.entriesOf(SectionKind.PARAMETERS)).containsExactly("`yes` – this")
+
+		val tildes = "~~~\n@param no [x]\n```\n~~~"
+		assertThat(kdoc("$tildes\n@param yes this").description).isEqualTo(tildes)
+	}
+
+	@Test
+	fun `indented code in KDoc stays as written`() {
+		val doc = kdoc("/**\n * Example:\n *\n *     val n = a[index]\n *     @Volatile var x\n *\n * See [index].\n * @return n\n */")
+
+		assertThat(doc.description).isEqualTo("Example:\n\n    val n = a[index]\n    @Volatile var x\n\nSee `index`.")
+		assertThat(doc.entriesOf(SectionKind.RETURNS)).containsExactly("n")
+		assertThat(kdoc("- One\n\n    More of [it]").description).isEqualTo("- One\n\n    More of `it`")
+		assertThat(kdoc("/**\n     Runs.\n\n     @return n\n     */").entriesOf(SectionKind.RETURNS)).containsExactly("n")
+	}
+
+	@Test
+	fun `inline code with several backticks is not searched for links`() {
+		assertThat(kdoc("``arr[index]`` and `b[i]` of [arr]").description).isEqualTo("``arr[index]`` and `b[i]` of `arr`")
+	}
+
+	@Test
+	fun `code keeps its blank lines, backticks and entities`() {
+		assertThat(javadoc("<pre>first\n\n\nlast</pre>").description).isEqualTo("```\nfirst\n\n\nlast\n```")
+		assertThat(javadoc("<pre>a\n```\nb</pre>").description).isEqualTo("````\na\n```\nb\n````")
+		assertThat(javadoc("{@code `id`}").description).isEqualTo("`` `id` ``")
+		assertThat(javadoc("{@code &lt;tag&gt;} and <code>&lt;tag&gt;</code>").description).isEqualTo("`&lt;tag&gt;` and `<tag>`")
+	}
+
+	@Test
+	fun `paragraphs and breaks make no more than one blank line`() {
+		assertThat(javadoc("a<p>\n<p>b<br><br><br>c<ul><li><p>d</p></li></ul>").description).isEqualTo("a\n\nb  \n  \nc\n\n- d")
+	}
+
+	@Test
+	fun `a comment that only inherits`() {
+		assertThat(DocComments.isInheritOnly("/** {@inheritDoc} */")).isTrue()
+		assertThat(DocComments.isInheritOnly("/**\n * {@inheritDoc}\n * More.\n */")).isFalse()
+	}
+
+	@Test
 	fun `broken markup leaves its text and ends`() {
 		assertThat(javadoc("a < b && c {@code open").description).isEqualTo("a \\< b && c `open`")
 		assertThat(javadoc("<pre>x").description).isEqualTo("```\nx\n```")

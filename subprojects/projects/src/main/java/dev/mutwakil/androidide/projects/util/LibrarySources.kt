@@ -4,7 +4,6 @@ import dev.mutwakil.androidide.utils.Environment
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 
 /** One source file of a library. */
@@ -24,9 +23,6 @@ class LibrarySources(
 	private val androidHome: () -> File?,
 	private val gradleHome: () -> File?,
 ) {
-	/** Source roots by the path of the binary. Only hits, since sources can be downloaded later. */
-	private val roots = ConcurrentHashMap<String, File>()
-
 	/**
 	 * The files that can declare [classFile], such as `com/a/B$C.class` in [jar]; the likeliest first.
 	 * Kotlin does not name files after classes, so files of the same package that mention [name] follow.
@@ -38,20 +34,22 @@ class LibrarySources(
 		classFile: String,
 		name: String,
 	): Sequence<LibrarySource> {
-		val root = roots[jar.path] ?: findRoot(jar)?.also { roots[jar.path] = it } ?: return emptySequence()
 		val binaryName = classFile.removePrefix("/").removeSuffix(".class")
 		val packagePath = binaryName.substringBeforeLast('/', missingDelimiterValue = "")
 		val outermost = binaryName.substringAfterLast('/').substringBefore('$')
 		val fileNames = listOf("$outermost.java", "$outermost.kt", outermost.removeSuffix("Kt") + ".kt").distinct()
-		return try {
-			if (root.isDirectory) {
-				inDirectory(File(root, packagePath), fileNames, name)
-			} else {
-				inArchive(root, packagePath, fileNames, name)
+		// Not remembered, since better sources can be downloaded at any time.
+		return rootsOf(jar).asSequence().flatMap { root ->
+			try {
+				if (root.isDirectory) {
+					inDirectory(File(root, packagePath), fileNames, name)
+				} else {
+					inArchive(root, packagePath, fileNames, name)
+				}
+			} catch (e: IOException) {
+				log.warn("Cannot read the sources of {} in {}", classFile, root, e)
+				emptySequence()
 			}
-		} catch (e: IOException) {
-			log.warn("Cannot read the sources of {} in {}", classFile, root, e)
-			emptySequence()
 		}
 	}
 
@@ -61,7 +59,7 @@ class LibrarySources(
 		name: String,
 	): Sequence<LibrarySource> {
 		val files = directory.listFiles().orEmpty().filter { it.isFile }
-		return ordered(files, fileNames, name, File::getName, File::readText)
+		return ordered(files, fileNames, name, File::getName, ::readOrNull)
 	}
 
 	private fun inArchive(
@@ -91,22 +89,31 @@ class LibrarySources(
 		fileNames: List<String>,
 		name: String,
 		nameOf: (T) -> String,
-		read: (T) -> String,
+		read: (T) -> String?,
 	): Sequence<LibrarySource> {
 		val (named, others) = files.partition { nameOf(it) in fileNames }
-		return named.sortedBy { fileNames.indexOf(nameOf(it)) }.asSequence().map { LibrarySource(nameOf(it), read(it)) } +
+		return named.sortedBy { fileNames.indexOf(nameOf(it)) }.asSequence().mapNotNull { file -> read(file)?.let { LibrarySource(nameOf(file), it) } } +
 			others
 				.asSequence()
 				.filter { nameOf(it).endsWith(".kt") }
-				.map { LibrarySource(nameOf(it), read(it)) }
+				.mapNotNull { file -> read(file)?.let { LibrarySource(nameOf(file), it) } }
 				.filter { name in it.text }
 	}
 
-	private fun findRoot(jar: File): File? =
+	/** The file is read when the sequence gets to it, which can be long after [find]. */
+	private fun readOrNull(file: File): String? =
+		try {
+			file.readText()
+		} catch (e: IOException) {
+			log.warn("Cannot read {}", file, e)
+			null
+		}
+
+	private fun rootsOf(jar: File): List<File> =
 		if (jar.name == "android.jar") {
-			sdkSources(jar.parentFile?.name)
+			listOfNotNull(sdkSources(jar.parentFile?.name))
 		} else {
-			siblingSources(jar) ?: extractedLibrarySources(jar)
+			siblingSources(jar)?.let(::listOf) ?: extractedLibrarySources(jar)
 		}
 
 	/** The sources of [platform], such as `android-37.0`, or those of the newest platform that has them. */
@@ -129,17 +136,17 @@ class LibrarySources(
 
 	/**
 	 * For the classes of an AAR, which Gradle extracts to `transforms/<hash>/transformed/<artifact>-<version>/jars/`.
-	 * The path does not hold the group.
+	 * The path does not hold the group, so there is one archive for each group that has such an artifact.
 	 */
-	private fun extractedLibrarySources(jar: File): File? {
-		val transformed = generateSequence(jar) { it.parentFile }.firstOrNull { it.parentFile?.name == "transformed" } ?: return null
+	private fun extractedLibrarySources(jar: File): List<File> {
+		val transformed = generateSequence(jar) { it.parentFile }.firstOrNull { it.parentFile?.name == "transformed" } ?: return emptyList()
 		val library = transformed.name.removeSuffix(".jar").removePrefix("jetified-")
-		val groups = File(gradleHome() ?: return null, "caches/modules-2/$GRADLE_FILES").listFiles().orEmpty()
+		val groups = File(gradleHome() ?: return emptyList(), "caches/modules-2/$GRADLE_FILES").listFiles().orEmpty()
 		val dashes = library.indices.filter { library[it] == '-' }
-		return dashes.firstNotNullOfOrNull { dash ->
+		return dashes.flatMap { dash ->
 			val artifact = library.substring(0, dash)
 			val version = library.substring(dash + 1)
-			groups.firstNotNullOfOrNull { group -> sourcesIn(File(group, "$artifact/$version"), library) }
+			groups.mapNotNull { group -> sourcesIn(File(group, "$artifact/$version"), library) }
 		}
 	}
 

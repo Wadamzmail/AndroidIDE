@@ -28,6 +28,7 @@ import io.github.rosemoe.sora.event.HoverEvent
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,10 +75,12 @@ class HoverWindowTest {
 		shadowOf(Looper.getMainLooper()).idle()
 	}
 
-	private fun textsOf(view: View): List<String> =
+	private fun textsOf(view: View): List<String> = textViewsOf(view).map { it.text.toString() }
+
+	private fun textViewsOf(view: View): List<TextView> =
 		when (view) {
-			is TextView -> listOf(view.text.toString())
-			is ViewGroup -> (0 until view.childCount).flatMap { textsOf(view.getChildAt(it)) }
+			is TextView -> listOf(view)
+			is ViewGroup -> (0 until view.childCount).flatMap { textViewsOf(view.getChildAt(it)) }
 			else -> emptyList()
 		}
 
@@ -155,6 +158,41 @@ class HoverWindowTest {
 	}
 
 	@Test
+	fun `an answer that comes after the caret moved is not shown`() {
+		val answer = CompletableDeferred<Hover>()
+		val asked = connectServer { answer.await() }
+		editor.quickDocumentation()
+		assertThat(waitUntil { asked.isNotEmpty() }).isTrue()
+
+		editor.setSelection(1, 0)
+		answer.complete(hover)
+
+		assertThat(waitUntil(1_000) { isHoverShowing() }).isFalse()
+	}
+
+	@Test
+	fun `an answer about a text that has changed is not shown to the mouse`() {
+		val answer = CompletableDeferred<Hover>()
+		val asked = connectServer { answer.await() }
+		moveMouseTo(0, 1)
+		assertThat(waitUntil { asked.isNotEmpty() }).isTrue()
+
+		editor.text.insert(1, 0, " ")
+		answer.complete(hover)
+
+		assertThat(waitUntil(1_000) { isHoverShowing() }).isFalse()
+	}
+
+	@Test
+	fun `links do not open anything`() {
+		val linked = Hover("", "", Documentation("[docs](https://a.b)", listOf(Documentation.Section(SectionKind.SEE_ALSO, listOf("[more](https://c.d)")))), null)
+		val view = HoverContentView(activity, editor.colorScheme, Typeface.MONOSPACE).apply { show(linked) }
+
+		assertThat(textsOf(view)).containsAtLeast("docs", "more")
+		assertThat(textViewsOf(view).mapNotNull { it.movementMethod }).isEmpty()
+	}
+
+	@Test
 	fun `the mouse leaves alone what the user opened`() {
 		connectServer()
 		editor.quickDocumentation()
@@ -165,14 +203,14 @@ class HoverWindowTest {
 		assertThat(isHoverShowing()).isTrue()
 	}
 
-	private fun isHoverShowing() = editor.isShowingPopupWindow
+	private fun isHoverShowing() = editor.isShowingDocumentation
 
-	private fun connectServer(): List<HoverParams> {
+	private fun connectServer(answer: suspend () -> Hover = { hover }): List<HoverParams> {
 		val asked = CopyOnWriteArrayList<HoverParams>()
 		val server = mockk<ILanguageServer>(relaxed = true)
-		coEvery { server.hover(any()) } answers {
+		coEvery { server.hover(any()) } coAnswers {
 			asked += firstArg<HoverParams>()
-			hover
+			answer()
 		}
 		editor.setFile(File("/tmp/A.java"))
 		editor.setLanguageServer(server)

@@ -2,11 +2,13 @@
 
 package dev.mutwakil.androidide.lsp.kotlin.hover
 
-import org.jetbrains.kotlin.analysis.api.symbols.sourcePsiSafe
+import dev.mutwakil.androidide.lsp.kotlin.utils.renderName
 import dev.mutwakil.androidide.lsp.models.DocComments
 import dev.mutwakil.androidide.lsp.models.Documentation
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.util.LibrarySource
+import dev.mutwakil.androidide.projects.util.SourceOverloads
+import java.io.File
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaLibraryModule
@@ -18,6 +20,13 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.name
+import org.jetbrains.kotlin.analysis.api.symbols.sourcePsiSafe
+import org.jetbrains.kotlin.analysis.api.types.KaClassType
+import org.jetbrains.kotlin.analysis.api.types.KaDefinitelyNotNullType
+import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
+import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
+import org.jetbrains.kotlin.analysis.api.types.KaType
+import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.com.intellij.lang.java.JavaLanguage
 import org.jetbrains.kotlin.com.intellij.openapi.project.Project
 import org.jetbrains.kotlin.com.intellij.psi.PsiClass
@@ -25,18 +34,23 @@ import org.jetbrains.kotlin.com.intellij.psi.PsiClassOwner
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.com.intellij.psi.PsiFileFactory
 import org.jetbrains.kotlin.com.intellij.psi.PsiJavaDocumentedElement
+import org.jetbrains.kotlin.com.intellij.psi.PsiJavaFile
 import org.jetbrains.kotlin.com.intellij.psi.PsiMethod
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtFunctionType
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
+import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtTypeAlias
-import java.io.File
+import org.jetbrains.kotlin.psi.KtTypeElement
+import org.jetbrains.kotlin.psi.KtTypeReference
+import org.jetbrains.kotlin.psi.KtUserType
 
 /** The comment of a declaration as written, and the language that says how to read it. */
 internal data class RawDoc(
@@ -100,7 +114,7 @@ internal class DeclarationDocs(
 	private fun commentOf(declaration: PsiElement): RawDoc? =
 		when (declaration) {
 			is KtDeclaration -> declaration.docComment?.let { RawDoc(it.text, isKDoc = true) }
-			is PsiJavaDocumentedElement -> declaration.docComment?.let { RawDoc(it.text, isKDoc = false) }
+			is PsiJavaDocumentedElement -> declaration.docComment?.text?.takeUnless(DocComments::isInheritOnly)?.let { RawDoc(it, isKDoc = false) }
 			else -> null
 		}
 
@@ -156,7 +170,7 @@ internal class DeclarationDocs(
 			else -> null
 		}
 
-	private fun kotlinDeclaration(
+	private fun KaSession.kotlinDeclaration(
 		file: KtFile,
 		classNames: List<String>,
 		symbol: KaSymbol,
@@ -171,14 +185,84 @@ internal class DeclarationDocs(
 		if (symbol is KaConstructorSymbol) {
 			val declaring = owner as? KtClassOrObject ?: return null
 			return (listOfNotNull(declaring.primaryConstructor) + declaring.secondaryConstructors)
-				.bestOverload(symbol.parameterNames()) { constructor -> constructor.valueParameters.map { it.name } }
+				.let { overloadOf(symbol, it) }
 		}
 		val name = symbol.name?.asString() ?: return null
 		val inConstructor: List<KtParameter> = (owner as? KtClassOrObject)?.primaryConstructorParameters.orEmpty().filter { it.hasValOrVar() }
 		return (declarations.filterIsInstance<KtCallableDeclaration>() + inConstructor)
-			.filter { it.name == name && (it.receiverTypeReference != null) == (symbol.receiverParameter != null) }
-			.bestOverload(symbol.parameterNames()) { callable -> callable.valueParameters.map { it.name } }
+			.filter { it.name == name }
+			.let { overloadOf(symbol, it) }
 	}
+
+	/**
+	 * The one of [candidates] that [symbol] was compiled from, by the receiver and the parameters. Null
+	 * when there is none, or when several could be meant.
+	 */
+	private fun <T : KtCallableDeclaration> KaSession.overloadOf(
+		symbol: KaCallableSymbol,
+		candidates: List<T>,
+	): T? {
+		val parameters = (symbol as? KaFunctionSymbol)?.valueParameters.orEmpty()
+		val names = parameters.map { it.name.asString() }
+		val receiver = symbol.receiverParameter?.returnType
+		val types = listOfNotNull(receiver) + parameters.map { it.returnType }
+
+		val matching =
+			candidates.filter { candidate ->
+				val written = candidate.writtenTypes()
+				(candidate.receiverTypeReference != null) == (receiver != null) &&
+					candidate.valueParameters.map { it.name } == names &&
+					types.zip(written).all { (type, reference) -> isWrittenAs(type, reference?.typeElement) }
+			}
+		if (matching.size <= 1) return matching.singleOrNull()
+		// Such as sum() of an Iterable<Int> and of an Iterable<Long>.
+		return matching.singleOrNull { candidate ->
+			types.map { renderName(it).withoutSpaces() } == candidate.writtenTypes().map { it?.typeElement?.text?.withoutSpaces() }
+		}
+	}
+
+	private fun KtCallableDeclaration.writtenTypes(): List<KtTypeReference?> =
+		listOfNotNull(receiverTypeReference) + valueParameters.map { it.typeReference }
+
+	/** Whether [written] can name the class of [type]. Type arguments and nullability are not compared. */
+	private fun isWrittenAs(
+		type: KaType,
+		written: KtTypeElement?,
+	): Boolean =
+		when (written) {
+			is KtNullableType -> isWrittenAs(type, written.innerType)
+			is KtFunctionType ->
+				type is KaFunctionType &&
+					type.parameterTypes.size + (if (type.hasReceiver) 1 else 0) ==
+					written.parameters.size + (if (written.receiverTypeReference != null) 1 else 0)
+
+			is KtUserType -> {
+				val name = generateSequence(written) { it.qualifier }.mapNotNull { it.referencedName }.toList().asReversed().joinToString(".")
+						.unaliasedIn(written.containingKtFile)
+				namesOf(type).any { it == name || it.endsWith(".$name") }
+			}
+
+			else -> false
+		}
+
+	/** What the source can call [type]: its class, or the type alias it was written with. */
+	private fun namesOf(type: KaType): List<String> =
+		when (type) {
+			is KaTypeParameterType -> listOf(type.name.asString())
+			is KaClassType -> listOfNotNull(type.abbreviation, type).map { it.classId.asSingleFqName().asString() }
+			is KaDefinitelyNotNullType -> namesOf(type.original)
+			is KaFlexibleType -> namesOf(type.lowerBound)
+			else -> emptyList()
+		}
+
+	/** This name with the class that [file] imports under it, if it does. */
+	private fun String.unaliasedIn(file: KtFile): String {
+		val first = substringBefore('.')
+		val import = file.importDirectives.firstOrNull { !it.isAllUnder && it.importedName?.asString() == first } ?: return this
+		return import.importedFqName?.asString()?.plus(removePrefix(first)) ?: this
+	}
+
+	private fun String.withoutSpaces(): String = filterNot(Char::isWhitespace)
 
 	private fun KtNamedDeclaration.nameOrCompanion(): String? =
 		name ?: "Companion".takeIf { (this as? KtObjectDeclaration)?.isCompanion() == true }
@@ -198,22 +282,16 @@ internal class DeclarationDocs(
 		owner ?: return null
 		val binary = symbol.psi
 		if (binary is PsiMethod) {
-			val types = binary.parameterList.parameters.map { it.type.presentableText.erased() }
-			val candidates =
-				owner.methods.filter { it.isConstructor == binary.isConstructor && it.name == binary.name && it.parameterList.parametersCount == types.size }
-			return candidates.firstOrNull { method -> method.parameterList.parameters.map { it.type.presentableText.erased() } == types }
-				?: candidates.singleOrNull()
+			val imports =
+				(file as? PsiJavaFile)?.importList?.importStatements.orEmpty().filterNot { it.isOnDemand }.mapNotNull { it.qualifiedName }
+			return SourceOverloads.find(
+				owner.methods.filter { it.isConstructor == binary.isConstructor && it.name == binary.name },
+				binary.typesOfParameters(),
+				imports,
+			) { it.typesOfParameters() }
 		}
 		return owner.fields.firstOrNull { it.name == symbol.name?.asString() }
 	}
 
-	private fun String.erased(): String = substringBefore('<').substringAfterLast('.').replace("...", "[]")
-
-	private fun KaCallableSymbol.parameterNames(): List<String> =
-		(this as? KaFunctionSymbol)?.valueParameters.orEmpty().map { it.name.asString() }
-
-	private fun <T> List<T>.bestOverload(
-		parameters: List<String>,
-		parametersOf: (T) -> List<String?>,
-	): T? = firstOrNull { parametersOf(it) == parameters } ?: singleOrNull()
+	private fun PsiMethod.typesOfParameters(): List<String> = parameterList.parameters.map { it.type.canonicalText }
 }

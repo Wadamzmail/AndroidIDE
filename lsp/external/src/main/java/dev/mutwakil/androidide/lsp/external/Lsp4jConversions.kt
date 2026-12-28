@@ -8,6 +8,7 @@ import dev.mutwakil.androidide.lsp.models.DiagnosticSeverity
 import dev.mutwakil.androidide.lsp.models.Documentation
 import dev.mutwakil.androidide.lsp.models.Hover
 import dev.mutwakil.androidide.lsp.models.IndexedTextEdit
+import dev.mutwakil.androidide.lsp.models.MarkdownCode
 import dev.mutwakil.androidide.lsp.models.MarkupContent
 import dev.mutwakil.androidide.lsp.models.MarkupKind
 import dev.mutwakil.androidide.lsp.models.ParameterInformation
@@ -122,7 +123,7 @@ internal fun LspHover.toIde(): Hover? {
 private fun fenced(
 	text: String?,
 	language: String?,
-): String = if (text.isNullOrBlank()) "" else "```${language.orEmpty()}\n$text\n```"
+): String = if (text.isNullOrBlank()) "" else MarkdownCode.block(text, language.orEmpty())
 
 internal fun LspSignatureHelp.toIde(): SignatureHelp =
 	SignatureHelp(
