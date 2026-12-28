@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import jdkx.lang.model.element.Element;
+import jdkx.lang.model.element.ElementKind;
 import jdkx.lang.model.element.Modifier;
 import jdkx.lang.model.element.TypeElement;
 import jdkx.lang.model.type.DeclaredType;
@@ -60,6 +61,10 @@ public class ScopeHelper {
         TypeElement typeElement = scope.getEnclosingClass();
         DeclaredType typeType = (DeclaredType) typeElement.asType();
         for (Element member : elements.getAllMembers(typeElement)) {
+          // A record's component comes with a field and an accessor of the same name.
+          if (member.getKind() == ElementKind.RECORD_COMPONENT) {
+            continue;
+          }
           if (!filter.test(member.getSimpleName())) {
             continue;
           }

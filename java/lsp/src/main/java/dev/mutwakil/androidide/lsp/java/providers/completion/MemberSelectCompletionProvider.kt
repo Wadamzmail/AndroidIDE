@@ -20,6 +20,7 @@ package dev.mutwakil.androidide.lsp.java.providers.completion
 import dev.mutwakil.androidide.lsp.api.IServerSettings
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
 import dev.mutwakil.androidide.lsp.java.compiler.JavaCompilerService
+import dev.mutwakil.androidide.lsp.java.edits.SmartCastEditHandler
 import dev.mutwakil.androidide.lsp.java.utils.ScopeHelper
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionResult
@@ -28,6 +29,7 @@ import dev.mutwakil.androidide.lsp.models.MatchLevel.CASE_SENSITIVE_EQUAL
 import dev.mutwakil.androidide.lsp.models.MatchLevel.NO_MATCH
 import jdkx.lang.model.element.ElementKind.CONSTRUCTOR
 import jdkx.lang.model.element.ElementKind.METHOD
+import jdkx.lang.model.element.ElementKind.RECORD_COMPONENT
 import jdkx.lang.model.element.ExecutableElement
 import jdkx.lang.model.element.Modifier.STATIC
 import jdkx.lang.model.element.PackageElement
@@ -35,6 +37,7 @@ import jdkx.lang.model.element.TypeElement
 import jdkx.lang.model.type.ArrayType
 import jdkx.lang.model.type.DeclaredType
 import jdkx.lang.model.type.TypeKind
+import jdkx.lang.model.type.TypeMirror
 import jdkx.lang.model.type.TypeVariable
 import openjdk.source.tree.MemberSelectTree
 import openjdk.source.tree.Scope
@@ -84,7 +87,50 @@ class MemberSelectCompletionProvider(
 			}
 		}
 
-		return when (type) {
+		val declared = completeMembers(task, scope, type, isStatic, partial, endsWithParen)
+		if (isStatic) {
+			return declared
+		}
+		return withSmartCasts(task, exprPath, scope, declared, partial, endsWithParen)
+	}
+
+	/** Adds the members of the types that [expression] was checked to have, which are inserted with a cast. */
+	private fun withSmartCasts(
+		task: CompileTask,
+		expression: TreePath,
+		scope: Scope,
+		declared: CompletionResult,
+		partial: String,
+		endsWithParen: Boolean,
+	): CompletionResult {
+		val narrowed = SmartCasts(task).at(expression)
+		if (narrowed.isEmpty()) {
+			return declared
+		}
+
+		val names = declared.items.mapTo(mutableSetOf()) { it.ideLabel }
+		val casted = mutableListOf<CompletionItem>()
+		for ((type, replacement) in narrowed) {
+			val members = completeMembers(task, scope, type, false, partial, endsWithParen).items
+			for (member in members.filter { names.add(it.ideLabel) }) {
+				// Before the members every object has.
+				member.ideSortText = "0${member.ideLabel}"
+				member.editHandler = SmartCastEditHandler(expression.leaf.toString(), replacement)
+				casted += member
+			}
+		}
+		return CompletionResult(casted + declared.items)
+	}
+
+	private fun completeMembers(
+		task: CompileTask,
+		scope: Scope,
+		type: TypeMirror?,
+		isStatic: Boolean,
+		partial: String,
+		endsWithParen: Boolean,
+	): CompletionResult =
+		when (type) {
 			is ArrayType -> {
 				completeArrayMemberSelect(isStatic, partial)
 			}
@@ -101,7 +147,6 @@ class MemberSelectCompletionProvider(
 				CompletionResult.EMPTY
 			}
 		}
-	}
 
 	/** The packages and classes below [packageName], inserted by name as the code qualifies them. */
 	private fun completePackageMembers(
@@ -214,7 +259,8 @@ class MemberSelectCompletionProvider(
 
 		abortCompletionIfCancelled()
 		for (member in task.task.elements.getAllMembers(typeElement)) {
-			if (member.kind == CONSTRUCTOR) {
+			// A record's component comes with a field and an accessor of the same name.
+			if (member.kind == CONSTRUCTOR || member.kind == RECORD_COMPONENT) {
 				continue
 			}
 			val matchLevel = matchLevel(member.simpleName, partial)

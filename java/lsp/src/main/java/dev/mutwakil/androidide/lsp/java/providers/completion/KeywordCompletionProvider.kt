@@ -18,16 +18,15 @@
 package dev.mutwakil.androidide.lsp.java.providers.completion
 
 import dev.mutwakil.androidide.lsp.api.IServerSettings
+import dev.mutwakil.androidide.lsp.api.describeSnippet
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
 import dev.mutwakil.androidide.lsp.java.compiler.JavaCompilerService
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionResult
+import dev.mutwakil.androidide.lsp.models.InsertTextFormat
 import dev.mutwakil.androidide.lsp.models.MatchLevel.NO_MATCH
-import openjdk.source.tree.ClassTree
-import openjdk.source.tree.CompilationUnitTree
-import openjdk.source.tree.MethodTree
-import openjdk.source.tree.Tree
 import openjdk.source.util.TreePath
+import openjdk.tools.javac.code.Source.Feature
 import java.nio.file.Path
 
 /**
@@ -53,111 +52,52 @@ class KeywordCompletionProvider(
       return CompletionResult.EMPTY
     }
 
-    val level: Tree = findKeywordLevel(path)
-    var keywords = arrayOf<String>()
-    when (level) {
-      is CompilationUnitTree -> keywords = TOP_LEVEL_KEYWORDS
-      is ClassTree -> keywords = CLASS_BODY_KEYWORDS
-      is MethodTree -> keywords = METHOD_BODY_KEYWORDS
-    }
+    val languageLevel = compiler.languageLevel
+    val beforePartial = textBefore(path, partial)
 
-    
     abortCompletionIfCancelled()
     val list = mutableListOf<CompletionItem>()
-    for (k in keywords) {
-      val matchLevel = matchLevel(k, partial)
-      if (matchLevel == NO_MATCH) {
-        continue
+    for (keyword in JavaKeywords.at(path, beforePartial, languageLevel)) {
+      if (matchLevel(keyword, partial) != NO_MATCH) {
+        list.add(keyword(keyword, partial, 100))
       }
-
-      list.add(keyword(k, partial, 100))
     }
+
+    stringTemplateProcessor(task, path, partial)?.let { list.add(it) }
 
     return CompletionResult(list)
   }
 
-  private fun findKeywordLevel(treePath: TreePath): Tree {
-    var path: TreePath? = treePath
-    while (path != null) {
-      if (path.leaf is CompilationUnitTree || path.leaf is ClassTree || path.leaf is MethodTree) {
-        return path.leaf
-      }
-      path = path.parentPath
-    }
-    throw RuntimeException("empty path")
+  /** The source up to the [partial] name at the cursor. */
+  private fun textBefore(
+    path: TreePath,
+    partial: String,
+  ): CharSequence {
+    val source = path.compilationUnit.sourceFile.getCharContent(true)
+    return source.subSequence(0, (cursor.toInt() - partial.length).coerceIn(0, source.length))
   }
 
-  companion object {
-    private val TOP_LEVEL_KEYWORDS =
-      arrayOf(
-        "package",
-        "import",
-        "public",
-        "private",
-        "protected",
-        "abstract",
-        "class",
-        "interface",
-        "@interface",
-        "extends",
-        "implements"
-      )
-    private val CLASS_BODY_KEYWORDS =
-      arrayOf(
-        "public",
-        "private",
-        "protected",
-        "static",
-        "final",
-        "native",
-        "synchronized",
-        "abstract",
-        "default",
-        "class",
-        "interface",
-        "void",
-        "boolean",
-        "int",
-        "long",
-        "float",
-        "double",
-        "true",
-        "false",
-        "null"
-      )
-    private val METHOD_BODY_KEYWORDS =
-      arrayOf(
-        "new",
-        "assert",
-        "try",
-        "catch",
-        "finally",
-        "throw",
-        "return",
-        "break",
-        "case",
-        "continue",
-        "default",
-        "do",
-        "while",
-        "for",
-        "switch",
-        "if",
-        "else",
-        "instanceof",
-        "var",
-        "final",
-        "class",
-        "void",
-        "boolean",
-        "int",
-        "long",
-        "float",
-        "double",
-        "synchronized",
-        "true",
-        "false",
-        "null"
-      )
+  /** `STR."..."`, where the class path has string templates: Android's does not. */
+  private fun stringTemplateProcessor(
+    task: CompileTask,
+    path: TreePath,
+    partial: String,
+  ): CompletionItem? {
+    if (JavaKeywords.contextOf(path) != JavaKeywords.Context.METHOD_BODY ||
+      !compiler.languageLevel.supports(Feature.STRING_TEMPLATES) ||
+      task.task.elements.getTypeElement("java.lang.StringTemplate") == null
+    ) {
+      return null
+    }
+    val matchLevel = matchLevel("STR", partial)
+    if (matchLevel == NO_MATCH) {
+      return null
+    }
+    return keyword("STR", partial, matchLevel).apply {
+      detail = "String template"
+      insertText = "STR.\"$0\""
+      insertTextFormat = InsertTextFormat.SNIPPET
+      snippetDescription = describeSnippet(partial)
+    }
   }
 }

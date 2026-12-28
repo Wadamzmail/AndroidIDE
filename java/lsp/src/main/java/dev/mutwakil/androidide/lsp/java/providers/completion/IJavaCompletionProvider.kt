@@ -46,6 +46,7 @@ import dev.mutwakil.androidide.lsp.snippets.ISnippet
 import dev.mutwakil.androidide.preferences.utils.indentationString
 import jdkx.lang.model.element.Element
 import jdkx.lang.model.element.ElementKind.ANNOTATION_TYPE
+import jdkx.lang.model.element.ElementKind.BINDING_VARIABLE
 import jdkx.lang.model.element.ElementKind.CLASS
 import jdkx.lang.model.element.ElementKind.CONSTRUCTOR
 import jdkx.lang.model.element.ElementKind.ENUM
@@ -59,6 +60,7 @@ import jdkx.lang.model.element.ElementKind.METHOD
 import jdkx.lang.model.element.ElementKind.OTHER
 import jdkx.lang.model.element.ElementKind.PACKAGE
 import jdkx.lang.model.element.ElementKind.PARAMETER
+import jdkx.lang.model.element.ElementKind.RECORD
 import jdkx.lang.model.element.ElementKind.RESOURCE_VARIABLE
 import jdkx.lang.model.element.ElementKind.STATIC_INIT
 import jdkx.lang.model.element.ElementKind.TYPE_PARAMETER
@@ -318,7 +320,10 @@ abstract class IJavaCompletionProvider(
     abortCompletionIfCancelled()
     return when (e.kind) {
       ANNOTATION_TYPE -> CompletionItemKind.ANNOTATION_TYPE
-      CLASS -> CompletionItemKind.CLASS
+      CLASS,
+      RECORD,
+      -> CompletionItemKind.CLASS
+
       CONSTRUCTOR -> CompletionItemKind.CONSTRUCTOR
       ENUM -> CompletionItemKind.ENUM
       ENUM_CONSTANT -> ENUM_MEMBER
@@ -333,6 +338,7 @@ abstract class IJavaCompletionProvider(
 
       INTERFACE -> CompletionItemKind.INTERFACE
       LOCAL_VARIABLE,
+      BINDING_VARIABLE,
       RESOURCE_VARIABLE,
       -> VARIABLE
 

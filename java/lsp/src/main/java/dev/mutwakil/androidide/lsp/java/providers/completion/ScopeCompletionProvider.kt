@@ -26,6 +26,7 @@ import dev.mutwakil.androidide.lsp.java.models.JavaCompletionItem
 import dev.mutwakil.androidide.lsp.java.utils.JavaPoetUtils.Companion.buildMethod
 import dev.mutwakil.androidide.lsp.java.utils.JavaPoetUtils.Companion.print
 import dev.mutwakil.androidide.lsp.java.utils.ScopeHelper
+import dev.mutwakil.androidide.lsp.java.utils.TreeUtils
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionResult
 import dev.mutwakil.androidide.lsp.models.InsertTextFormat.SNIPPET
@@ -40,9 +41,11 @@ import jdkx.lang.model.element.Modifier.PRIVATE
 import jdkx.lang.model.element.Modifier.STATIC
 import jdkx.lang.model.type.DeclaredType
 import openjdk.source.tree.ClassTree
-import openjdk.source.tree.Tree.Kind.CLASS
+import openjdk.source.tree.ErroneousTree
 import openjdk.source.util.TreePath
 import openjdk.source.util.Trees
+import openjdk.tools.javac.code.Flags
+import openjdk.tools.javac.code.Symbol.MethodSymbol
 import java.nio.file.Path
 import java.util.function.Predicate
 
@@ -94,8 +97,12 @@ class ScopeCompletionProvider(
       val matchLevel = matchLevels.getOrDefault(name, NO_MATCH)
 
       if (member.kind == METHOD) {
-        val method = member as ExecutableElement
-        val parentPath = path.parentPath /*method*/.parentPath /*class*/
+        val method = overridable(task, member as ExecutableElement)
+        var parentPath = path.parentPath /*method*/.parentPath /*class*/
+        if (parentPath.leaf is ErroneousTree) {
+          // A record has no fields, so the name is an error in it until the method is complete.
+          parentPath = parentPath.parentPath
+        }
         list.add(overrideIfPossible(task, parentPath, method, endsWithParen, matchLevel, partial))
       } else {
         list.add(item(task, member, matchLevel))
@@ -105,6 +112,23 @@ class ScopeCompletionProvider(
     log.info("...found  {} scope members", list.size)
 
     return CompletionResult(list)
+  }
+
+  /**
+   * What declaring [method] would override: javac adds `toString` and the like to a record without
+   * them, as final methods of its own.
+   */
+  private fun overridable(
+    task: CompileTask,
+    method: ExecutableElement,
+  ): ExecutableElement {
+    if ((method as MethodSymbol).flags() and Flags.GENERATED_MEMBER.toLong() == 0L) {
+      return method
+    }
+    val record = task.task.elements.getTypeElement("java.lang.Record") ?: return method
+    return record.enclosedElements.filterIsInstance<ExecutableElement>().firstOrNull {
+      it.simpleName == method.simpleName && it.parameters.size == method.parameters.size
+    } ?: method
   }
 
   /**
@@ -124,7 +148,7 @@ class ScopeCompletionProvider(
     matchLevel: MatchLevel,
     partial: String
   ): CompletionItem {
-    if (parentPath.leaf.kind != CLASS) {
+    if (!TreeUtils.isType(parentPath.leaf)) {
       // Can only override if the cursor is directly in a class declaration
       return method(task, listOf(method), !endsWithParen, matchLevel, partial)
     }
@@ -146,7 +170,7 @@ class ScopeCompletionProvider(
     if (
       isFinalClass ||
       isNotOverridable ||
-      !types.isAssignable(type, enclosing.asType()) ||
+      !types.isSubtype(types.erasure(type), types.erasure(enclosing.asType())) ||
       parentPath.leaf !is ClassTree
     ) {
       // Override is not possible

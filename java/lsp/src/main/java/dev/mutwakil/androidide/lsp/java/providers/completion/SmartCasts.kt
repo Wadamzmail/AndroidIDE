@@ -1,0 +1,336 @@
+package dev.mutwakil.androidide.lsp.java.providers.completion
+
+import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
+import jdkx.lang.model.element.Element
+import jdkx.lang.model.element.ElementKind
+import jdkx.lang.model.element.Modifier
+import jdkx.lang.model.type.DeclaredType
+import openjdk.source.tree.AssignmentTree
+import openjdk.source.tree.BinaryTree
+import openjdk.source.tree.BindingPatternTree
+import openjdk.source.tree.BlockTree
+import openjdk.source.tree.BreakTree
+import openjdk.source.tree.CaseTree
+import openjdk.source.tree.ClassTree
+import openjdk.source.tree.CompoundAssignmentTree
+import openjdk.source.tree.ConditionalExpressionTree
+import openjdk.source.tree.ContinueTree
+import openjdk.source.tree.DoWhileLoopTree
+import openjdk.source.tree.EnhancedForLoopTree
+import openjdk.source.tree.ExpressionTree
+import openjdk.source.tree.ForLoopTree
+import openjdk.source.tree.IdentifierTree
+import openjdk.source.tree.IfTree
+import openjdk.source.tree.InstanceOfTree
+import openjdk.source.tree.LambdaExpressionTree
+import openjdk.source.tree.MemberSelectTree
+import openjdk.source.tree.MethodInvocationTree
+import openjdk.source.tree.MethodTree
+import openjdk.source.tree.ParenthesizedTree
+import openjdk.source.tree.PatternCaseLabelTree
+import openjdk.source.tree.ReturnTree
+import openjdk.source.tree.StatementTree
+import openjdk.source.tree.SwitchExpressionTree
+import openjdk.source.tree.SwitchTree
+import openjdk.source.tree.ThrowTree
+import openjdk.source.tree.Tree
+import openjdk.source.tree.UnaryTree
+import openjdk.source.tree.WhileLoopTree
+import openjdk.source.util.TreePath
+import openjdk.source.util.TreePathScanner
+import openjdk.source.util.Trees
+
+/**
+ * The types the code before an expression has checked it to have: `s` is a `String` in
+ * `if (s instanceof String) { s. }`, though it is declared as an `Object`.
+ */
+internal class SmartCasts(
+	private val task: CompileTask,
+) {
+	/** A checked type, and what to write in place of the expression to have it: a pattern's variable or a cast. */
+	data class Narrowed(
+		val type: DeclaredType,
+		val replacement: String,
+	)
+
+	private val trees = Trees.instance(task.task)
+
+	/** What is known of the expression at [path], a local, a parameter or a field, closest check first. */
+	fun at(path: TreePath): List<Narrowed> {
+		val expression = path.leaf as? ExpressionTree ?: return emptyList()
+		if (expression !is IdentifierTree && expression !is MemberSelectTree) {
+			return emptyList()
+		}
+		val element = trees.getElement(path)?.takeIf { it.kind in VARIABLES } ?: return emptyList()
+		return Search(path, expression.toString(), element).run()
+	}
+
+	private inner class Search(
+		private val target: TreePath,
+		private val text: String,
+		private val element: Element,
+	) {
+		private val root = target.compilationUnit
+		private val positions = trees.sourcePositions
+		private val cursor = positions.getStartPosition(root, target.leaf)
+		private val found = mutableListOf<Narrowed>()
+
+		// Where a loop around the cursor ends: what it assigns further down has happened on the next round.
+		private var assignedUntil = cursor
+
+		fun run(): List<Narrowed> {
+			var path = target
+			while (true) {
+				val parent = path.parentPath ?: break
+				if (parent.leaf is MethodTree || !visit(parent, path.leaf)) {
+					break
+				}
+				path = parent
+			}
+			return found.distinctBy { it.type.toString() }
+		}
+
+		/** Adds what [parent] checked before it runs [child]. False if nothing further out holds here. */
+		private fun visit(
+			parent: TreePath,
+			child: Tree,
+		): Boolean {
+			when (val tree = parent.leaf) {
+				is IfTree -> {
+					when {
+						child === tree.thenStatement -> add(parent, tree.condition, true)
+						child === tree.elseStatement -> add(parent, tree.condition, false)
+					}
+				}
+
+				is ConditionalExpressionTree -> {
+					when {
+						child === tree.trueExpression -> add(parent, tree.condition, true)
+						child === tree.falseExpression -> add(parent, tree.condition, false)
+					}
+				}
+
+				is BinaryTree -> {
+					if (child === tree.rightOperand && tree.kind in LOGICAL) {
+						add(parent, tree.leftOperand, tree.kind == Tree.Kind.CONDITIONAL_AND)
+					}
+				}
+
+				is WhileLoopTree -> {
+					if (child === tree.statement) add(parent, tree.condition, true)
+					enterLoop(tree)
+				}
+
+				is ForLoopTree -> {
+					if (child === tree.statement) tree.condition?.let { add(parent, it, true) }
+					enterLoop(tree)
+				}
+
+				is DoWhileLoopTree, is EnhancedForLoopTree -> {
+					enterLoop(tree)
+				}
+
+				is BlockTree -> {
+					addEarlyExits(parent, tree.statements, child)
+				}
+
+				is CaseTree -> {
+					addPattern(parent, tree, child)
+					addEarlyExits(parent, tree.statements.orEmpty(), child)
+				}
+
+				// It may run after the variable has changed.
+				is LambdaExpressionTree, is ClassTree -> {
+					return isNeverReassigned()
+				}
+			}
+			return true
+		}
+
+		private fun enterLoop(loop: Tree) {
+			assignedUntil = maxOf(assignedUntil, positions.getEndPosition(root, loop))
+		}
+
+		/** `if (!(o instanceof String)) return;` leaves a `String` to the statements after it. */
+		private fun addEarlyExits(
+			parent: TreePath,
+			statements: List<StatementTree>,
+			child: Tree,
+		) {
+			for (statement in statements.takeWhile { it !== child }.asReversed()) {
+				if (statement !is IfTree) continue
+				val path = TreePath(parent, statement)
+				if (exits(statement.thenStatement)) {
+					add(path, statement.condition, false)
+				} else if (statement.elseStatement?.let(::exits) == true) {
+					add(path, statement.condition, true)
+				}
+			}
+		}
+
+		private fun exits(statement: StatementTree): Boolean =
+			when (statement) {
+				is ReturnTree, is ThrowTree, is BreakTree, is ContinueTree -> true
+				is BlockTree -> statement.statements.lastOrNull()?.let(::exits) == true
+				is IfTree -> exits(statement.thenStatement) && statement.elseStatement?.let(::exits) == true
+				else -> false
+			}
+
+		/** In `case String s ->`, the selector is what the pattern matched. */
+		private fun addPattern(
+			parent: TreePath,
+			case: CaseTree,
+			child: Tree,
+		) {
+			if (child in case.labels) return
+			val selector =
+				when (val switch = parent.parentPath.leaf) {
+					is SwitchTree -> switch.expression
+					is SwitchExpressionTree -> switch.expression
+					else -> return
+				}
+			val pattern = (case.labels.singleOrNull() as? PatternCaseLabelTree)?.pattern as? BindingPatternTree ?: return
+			if (isTarget(TreePath(parent.parentPath, selector))) {
+				addType(TreePath(parent, pattern.variable.type), pattern.variable.name.toString(), case)
+			}
+		}
+
+		/** Adds what [condition] says of the target when it is [value]. */
+		private fun add(
+			parent: TreePath,
+			condition: ExpressionTree,
+			value: Boolean,
+		) {
+			val path = TreePath(parent, condition)
+			when (condition) {
+				is ParenthesizedTree -> {
+					add(path, condition.expression, value)
+				}
+
+				is UnaryTree -> {
+					if (condition.kind == Tree.Kind.LOGICAL_COMPLEMENT) add(path, condition.expression, !value)
+				}
+
+				is BinaryTree -> {
+					when (condition.kind) {
+						Tree.Kind.CONDITIONAL_AND, Tree.Kind.CONDITIONAL_OR -> {
+							// Both sides of `a && b` are true, but which side of `a || b` is, nobody knows.
+							if (value == (condition.kind == Tree.Kind.CONDITIONAL_AND)) {
+								add(path, condition.leftOperand, value)
+								add(path, condition.rightOperand, value)
+							}
+						}
+
+						Tree.Kind.EQUAL_TO -> {
+							if (value) addClassComparison(path, condition)
+						}
+
+						Tree.Kind.NOT_EQUAL_TO -> {
+							if (!value) addClassComparison(path, condition)
+						}
+
+						else -> {}
+					}
+				}
+
+				is InstanceOfTree -> {
+					if (!value || !isTarget(TreePath(path, condition.expression))) return
+					val binding = condition.pattern as? BindingPatternTree
+					when {
+						binding != null -> addType(TreePath(path, binding.variable.type), binding.variable.name.toString(), condition)
+						condition.pattern == null -> addType(TreePath(path, condition.type), null, condition)
+					}
+				}
+
+				else -> {}
+			}
+		}
+
+		/** `o.getClass() == String.class` */
+		private fun addClassComparison(
+			path: TreePath,
+			comparison: BinaryTree,
+		) {
+			val sides = listOf(comparison.leftOperand, comparison.rightOperand)
+			for ((call, literal) in listOf(sides, sides.reversed())) {
+				val method = (call as? MethodInvocationTree)?.methodSelect as? MemberSelectTree ?: continue
+				if (literal !is MemberSelectTree || !literal.identifier.contentEquals("class")) continue
+				if (method.identifier.contentEquals("getClass") && call.arguments.isEmpty() && isTarget(TreePath(path, method.expression))) {
+					addType(TreePath(path, literal.expression), null, comparison)
+				}
+			}
+		}
+
+		private fun addType(
+			typePath: TreePath,
+			variable: String?,
+			check: Tree,
+		) {
+			val type = trees.getTypeMirror(typePath) as? DeclaredType ?: return
+			val declared = trees.getTypeMirror(target)
+			if (declared != null && task.task.types.isSubtype(declared, type)) return
+			if (isAssigned(positions.getEndPosition(root, check), assignedUntil)) return
+			// A pattern without a name matches, but has nothing to select from.
+			val name = variable?.takeIf { it.isNotEmpty() && it != "_" }
+			found += Narrowed(type, name ?: "((${typePath.leaf}) $text)")
+		}
+
+		private fun isTarget(path: TreePath): Boolean {
+			var inner = path
+			while (true) {
+				val parenthesized = inner.leaf as? ParenthesizedTree ?: break
+				inner = TreePath(inner, parenthesized.expression)
+			}
+			return inner.leaf.toString() == text && trees.getElement(inner) == element
+		}
+
+		private fun isNeverReassigned(): Boolean = Modifier.FINAL in element.modifiers || !isAssigned(0, Long.MAX_VALUE)
+
+		/** Whether the variable is assigned in the code from [start] to [end]. */
+		private fun isAssigned(
+			start: Long,
+			end: Long,
+		): Boolean {
+			var assigned = false
+			object : TreePathScanner<Unit, Unit>() {
+				override fun visitAssignment(
+					node: AssignmentTree,
+					p: Unit?,
+				) {
+					check(node.variable)
+					super.visitAssignment(node, p)
+				}
+
+				override fun visitCompoundAssignment(
+					node: CompoundAssignmentTree,
+					p: Unit?,
+				) {
+					check(node.variable)
+					super.visitCompoundAssignment(node, p)
+				}
+
+				private fun check(variable: ExpressionTree) {
+					val position = positions.getStartPosition(root, variable)
+					if (position in start until end && trees.getElement(TreePath(currentPath, variable)) == element) {
+						assigned = true
+					}
+				}
+			}.scan(root, null)
+			return assigned
+		}
+	}
+
+	private companion object {
+		val LOGICAL = setOf(Tree.Kind.CONDITIONAL_AND, Tree.Kind.CONDITIONAL_OR)
+
+		val VARIABLES =
+			setOf(
+				ElementKind.LOCAL_VARIABLE,
+				ElementKind.PARAMETER,
+				ElementKind.FIELD,
+				ElementKind.EXCEPTION_PARAMETER,
+				ElementKind.RESOURCE_VARIABLE,
+				ElementKind.BINDING_VARIABLE,
+			)
+	}
+}
