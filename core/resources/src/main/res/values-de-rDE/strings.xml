@@ -1253,4 +1253,9 @@
 	<string name="msg_ide_setup_incomplete">Die Einrichtung der IDE ist noch nicht abgeschlossen. Öffne sie einmal und versuche es dann erneut</string>
 	<string name="title_thanks_code_on_the_go">Danke an das Code-on-the-Go-Team</string>
 	<string name="summary_thanks_code_on_the_go">Das Plugin-System, die Vorlagen und vieles mehr stammen vom Code-on-the-Go-Team bei App Dev for All. Vielen Dank für eure großartige Arbeit.</string>
+	<string name="command_show_sidebar">Seitenleiste anzeigen</string>
+	<string name="command_show_bottom_panel">Unteren Bereich anzeigen</string>
+	<string name="command_find_files">Dateien suchen</string>
+	<string name="command_dismiss">Schließen</string>
+	<string name="command_open_keymap_file">Tastenbelegungsdatei öffnen</string>
 </resources>

@@ -1285,4 +1285,9 @@
 	<string name="msg_ide_setup_incomplete">لم يكتمل إعداد بيئة التطوير بعد. افتحها مرة ثم أعد المحاولة</string>
 	<string name="title_thanks_code_on_the_go">شكراً لفريق Code on the Go</string>
 	<string name="summary_thanks_code_on_the_go">نظام الإضافات والقوالب وغيرها الكثير من عمل فريق Code on the Go في App Dev for All. شكراً على مجهودكم الكبير.</string>
+	<string name="command_show_sidebar">إظهار الشريط الجانبي</string>
+	<string name="command_show_bottom_panel">إظهار اللوحة السفلية</string>
+	<string name="command_find_files">البحث عن الملفات</string>
+	<string name="command_dismiss">إغلاق</string>
+	<string name="command_open_keymap_file">فتح ملف اختصارات لوحة المفاتيح</string>
 </resources>

@@ -1,12 +1,18 @@
 package dev.mutwakil.androidide.di
 
 import dev.mutwakil.androidide.actions.FileActionManager
+import dev.mutwakil.androidide.commands.CommandRegistry
 import dev.mutwakil.androidide.git.core.GitCredentialsManager
 //import dev.mutwakil.androidide.roomData.recentproject.RecentProjectRoomDatabase
 import dev.mutwakil.androidide.editor.language.outline.OutlineProvider
 import dev.mutwakil.androidide.editor.language.outline.TreeSitterOutlineProvider
+import dev.mutwakil.androidide.shortcuts.DefaultKeymap
+import dev.mutwakil.androidide.shortcuts.KeymapFileParser
+import dev.mutwakil.androidide.shortcuts.KeymapStore
+import dev.mutwakil.androidide.utils.Environment
 import dev.mutwakil.androidide.viewmodel.CloneRepositoryViewModel
 import dev.mutwakil.androidide.viewmodel.GitBottomSheetViewModel
+import java.io.File
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
@@ -60,5 +66,13 @@ val coreModule =
         }
 
         single { GitCredentialsManager(get()) }
+
+		single {
+			KeymapStore(
+				{ Environment.ANDROIDIDE_HOME?.let { File(it, "keybindings.json") } },
+				DefaultKeymap.layer(),
+				KeymapFileParser(CommandRegistry.instance::find),
+			)
+		}
 
 	}

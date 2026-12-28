@@ -1254,4 +1254,9 @@
 	<string name="msg_ide_setup_incomplete">IDE-এর সেটআপ শেষ হয়নি। একবার খুলে তারপর আবার চেষ্টা করুন</string>
 	<string name="title_thanks_code_on_the_go">Code on the Go দলকে ধন্যবাদ</string>
 	<string name="summary_thanks_code_on_the_go">প্লাগইন সিস্টেম, টেমপ্লেট এবং আরও অনেক কিছু App Dev for All-এর Code on the Go দলের তৈরি। আপনাদের দারুণ কাজের জন্য ধন্যবাদ।</string>
+	<string name="command_show_sidebar">সাইডবার দেখান</string>
+	<string name="command_show_bottom_panel">নীচের প্যানেল দেখান</string>
+	<string name="command_find_files">ফাইল খুঁজুন</string>
+	<string name="command_dismiss">বন্ধ করুন</string>
+	<string name="command_open_keymap_file">কিম্যাপ ফাইল খুলুন</string>
 </resources>

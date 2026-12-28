@@ -24,13 +24,15 @@ import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.ActionItem
 import dev.mutwakil.androidide.actions.ActionMenu
 import dev.mutwakil.androidide.resources.R
+import java.util.concurrent.CopyOnWriteArraySet
 
 /** @author Akash Yadav */
 object CodeActionsMenu : ActionMenu {
   
   const val ID = "ide.editor.code.actions"
 
-  override val children: MutableSet<ActionItem> = mutableSetOf()
+  // Language servers add actions in the background while a key binding looks one up.
+  override val children: MutableSet<ActionItem> = CopyOnWriteArraySet()
   override val id: String = ID
 
   override var label: String = "Code actions"

@@ -1262,4 +1262,9 @@ Dernier projet ouvert : \n%s</string>
 	<string name="msg_ide_setup_incomplete">La configuration de l\'IDE n\'est pas terminée. Ouvrez-le une fois, puis réessayez</string>
 	<string name="title_thanks_code_on_the_go">Merci à l\'équipe Code on the Go</string>
 	<string name="summary_thanks_code_on_the_go">Le système de plugins, les modèles et bien plus viennent de l\'équipe Code on the Go d\'App Dev for All. Merci pour votre excellent travail.</string>
+	<string name="command_show_sidebar">Afficher la barre latérale</string>
+	<string name="command_show_bottom_panel">Afficher le panneau inférieur</string>
+	<string name="command_find_files">Rechercher des fichiers</string>
+	<string name="command_dismiss">Fermer</string>
+	<string name="command_open_keymap_file">Ouvrir le fichier des raccourcis clavier</string>
 </resources>

@@ -26,10 +26,14 @@ import dev.mutwakil.androidide.resources.R
 /** @author Akash Yadav */
 class FindInFileAction() : EditorRelatedAction() {
 
-  override val id: String = "ide.editor.find.inFile"
+  override val id: String = ID
   override var requiresUIThread: Boolean = true
 
   override var order: Int = 0
+
+  companion object {
+    const val ID = "ide.editor.find.inFile"
+  }
 
   constructor(context: Context, order: Int) : this() {
     this.label = context.getString(R.string.menu_find_file)
