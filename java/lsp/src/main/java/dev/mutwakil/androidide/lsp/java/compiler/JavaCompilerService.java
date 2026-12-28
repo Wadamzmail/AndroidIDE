@@ -285,6 +285,12 @@ public class JavaCompilerService implements CompilerProvider {
 		return candidates.toArray(new Path[0]);
 	}
 
+	/** The Java version this compiler's sources are written in. */
+	@NonNull
+	public JavaLanguageLevel getLanguageLevel() {
+		return JavaLanguageLevel.of(module);
+	}
+
 	public ModuleProject getModule() {
 		return module;
 	}

@@ -17,7 +17,6 @@
 
 package dev.mutwakil.androidide.lsp.java.compiler;
 
-import static dev.mutwakil.androidide.javac.config.JavacConfigProvider.MAX_SOURCE_VERSION;
 import static dev.mutwakil.androidide.javac.config.JavacConfigProvider.PROP_ANDROIDIDE_JAVA_HOME;
 import static dev.mutwakil.androidide.javac.config.JavacConfigProvider.disableModules;
 import static dev.mutwakil.androidide.javac.config.JavacConfigProvider.enableModules;
@@ -43,7 +42,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
-import dev.mutwakil.androidide.app.BaseApplication;
 import dev.mutwakil.androidide.javac.services.NBParserFactory;
 import dev.mutwakil.androidide.javac.services.compiler.ReusableBorrow;
 import dev.mutwakil.androidide.javac.services.partial.DiagnosticListenerImpl;
@@ -52,13 +50,10 @@ import dev.mutwakil.androidide.lsp.java.models.CompilationRequest;
 import dev.mutwakil.androidide.lsp.java.models.DiagnosticCode;
 import dev.mutwakil.androidide.lsp.java.visitors.MethodRangeScanner;
 import dev.mutwakil.androidide.models.Range;
-import dev.mutwakil.androidide.preferences.internal.JavaPreferences;
-import dev.mutwakil.androidide.projects.api.ModuleProject;
 import dev.mutwakil.androidide.projects.util.StringSearch;
 import dev.mutwakil.androidide.utils.ClassTrie;
 import dev.mutwakil.androidide.utils.SourceClassTrie;
 import dev.mutwakil.androidide.utils.StopWatch;
-import jdkx.lang.model.SourceVersion;
 import jdkx.tools.Diagnostic;
 import jdkx.tools.JavaFileObject;
 import openjdk.source.tree.CompilationUnitTree;
@@ -71,7 +66,6 @@ import openjdk.tools.javac.util.JCDiagnostic;
 
 public class CompileBatch implements AutoCloseable {
 
-    public static final String DEFAULT_COMPILER_SOURCE_AND_TARGET_VERSION = "11";
     static final String[] ANALYSIS_FLAGS = {
             "-proc:none",
             "-g",
@@ -181,41 +175,19 @@ public class CompileBatch implements AutoCloseable {
         // This won't be used if the current module is Android module project
         System.setProperty(PROP_ANDROIDIDE_JAVA_HOME, JAVA_HOME.getAbsolutePath());
         if (this.parent.module != null && this.parent.module.hasAndroidProject()) {
-            setLatestSourceVersion(SourceVersion.RELEASE_8);
-            setLatestSupportedSourceVersion(SourceVersion.RELEASE_11);
             disableModules();
         } else {
-            setLatestSourceVersion(SourceVersion.RELEASE_11);
-            setLatestSupportedSourceVersion(SourceVersion.RELEASE_11);
             enableModules();
         }
 
-        setupCompileOptions(parent.module, options);
-        //expermintal
-        if (BaseApplication.getBaseInstance().getPrefManager().getBoolean(JavaPreferences.JAVA_PREVIEW_FEATURES_ENABLED, false))
-            Collections.addAll(options, "--enable-preview");
+        final JavaLanguageLevel level = parent.getLanguageLevel();
+        setLatestSourceVersion(level.getSourceVersion());
+        setLatestSupportedSourceVersion(level.getSourceVersion());
+        options.addAll(level.compilerOptions());
 
         Collections.addAll(options, ANALYSIS_FLAGS);
 
         return options;
-    }
-
-    protected void setupCompileOptions(final ModuleProject module, final List<String> options) {
-        if (module == null) {
-            Collections.addAll(
-                    options,
-                    "-source",
-                    DEFAULT_COMPILER_SOURCE_AND_TARGET_VERSION,
-                    "-target",
-                    DEFAULT_COMPILER_SOURCE_AND_TARGET_VERSION);
-            return;
-        }
-
-        final var compilerSettings = module.getCompilerSettings();
-        options.add("-source");
-        options.add(Double.parseDouble(compilerSettings.getSourceCompatibility()) > MAX_SOURCE_VERSION ? String.valueOf(MAX_SOURCE_VERSION) : compilerSettings.getSourceCompatibility());
-        options.add("-target");
-        options.add(Double.parseDouble(compilerSettings.getTargetCompatibility()) > MAX_SOURCE_VERSION ? String.valueOf(MAX_SOURCE_VERSION) : compilerSettings.getTargetCompatibility());
     }
 
     @Override
