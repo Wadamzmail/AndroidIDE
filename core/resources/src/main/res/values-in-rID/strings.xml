@@ -972,6 +972,16 @@
 	<string name="build_status_sucess">Build sukses</string>
 	<string name="msg_installing_apk">Menginstal APK...</string>
 	<string name="msg_action_open_application">Apakah Anda ingin membuka aplikasi?</string>
+	<string name="msg_install_conflict_title">Konflik tanda tangan aplikasi</string>
+	<string name="msg_install_conflict_message">%1$s sudah terinstal dengan kunci penandatanganan yang berbeda. Hapus instalasi aplikasi tersebut untuk melanjutkan, yang akan menghapus datanya, lalu jalankan proyek lagi.</string>
+	<string name="msg_install_failed_aborted">Instalasi dibatalkan sebelum selesai.</string>
+	<string name="msg_install_failed_blocked">Instalasi diblokir oleh sistem, misalnya oleh kebijakan perangkat.</string>
+	<string name="msg_install_failed_conflict">Aplikasi berkonflik dengan aplikasi yang sudah terinstal di perangkat ini. Hapus instalasi aplikasi itu, lalu jalankan proyek lagi.</string>
+	<string name="msg_install_failed_incompatible">Aplikasi tidak kompatibel dengan perangkat ini. minSdk-nya mungkin terlalu tinggi, atau aplikasi memerlukan perangkat keras yang tidak ada di perangkat ini.</string>
+	<string name="msg_install_failed_invalid">APK tidak valid, misalnya rusak atau tidak ditandatangani. Bersihkan dan bangun ulang proyek, lalu jalankan lagi.</string>
+	<string name="msg_install_failed_storage">Penyimpanan tidak cukup untuk menginstal aplikasi. Kosongkan ruang, lalu jalankan proyek lagi.</string>
+	<string name="msg_install_failed_timeout">Waktu instalasi habis. Jalankan proyek lagi.</string>
+	<string name="msg_install_failed_unknown">Instalasi gagal. Lihat log IDE untuk detailnya.</string>
 	<string name="msg_err_select_tasks">Silakan pilih task untuk dijalankan</string>
 	<string name="msg_tasks_to_run">Task-task berikut akan dijalankan, secara berurutan. Klik tombol \'Jalankan\' lagi untuk mengonfirmasi.\n\n%1$s</string>
 	<string name="msg_loading_tasks">Memuat task...</string>
