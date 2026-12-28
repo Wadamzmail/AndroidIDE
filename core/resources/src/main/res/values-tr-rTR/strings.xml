@@ -1276,9 +1276,9 @@
 	<string name="title_download_sdk_sources">Android SDK kaynaklarını indir</string>
 	<string name="idepref_download_sdk_sources_summary">Hızlı belgelerde View gibi Android sınıflarının belgeleri için.</string>
 	<string name="msg_sdk_sources_confirm">Kaynaklar Google üzerinden indirilir ve Android SDK Lisans Sözleşmesine tabidir.</string>
-	<string name="msg_sdk_sources_present">Kurulu tüm platformların kaynakları zaten mevcut.</string>
+	<string name="msg_sdk_sources_none">Kurulu platformlar için indirilecek başka kaynak yok.</string>
 	<string name="msg_sdk_sources_unreachable">Google SDK deposuna ulaşılamadı. İnternet bağlantınızı kontrol edin.</string>
 	<string name="msg_sdk_sources_downloaded">%1$s kaynakları indirildi</string>
-	<string name="msg_sdk_sources_failed">%1$s kaynakları indirilemedi. Kaldığı yerden devam etmek için tekrar deneyin.</string>
+	<string name="msg_sdk_sources_failed">%1$s kaynakları indirilemedi. Tekrar deneyin; mümkünse kaldığı yerden devam eder.</string>
 	<string name="download">İndir</string>
 </resources>

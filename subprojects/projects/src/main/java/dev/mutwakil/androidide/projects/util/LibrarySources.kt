@@ -54,7 +54,7 @@ class LibrarySources(
 		return sequence {
 			val budget = ReadBudget(checkCancelled)
 			for (root in roots) {
-				val files = if (root.isDirectory) filesIn(File(root, packagePath)) else entriesIn(root, packagePath)
+				val files = if (root.isDirectory) filesIn(File(root, packagePath)) else entriesIn(root, packagePath, isSdk = jar.name == ANDROID_JAR)
 				val (named, others) = files.partition { it.fileName in fileNames }
 				// The others are read in small groups, since most searches end before the last.
 				val groups =
@@ -85,6 +85,7 @@ class LibrarySources(
 	private fun entriesIn(
 		archive: File,
 		packagePath: String,
+		isSdk: Boolean,
 	): List<Listed> =
 		try {
 			ZipFile(archive).use { zip ->
@@ -94,10 +95,10 @@ class LibrarySources(
 					.filter { !it.isDirectory }
 					.map { it.name }
 					.filter {
-						// One directory can be above the packages: a multiplatform library has one for each
-						// source set, and the SDK's archives have `src`.
+						// Directories can be above the packages: a multiplatform library has one for each source
+						// set. In the SDK's archives it is `src` or none, and `com.android.view` is not `android.view`.
 						val directory = it.substringBeforeLast('/', missingDelimiterValue = "")
-						directory == packagePath || directory.substringAfter('/') == packagePath
+						directory == packagePath || if (isSdk) directory == "src/$packagePath" else directory.endsWith("/$packagePath")
 					}.map(::Listed)
 					.toList()
 			}
@@ -165,7 +166,7 @@ class LibrarySources(
 	}
 
 	private fun rootsOf(jar: File): List<File> =
-		if (jar.name == "android.jar") {
+		if (jar.name == ANDROID_JAR) {
 			sdkSources(jar)
 		} else {
 			listOfNotNull(librarySources(jar))
@@ -179,7 +180,7 @@ class LibrarySources(
 	private fun sdkSources(androidJar: File): List<File> {
 		val platform = androidJar.parentFile ?: return emptyList()
 		val directories = androidHome()?.let { File(it, "sources").listFiles { file -> file.isDirectory } }.orEmpty()
-		val archives = sdkArchives()?.listFiles { file -> file.isFile && file.extension == "zip" }.orEmpty()
+		val archives = sdkArchives()?.listFiles { file -> file.extension == "zip" && isReadable(file) }.orEmpty()
 		val all = directories.toList() + archives.toList()
 		val level = apiLevel(platform.name)
 		val own = all.firstOrNull { it.name.removeSuffix(".zip") == platform.name } ?: all.firstOrNull { level != null && apiLevel(it.name) == level }
@@ -226,6 +227,7 @@ class LibrarySources(
 
 	companion object {
 		private val log = LoggerFactory.getLogger(LibrarySources::class.java)
+		private const val ANDROID_JAR = "android.jar"
 		private const val GRADLE_FILES = "files-2.1"
 
 		/** The largest source of the SDK, `View.java`, has 1.4 MB. */
@@ -235,6 +237,15 @@ class LibrarySources(
 		private const val MAX_TOTAL_SIZE = 8 * 1024 * 1024
 		private const val GROUP_SIZE = 16
 		private val PLATFORM = Regex("""^android-(\d+)""")
+
+		/** Whether [archive] is there and can be opened. */
+		fun isReadable(archive: File): Boolean =
+			try {
+				archive.isFile && ZipFile(archive).use { true }
+			} catch (e: IOException) {
+				log.warn("Cannot open {}", archive, e)
+				false
+			}
 
 		/** The sources on this device. */
 		@JvmField

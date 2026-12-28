@@ -1284,9 +1284,9 @@
 	<string name="title_download_sdk_sources">Descarcă sursele Android SDK</string>
 	<string name="idepref_download_sdk_sources_summary">Pentru documentația claselor Android precum View în documentația rapidă.</string>
 	<string name="msg_sdk_sources_confirm">Sursele se descarcă de la Google și sunt supuse Acordului de licență Android SDK.</string>
-	<string name="msg_sdk_sources_present">Sursele tuturor platformelor instalate sunt deja aici.</string>
+	<string name="msg_sdk_sources_none">Nu mai sunt surse de descărcat pentru platformele instalate.</string>
 	<string name="msg_sdk_sources_unreachable">Depozitul SDK de la Google nu a putut fi accesat. Verifică conexiunea la internet.</string>
 	<string name="msg_sdk_sources_downloaded">Sursele %1$s au fost descărcate</string>
-	<string name="msg_sdk_sources_failed">Sursele %1$s nu au putut fi descărcate. Încearcă din nou pentru a continua de unde s-a oprit.</string>
+	<string name="msg_sdk_sources_failed">Sursele %1$s nu au putut fi descărcate. Încearcă din nou; dacă se poate, continuă de unde s-a oprit.</string>
 	<string name="download">Descarcă</string>
 </resources>

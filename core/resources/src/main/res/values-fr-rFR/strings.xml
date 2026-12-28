@@ -1285,9 +1285,9 @@ Dernier projet ouvert : \n%s</string>
 	<string name="title_download_sdk_sources">Télécharger les sources du SDK Android</string>
 	<string name="idepref_download_sdk_sources_summary">Pour la documentation des classes Android comme View dans la documentation rapide.</string>
 	<string name="msg_sdk_sources_confirm">Les sources sont téléchargées depuis Google et soumises au contrat de licence du SDK Android.</string>
-	<string name="msg_sdk_sources_present">Les sources de toutes les plateformes installées sont déjà présentes.</string>
+	<string name="msg_sdk_sources_none">Il n’y a pas d’autres sources à télécharger pour les plateformes installées.</string>
 	<string name="msg_sdk_sources_unreachable">Impossible de joindre le dépôt SDK de Google. Vérifiez votre connexion Internet.</string>
 	<string name="msg_sdk_sources_downloaded">Sources de %1$s téléchargées</string>
-	<string name="msg_sdk_sources_failed">Impossible de télécharger les sources de %1$s. Réessayez pour reprendre là où cela s’est arrêté.</string>
+	<string name="msg_sdk_sources_failed">Impossible de télécharger les sources de %1$s. Réessayez : le téléchargement reprendra si possible là où il s’est arrêté.</string>
 	<string name="download">Télécharger</string>
 </resources>

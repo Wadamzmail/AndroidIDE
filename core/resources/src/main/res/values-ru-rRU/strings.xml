@@ -1292,9 +1292,9 @@
 	<string name="title_download_sdk_sources">Скачать исходники Android SDK</string>
 	<string name="idepref_download_sdk_sources_summary">Для документации классов Android, таких как View, в быстрой документации.</string>
 	<string name="msg_sdk_sources_confirm">Исходники скачиваются с серверов Google, на них распространяется лицензионное соглашение Android SDK.</string>
-	<string name="msg_sdk_sources_present">Исходники всех установленных платформ уже есть.</string>
+	<string name="msg_sdk_sources_none">Для установленных платформ больше нет исходников для скачивания.</string>
 	<string name="msg_sdk_sources_unreachable">Не удалось связаться с репозиторием SDK Google. Проверьте подключение к интернету.</string>
 	<string name="msg_sdk_sources_downloaded">Исходники %1$s скачаны</string>
-	<string name="msg_sdk_sources_failed">Не удалось скачать исходники %1$s. Повторите попытку, чтобы продолжить с места остановки.</string>
+	<string name="msg_sdk_sources_failed">Не удалось скачать исходники %1$s. Повторите попытку: если возможно, загрузка продолжится с места остановки.</string>
 	<string name="download">Скачать</string>
 </resources>

@@ -128,11 +128,13 @@ private class SdkSourcesDownload(
 		preference.isEnabled = false
 		executeAsync({ runCatching { SdkSources.ofDevice().findMissing() } }) { result ->
 			preference.isEnabled = true
-			if ((context.findActivity() ?: return@executeAsync).isFinishing) return@executeAsync
+			// The screen can be closed or rotated by now.
+			val activity = context.findActivity() ?: return@executeAsync
+			if (activity.isFinishing || activity.isDestroyed) return@executeAsync
 			val packages = result?.getOrNull()
 			when {
 				packages == null -> flashError(string.msg_sdk_sources_unreachable)
-				packages.isEmpty() -> flashSuccess(string.msg_sdk_sources_present)
+				packages.isEmpty() -> flashSuccess(string.msg_sdk_sources_none)
 				else -> choose(context, packages)
 			}
 		}

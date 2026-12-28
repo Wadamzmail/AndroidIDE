@@ -1268,9 +1268,9 @@
 	<string name="title_download_sdk_sources">Unduh sumber Android SDK</string>
 	<string name="idepref_download_sdk_sources_summary">Untuk dokumentasi kelas Android seperti View di dokumentasi cepat.</string>
 	<string name="msg_sdk_sources_confirm">Sumber diunduh dari Google dan tunduk pada Perjanjian Lisensi Android SDK.</string>
-	<string name="msg_sdk_sources_present">Sumber semua platform yang terpasang sudah ada.</string>
+	<string name="msg_sdk_sources_none">Tidak ada sumber lain untuk diunduh bagi platform yang terpasang.</string>
 	<string name="msg_sdk_sources_unreachable">Tidak dapat menjangkau repositori SDK Google. Periksa koneksi internet Anda.</string>
 	<string name="msg_sdk_sources_downloaded">Sumber %1$s telah diunduh</string>
-	<string name="msg_sdk_sources_failed">Tidak dapat mengunduh sumber %1$s. Coba lagi untuk melanjutkan dari titik terakhir.</string>
+	<string name="msg_sdk_sources_failed">Tidak dapat mengunduh sumber %1$s. Coba lagi; jika memungkinkan, unduhan dilanjutkan dari titik terakhir.</string>
 	<string name="download">Unduh</string>
 </resources>

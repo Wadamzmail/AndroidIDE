@@ -1384,9 +1384,9 @@
 	<string name="title_download_sdk_sources">Download Android SDK sources</string>
 	<string name="idepref_download_sdk_sources_summary">For the documentation of Android classes such as View in quick documentation.</string>
 	<string name="msg_sdk_sources_confirm">The sources are downloaded from Google and are covered by the Android SDK License Agreement.</string>
-	<string name="msg_sdk_sources_present">The sources of all installed platforms are already here.</string>
+	<string name="msg_sdk_sources_none">There are no more sources to download for the installed platforms.</string>
 	<string name="msg_sdk_sources_unreachable">Could not reach Google\'s SDK repository. Check your internet connection.</string>
 	<string name="msg_sdk_sources_downloaded">Downloaded the sources of %1$s</string>
-	<string name="msg_sdk_sources_failed">Could not download the sources of %1$s. Try again to continue where it stopped.</string>
+	<string name="msg_sdk_sources_failed">Could not download the sources of %1$s. Try again; it continues where it stopped if possible.</string>
 	<string name="download">Download</string>
 </resources>

@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit
 class SdkSourcesDownloadServiceTest {
 	private val app get() = RuntimeEnvironment.getApplication()
 	private val source = SdkSourcePackage("android-37.0", "source.zip", 1000, "ab")
+	private val isStarted = CountDownLatch(1)
 	private val isStopped = CountDownLatch(1)
 
 	/** Downloads for ever, until it is told to stop. */
@@ -35,6 +36,7 @@ class SdkSourcesDownloadServiceTest {
 		every { SdkSources.ofDevice() } returns
 			mockk {
 				every { download(any(), any()) } answers {
+					isStarted.countDown()
 					try {
 						while (true) {
 							secondArg<(Long) -> Unit>()(500)
@@ -55,17 +57,20 @@ class SdkSourcesDownloadServiceTest {
 		SdkSourcesDownloadService.start(app, source)
 		val intent = shadowOf(app).nextStartedService
 		val controller = Robolectric.buildService(SdkSourcesDownloadService::class.java, intent).create().startCommand(0, 1)
-		val service = shadowOf(controller.get())
-		val notification = service.lastForegroundNotification
+		try {
+			val service = shadowOf(controller.get())
+			val notification = service.lastForegroundNotification
 
-		assertThat(notification.extras.getString(Notification.EXTRA_TEXT)).startsWith("android-37.0")
-		assertThat(service.isStoppedBySelf).isFalse()
+			assertThat(notification.extras.getString(Notification.EXTRA_TEXT)).startsWith("android-37.0")
+			assertThat(service.isStoppedBySelf).isFalse()
 
-		val cancel = shadowOf(notification.actions.single().actionIntent).savedIntent
-		controller.withIntent(cancel).startCommand(0, 2)
-		assertThat(service.isStoppedBySelf).isTrue()
-
-		controller.destroy()
+			val cancel = shadowOf(notification.actions.single().actionIntent).savedIntent
+			controller.withIntent(cancel).startCommand(0, 2)
+			assertThat(service.isStoppedBySelf).isTrue()
+			assertThat(isStarted.await(5, TimeUnit.SECONDS)).isTrue()
+		} finally {
+			controller.destroy()
+		}
 		assertThat(isStopped.await(5, TimeUnit.SECONDS)).isTrue()
 	}
 }

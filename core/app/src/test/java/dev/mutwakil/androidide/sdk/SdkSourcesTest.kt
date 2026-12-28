@@ -17,6 +17,11 @@ import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.concurrent.thread
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -92,7 +97,9 @@ class SdkSourcesTest {
 		assertThat(sources.findMissing().first()).isEqualTo(source)
 
 		archives.mkdirs()
-		target.writeText("")
+		target.writeText("damaged")
+		assertThat(sources.findMissing().map { it.platform }).contains("android-37.0")
+		ZipOutputStream(target.outputStream()).use { it.putNextEntry(ZipEntry("src/")) }
 		assertThat(sources.findMissing().map { it.platform }).containsExactly("android-36")
 	}
 
@@ -133,6 +140,34 @@ class SdkSourcesTest {
 		sources.download(source) {}
 
 		assertThat(archives.list()).asList().containsExactly("android-37.0.zip")
+	}
+
+	@Test
+	fun `a second download waits for the first to let go`() {
+		val isRunning = CountDownLatch(1)
+		val mayEnd = CountDownLatch(1)
+		val hasEnded = AtomicBoolean()
+		val first =
+			thread {
+				runCatching {
+					sources.download(source) {
+						isRunning.countDown()
+						mayEnd.await()
+						hasEnded.set(true)
+						error("cancelled")
+					}
+				}
+			}
+		isRunning.await()
+		val second = thread { sources.download(source) { assertThat(hasEnded.get()).isTrue() } }
+		second.join(200)
+		assertThat(target.exists()).isFalse()
+
+		mayEnd.countDown()
+		first.join()
+		second.join()
+
+		assertThat(target.readBytes()).isEqualTo(content)
 	}
 
 	@Test

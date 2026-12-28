@@ -46,16 +46,17 @@ class SdkSources(
 	}
 
 	private fun hasSources(platform: String): Boolean =
-		File(sdk, "sources/$platform").isDirectory || File(archives, "$platform.zip").isFile
+		File(sdk, "sources/$platform").isDirectory || LibrarySources.isReadable(File(archives, "$platform.zip"))
 
 	/**
 	 * Downloads [source], and goes on where an interrupted download of it stopped. [onProgress] gets the
-	 * bytes that are there; what it throws ends the download, and keeps them.
+	 * bytes that are there; what it throws ends the download, and keeps them. A download waits until
+	 * the one before it has let go of its files, which can be after it was cancelled.
 	 */
 	fun download(
 		source: SdkSourcePackage,
 		onProgress: (Long) -> Unit,
-	) {
+	) = synchronized(DOWNLOAD_LOCK) {
 		if (!archives.isDirectory && !archives.mkdirs()) throw IOException("Cannot create $archives")
 		// The name has the checksum, so that parts of another revision are never joined.
 		val part = File(archives, "${source.platform}-${source.sha1}.part")
@@ -125,6 +126,7 @@ class SdkSources(
 
 	companion object {
 		private val log = LoggerFactory.getLogger(SdkSources::class.java)
+		private val DOWNLOAD_LOCK = Any()
 		private const val REPOSITORY = "https://dl.google.com/android/repository/"
 		private const val PACKAGE_PREFIX = "sources;"
 		private const val HTTP_PARTIAL = 206

@@ -127,6 +127,26 @@ class LibrarySourcesTest {
 	}
 
 	@Test
+	fun `a damaged archive of a platform gives way to another platform's`() {
+		val archives = temp.newFolder("archives")
+		write(File(archives, "android-37.0.zip"), "damaged")
+		zip(File(archives, "android-36.zip"), "src/a/B.java" to "36")
+		val sources = LibrarySources({ sdk }, { gradle }, { archives })
+
+		assertThat(sources.find(File(sdk, "platforms/android-37.0/android.jar"), "a/B.class", "B").toList())
+			.containsExactly(LibrarySource("B.java", "36"))
+	}
+
+	@Test
+	fun `the packages of a library can be below several directories`() {
+		val version = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0")
+		zip(File(version, "h2/lib-1.0-sources.jar"), "src/main/java/com/a/B.java" to "class B {}")
+
+		assertThat(sources.find(File(version, "h1/lib-1.0.jar"), "com/a/B.class", "B").toList())
+			.containsExactly(LibrarySource("B.java", "class B {}"))
+	}
+
+	@Test
 	fun `the stubs of a platform follow its sources`() {
 		val jar = File(sdk, "platforms/android-37.0/android.jar")
 		zip(File(jar.parentFile, "android-stubs-src.jar"), "java/util/List.java" to "stub")
