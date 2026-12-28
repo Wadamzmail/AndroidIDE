@@ -24,6 +24,7 @@ class EditorDiagnosticsTest {
 	fun setup() {
 		editor = IDEEditor(Robolectric.buildActivity(Activity::class.java).setup().get())
 		editor.setText("val a = b")
+		editor.awaitLayout()
 		editor.setDiagnostics(listOf(DiagnosticRegion(8, 9, DiagnosticRegion.SEVERITY_ERROR)))
 	}
 

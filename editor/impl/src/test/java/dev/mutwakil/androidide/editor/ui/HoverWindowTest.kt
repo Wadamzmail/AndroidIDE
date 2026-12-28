@@ -29,6 +29,7 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,8 +73,11 @@ class HoverWindowTest {
 		editor = IDEEditor(activity)
 		activity.setContentView(editor)
 		editor.setText("class A {\n}\n")
-		shadowOf(Looper.getMainLooper()).idle()
+		editor.awaitLayout()
 	}
+
+	@After
+	fun release() = editor.release()
 
 	private fun textsOf(view: View): List<String> = textViewsOf(view).map { it.text.toString() }
 
