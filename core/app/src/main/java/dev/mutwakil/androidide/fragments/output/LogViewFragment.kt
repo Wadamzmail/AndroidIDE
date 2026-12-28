@@ -40,7 +40,6 @@ import dev.mutwakil.androidide.models.LogLine
 import dev.mutwakil.androidide.models.Position
 import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.preferences.internal.EditorPreferences
-import dev.mutwakil.androidide.tasks.runOnUiThread
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.utils.BasicBuildInfo
@@ -197,13 +196,15 @@ abstract class LogViewFragment<V : LogViewModel> :
 
 		viewLifecycleScope.launch {
 			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-				launch {
+				// On the main thread: the editor draws from what an edit of its text changes.
+				launch(Dispatchers.Main) {
 					observeLogs()
 				}
 			}
 		}
 	}
 
+	@UiThread
 	private suspend fun observeLogs() {
 		// Give the editor a chance at its first layout pass. The sora-editor's
 		// LineBreakLayout populates its line-width tracker asynchronously after
@@ -219,12 +220,12 @@ abstract class LogViewFragment<V : LogViewModel> :
 		viewModel.uiEvents.collect { event ->
 			when (event) {
 				is LogViewModel.UiEvent.SetText -> {
-					runOnUiThread { setText(event.text) }
+					setText(event.text)
 				}
 
 				is LogViewModel.UiEvent.Append -> {
 					if (append(event.text)) {
-						runOnUiThread { trimLinesAtStart() }
+						trimLinesAtStart()
 					}
 				}
 			}
@@ -348,6 +349,7 @@ abstract class LogViewFragment<V : LogViewModel> :
 		onContentReplaced()
 	}
 
+	@UiThread
 	private suspend fun append(chars: CharSequence?): Boolean {
 		if (chars == null) {
 			return false
