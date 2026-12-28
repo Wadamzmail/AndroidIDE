@@ -11,7 +11,9 @@ import dev.mutwakil.androidide.lsp.models.Hover
 import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.util.LibrarySources
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
@@ -31,7 +33,10 @@ private val logger = LoggerFactory.getLogger("KotlinHover")
 private const val STALE_RETRIES = 10
 private const val STALE_RETRY_DELAY = 100L
 
-/** What the name at the position in [params] is; null when nothing is named there or it does not resolve. */
+/**
+ * What the name at the position in [params] is; null when nothing is named there or it does not resolve.
+ * A cancelled request throws.
+ */
 context(env: AbstractCompilationEnvironment)
 internal suspend fun findHoverAt(params: HoverParams): Hover? {
 	try {
@@ -44,6 +49,9 @@ internal suspend fun findHoverAt(params: HoverParams): Hover? {
 		}
 		logger.debug("No hover for {}: its file stayed behind the buffer", params.file)
 	} catch (e: Throwable) {
+		// Asked of the request and not of the exception: an analysis that was preempted looks cancelled too.
+		currentCoroutineContext().ensureActive()
+		params.cancelChecker.abortIfCancelled()
 		if (!e.isAnalysisCancellation()) logger.warn("Hover failed for {}", params.file, e)
 	}
 	return null

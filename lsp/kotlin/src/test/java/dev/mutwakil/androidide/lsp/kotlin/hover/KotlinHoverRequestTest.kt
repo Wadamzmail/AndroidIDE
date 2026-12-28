@@ -5,6 +5,7 @@ import dev.mutwakil.androidide.eventbus.events.editor.ChangeType
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentChangeEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentCloseEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentOpenEvent
+import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPreemptedException
 import dev.mutwakil.androidide.lsp.kotlin.fixtures.KtLspTest
 import dev.mutwakil.androidide.lsp.models.Hover
 import dev.mutwakil.androidide.lsp.models.HoverParams
@@ -16,7 +17,11 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.util.concurrent.CancellationException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 internal class KotlinHoverRequestTest : KtLspTest() {
 	override val enableParserEventSystem = true
@@ -31,7 +36,16 @@ internal class KotlinHoverRequestTest : KtLspTest() {
 		try {
 			// In the text from before the edit, `other` is at this offset.
 			val offset = edited.indexOf("old")
-			val params = HoverParams(path, Position(0, 0, offset), ICancelChecker.NOOP)
+			// Asked once per attempt before the file is read, and again after waiting for a newer one.
+			val hasRetried = CountDownLatch(2)
+			val checker =
+				object : ICancelChecker.Default() {
+					override fun abortIfCancelled() {
+						hasRetried.countDown()
+						super.abortIfCancelled()
+					}
+				}
+			val params = HoverParams(path, Position(0, 0, offset), checker)
 			val hover =
 				runBlocking {
 					lateinit var request: Deferred<Hover?>
@@ -39,7 +53,7 @@ internal class KotlinHoverRequestTest : KtLspTest() {
 						FileManager.onDocumentContentChange(DocumentChangeEvent(path, edited, edited, 2, ChangeType.NEW_TEXT, 0, Range.NONE))
 						check(live.isStale)
 						request = async(Dispatchers.Default) { context(env) { findHoverAt(params) } }
-						Thread.sleep(300)
+						assertThat(hasRetried.await(30, TimeUnit.SECONDS)).isTrue()
 					}
 					request.await()
 				}
@@ -48,5 +62,35 @@ internal class KotlinHoverRequestTest : KtLspTest() {
 		} finally {
 			FileManager.onDocumentClose(DocumentCloseEvent(path))
 		}
+	}
+
+	@Test
+	fun `a cancelled request throws`() {
+		val params = paramsWith(ICancelChecker.CANCELLED)
+
+		assertThrows(CancellationException::class.java) { runBlocking { context(env) { findHoverAt(params) } } }
+	}
+
+	@Test
+	fun `a request that keeps being preempted has no answer`() {
+		val preempted =
+			object : ICancelChecker.Default() {
+				var count = 0
+
+				override fun abortIfCancelled() {
+					if (count++ < 2) throw AnalysisPreemptedException()
+				}
+			}
+
+		val hover = runBlocking { context(env) { findHoverAt(paramsWith(preempted)) } }
+
+		assertThat(hover).isNull()
+		assertThat(preempted.count).isAtLeast(2)
+	}
+
+	private fun paramsWith(checker: ICancelChecker): HoverParams {
+		val text = "package p\nfun old() {}"
+		createSourceFile("Cancelled.kt", text)
+		return HoverParams(env.sourceRoots.first().resolve("Cancelled.kt"), Position(0, 0, text.indexOf("old")), checker)
 	}
 }
