@@ -106,6 +106,13 @@ class JavacTokens {
       if (last < t.pos) {
         tokens.add(new RawTok(null, null, last, t.pos));
       }
+      if (t.kind == TokenKind.STRINGFRAGMENT) {
+        // javac lists a string template's fragments, then the tokens embedded between them. Keep the
+        // template whole, as the text in it is not to be formatted.
+        last = skipStringTemplate(scanner);
+        tokens.add(new RawTok(null, t.kind, t.pos, last));
+        continue;
+      }
       tokens.add(
           new RawTok(
               t.kind == TokenKind.STRINGLITERAL ? "\"" + t.stringVal() + "\"" : null,
@@ -118,6 +125,18 @@ class JavacTokens {
       tokens.add(new RawTok(null, null, last, end));
     }
     return tokens.build();
+  }
+
+  /** Moves to the last token of the string template at the scanner, and returns where it ends. */
+  private static int skipStringTemplate(Scanner scanner) {
+    int end = scanner.token().endPos;
+    for (int i = 1; scanner.token(i).kind == TokenKind.STRINGFRAGMENT; i++) {
+      end = scanner.token(i).endPos;
+    }
+    while (scanner.token(1).kind != TokenKind.EOF && scanner.token(1).pos < end) {
+      scanner.nextToken();
+    }
+    return end;
   }
 
   /** A {@link JavaTokenizer} that saves comments. */

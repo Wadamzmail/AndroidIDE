@@ -1821,7 +1821,8 @@ public class JavaInputAstVisitor extends TreePathScanner<Void, Void> {
   }
 
   public boolean visit(Name name) {
-    token(name.toString());
+    // javac gives an unnamed variable an empty name.
+    token(name.length() == 0 ? "_" : name.toString());
     return false;
   }
 
