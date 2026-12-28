@@ -164,7 +164,33 @@ class LibrarySourcesTest {
 	}
 
 	@Test
-	fun `a declaration is found behind any number of files`() {
+	fun `a request that has read enough opens no more archives`() {
+		val jar = largeLibrary()
+		var checks = 0
+		val budget = ReadBudget { checks++ }
+		sources.find(jar, "com/a/B.class", "f", budget).toList()
+		val checksBefore = checks
+
+		assertThat(sources.find(jar, "com/a/B.class", "f", budget).toList()).isEmpty()
+		assertThat(checks).isEqualTo(checksBefore)
+	}
+
+	@Test
+	fun `a request passes each entry once, and no more than it may`() {
+		val version = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0")
+		zip(File(version, "h2/lib-1.0-sources.jar"), *Array(2_500) { "com/a/F$it.kt" to "class F$it" }, "com/a/Declarations.kt" to "class Wanted")
+		val jar = File(version, "h1/lib-1.0.jar")
+
+		fun find(budget: ReadBudget) = sources.find(jar, "com/a/Wanted.class", "Wanted", budget).toList()
+		val budget = ReadBudget(entriesLeft = 2_501)
+
+		assertThat(find(budget)).hasSize(1)
+		assertThat(find(budget)).isEmpty()
+		assertThat(find(ReadBudget(entriesLeft = 2_500))).isEmpty()
+	}
+
+	@Test
+	fun `a declaration is found behind thousands of files`() {
 		val version = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0")
 		zip(File(version, "h2/lib-1.0-sources.jar"), *Array(2_500) { "com/a/F$it.kt" to "class F$it" }, "com/a/Declarations.kt" to "class Wanted")
 
