@@ -13,7 +13,6 @@ import dev.mutwakil.androidide.models.ProjectFile
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.roomData.recentproject.RecentProject
 import dev.mutwakil.androidide.roomData.recentproject.RecentProjectDao
-import dev.mutwakil.androidide.roomData.recentproject.RecentProjectMaintenance
 import dev.mutwakil.androidide.roomData.recentproject.RecentProjectRoomDatabase
 import dev.mutwakil.androidide.templates.Language
 import dev.mutwakil.androidide.utils.FileUtils
@@ -32,8 +31,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -58,10 +55,6 @@ class RecentProjectsViewModel(
 ) : AndroidViewModel(application) {
 	companion object {
 		private val logger = LoggerFactory.getLogger(RecentProjectsViewModel::class.java)
-		private val projectLocationReconciliationMutex = Mutex()
-
-		@Volatile private var projectLocationsReconciled = false
-		private const val LOCATION_RECONCILIATION_KEY = "recent_project_locations_reconciled"
 	}
 
 	private val _projects = MutableLiveData<List<ProjectFile>>()
@@ -128,33 +121,12 @@ class RecentProjectsViewModel(
 		return present
 	}
 
-	private suspend fun loadProjectsFromDatabase(): List<RecentProject> {
-		if (projectLocationsReconciled) {
-			return recentProjectDao.dumpAll() ?: emptyList()
+	/** SQLite cannot tell that two paths lead to the same directory, so this is where such rows are merged. */
+	private suspend fun loadProjectsFromDatabase(): List<RecentProject> =
+		recentProjectDatabase.withTransaction {
+			reconcileCanonicalProjectLocations()
+			recentProjectDao.dumpAll() ?: emptyList()
 		}
-
-		// SQLite cannot resolve filesystem aliases; reconcile legacy rows once before reading Recents.
-		return projectLocationReconciliationMutex.withLock {
-			if (projectLocationsReconciled) {
-				return@withLock recentProjectDao.dumpAll() ?: emptyList()
-			}
-
-			val projects =
-				recentProjectDatabase.withTransaction {
-					val maintenanceDao = recentProjectDatabase.maintenanceDao()
-					val complete = maintenanceDao.isCompleted(LOCATION_RECONCILIATION_KEY) == true
-					if (!complete) {
-						reconcileCanonicalProjectLocations()
-						maintenanceDao.setCompleted(
-							RecentProjectMaintenance(LOCATION_RECONCILIATION_KEY, completed = true),
-						)
-					}
-					recentProjectDao.dumpAll() ?: emptyList()
-				}
-			projectLocationsReconciled = true
-			projects
-		}
-	}
 
 	private suspend fun reconcileCanonicalProjectLocations() {
 		val projects = recentProjectDao.dumpAll() ?: emptyList()

@@ -12,8 +12,6 @@ import kotlinx.coroutines.CoroutineScope
 abstract class RecentProjectRoomDatabase : RoomDatabase() {
     abstract fun recentProjectDao(): RecentProjectDao
 
-    abstract fun maintenanceDao(): RecentProjectMaintenanceDao
-
     fun vacuum() {
         val db = openHelper.writableDatabase
         db.execSQL("PRAGMA wal_checkpoint(FULL)")

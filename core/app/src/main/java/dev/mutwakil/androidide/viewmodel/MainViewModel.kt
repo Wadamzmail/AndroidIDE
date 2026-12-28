@@ -28,6 +28,7 @@ import dev.mutwakil.androidide.roomData.recentproject.RecentProject
 import dev.mutwakil.androidide.roomData.recentproject.RecentProjectDao
 import dev.mutwakil.androidide.templates.Language
 import dev.mutwakil.androidide.templates.Template
+import dev.mutwakil.androidide.utils.canonicalProjectLocation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -122,9 +124,11 @@ class MainViewModel(
 				// Insert is IGNOREd for projects already in recents, so refresh the
 				// detected language separately - but never clobber a stored value
 				// with a failed detection.
-				recentProjectDao.insert(project)
+				// The other screens look projects up by this path; another one would list the project twice.
+				val location = File(project.location).canonicalProjectLocation()
+				recentProjectDao.insert(project.copy(location = location))
 				if (!project.language.equals(Language.Unknown.lang, ignoreCase = true)) {
-					recentProjectDao.updateLanguage(project.location, project.language)
+					recentProjectDao.updateLanguage(location, project.language)
 				}
 			} catch (e: CancellationException) {
 				throw e
