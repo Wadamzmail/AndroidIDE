@@ -97,7 +97,7 @@ object DocComments {
 	private fun tagOf(block: String): Tag? =
 		TAG.matchAt(block, 0)?.let { Tag(it.groupValues[1], block.substring(it.range.last + 1).trimStart()) }
 
-	private val TAG = Regex("""\s*@([A-Za-z]+)""")
+	private val TAG = Regex("""[ \t]*@([A-Za-z]+)""")
 
 	/** The description, then one block for each block tag. A tag inside code is text. */
 	private fun blocksOfKDoc(comment: String): List<String> {

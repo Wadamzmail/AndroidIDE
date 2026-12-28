@@ -11,6 +11,7 @@ import dev.mutwakil.androidide.lsp.models.Hover
 import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.util.LibrarySources
+import kotlinx.coroutines.delay
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
@@ -26,29 +27,53 @@ import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("KotlinHover")
 
+/** How long to wait for another request to let go of an outdated file. */
+private const val STALE_RETRIES = 10
+private const val STALE_RETRY_DELAY = 100L
+
 /** What the name at the position in [params] is; null when nothing is named there or it does not resolve. */
 context(env: AbstractCompilationEnvironment)
-internal suspend fun findHoverAt(params: HoverParams): Hover? =
+internal suspend fun findHoverAt(params: HoverParams): Hover? {
 	try {
 		val offset = params.position.requireIndex()
-		// A command the user gave, like go to definition; see findDefinitionAt.
-		retryingOnPreemption(params.cancelChecker, "Hover for ${params.file}") { cancelChecker ->
-			env.ktSymbolIndex.withLiveKtFileAsync(params.file) { live ->
-				cancelChecker.abortIfCancelled()
-				live.read { ktFile ->
-					val target = hoverTargetAt(ktFile, offset) ?: return@read null
-					live.analyzing(AnalysisPriority.COMMAND, cancelChecker, useSite = target.element) {
-						val librarySources: LibrarySourceFinder = { jar, classFile, name ->
-							LibrarySources.instance.find(jar, classFile, name, cancelChecker::abortIfCancelled)
-						}
-						hoverOf(target, env.project, librarySources, cancelChecker)
-					}
-				}
-			}
+		repeat(STALE_RETRIES) {
+			val answer = hoverInLiveFile(params, offset) ?: return null
+			if (!answer.isStale) return answer.hover
+			delay(STALE_RETRY_DELAY)
+			params.cancelChecker.abortIfCancelled()
 		}
+		logger.debug("No hover for {}: its file stayed behind the buffer", params.file)
 	} catch (e: Throwable) {
 		if (!e.isAnalysisCancellation()) logger.warn("Hover failed for {}", params.file, e)
-		null
+	}
+	return null
+}
+
+private class HoverAnswer(
+	val hover: Hover?,
+	val isStale: Boolean = false,
+)
+
+context(env: AbstractCompilationEnvironment)
+private suspend fun hoverInLiveFile(
+	params: HoverParams,
+	offset: Int,
+): HoverAnswer? =
+	// A command the user gave, like go to definition; see findDefinitionAt.
+	retryingOnPreemption(params.cancelChecker, "Hover for ${params.file}") { cancelChecker ->
+		env.ktSymbolIndex.withLiveKtFileAsync(params.file) { live ->
+			cancelChecker.abortIfCancelled()
+			// Another request can hold the file as it was before an edit, where the offset is another place.
+			if (live.isStale) return@withLiveKtFileAsync HoverAnswer(null, isStale = true)
+			live.read { ktFile ->
+				val target = hoverTargetAt(ktFile, offset) ?: return@read HoverAnswer(null)
+				val hover =
+					live.analyzing(AnalysisPriority.COMMAND, cancelChecker, useSite = target.element) {
+						hoverOf(target, env.project, LibrarySources.instance.forRequest(cancelChecker::abortIfCancelled), cancelChecker)
+					}
+				HoverAnswer(hover)
+			}
+		}
 	}
 
 /**

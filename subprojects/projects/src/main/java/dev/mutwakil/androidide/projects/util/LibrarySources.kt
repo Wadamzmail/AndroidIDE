@@ -35,14 +35,13 @@ class LibrarySources(
 	 * Kotlin does not name files after classes, so files of the same package that mention [name] follow.
 	 *
 	 * Reads archives, so never call it on the main thread. A file is read only when the sequence gets to
-	 * it, after [checkCancelled]. The sequence ends early once it has read [MAX_TOTAL_SIZE], and leaves
-	 * out files above [MAX_FILE_SIZE].
+	 * it. The sequence ends early once [budget] is spent, and leaves out files above [MAX_FILE_SIZE].
 	 */
 	fun find(
 		jar: File,
 		classFile: String,
 		name: String,
-		checkCancelled: () -> Unit = {},
+		budget: ReadBudget = ReadBudget(),
 	): Sequence<LibrarySource> {
 		val binaryName = classFile.removePrefix("/").removeSuffix(".class")
 		val packagePath = binaryName.substringBeforeLast('/', missingDelimiterValue = "")
@@ -51,29 +50,37 @@ class LibrarySources(
 		// Not remembered, since better sources can be downloaded at any time.
 		val roots = rootsOf(jar)
 		return sequence {
-			val budget = ReadBudget(checkCancelled)
 			for (root in roots) {
-				val files = Listing(fileNames)
-				if (root.isDirectory) {
-					listFiles(File(root, packagePath), files)
-				} else {
-					listEntries(root, packagePath, files, checkCancelled)
-				}
-				// The others are read in small groups, since most searches end before the last.
-				val groups =
-					listOf(files.named.sortedBy { fileNames.indexOf(it.fileName) }) +
-						files.others.chunked(GROUP_SIZE)
-				for (group in groups) {
-					for (source in read(root, group, budget)) {
-						if (source.fileName in fileNames || name in source.text) yield(source)
+				var skipped = 0
+				do {
+					// A large package is listed in parts, which keeps the list of each part short.
+					val files = Listing(fileNames, skipped)
+					if (root.isDirectory) {
+						listFiles(File(root, packagePath), files)
+					} else {
+						listEntries(root, packagePath, files, budget.checkCancelled)
 					}
-					if (budget.isSpent) {
-						log.info("Stopped looking for {} in {}: too much to read", classFile, root)
-						return@sequence
+					val named = if (skipped == 0) files.named.sortedBy { fileNames.indexOf(it.fileName) } else emptyList()
+					// The others are read in small groups, since most searches end before the last.
+					for (group in listOf(named) + files.others.chunked(GROUP_SIZE)) {
+						for (source in read(root, group, budget)) {
+							if (source.fileName in fileNames || name in source.text) yield(source)
+						}
+						if (budget.isSpent) {
+							log.info("Stopped looking for {} in {}: too much to read", classFile, root)
+							return@sequence
+						}
 					}
-				}
+					skipped += MAX_LISTED
+				} while (files.hasMore)
 			}
 		}
+	}
+
+	/** [find] for one request, whose searches share a budget. */
+	fun forRequest(checkCancelled: () -> Unit): (jar: File, classFile: String, name: String) -> Sequence<LibrarySource> {
+		val budget = ReadBudget(checkCancelled)
+		return { jar, classFile, name -> find(jar, classFile, name, budget) }
 	}
 
 	/** Where a source file is: its path in the directory or archive it was listed from. */
@@ -83,17 +90,28 @@ class LibrarySources(
 		val fileName = path.substringAfterLast('/')
 	}
 
-	/** The files that can hold the declaration; [MAX_LISTED] of each kind, since an archive can list any number. */
+	/**
+	 * The files that can hold the declaration; [MAX_LISTED] of each kind, since an archive can list any
+	 * number. The first [skipped] of the others are left out.
+	 */
 	private class Listing(
 		private val fileNames: List<String>,
+		private var skipped: Int,
 	) {
 		val named = mutableListOf<Listed>()
 		val others = mutableListOf<Listed>()
+		var hasMore = false
+			private set
 
 		fun add(path: String) {
 			val file = Listed(path)
-			val files = if (file.fileName in fileNames) named else others
-			if (files.size < MAX_LISTED && (files === named || path.endsWith(".kt"))) files += file
+			when {
+				file.fileName in fileNames -> if (named.size < MAX_LISTED) named += file
+				!path.endsWith(".kt") -> Unit
+				skipped > 0 -> skipped--
+				others.size < MAX_LISTED -> others += file
+				else -> hasMore = true
+			}
 		}
 	}
 
@@ -152,20 +170,24 @@ class LibrarySources(
 			null
 		}
 
-	/** What one search may still read. Sizes are counted while reading: an archive can state any. */
-	private class ReadBudget(
-		private val checkCancelled: () -> Unit,
+	/**
+	 * What one request may still read, over all its searches. Sizes are counted while reading: an archive
+	 * can state any. [checkCancelled] is called before each file.
+	 */
+	class ReadBudget(
+		internal val checkCancelled: () -> Unit = {},
 	) {
 		private var left = MAX_TOTAL_SIZE
 
-		val isSpent: Boolean
+		internal val isSpent: Boolean
 			get() = left <= 0
 
 		/** The text [open] gives, or null when it is too long. */
-		fun read(open: () -> InputStream?): String? {
+		internal fun read(open: () -> InputStream?): String? {
 			checkCancelled()
 			if (isSpent) return null
-			val limit = minOf(left, MAX_FILE_SIZE)
+			left -= FILE_COST
+			val limit = left.coerceIn(0, MAX_FILE_SIZE)
 			val bytes = ByteArrayOutputStream()
 			val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
 			open()?.use { input ->
@@ -246,7 +268,10 @@ class LibrarySources(
 		/** The largest source of the SDK, `View.java`, has 1.4 MB. */
 		private const val MAX_FILE_SIZE = 2 * 1024 * 1024
 
-		/** For the files of one search together. */
+		/** Opening a file takes time too, however small it is. */
+		private const val FILE_COST = 1024
+
+		/** For the files of one request together. */
 		private const val MAX_TOTAL_SIZE = 8 * 1024 * 1024
 		private const val GROUP_SIZE = 16
 		private const val MAX_LISTED = 1000

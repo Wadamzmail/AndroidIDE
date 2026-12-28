@@ -43,7 +43,7 @@ class JavaHoverProvider(
 	private val compiler: CompilerProvider,
 	cancelChecker: ICancelChecker,
 	private val librarySources: (jar: File, classFile: String, name: String) -> Sequence<LibrarySource> =
-		{ jar, classFile, name -> LibrarySources.instance.find(jar, classFile, name, cancelChecker::abortIfCancelled) },
+		LibrarySources.instance.forRequest(cancelChecker::abortIfCancelled),
 ) : CancelableServiceProvider(cancelChecker) {
 	/** What the last request pointed at, when that is declared in Kotlin; its comment is not in the stub. */
 	var kotlinDefinition: KotlinDefinition? = null

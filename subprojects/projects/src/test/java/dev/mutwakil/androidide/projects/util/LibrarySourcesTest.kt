@@ -2,6 +2,7 @@ package dev.mutwakil.androidide.projects.util
 
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.project.Common.LibraryInfo
+import dev.mutwakil.androidide.projects.util.LibrarySources.ReadBudget
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -94,10 +95,10 @@ class LibrarySourcesTest {
 		var isListed = false
 		// This runs after the directory is listed and before the file is opened.
 		val found =
-			sources.find(File(sdk, "platforms/android-36/android.jar"), "a/B.class", "B") {
+			sources.find(File(sdk, "platforms/android-36/android.jar"), "a/B.class", "B", ReadBudget {
 				isListed = true
 				file.delete()
-			}
+			})
 
 		assertThat(found.toList()).isEmpty()
 		assertThat(isListed).isTrue()
@@ -154,6 +155,25 @@ class LibrarySourcesTest {
 	}
 
 	@Test
+	fun `the searches of one request share what they may read`() {
+		val jar = largeLibrary()
+		val budget = ReadBudget()
+
+		assertThat(sources.find(jar, "com/a/B.class", "f", budget).toList()).isNotEmpty()
+		assertThat(sources.find(jar, "com/a/B.class", "f", budget).toList()).isEmpty()
+	}
+
+	@Test
+	fun `a declaration is found behind any number of files`() {
+		val version = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0")
+		zip(File(version, "h2/lib-1.0-sources.jar"), *Array(2_500) { "com/a/F$it.kt" to "class F$it" }, "com/a/Declarations.kt" to "class Wanted")
+
+		val found = sources.find(File(version, "h1/lib-1.0.jar"), "com/a/Wanted.class", "Wanted").toList()
+
+		assertThat(found).containsExactly(LibrarySource("Declarations.kt", "class Wanted"))
+	}
+
+	@Test
 	fun `a file above the limit is left out`() {
 		val version = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0")
 		zip(File(version, "h2/lib-1.0-sources.jar"), "com/a/B.java" to "x".repeat(3 * 1024 * 1024), "com/a/B.kt" to "class B")
@@ -166,7 +186,7 @@ class LibrarySourcesTest {
 	@Test
 	fun `a search can be cancelled before each file`() {
 		var reads = 0
-		val found = sources.find(largeLibrary(), "com/a/B.class", "f") { if (++reads == 3) throw CancellationException() }
+		val found = sources.find(largeLibrary(), "com/a/B.class", "f", ReadBudget { if (++reads == 3) throw CancellationException() })
 
 		assertThrows(CancellationException::class.java) { found.toList() }
 		assertThat(reads).isEqualTo(3)
@@ -181,7 +201,7 @@ class LibrarySourcesTest {
 		assertThat(sources.find(jar, "com/a/B.class", "B").first()).isEqualTo(LibrarySource("B.kt", "class B"))
 
 		var checks = 0
-		val found = sources.find(jar, "com/a/C.class", "x") { if (++checks == 10) throw CancellationException() }
+		val found = sources.find(jar, "com/a/C.class", "x", ReadBudget { if (++checks == 10) throw CancellationException() })
 		assertThrows(CancellationException::class.java) { found.toList() }
 	}
 
