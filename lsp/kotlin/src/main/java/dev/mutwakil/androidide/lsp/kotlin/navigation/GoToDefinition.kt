@@ -143,7 +143,7 @@ private fun rawReferenceLocation(element: KtElement): Location? =
  * file - so it must be tried through [backingFilePath] first, falling back to the VFS only for
  * declarations reached without going through the live-document cache.
  */
-private fun locationOfPsi(declaration: PsiElement): Location? {
+internal fun locationOfPsi(declaration: PsiElement): Location? {
 	val target = (declaration as? KtPropertyAccessor)?.property ?: declaration
 	val psiFile = target.containingFile ?: return null
 	val ktFile = psiFile as? KtFile

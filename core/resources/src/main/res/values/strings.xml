@@ -731,6 +731,7 @@
 	<string name="action_null_safety_safe_call">Change to safe call (?.)</string>
 	<string name="action_null_safety_elvis">Add Elvis operator (?:)</string>
 	<string name="action_implement_members">Implement members</string>
+	<string name="action_add_when_branches">Add remaining branches</string>
 	<string name="action_override_superclass_methods">Override superclass methods</string>
 	<string name="action_generate_toString">Generate toString()</string>
 	<string name="action_remove_unused_imports">Remove unused imports</string>
@@ -1359,4 +1360,10 @@
 	<string name="msg_ide_setup_incomplete">The IDE has not finished setting up. Open it once, then try again</string>
 	<string name="title_thanks_code_on_the_go">Thanks to the Code on the Go team</string>
 	<string name="summary_thanks_code_on_the_go">The plugin system, templates and much more come from the Code on the Go team at App Dev for All. Thank you for your great work.</string>
+	<string name="command_show_sidebar">Show sidebar</string>
+	<string name="command_show_bottom_panel">Show bottom panel</string>
+	<string name="command_find_files">Find files</string>
+	<string name="command_dismiss">Dismiss</string>
+	<string name="command_open_keymap_file">Open keymap file</string>
+	<string name="msg_keymap_file_problem" translatable="false">%1$s: %2$s</string>
 </resources>

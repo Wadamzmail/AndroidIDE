@@ -9,6 +9,8 @@ import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironmen
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.AnalysisPriority
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.isAnalysisCancellation
 import dev.mutwakil.androidide.lsp.kotlin.compiler.modules.retryingOnPreemption
+import dev.mutwakil.androidide.lsp.kotlin.utils.detectIndentUnit
+import dev.mutwakil.androidide.lsp.kotlin.utils.leadingIndentAt
 import dev.mutwakil.androidide.lsp.kotlin.utils.membersToImplement
 import dev.mutwakil.androidide.lsp.kotlin.utils.renderOverrideStub
 import dev.mutwakil.androidide.lsp.kotlin.utils.toRange
@@ -182,36 +184,6 @@ private fun memberIndentOf(
 	val firstDecl = classOrObject.body?.declarations?.firstOrNull()
 	if (firstDecl != null) return leadingIndentAt(ktFile.text, firstDecl.textRange.startOffset)
 	return classIndent + unit
-}
-
-/** Leading run of spaces/tabs on the line containing [offset]. */
-private fun leadingIndentAt(
-	text: String,
-	offset: Int,
-): String {
-	val lineStart = text.lastIndexOf('\n', offset - 1) + 1
-	return text.substring(lineStart, offset).takeWhile { it == ' ' || it == '\t' }
-}
-
-/**
- * One indentation level for [text], inferred from its existing lines: a tab if any line is
- * tab-indented, otherwise the smallest positive run of leading spaces, defaulting to a single tab
- * when nothing is indented (the project convention). This keeps generated stubs consistent with the
- * file's own style rather than assuming tabs -- TextEdits bypass the editor's reindent, so the text
- * must be final.
- */
-private fun detectIndentUnit(text: String): String {
-	var minSpaces = Int.MAX_VALUE
-	for (line in text.splitToSequence('\n')) {
-		if (line.isEmpty() || line[0] == '\t') {
-			if (line.isNotEmpty()) return "\t"
-			continue
-		}
-		if (line[0] != ' ') continue
-		val spaces = line.takeWhile { it == ' ' }.length
-		if (spaces in 1 until minSpaces) minSpaces = spaces
-	}
-	return if (minSpaces == Int.MAX_VALUE) "\t" else " ".repeat(minSpaces)
 }
 
 /**

@@ -38,6 +38,8 @@ import com.itsaky.androidide.treesitter.TreeSitter
 import com.topjohnwu.superuser.Shell
 import dev.mutwakil.androidide.BuildConfig
 import dev.mutwakil.androidide.buildinfo.BuildInfo
+import dev.mutwakil.androidide.commands.CommandRegistry
+import dev.mutwakil.androidide.commands.IdeCommands
 import dev.mutwakil.androidide.di.coreModule
 import dev.mutwakil.androidide.di.pluginModule
 import dev.mutwakil.androidide.plugins.manager.core.PluginManager
@@ -229,6 +231,7 @@ class IDEApplication :
 		}
 
 		ensureKoinStarted()
+		IdeCommands.registerAll(this, CommandRegistry.instance, GlobalContext.get())
 
 		coroutineScope.launch(Dispatchers.Default) {
 			// load common stuff, which doesn't depend on access to

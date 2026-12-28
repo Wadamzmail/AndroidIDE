@@ -131,6 +131,10 @@ open class IDEEditor @JvmOverloads constructor(
 	private var _diagnosticWindow: DiagnosticWindow? = null
 	private var fileVersion = AtomicInteger(0)
 	private val documentChangeMutex = Mutex()
+
+	/** Hands the newest edit, and with it the whole current text, to the language servers. */
+	@Volatile
+	private var lastDocumentChange: Job? = null
 	internal var isModified = false
 
 	private val selectionChangeHandler = Handler(Looper.getMainLooper())
@@ -438,17 +442,32 @@ open class IDEEditor @JvmOverloads constructor(
 		val file = file ?: return
 
 		launchCancellableAsyncWithProgress(string.please_wait) { _, _ ->
+			val textVersion = text.documentVersion
 			val initialRange = cursorLSPRange
+			// Else the server could answer for the text before the last edit, whose positions differ.
+			lastDocumentChange?.join()
+			eventDispatcher.awaitDispatched()
 			val result = safeGet("expand selection request") {
 				val params = ExpandSelectionParams(file.toPath(), initialRange)
 				languageServer.expandSelection(params)
 			} ?: initialRange
 
 			withContext(Dispatchers.Main) {
-				setSelection(result)
+				// The result has the positions of the text it was asked for.
+				if (!isReleased && text.documentVersion == textVersion) {
+					setSelection(result)
+				}
 			}
 		}?.logError("expand selection request")
 	}
+
+	/** Whether the diagnostic, signature help, actions menu or completion popup is showing. */
+	val isShowingPopupWindow: Boolean
+		get() =
+			_diagnosticWindow?.isShowing == true ||
+				_signatureHelpWindow?.isShowing == true ||
+				_actionsMenu?.isShowing == true ||
+				getComponent(EditorAutoCompletion::class.java).isShowing
 
 	override fun ensureWindowsDismissed() {
 		if (_diagnosticWindow?.isShowing == true) {
@@ -906,8 +925,13 @@ open class IDEEditor @JvmOverloads constructor(
 			markModified()
 			file ?: return@subscribeEvent
 
+			val change =
+				editorScope.launch {
+					documentChangeMutex.withLock { dispatchDocumentChangeEvent(event) }
+				}
+			lastDocumentChange = change
 			editorScope.launch {
-				documentChangeMutex.withLock { dispatchDocumentChangeEvent(event) }
+				change.join()
 				checkForSignatureHelp(event)
 			}
 		}

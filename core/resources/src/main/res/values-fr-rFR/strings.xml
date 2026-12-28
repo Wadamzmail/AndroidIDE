@@ -659,6 +659,7 @@
 	<string name="action_null_safety_safe_call">Remplacer par un appel sûr (?.)</string>
 	<string name="action_null_safety_elvis">Ajouter l\'opérateur Elvis (?:)</string>
 	<string name="action_implement_members">Implémenter les membres</string>
+	<string name="action_add_when_branches">Ajouter les branches manquantes</string>
 	<string name="action_override_superclass_methods">Redéfinir les méthodes de la superclasse</string>
 	<string name="action_generate_toString">Générer toString()</string>
 	<string name="action_remove_unused_imports">Supprimer les imports inutilisés</string>
@@ -1261,4 +1262,9 @@ Dernier projet ouvert : \n%s</string>
 	<string name="msg_ide_setup_incomplete">La configuration de l\'IDE n\'est pas terminée. Ouvrez-le une fois, puis réessayez</string>
 	<string name="title_thanks_code_on_the_go">Merci à l\'équipe Code on the Go</string>
 	<string name="summary_thanks_code_on_the_go">Le système de plugins, les modèles et bien plus viennent de l\'équipe Code on the Go d\'App Dev for All. Merci pour votre excellent travail.</string>
+	<string name="command_show_sidebar">Afficher la barre latérale</string>
+	<string name="command_show_bottom_panel">Afficher le panneau inférieur</string>
+	<string name="command_find_files">Rechercher des fichiers</string>
+	<string name="command_dismiss">Fermer</string>
+	<string name="command_open_keymap_file">Ouvrir le fichier des raccourcis clavier</string>
 </resources>

@@ -664,6 +664,7 @@
 	<string name="action_null_safety_safe_call">Заменить безопасным вызовом (?.)</string>
 	<string name="action_null_safety_elvis">Добавить оператор Элвис (?:)</string>
 	<string name="action_implement_members">Реализовать члены</string>
+	<string name="action_add_when_branches">Добавить недостающие ветви</string>
 	<string name="action_override_superclass_methods">Переопределение методов суперкласса</string>
 	<string name="action_generate_toString">Сгенерировать toString()</string>
 	<string name="action_remove_unused_imports">Удалить неиспользуемые импорты</string>
@@ -1268,4 +1269,9 @@
 	<string name="msg_ide_setup_incomplete">Настройка IDE не завершена. Откройте её один раз и повторите попытку</string>
 	<string name="title_thanks_code_on_the_go">Спасибо команде Code on the Go</string>
 	<string name="summary_thanks_code_on_the_go">Система плагинов, шаблоны и многое другое созданы командой Code on the Go из App Dev for All. Спасибо за вашу отличную работу.</string>
+	<string name="command_show_sidebar">Показать боковую панель</string>
+	<string name="command_show_bottom_panel">Показать нижнюю панель</string>
+	<string name="command_find_files">Найти файлы</string>
+	<string name="command_dismiss">Закрыть</string>
+	<string name="command_open_keymap_file">Открыть файл сочетаний клавиш</string>
 </resources>
