@@ -1280,4 +1280,6 @@ Dernier projet ouvert : \n%s</string>
 	<string name="doc_section_see_also">Voir aussi :</string>
 	<string name="doc_section_since">Depuis :</string>
 	<string name="doc_section_authors">Auteur :</string>
+	<string name="idepref_download_library_sources_title">Télécharger les sources des bibliothèques</string>
+	<string name="idepref_download_library_sources_summary">Récupère pendant la synchronisation les sources des bibliothèques, ou leur Javadoc à défaut, pour la documentation rapide. Utilise plus de données et de stockage.</string>
 </resources>

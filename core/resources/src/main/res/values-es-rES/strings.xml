@@ -1279,4 +1279,6 @@
 	<string name="doc_section_see_also">Ver también:</string>
 	<string name="doc_section_since">Desde:</string>
 	<string name="doc_section_authors">Autor:</string>
+	<string name="idepref_download_library_sources_title">Descargar código fuente de bibliotecas</string>
+	<string name="idepref_download_library_sources_summary">Obtiene durante la sincronización el código fuente de las bibliotecas, o su Javadoc si no lo tienen, para la documentación rápida. Usa más datos y almacenamiento.</string>
 </resources>

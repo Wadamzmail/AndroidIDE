@@ -1271,4 +1271,6 @@
 	<string name="doc_section_see_also">Siehe auch:</string>
 	<string name="doc_section_since">Seit:</string>
 	<string name="doc_section_authors">Autor:</string>
+	<string name="idepref_download_library_sources_title">Bibliotheksquellen herunterladen</string>
+	<string name="idepref_download_library_sources_summary">Lädt beim Synchronisieren die Quellen von Bibliotheken, oder ohne Quellen deren Javadoc, für die Schnelldokumentation. Benötigt mehr Daten und Speicher.</string>
 </resources>

@@ -37,6 +37,7 @@ object BuildPreferences {
 	const val PREF_JAVA_HOME = "ide.build.javaHome"
 	const val DEPENDENCIES_UPDATER = "ide.build.enableDependenciesUpdater"
 	const val GRADLE_AUTO_TUNE = "idepref_build_gradleAutoTune"
+	const val DOWNLOAD_LIBRARY_SOURCES = "idepref_build_downloadLibrarySources"
 	const val BUILD_CPU_CORES = "ide.build.gradle.cpuCores"
 
 	var isDependenciesUpdaterEnabled: Boolean
@@ -46,6 +47,13 @@ object BuildPreferences {
 		}
 
 	/** Switch for Gradle Auto Tune. */
+	/** Whether a sync downloads the sources of libraries, which quick documentation reads. */
+	var isLibrarySourcesDownloadEnabled: Boolean
+		get() = prefManager.getBoolean(DOWNLOAD_LIBRARY_SOURCES, true)
+		set(enabled) {
+			prefManager.putBoolean(DOWNLOAD_LIBRARY_SOURCES, enabled)
+		}
+
 	var isGradleAutoTuneEnabled: Boolean
 		get() = prefManager.getBoolean(GRADLE_AUTO_TUNE)
 		set(enabled) {

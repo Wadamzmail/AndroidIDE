@@ -123,5 +123,6 @@ val bundledJar = tasks.register<Jar>("bundledJar") {
 tasks.named<Test>("test") {
   val plugin = bundledJar.flatMap { it.archiveFile }
   inputs.file(plugin).withPathSensitivity(PathSensitivity.NONE)
+  systemProperty("androidide.gradleInstallation", checkNotNull(gradle.gradleHomeDir).path)
   doFirst { systemProperty("androidide.bundledPlugin", plugin.get().asFile.path) }
 }

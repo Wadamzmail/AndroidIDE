@@ -1279,4 +1279,6 @@
 	<string name="doc_section_see_also">Vezi și:</string>
 	<string name="doc_section_since">Din versiunea:</string>
 	<string name="doc_section_authors">Autor:</string>
+	<string name="idepref_download_library_sources_title">Descarcă sursele bibliotecilor</string>
+	<string name="idepref_download_library_sources_summary">Preia în timpul sincronizării sursele bibliotecilor, sau Javadoc dacă nu au surse, pentru documentația rapidă. Folosește mai multe date și spațiu.</string>
 </resources>

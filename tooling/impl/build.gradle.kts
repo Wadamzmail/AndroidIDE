@@ -65,6 +65,7 @@ dependencies {
 
   api(projects.tooling.api)
 
+  implementation(projects.tooling.pluginConfig)
   implementation(projects.utilities.buildInfo)
   implementation(projects.utilities.shared)
   implementation(projects.subprojects.projectModels)

@@ -1287,4 +1287,6 @@
 	<string name="doc_section_see_also">См. также:</string>
 	<string name="doc_section_since">Начиная с:</string>
 	<string name="doc_section_authors">Автор:</string>
+	<string name="idepref_download_library_sources_title">Скачивать исходники библиотек</string>
+	<string name="idepref_download_library_sources_summary">При синхронизации загружает исходники библиотек, а если их нет, то Javadoc, для быстрой документации. Расходует больше трафика и памяти.</string>
 </resources>

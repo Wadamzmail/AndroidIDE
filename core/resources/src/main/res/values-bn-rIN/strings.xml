@@ -1272,4 +1272,6 @@
 	<string name="doc_section_see_also">আরও দেখুন:</string>
 	<string name="doc_section_since">যবে থেকে:</string>
 	<string name="doc_section_authors">লেখক:</string>
+	<string name="idepref_download_library_sources_title">লাইব্রেরির সোর্স ডাউনলোড করুন</string>
+	<string name="idepref_download_library_sources_summary">দ্রুত ডকুমেন্টেশনের জন্য সিঙ্কের সময় লাইব্রেরির সোর্স, অথবা সোর্স না থাকলে Javadoc, আনে। বেশি ডেটা ও স্টোরেজ লাগে।</string>
 </resources>

@@ -52,6 +52,7 @@ import dev.mutwakil.androidide.plugins.extensions.ProjectSearchRequest
 import dev.mutwakil.androidide.plugins.extensions.ProjectSearchResult
 import dev.mutwakil.androidide.plugins.extensions.ProjectSearchSection
 import dev.mutwakil.androidide.plugins.manager.services.PluginWorkspaceEvents
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.builder.BuildService
@@ -64,9 +65,11 @@ import dev.mutwakil.androidide.search.replace.ReplaceSession
 import dev.mutwakil.androidide.search.replace.SkipReason
 import dev.mutwakil.androidide.services.builder.GradleBuildService
 import dev.mutwakil.androidide.services.builder.gradleDistributionParams
+import dev.mutwakil.androidide.tooling.api.LibrarySourcesConfig.PROPERTY_DOWNLOAD_SOURCES
 import dev.mutwakil.androidide.tooling.api.messages.AndroidInitializationParams
 import dev.mutwakil.androidide.tooling.api.messages.BuildId
 import dev.mutwakil.androidide.tooling.api.messages.BuildRunType
+import dev.mutwakil.androidide.tooling.api.messages.GradleBuildParams
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
 import dev.mutwakil.androidide.tooling.api.messages.result.InitializeResult
 import dev.mutwakil.androidide.tooling.api.messages.result.TaskExecutionResult
@@ -612,6 +615,10 @@ abstract class ProjectHandlerActivity :
 			androidParams = createAndroidParams(buildVariants),
 			needsGradleSync = needsGradleSync,
 			buildId = buildId,
+			buildParams =
+				GradleBuildParams(
+					gradleArgs = listOf("-P$PROPERTY_DOWNLOAD_SOURCES=${BuildPreferences.isLibrarySourcesDownloadEnabled}"),
+				),
 		)
 
 	private fun createAndroidParams(buildVariants: Map<String, String>): AndroidInitializationParams {

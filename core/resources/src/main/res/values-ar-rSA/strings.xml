@@ -1291,7 +1291,7 @@
 	<string name="command_dismiss">إغلاق</string>
 	<string name="command_open_keymap_file">فتح ملف اختصارات لوحة المفاتيح</string>
 	<string name="action_quick_documentation">توثيق سريع</string>
-	<string name="msg_loading_documentation">جارٍ تحميل التوثيق…</string>
+	<string name="msg_loading_documentation">جارٍ جلب التوثيق…</string>
 	<string name="msg_no_documentation">لم يتم العثور على توثيق</string>
 	<string name="doc_section_deprecated">مهمل:</string>
 	<string name="doc_section_receiver">المستقبِل:</string>
@@ -1303,4 +1303,6 @@
 	<string name="doc_section_see_also">انظر أيضًا:</string>
 	<string name="doc_section_since">منذ:</string>
 	<string name="doc_section_authors">المؤلف:</string>
+	<string name="idepref_download_library_sources_title">تنزيل مصادر المكتبات</string>
+	<string name="idepref_download_library_sources_summary">يجلب مصادر المكتبات أثناء المزامنة، أو Javadoc لما ليس له مصادر، من أجل التوثيق السريع. يستهلك بيانات ومساحة أكثر.</string>
 </resources>
