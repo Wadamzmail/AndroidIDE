@@ -363,10 +363,10 @@ class LineSpansGenerator(
 		end: CharPosition,
 	) {
 		val lineDiff = end.line - start.line
+		moveLines(lineDiff)
 
 		if (lineDiff == 0) {
-			val colDiff = end.column - start.column
-			shiftSpansOnLine(start.line, start.column, colDiff)
+			caches.get(start.line)?.let { caches.put(start.line, spansAfterInsert(it, start.column, end.column)) }
 			return
 		}
 
@@ -378,7 +378,7 @@ class LineSpansGenerator(
 
 				line == start.line -> {
 					cache.put(line, spans)
-					cache.put(line + lineDiff, spans)
+					cache.put(line + lineDiff, spans.mapTo(ArrayList()) { it.copy() })
 				}
 
 				else -> {
@@ -393,10 +393,10 @@ class LineSpansGenerator(
 		end: CharPosition,
 	) {
 		val lineDiff = end.line - start.line
+		moveLines(-lineDiff)
 
 		if (lineDiff == 0) {
-			val colDiff = start.column - end.column
-			shiftSpansOnLine(start.line, end.column, colDiff)
+			caches.get(start.line)?.let { caches.put(start.line, spansAfterDelete(it, start.column, end.column)) }
 			return
 		}
 
@@ -410,22 +410,12 @@ class LineSpansGenerator(
 	}
 
 	/**
-	 * Shifts span columns horizontally to prevent visual flickering during inline edits.
-	 *
-	 * @param line Line index of the modification.
-	 * @param startColumn Column index where the shift begins.
-	 * @param colDiff Number of columns to shift.
+	 * The editor measures the changed lines after telling the spans of a change, but before it tells the
+	 * analyzer. Without the new count the added lines would be out of range until then.
 	 */
-	private fun shiftSpansOnLine(
-		line: Int,
-		startColumn: Int,
-		colDiff: Int,
-	) {
-		caches.get(line)?.forEach { span ->
-			if (span.column >= startColumn) {
-				span.column += colDiff
-			}
-		}
+	private fun moveLines(lineDiff: Int) {
+		lineCount += lineDiff
+		markStale()
 	}
 
 	/**
@@ -454,10 +444,11 @@ class LineSpansGenerator(
 
 			override fun getSpanAt(index: Int) = spans[index]
 
-			override fun getSpansOnLine(line: Int): MutableList<Span> = getSpansForLine(line)
+			override fun getSpansOnLine(line: Int): MutableList<Span> = ArrayList(getSpansForLine(line))
 
 			private fun getSpansForLine(line: Int): MutableList<Span> {
-				if (line !in 0..<lineCount) return mutableListOf()
+				// Never empty: the editor draws a line from its first span.
+				if (line !in 0..<lineCount) return mutableListOf(emptySpan(0))
 
 				caches.get(line)?.let { return it }
 

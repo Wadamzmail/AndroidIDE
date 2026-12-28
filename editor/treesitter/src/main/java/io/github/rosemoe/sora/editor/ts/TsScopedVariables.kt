@@ -48,8 +48,15 @@ private fun TSNode.indices(): TSNodeIndices {
  * @param tree The parsed tree
  * @param text The current text for tree
  * @param spec Language specification, which should the same as highlighter's
+ * @param isCancelled Asked throughout the analysis. Once true, the analysis stops and its result is
+ *   incomplete, so the caller must not use it.
  */
-class TsScopedVariables(tree: TSTree, text: UTF16String, val spec: TsLanguageSpec) {
+class TsScopedVariables(
+  tree: TSTree,
+  text: UTF16String,
+  val spec: TsLanguageSpec,
+  isCancelled: () -> Boolean = { false },
+) {
 
   private val rootScope: Scope
 
@@ -71,6 +78,7 @@ class TsScopedVariables(tree: TSTree, text: UTF16String, val spec: TsLanguageSpe
           query = spec.tsQuery,
           tree = tree,
           recycleNodeAfterUse = true,
+          matchCondition = { !isCancelled() },
           onClosedOrEdited = { captures.clear() },
           debugName = "TsScopedVariables.init()"
         ) { match ->
@@ -89,6 +97,7 @@ class TsScopedVariables(tree: TSTree, text: UTF16String, val spec: TsLanguageSpe
 
         scopeStack.push(rootScope)
         for (capture in captures) {
+          if (isCancelled()) break
           val startIndex = capture.node.startByte / 2
           val endIndex = capture.node.endByte / 2
           while (startIndex >= scopeStack.peek().endIndex) {

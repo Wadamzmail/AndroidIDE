@@ -27,7 +27,6 @@ import com.itsaky.androidide.treesitter.string.UTF16String
 import dev.mutwakil.androidide.treesitter.api.TreeSitterInputEdit
 import dev.mutwakil.androidide.treesitter.api.TreeSitterQueryCapture
 import dev.mutwakil.androidide.treesitter.api.safeExecQueryCursor
-import io.github.rosemoe.sora.data.ObjectAllocator
 import io.github.rosemoe.sora.editor.ts.spans.TsSpanFactory
 import io.github.rosemoe.sora.lang.analysis.StyleReceiver
 import io.github.rosemoe.sora.lang.styling.CodeBlock
@@ -290,14 +289,17 @@ class TsAnalyzeWorker(
   }
 
   private fun updateStyles() {
-    if (isDestroyed || messageChannel.isNotEmpty() || tree?.canAccess() != true) {
-      // analyzer stopped or
-      // more message need to be processed
+    // The analyzer stopped, or there is a newer edit, whose own update replaces this one.
+    val isOutdated = { isDestroyed || messageChannel.isNotEmpty() }
+    if (isOutdated() || tree?.canAccess() != true) {
       return
     }
 
     val tree = tree!!
-    val scopedVariables = TsScopedVariables(tree, text, languageSpec)
+    val scopedVariables = TsScopedVariables(tree, text, languageSpec, isOutdated)
+    if (isOutdated()) {
+      return
+    }
 
     // Use separate tree copies for the background worker and the UI thread
     // to prevent concurrent access crashes.
@@ -319,7 +321,6 @@ class TsAnalyzeWorker(
       if (isDestroyed) {
         newSpans.destroy()
         newBrackets.close()
-        newBlocks?.also { ObjectAllocator.recycleBlockLines(it) }
         return
       }
 
@@ -328,12 +329,10 @@ class TsAnalyzeWorker(
       styles.spans = newSpans
       analyzer.currentBracketPairs = newBrackets
 
-      val oldBlocks = styles.blocks
       if (newBlocks != null) {
         styles.blocks = newBlocks
         styles.finishBuilding()
       }
-      oldBlocks?.also { ObjectAllocator.recycleBlockLines(it) }
 
       stylesReceiver?.setStyles(analyzer, styles)
       stylesReceiver?.updateBracketProvider(analyzer, newBrackets)
@@ -371,7 +370,7 @@ class TsAnalyzeWorker(
         }
 
         match.captures.forEach { capture ->
-          val block = ObjectAllocator.obtainBlockLine()
+          val block = CodeBlock()
           var node = capture.node
           val start = node.startPoint
 

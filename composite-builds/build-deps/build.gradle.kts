@@ -34,7 +34,7 @@ subprojects {
   }
   plugins.withId("com.android.library") {
     extensions.getByType(LibraryExtension::class.java).apply {
-      compileSdk = 36
+      compileSdk = 37
 
       defaultConfig {
         minSdk = 26
