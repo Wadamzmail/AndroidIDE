@@ -40,6 +40,7 @@ import dev.mutwakil.androidide.lsp.kotlin.compiler.kotlinModuleLayout
 import dev.mutwakil.androidide.lsp.kotlin.completion.KotlinSnippetRepository
 import dev.mutwakil.androidide.lsp.kotlin.completion.codeComplete
 import dev.mutwakil.androidide.lsp.kotlin.format.KotlinCodeFormatter
+import dev.mutwakil.androidide.lsp.kotlin.hover.findHoverAt
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findDefinitionAt
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findJavaDeclarationIn
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findUsagesAt
@@ -55,6 +56,8 @@ import dev.mutwakil.androidide.lsp.models.DefinitionResult
 import dev.mutwakil.androidide.lsp.models.DiagnosticResult
 import dev.mutwakil.androidide.lsp.models.ExpandSelectionParams
 import dev.mutwakil.androidide.lsp.models.FormatCodeParams
+import dev.mutwakil.androidide.lsp.models.Hover
+import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.lsp.models.JavaDeclaration
 import dev.mutwakil.androidide.lsp.models.ReferenceParams
 import dev.mutwakil.androidide.lsp.models.ReferenceResult
@@ -407,6 +410,13 @@ class KotlinLanguageServer : ILanguageServer {
 			?.compilationEnvironmentFor(params.file)
 			?.let { context(it) { expandSelectionOf(params) } }
 			?: params.selection
+	}
+
+	override suspend fun hover(params: HoverParams): Hover? {
+		if (!DocumentUtils.isKotlinFile(params.file)) return null
+		return compiler
+			?.compilationEnvironmentFor(params.file)
+			?.let { context(it) { findHoverAt(params) } }
 	}
 
 	override fun formatCode(params: FormatCodeParams?): CodeFormatResult = KotlinCodeFormatter.format(requireNotNull(params).content)

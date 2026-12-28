@@ -105,6 +105,7 @@ object KotlinStubService {
 					kotlinServer.findJavaDeclaration(source.toPath(), declaration, cancelChecker)
 				}
 			}
+		javaServer.kotlinHover = kotlinServer::hover
 		session.value = Session(scope, coordinator, kotlinServer, javaServer)
 	}
 
@@ -114,6 +115,7 @@ object KotlinStubService {
 		val stopped = session.value ?: return
 		session.value = null
 		stopped.javaServer.kotlinDefinitionFinder = null
+		stopped.javaServer.kotlinHover = null
 		EventBus.getDefault().unregister(stopped.coordinator)
 		stopped.scope.cancel()
 	}

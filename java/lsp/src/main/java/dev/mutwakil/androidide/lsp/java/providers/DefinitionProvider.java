@@ -27,6 +27,7 @@ import dev.mutwakil.androidide.lsp.java.providers.definition.ErroneousDefinition
 import dev.mutwakil.androidide.lsp.java.providers.definition.IJavaDefinitionProvider;
 import dev.mutwakil.androidide.lsp.java.providers.definition.JavaDeclarations;
 import dev.mutwakil.androidide.lsp.java.providers.definition.KotlinDefinition;
+import dev.mutwakil.androidide.lsp.java.providers.definition.KotlinStubs;
 import dev.mutwakil.androidide.lsp.java.providers.definition.LocalDefinitionProvider;
 import dev.mutwakil.androidide.lsp.java.providers.definition.RemoteDefinitionProvider;
 import dev.mutwakil.androidide.lsp.java.utils.NavigationHelper;
@@ -35,7 +36,6 @@ import dev.mutwakil.androidide.lsp.models.DefinitionResult;
 import dev.mutwakil.androidide.models.Location;
 import dev.mutwakil.androidide.models.Position;
 import dev.mutwakil.androidide.progress.ICancelChecker;
-import dev.mutwakil.androidide.projects.api.ModuleProject;
 import dev.mutwakil.androidide.utils.DocumentUtils;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -105,7 +105,7 @@ public class DefinitionProvider extends CancelableServiceProvider {
     IJavaDefinitionProvider provider = null;
     final boolean isLocal = NavigationHelper.isLocal(element);
     if (!isLocal) {
-      final Path stub = kotlinStubOf(element);
+      final Path stub = KotlinStubs.stubOf(element, compiler);
       if (stub != null) {
         kotlinDefinition = new KotlinDefinition(stub, JavaDeclarations.describe(element));
         return NOT_SUPPORTED;
@@ -141,26 +141,6 @@ public class DefinitionProvider extends CancelableServiceProvider {
     }
 
     return provider.findDefinition(element);
-  }
-
-  /** The stub that declares {@code element}, or null when it is not declared in Kotlin. */
-  @Nullable
-  private Path kotlinStubOf(Element element) {
-    // A stub is found by the name of its top-level class only.
-    TypeElement outermost = null;
-    for (Element e = element; e != null; e = e.getEnclosingElement()) {
-      if (e instanceof TypeElement) {
-        outermost = (TypeElement) e;
-      }
-    }
-    if (outermost == null || outermost.getQualifiedName().length() == 0) {
-      return null;
-    }
-    return compiler
-        .findAnywhere(outermost.getQualifiedName().toString())
-        .map(file -> Paths.get(file.toUri()))
-        .filter(ModuleProject::isJavaStub)
-        .orElse(null);
   }
 
   private String className(Element element) {

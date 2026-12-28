@@ -10,6 +10,8 @@ import dev.mutwakil.androidide.lsp.models.CompletionResult
 import dev.mutwakil.androidide.lsp.models.DiagnosticItem
 import dev.mutwakil.androidide.lsp.models.DiagnosticResult
 import dev.mutwakil.androidide.lsp.models.FormatCodeParams
+import dev.mutwakil.androidide.lsp.models.Hover
+import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.lsp.models.PerformCodeActionParams
 import dev.mutwakil.androidide.lsp.models.ShowDocumentParams
 import dev.mutwakil.androidide.lsp.models.ShowDocumentResult
@@ -18,6 +20,7 @@ import dev.mutwakil.androidide.models.Position
 import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.FileManager
+import kotlinx.coroutines.runBlocking
 import org.eclipse.lsp4j.CompletionItem
 import org.eclipse.lsp4j.CompletionList
 import org.eclipse.lsp4j.CompletionOptions
@@ -29,6 +32,7 @@ import org.eclipse.lsp4j.DidSaveTextDocumentParams
 import org.eclipse.lsp4j.DocumentFormattingParams
 import org.eclipse.lsp4j.InitializeParams
 import org.eclipse.lsp4j.InitializeResult
+import org.eclipse.lsp4j.MarkupContent
 import org.eclipse.lsp4j.PublishDiagnosticsParams
 import org.eclipse.lsp4j.ServerCapabilities
 import org.eclipse.lsp4j.TextDocumentSyncKind
@@ -55,6 +59,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import org.eclipse.lsp4j.CompletionParams as LspCompletionParams
+import org.eclipse.lsp4j.Hover as LspHover
+import org.eclipse.lsp4j.HoverParams as LspHoverParams
 import org.eclipse.lsp4j.Position as LspPosition
 import org.eclipse.lsp4j.Range as LspRange
 
@@ -134,6 +140,37 @@ class ExternalLanguageServerTest {
 
 		assertThat(fake.textAtCompletion).isEqualTo("g = 1\ng.gr")
 		assertThat(result.items.map { it.ideLabel }).containsExactly("greet")
+	}
+
+	@Test
+	fun `hover shows the Markdown of the server`() {
+		val fake = FakeServer()
+		fake.hover = LspHover(MarkupContent("markdown", "```python\ndef f()\n```\nDoes *it*."))
+
+		assertThat(hoverOf(fake)?.documentation?.description).isEqualTo("```python\ndef f()\n```\nDoes *it*.")
+	}
+
+	@Test
+	fun `plain text of a hover is not read as Markdown`() {
+		val fake = FakeServer()
+		fake.hover = LspHover(MarkupContent("plaintext", "a * b * c"))
+
+		assertThat(hoverOf(fake)?.documentation?.description).isEqualTo("```\na * b * c\n```")
+	}
+
+	@Test
+	fun `a hover without contents shows nothing`() {
+		val fake = FakeServer()
+		fake.hover = LspHover(MarkupContent("markdown", ""))
+
+		assertThat(hoverOf(fake)).isNull()
+	}
+
+	private fun hoverOf(fake: FakeServer): Hover? {
+		val server = newServer { fake.launch() }
+		server.onDocumentOpen(DocumentOpenEvent(file, "f()", 0))
+		fake.opened.awaitBriefly()
+		return runBlocking { server.hover(HoverParams(file, Position(0, 0, 0), ICancelChecker.NOOP)) }
 	}
 
 	@Test
@@ -268,6 +305,7 @@ class ExternalLanguageServerTest {
 			ServerCapabilities().apply {
 				setTextDocumentSync(TextDocumentSyncKind.Full)
 				completionProvider = CompletionOptions()
+				setHoverProvider(true)
 				setDocumentFormattingProvider(true)
 			},
 	) : LanguageServer,
@@ -283,6 +321,7 @@ class ExternalLanguageServerTest {
 		@Volatile
 		var textAtCompletion: String? = null
 		var formatting: List<TextEdit> = emptyList()
+		var hover: LspHover? = null
 		private lateinit var client: LanguageClient
 		private lateinit var toClient: PipedOutputStream
 
@@ -342,6 +381,8 @@ class ExternalLanguageServerTest {
 			textAtCompletion = changes.lastOrNull()?.second ?: openedText.lastOrNull()
 			return CompletableFuture.completedFuture(Either.forLeft(listOfNotNull(completion)))
 		}
+
+		override fun hover(params: LspHoverParams): CompletableFuture<LspHover?> = CompletableFuture.completedFuture(hover)
 
 		override fun formatting(params: DocumentFormattingParams): CompletableFuture<List<TextEdit>> =
 			CompletableFuture.completedFuture(formatting)

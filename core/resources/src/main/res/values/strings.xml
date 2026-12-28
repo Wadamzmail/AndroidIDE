@@ -1366,4 +1366,17 @@
 	<string name="command_dismiss">Dismiss</string>
 	<string name="command_open_keymap_file">Open keymap file</string>
 	<string name="msg_keymap_file_problem" translatable="false">%1$s: %2$s</string>
+	<string name="action_quick_documentation">Quick documentation</string>
+	<string name="msg_loading_documentation">Loading documentation…</string>
+	<string name="msg_no_documentation">No documentation found</string>
+	<string name="doc_section_deprecated">Deprecated:</string>
+	<string name="doc_section_receiver">Receiver:</string>
+	<string name="doc_section_parameters">Params:</string>
+	<string name="doc_section_properties">Properties:</string>
+	<string name="doc_section_returns">Returns:</string>
+	<string name="doc_section_throws">Throws:</string>
+	<string name="doc_section_samples">Samples:</string>
+	<string name="doc_section_see_also">See also:</string>
+	<string name="doc_section_since">Since:</string>
+	<string name="doc_section_authors">Author:</string>
 </resources>

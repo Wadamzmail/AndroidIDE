@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.shortcuts
 
+import dev.mutwakil.androidide.shortcuts.groups.CodeInsightGroup
 import dev.mutwakil.androidide.shortcuts.groups.FileManagementGroup
 import dev.mutwakil.androidide.shortcuts.groups.ProjectsAndSolutionsGroup
 import dev.mutwakil.androidide.shortcuts.groups.SearchAndReplaceGroup
@@ -17,5 +18,6 @@ class ShortcutGroupProvider {
 			WindowsAndDisplayGroup(),
 			FileManagementGroup(),
 			SearchAndReplaceGroup(),
+			CodeInsightGroup(),
 		)
 }

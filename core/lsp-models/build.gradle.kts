@@ -43,4 +43,7 @@ dependencies {
             module = "kotlin-android-extensions-runtime"
         )
     }
+
+    testImplementation(libs.tests.junit)
+    testImplementation(libs.tests.google.truth)
 }

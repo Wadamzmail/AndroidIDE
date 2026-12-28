@@ -1258,4 +1258,17 @@
 	<string name="command_find_files">फ़ाइलें खोजें</string>
 	<string name="command_dismiss">बंद करें</string>
 	<string name="command_open_keymap_file">कीमैप फ़ाइल खोलें</string>
+	<string name="action_quick_documentation">त्वरित दस्तावेज़</string>
+	<string name="msg_loading_documentation">दस्तावेज़ लोड हो रहा है…</string>
+	<string name="msg_no_documentation">कोई दस्तावेज़ नहीं मिला</string>
+	<string name="doc_section_deprecated">अप्रचलित:</string>
+	<string name="doc_section_receiver">रिसीवर:</string>
+	<string name="doc_section_parameters">पैरामीटर:</string>
+	<string name="doc_section_properties">प्रॉपर्टी:</string>
+	<string name="doc_section_returns">लौटाता है:</string>
+	<string name="doc_section_throws">थ्रो करता है:</string>
+	<string name="doc_section_samples">नमूने:</string>
+	<string name="doc_section_see_also">यह भी देखें:</string>
+	<string name="doc_section_since">कब से:</string>
+	<string name="doc_section_authors">लेखक:</string>
 </resources>

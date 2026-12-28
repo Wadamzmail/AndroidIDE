@@ -1250,4 +1250,17 @@
 	<string name="command_find_files">Cari file</string>
 	<string name="command_dismiss">Tutup</string>
 	<string name="command_open_keymap_file">Buka file pintasan keyboard</string>
+	<string name="action_quick_documentation">Dokumentasi cepat</string>
+	<string name="msg_loading_documentation">Memuat dokumentasi…</string>
+	<string name="msg_no_documentation">Dokumentasi tidak ditemukan</string>
+	<string name="doc_section_deprecated">Usang:</string>
+	<string name="doc_section_receiver">Penerima:</string>
+	<string name="doc_section_parameters">Parameter:</string>
+	<string name="doc_section_properties">Properti:</string>
+	<string name="doc_section_returns">Mengembalikan:</string>
+	<string name="doc_section_throws">Melempar:</string>
+	<string name="doc_section_samples">Contoh:</string>
+	<string name="doc_section_see_also">Lihat juga:</string>
+	<string name="doc_section_since">Sejak:</string>
+	<string name="doc_section_authors">Penulis:</string>
 </resources>

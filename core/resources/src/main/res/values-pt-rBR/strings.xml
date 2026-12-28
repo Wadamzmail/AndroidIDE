@@ -1266,4 +1266,17 @@
 	<string name="command_find_files">Localizar arquivos</string>
 	<string name="command_dismiss">Fechar</string>
 	<string name="command_open_keymap_file">Abrir arquivo de atalhos de teclado</string>
+	<string name="action_quick_documentation">Documentação rápida</string>
+	<string name="msg_loading_documentation">Carregando documentação…</string>
+	<string name="msg_no_documentation">Nenhuma documentação encontrada</string>
+	<string name="doc_section_deprecated">Obsoleto:</string>
+	<string name="doc_section_receiver">Receptor:</string>
+	<string name="doc_section_parameters">Parâmetros:</string>
+	<string name="doc_section_properties">Propriedades:</string>
+	<string name="doc_section_returns">Retorna:</string>
+	<string name="doc_section_throws">Lança:</string>
+	<string name="doc_section_samples">Exemplos:</string>
+	<string name="doc_section_see_also">Veja também:</string>
+	<string name="doc_section_since">Desde:</string>
+	<string name="doc_section_authors">Autor:</string>
 </resources>

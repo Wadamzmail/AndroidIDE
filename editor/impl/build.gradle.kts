@@ -63,6 +63,7 @@ dependencies {
 			module = "kotlin-android-extensions-runtime",
 		)
 	}
+	implementation(libs.common.markwon.core)
 	implementation(libs.composite.jdt)
 
 	implementation(libs.google.material)
@@ -82,5 +83,6 @@ dependencies {
 
 	testImplementation(libs.tests.junit)
 	testImplementation(libs.tests.google.truth)
+	testImplementation(libs.tests.mockk)
 	testImplementation(libs.tests.robolectric)
 }

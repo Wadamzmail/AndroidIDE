@@ -42,6 +42,7 @@ import dev.mutwakil.androidide.lsp.java.providers.CompletionProvider
 import dev.mutwakil.androidide.lsp.java.providers.DefinitionProvider
 import dev.mutwakil.androidide.lsp.java.providers.JavaDiagnosticProvider
 import dev.mutwakil.androidide.lsp.java.providers.JavaSelectionProvider
+import dev.mutwakil.androidide.lsp.java.providers.JavaHoverProvider
 import dev.mutwakil.androidide.lsp.java.providers.ReferenceProvider
 import dev.mutwakil.androidide.lsp.java.providers.SignatureProvider
 import dev.mutwakil.androidide.lsp.java.providers.definition.KotlinDefinitionFinder
@@ -58,6 +59,8 @@ import dev.mutwakil.androidide.lsp.models.DiagnosticResult
 import dev.mutwakil.androidide.lsp.models.ExpandSelectionParams
 import dev.mutwakil.androidide.lsp.models.FailureType
 import dev.mutwakil.androidide.lsp.models.FormatCodeParams
+import dev.mutwakil.androidide.lsp.models.Hover
+import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.lsp.models.LSPFailure
 import dev.mutwakil.androidide.lsp.models.ReferenceParams
 import dev.mutwakil.androidide.lsp.models.ReferenceResult
@@ -281,6 +284,18 @@ class JavaLanguageServer : ILanguageServer {
 			val location = provider.kotlinDefinition?.let { kotlinDefinitionFinder?.find(it, params.cancelChecker) }
 			if (location == null) result else DefinitionResult(listOf(location))
 		}
+	}
+
+	/** The Kotlin server's hover, asked for what a stub declares; set along with [kotlinDefinitionFinder]. */
+	@Volatile
+	var kotlinHover: (suspend (HoverParams) -> Hover?)? = null
+
+	override suspend fun hover(params: HoverParams): Hover? {
+		if (!DocumentUtils.isJavaFile(params.file) || isOutsideSelectedVariant(params.file)) return null
+		val provider = JavaHoverProvider(getCompiler(params.file), params.cancelChecker)
+		val hover = provider.hover(params)
+		val location = provider.kotlinDefinition?.let { kotlinDefinitionFinder?.find(it, params.cancelChecker) } ?: return hover
+		return kotlinHover?.invoke(HoverParams(location.file, location.range.start, params.cancelChecker)) ?: hover
 	}
 
 	override suspend fun expandSelection(params: ExpandSelectionParams): Range {

@@ -86,6 +86,9 @@ interface ILspEditor {
    */
   fun expandSelection()
 
+  /** Shows the signature and the documentation of the name at the cursor, if the language server knows it. */
+  fun quickDocumentation()
+
   /** Ensures that all the windows are dismissed. */
   fun ensureWindowsDismissed()
 }

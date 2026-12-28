@@ -1,0 +1,213 @@
+package dev.mutwakil.androidide.editor.ui
+
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Looper
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import com.blankj.utilcode.util.Utils
+import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.app.BaseApplication
+import dev.mutwakil.androidide.editor.ui.hover.CodeHighlighter
+import dev.mutwakil.androidide.editor.ui.hover.HoverContentView
+import dev.mutwakil.androidide.editor.ui.hover.HoverWindow
+import dev.mutwakil.androidide.lsp.api.ILanguageServer
+import dev.mutwakil.androidide.lsp.models.Documentation
+import dev.mutwakil.androidide.lsp.models.Hover
+import dev.mutwakil.androidide.lsp.models.HoverParams
+import dev.mutwakil.androidide.lsp.models.SectionKind
+import dev.mutwakil.androidide.models.Position
+import io.github.rosemoe.sora.event.EditorMotionEvent
+import io.github.rosemoe.sora.event.HoverEvent
+import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
+import io.mockk.coEvery
+import io.mockk.mockk
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import dev.mutwakil.androidide.resources.R as ResourcesR
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = BaseApplication::class, qualifiers = "w411dp-h891dp-xhdpi")
+class HoverWindowTest {
+	private lateinit var activity: Activity
+	private lateinit var editor: IDEEditor
+
+	private val hover =
+		Hover(
+			signature = "suspend fun <T : Any> find(\n    id: Int,\n    fallback: List<T> = ...\n): T?",
+			language = "kotlin",
+			documentation =
+				Documentation(
+					"Finds `T` by its **id**.\n\n```kotlin\nval user = store.find<User>(1)\n```\n\n- One\n- Two",
+					listOf(
+						Documentation.Section(SectionKind.PARAMETERS, listOf("`id` – the key", "`fallback` – what to search when the store has nothing under that key")),
+						Documentation.Section(SectionKind.RETURNS, listOf("null when missing")),
+					),
+				),
+			container = "a.b.Store",
+		)
+
+	@Before
+	fun setUp() {
+		// Progress is shown on the top activity, which is tracked from here on.
+		Utils.init(RuntimeEnvironment.getApplication())
+		activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+		activity.setTheme(ResourcesR.style.Theme_AndroidIDE)
+		editor = IDEEditor(activity)
+		activity.setContentView(editor)
+		editor.setText("class A {\n}\n")
+		shadowOf(Looper.getMainLooper()).idle()
+	}
+
+	private fun textsOf(view: View): List<String> =
+		when (view) {
+			is TextView -> listOf(view.text.toString())
+			is ViewGroup -> (0 until view.childCount).flatMap { textsOf(view.getChildAt(it)) }
+			else -> emptyList()
+		}
+
+	@Test
+	fun `everything is shown in Android Studio's order`() {
+		val view = HoverContentView(activity, editor.colorScheme, Typeface.MONOSPACE).apply { show(hover) }
+
+		val texts = textsOf(view)
+		assertThat(texts.first()).isEqualTo(hover.signature)
+		assertThat(texts[1]).startsWith("Finds")
+		assertThat(texts.subList(2, 6)).containsAtLeast("Params:", "Returns:", "null when missing").inOrder()
+		assertThat(texts.last()).isEqualTo("a.b.Store")
+	}
+
+	@Test
+	fun `moving the caret closes the window`() {
+		val window = HoverWindow(editor)
+		window.show(hover, Position(0, 6, 6))
+		assertThat(window.isShowing).isTrue()
+
+		editor.setSelection(1, 0)
+		shadowOf(Looper.getMainLooper()).idle()
+
+		assertThat(window.isShowing).isFalse()
+	}
+
+	@Test
+	fun `quick documentation asks about the caret's name`() {
+		val asked = connectServer()
+		editor.setSelection(0, 6)
+
+		editor.quickDocumentation()
+
+		assertThat(waitUntil { asked.isNotEmpty() && isHoverShowing() }).isTrue()
+		assertThat(asked.map { it.position.column }).containsExactly(6)
+	}
+
+	@Test
+	fun `a resting mouse shows the documentation once per name`() {
+		val asked = connectServer()
+
+		moveMouseTo(0, 1)
+		assertThat(isHoverShowing()).isFalse()
+		assertThat(waitUntil { isHoverShowing() }).isTrue()
+
+		moveMouseTo(0, 3)
+		assertThat(waitUntil(1_000) { asked.size > 1 }).isFalse()
+		assertThat(isHoverShowing()).isTrue()
+
+		moveMouseTo(0, 5)
+		assertThat(isHoverShowing()).isFalse()
+	}
+
+	@Test
+	fun `the mouse leaves alone what the user opened`() {
+		connectServer()
+		editor.quickDocumentation()
+		assertThat(waitUntil { isHoverShowing() }).isTrue()
+
+		moveMouseTo(0, 5)
+
+		assertThat(isHoverShowing()).isTrue()
+	}
+
+	private fun isHoverShowing() = editor.isShowingPopupWindow
+
+	private fun connectServer(): List<HoverParams> {
+		val asked = CopyOnWriteArrayList<HoverParams>()
+		val server = mockk<ILanguageServer>(relaxed = true)
+		coEvery { server.hover(any()) } answers {
+			asked += firstArg<HoverParams>()
+			hover
+		}
+		editor.setFile(File("/tmp/A.java"))
+		editor.setLanguageServer(server)
+		return asked
+	}
+
+	private fun moveMouseTo(
+		line: Int,
+		column: Int,
+	) {
+		val event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_HOVER_MOVE, 0f, 0f, 0)
+		editor.dispatchEvent(
+			HoverEvent(editor, editor.text.indexer.getCharPosition(line, column), event, null, null, EditorMotionEvent.REGION_TEXT, EditorMotionEvent.IN_BOUND),
+		)
+		shadowOf(Looper.getMainLooper()).idle()
+	}
+
+	private fun waitUntil(
+		timeoutMillis: Long = 5_000,
+		condition: () -> Boolean,
+	): Boolean {
+		val end = System.currentTimeMillis() + timeoutMillis
+		while (System.currentTimeMillis() < end) {
+			shadowOf(Looper.getMainLooper()).idleFor(10, TimeUnit.MILLISECONDS)
+			if (condition()) return true
+			Thread.sleep(10)
+		}
+		return false
+	}
+
+	@Test
+	fun `the window takes the side with room for it`() {
+		assertThat(HoverWindow.placeBeside(100, spaceAbove = 300, spaceBelow = 200)).isEqualTo(HoverWindow.Placement(isBelow = true, 100))
+		assertThat(HoverWindow.placeBeside(250, spaceAbove = 300, spaceBelow = 200)).isEqualTo(HoverWindow.Placement(isBelow = false, 250))
+		assertThat(HoverWindow.placeBeside(400, spaceAbove = 300, spaceBelow = 200)).isEqualTo(HoverWindow.Placement(isBelow = false, 300))
+	}
+
+	@Test
+	fun `keywords, names and strings have the theme's colours`() {
+		val scheme = EditorColorScheme()
+		scheme.setColor(EditorColorScheme.KEYWORD, Color.RED)
+		scheme.setColor(EditorColorScheme.FUNCTION_NAME, Color.BLUE)
+		scheme.setColor(EditorColorScheme.LITERAL, Color.GREEN)
+
+		fun colored(
+			code: String,
+			language: String,
+		): Map<String, Int> {
+			val text = CodeHighlighter(scheme).highlight(code, language) as Spanned
+			return text
+				.getSpans(0, text.length, ForegroundColorSpan::class.java)
+				.associate { text.substring(text.getSpanStart(it), text.getSpanEnd(it)) to it.foregroundColor }
+		}
+
+		val kotlin = colored("fun run(data: Int = 5)", "kotlin")
+		assertThat(kotlin["fun"]).isEqualTo(Color.RED)
+		assertThat(kotlin["run"]).isEqualTo(Color.BLUE)
+		assertThat(kotlin["5"]).isEqualTo(Color.GREEN)
+		assertThat(colored("static final String A = \"fun\"", "java")["\"fun\""]).isEqualTo(Color.GREEN)
+		assertThat(colored("fun run()", "text")).isEmpty()
+	}
+}

@@ -1,0 +1,127 @@
+package dev.mutwakil.androidide.lsp.models
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class DocCommentsTest {
+	private fun javadoc(text: String) = DocComments.parseJavadoc(text)
+
+	private fun kdoc(text: String) = DocComments.parseKDoc(text)
+
+	private fun Documentation.entriesOf(kind: SectionKind) = sections.firstOrNull { it.kind == kind }?.entries.orEmpty()
+
+	@Test
+	fun `a Javadoc comment loses its asterisks and keeps its paragraphs`() {
+		val doc =
+			javadoc(
+				"""
+				/**
+				 * Adds a listener,
+				 * at once.
+				 *
+				 * <p>Not <b>thread</b> <i>safe</i>.</p>
+				 */
+				""".trimIndent(),
+			)
+
+		assertThat(doc.description).isEqualTo("Adds a listener, at once.\n\nNot **thread** *safe*.")
+	}
+
+	@Test
+	fun `Javadoc inline tags become code`() {
+		val doc = javadoc("Like {@code List<String>}, {@link Map#get(Object, int)}, {@link #close() it} and {@linkplain Foo the foo}.")
+
+		assertThat(doc.description).isEqualTo("Like `List<String>`, `Map.get(Object, int)`, `it` and the foo.")
+	}
+
+	@Test
+	fun `a preformatted block stays as written`() {
+		val doc = javadoc("Use:\n<pre>{@code\nif (a < b) {\n    run();\n}\n}</pre>\nDone.")
+
+		assertThat(doc.description).isEqualTo("Use:\n\n```\n\nif (a < b) {\n    run();\n}\n```\n\nDone.")
+	}
+
+	@Test
+	fun `lists, entities and characters that mean something in Markdown`() {
+		val doc = javadoc("Of a_b * 2 &lt; 5:<ul><li>One</li><li>Two<ol><li>Deep</li></ol></li></ul>End")
+
+		assertThat(doc.description).isEqualTo("Of a\\_b \\* 2 \\< 5:\n\n- One\n- Two\n    1. Deep\n\nEnd")
+	}
+
+	@Test
+	fun `Javadoc block tags become sections in a fixed order`() {
+		val doc =
+			javadoc(
+				"""
+				/**
+				 * Reads.
+				 * @see java.io.Reader#read()
+				 * @return the {@code int}
+				 * @param <T> the type
+				 * @param size how
+				 *             many
+				 * @throws IOException if it fails
+				 * @hide
+				 */
+				""".trimIndent(),
+			)
+
+		assertThat(doc.description).isEqualTo("Reads.")
+		assertThat(doc.sections.map { it.kind })
+			.containsExactly(SectionKind.PARAMETERS, SectionKind.RETURNS, SectionKind.THROWS, SectionKind.SEE_ALSO)
+			.inOrder()
+		assertThat(doc.entriesOf(SectionKind.PARAMETERS)).containsExactly("`<T>` – the type", "`size` – how many").inOrder()
+		assertThat(doc.entriesOf(SectionKind.THROWS)).containsExactly("`IOException` – if it fails")
+		assertThat(doc.entriesOf(SectionKind.SEE_ALSO)).containsExactly("`java.io.Reader.read()`")
+	}
+
+	@Test
+	fun `KDoc stays Markdown and its links to declarations become code`() {
+		val doc =
+			kdoc(
+				"""
+				/**
+				 * Shows [text] with [the style][Style.Bold], see [docs](https://a.b) and `[raw]`.
+				 *
+				 * ```kotlin
+				 * @Composable
+				 * fun a(x: Array<Int>) = x[index]
+				 * ```
+				 * @param text what to show
+				 * @property size its [size]
+				 * @receiver the scope
+				 */
+				""".trimIndent(),
+			)
+
+		assertThat(doc.description).isEqualTo(
+			"Shows `text` with `the style`, see [docs](https://a.b) and `[raw]`.\n\n" +
+				"```kotlin\n@Composable\nfun a(x: Array<Int>) = x[index]\n```",
+		)
+		assertThat(doc.entriesOf(SectionKind.PARAMETERS)).containsExactly("`text` – what to show")
+		assertThat(doc.entriesOf(SectionKind.PROPERTIES)).containsExactly("`size` – its `size`")
+		assertThat(doc.entriesOf(SectionKind.RECEIVER)).containsExactly("the scope")
+	}
+
+	@Test
+	fun `a one line comment`() {
+		assertThat(kdoc("/** The name. */").description).isEqualTo("The name.")
+		assertThat(javadoc("/** @return the name */").entriesOf(SectionKind.RETURNS)).containsExactly("the name")
+	}
+
+	@Test
+	fun `what a comment says about one member`() {
+		val comment = "/**\n * A user.\n * @property name its [Name]\n * @param age years\n */"
+
+		assertThat(DocComments.describeMember(comment, "name", isKDoc = true)).isEqualTo("its `Name`")
+		assertThat(DocComments.describeMember(comment, "age", isKDoc = true)).isEqualTo("years")
+		assertThat(DocComments.describeMember(comment, "size", isKDoc = true)).isNull()
+	}
+
+	@Test
+	fun `broken markup leaves its text and ends`() {
+		assertThat(javadoc("a < b && c {@code open").description).isEqualTo("a \\< b && c `open`")
+		assertThat(javadoc("<pre>x").description).isEqualTo("```\nx\n```")
+		assertThat(javadoc("").isEmpty).isTrue()
+	}
+}
