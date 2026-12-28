@@ -366,6 +366,8 @@ class HoverWindowTest {
 		val asked = CopyOnWriteArrayList<HoverParams>()
 		val server = mockk<ILanguageServer>(relaxed = true)
 		every { server.supportsHover } returns true
+		// A mocked client gives a diagnostic for any place, whose window keeps the documentation away.
+		every { server.client } returns null
 		coEvery { server.hover(any()) } coAnswers {
 			asked += firstArg<HoverParams>()
 			answer()
