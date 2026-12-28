@@ -1,7 +1,9 @@
 package dev.mutwakil.androidide.lsp.models
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
+import java.lang.reflect.Modifier
 
 class DocCommentsTest {
 	private fun javadoc(text: String) = DocComments.parseJavadoc(text)
@@ -200,5 +202,24 @@ class DocCommentsTest {
 		assertThat(javadoc("a < b && c {@code open").description).isEqualTo("a \\< b && c `open`")
 		assertThat(javadoc("<pre>x").description).isEqualTo("```\nx\n```")
 		assertThat(javadoc("").isEmpty).isTrue()
+	}
+
+	@Test
+	fun `no pattern has a brace that Android's regex engine rejects`() {
+		val classes = generateSequence(listOf<Class<*>>(DocComments::class.java)) { it.flatMap { c -> c.declaredClasses.asList() }.ifEmpty { null } }.flatten()
+		val files = listOf("DocCommentsKt", "MarkdownCodeKt").mapNotNull { runCatching { Class.forName("dev.mutwakil.androidide.lsp.models.$it") }.getOrNull() }
+		val patterns =
+			(classes + files)
+				.flatMap { type -> type.declaredFields.filter { it.type == Regex::class.java && Modifier.isStatic(it.modifiers) } }
+				.map { field ->
+					field.isAccessible = true
+					(field.get(null) as Regex).pattern
+				}.toList()
+
+		assertThat(patterns.size).isAtLeast(8)
+		for (pattern in patterns) {
+			val rest = pattern.replace(Regex("""\\."""), "").replace(Regex("""\[[^\]]*\]"""), "").replace(Regex("""\{\d+(,\d*)?\}"""), "")
+			assertWithMessage(pattern).that(rest).doesNotContainMatch("[{}]")
+		}
 	}
 }
