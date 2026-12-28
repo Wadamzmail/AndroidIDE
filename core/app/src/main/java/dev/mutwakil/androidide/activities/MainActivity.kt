@@ -20,7 +20,9 @@ package dev.mutwakil.androidide.activities
 import android.content.Intent
 import android.os.Bundle
 import android.text.TextUtils
+import android.view.KeyEvent
 import android.view.View
+import android.widget.EditText
 import androidx.activity.OnBackPressedCallback
 import androidx.core.graphics.Insets
 import androidx.core.view.isVisible
@@ -28,19 +30,29 @@ import androidx.lifecycle.lifecycleScope
 import androidx.transition.TransitionManager
 import androidx.transition.doOnEnd
 import com.google.android.material.transition.MaterialSharedAxis
+import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.activities.editor.EditorActivityKt
 import dev.mutwakil.androidide.app.EdgeToEdgeIDEActivity
+import dev.mutwakil.androidide.commands.CommandContext
+import dev.mutwakil.androidide.commands.MainScreenCommand
+import dev.mutwakil.androidide.commands.MainScreenNavigator
 import dev.mutwakil.androidide.databinding.ActivityMainBinding
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.resources.R.string
 import dev.mutwakil.androidide.roomData.recentproject.RecentProject
+import dev.mutwakil.androidide.shortcuts.KeyDispatchRequest
+import dev.mutwakil.androidide.shortcuts.KeymapStore
+import dev.mutwakil.androidide.shortcuts.ShortcutContext
+import dev.mutwakil.androidide.shortcuts.keyShortcutDispatcherFor
+import dev.mutwakil.androidide.shortcuts.reloadKeymap
 import dev.mutwakil.androidide.templates.ITemplateProvider
 import dev.mutwakil.androidide.utils.DialogUtils
 import dev.mutwakil.androidide.utils.canonicalProjectLocation
 import dev.mutwakil.androidide.utils.flashInfo
 import dev.mutwakil.androidide.utils.getCreatedTime
 import dev.mutwakil.androidide.utils.getLastModifiedTime
+import dev.mutwakil.androidide.utils.hasVisibleDialog
 import dev.mutwakil.androidide.utils.readProjectLanguage
 import dev.mutwakil.androidide.viewmodel.MainViewModel
 import dev.mutwakil.androidide.viewmodel.MainViewModel.Companion.SCREEN_CLONE_REPO
@@ -51,12 +63,15 @@ import dev.mutwakil.androidide.viewmodel.MainViewModel.Companion.SCREEN_TEMPLATE
 import dev.mutwakil.androidide.viewmodel.MainViewModel.Companion.SCREEN_TEMPLATE_LIST
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.io.File
 
 class MainActivity : EdgeToEdgeIDEActivity() {
 
     private val viewModel by viewModel<MainViewModel>()
+    private val keymapStore: KeymapStore by inject()
+    private val keyShortcutDispatcher by lazy { keyShortcutDispatcherFor(keymapStore) }
     private var _binding: ActivityMainBinding? = null
 
     private val onBackPressedCallback = object : OnBackPressedCallback(true) {
@@ -87,6 +102,7 @@ class MainActivity : EdgeToEdgeIDEActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openLastProject()
+        reloadKeymap(keymapStore)
 
         viewModel.currentScreen.observe(this) { screen ->
             if (screen == -1) {
@@ -107,6 +123,40 @@ class MainActivity : EdgeToEdgeIDEActivity() {
         }
 
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Picks up keymap edits made outside the IDE's editor, such as from the terminal.
+        reloadKeymap(keymapStore)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        keyShortcutDispatcher.dispatch(
+            event,
+            KeyDispatchRequest(
+                screen = ShortcutContext.MAIN,
+                hasModal = supportFragmentManager.hasVisibleDialog(),
+                focusIsTextInput = currentFocus is EditText,
+            ),
+        ) { CommandContext(ActionData.create(this), listOf(mainScreenNavigator)) } || super.dispatchKeyEvent(event)
+
+    private val mainScreenNavigator = object : MainScreenNavigator {
+        // Leaving while a project is being created would hide its progress, as Back would.
+        override val canNavigate: Boolean
+            get() = viewModel.creatingProject.value != true
+
+        override fun open(destination: MainScreenCommand.Destination) {
+            when (destination) {
+                MainScreenCommand.Destination.CREATE_PROJECT -> viewModel.setScreen(SCREEN_TEMPLATE_LIST)
+                MainScreenCommand.Destination.OPEN_PROJECT -> viewModel.setScreen(SCREEN_SAVED_PROJECTS)
+                MainScreenCommand.Destination.CLONE_REPOSITORY -> viewModel.setScreen(SCREEN_CLONE_REPO)
+                MainScreenCommand.Destination.TERMINAL ->
+                    startActivity(Intent(this@MainActivity, TerminalActivity::class.java))
+                MainScreenCommand.Destination.PREFERENCES ->
+                    startActivity(Intent(this@MainActivity, PreferencesActivity::class.java))
+            }
+        }
     }
 
     override fun onApplySystemBarInsets(insets: Insets) {

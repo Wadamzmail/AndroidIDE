@@ -654,6 +654,7 @@
 	<string name="action_null_safety_safe_call">নিরাপদ কলে বদলান (?.)</string>
 	<string name="action_null_safety_elvis">Elvis অপারেটর যোগ করুন (?:)</string>
 	<string name="action_implement_members">মেম্বার বাস্তবায়ন করুন</string>
+	<string name="action_add_when_branches">বাকি শাখাগুলি যোগ করুন</string>
 	<string name="action_override_superclass_methods">সুপারক্লাস পদ্ধতি ওভাররাইড করুন</string>
 	<string name="action_generate_toString">toString() তৈরি করুন</string>
 	<string name="action_remove_unused_imports">অব্যবহৃত ইমপোর্ট সরান</string>
@@ -979,6 +980,16 @@
 	<string name="build_status_sucess">বিল্ড সফল হয়েছে</string>
 	<string name="msg_installing_apk">APK ইনস্টল করা হচ্ছে...</string>
 	<string name="msg_action_open_application">তুমি কি অ্যাপ্লিকেশনটি খুলতে চাও?</string>
+	<string name="msg_install_conflict_title">অ্যাপের স্বাক্ষরে সংঘাত</string>
+	<string name="msg_install_conflict_message">%1$s আগে থেকেই ভিন্ন সাইনিং কী দিয়ে ইনস্টল করা আছে। এগিয়ে যেতে ইনস্টল করা অ্যাপটি আনইনস্টল করুন, এতে তার ডেটা মুছে যাবে, তারপর প্রজেক্টটি আবার চালান।</string>
+	<string name="msg_install_failed_aborted">শেষ হওয়ার আগেই ইনস্টলেশন বাতিল হয়েছে।</string>
+	<string name="msg_install_failed_blocked">সিস্টেম ইনস্টলেশন আটকে দিয়েছে, যেমন ডিভাইস নীতির কারণে।</string>
+	<string name="msg_install_failed_conflict">অ্যাপটি এই ডিভাইসে ইনস্টল করা একটি অ্যাপের সঙ্গে সংঘাত করছে। সেটি আনইনস্টল করে প্রজেক্টটি আবার চালান।</string>
+	<string name="msg_install_failed_incompatible">অ্যাপটি এই ডিভাইসের সঙ্গে সামঞ্জস্যপূর্ণ নয়। এর minSdk খুব বেশি হতে পারে, অথবা এমন হার্ডওয়্যার লাগে যা এই ডিভাইসে নেই।</string>
+	<string name="msg_install_failed_invalid">APK টি অবৈধ, যেমন ক্ষতিগ্রস্ত বা স্বাক্ষরবিহীন। প্রজেক্টটি ক্লিন করে আবার বিল্ড করুন, তারপর চালান।</string>
+	<string name="msg_install_failed_storage">অ্যাপ ইনস্টল করার মতো জায়গা নেই। জায়গা খালি করে প্রজেক্টটি আবার চালান।</string>
+	<string name="msg_install_failed_timeout">ইনস্টলেশনের সময়সীমা শেষ হয়েছে। প্রজেক্টটি আবার চালান।</string>
+	<string name="msg_install_failed_unknown">ইনস্টলেশন ব্যর্থ হয়েছে। বিস্তারিত জানতে IDE লগ দেখুন।</string>
 	<string name="msg_err_select_tasks">চালানোর জন্য প্রক্রিয়া নির্বাচন করুন</string>
 	<string name="msg_tasks_to_run">নিম্নলিখিত প্রক্রিয়া গুলি চালানো হবে, ক্রমানুসারে। নিশ্চিত করার জন্য \'Run\' বাটনটিতে আবার ক্লিক করুন.\n\n%1$s</string>
 	<string name="msg_loading_tasks">প্রক্রিয়া লোড করা হচ্ছে...</string>
@@ -1243,4 +1254,9 @@
 	<string name="msg_ide_setup_incomplete">IDE-এর সেটআপ শেষ হয়নি। একবার খুলে তারপর আবার চেষ্টা করুন</string>
 	<string name="title_thanks_code_on_the_go">Code on the Go দলকে ধন্যবাদ</string>
 	<string name="summary_thanks_code_on_the_go">প্লাগইন সিস্টেম, টেমপ্লেট এবং আরও অনেক কিছু App Dev for All-এর Code on the Go দলের তৈরি। আপনাদের দারুণ কাজের জন্য ধন্যবাদ।</string>
+	<string name="command_show_sidebar">সাইডবার দেখান</string>
+	<string name="command_show_bottom_panel">নীচের প্যানেল দেখান</string>
+	<string name="command_find_files">ফাইল খুঁজুন</string>
+	<string name="command_dismiss">বন্ধ করুন</string>
+	<string name="command_open_keymap_file">কিম্যাপ ফাইল খুলুন</string>
 </resources>

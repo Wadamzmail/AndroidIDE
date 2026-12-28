@@ -161,9 +161,9 @@ private fun Project.registerAndroidIDEPluginApiJarCopierTask(
         variant = variant,
         taskName = "copy${variantName}AndroidIDEPluginJar",
         projectPath = ":tooling:plugin",
-        projectTask = "jar",
+        projectTask = "bundledJar",
     ) { project ->
-        project.tasks.named("jar", Jar::class.java).flatMap { it.archiveFile }
+        project.tasks.named("bundledJar", Jar::class.java).flatMap { it.archiveFile }
     }
 }
 

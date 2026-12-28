@@ -26,6 +26,7 @@ import dev.mutwakil.androidide.eventbus.events.editor.DocumentSelectedEvent
 import dev.mutwakil.androidide.projects.FileManager.onDocumentClose
 import dev.mutwakil.androidide.projects.FileManager.onDocumentContentChange
 import dev.mutwakil.androidide.projects.FileManager.onDocumentOpen
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,7 +47,8 @@ class EditorEventDispatcher(
   var editor: IDEEditor? = null
 ) {
 
-  private val eventQueue = LinkedBlockingQueue<DocumentEvent>()
+  /** Events, and the markers of [awaitDispatched] between them. */
+  private val eventQueue = LinkedBlockingQueue<Any>()
   private var eventDispatcherJob: Job? = null
 
   companion object {
@@ -74,9 +76,23 @@ class EditorEventDispatcher(
     }
   }
 
+  /** Returns when every event queued before this call has been delivered. Cancelled if this is destroyed first. */
+  suspend fun awaitDispatched() {
+    val job = eventDispatcherJob ?: return
+    val marker = CompletableDeferred<Unit>(parent = job)
+    eventQueue.offer(marker)
+    marker.await()
+  }
+
   private suspend fun dispatchNextEvent() {
     val event = withContext(Dispatchers.IO) {
       eventQueue.take()
+    }
+
+    if (event is CompletableDeferred<*>) {
+      @Suppress("UNCHECKED_CAST")
+      (event as CompletableDeferred<Unit>).complete(Unit)
+      return
     }
 
     if (editor?.isReleased != false) {

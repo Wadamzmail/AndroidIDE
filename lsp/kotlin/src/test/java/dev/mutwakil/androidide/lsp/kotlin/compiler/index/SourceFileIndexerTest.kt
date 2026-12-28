@@ -35,6 +35,19 @@ class SourceFileIndexerTest : KtLspTest() {
 		symbolsIndex: JvmSymbolIndex,
 	) = indexSourceFile(env.project, file, fileIndex, symbolsIndex, ICancelChecker.NOOP, env.ktSymbolIndex::resolvesTo)
 
+	/** The scan sets the visible sources, so a file created after it was in the index but never found. */
+	@Test
+	fun `a file no scan has seen is visible once indexed`(): Unit =
+		runBlocking {
+			val file = createSourceFile("NewView.kt", "class NewView")
+			val backing = InMemoryIndex(JvmSymbolDescriptor)
+			val symbolsIndex = JvmSymbolIndex(backing, BackgroundIndexer(backing))
+
+			index(file, mockk(relaxed = true), symbolsIndex)
+
+			assertThat(symbolsIndex.findByPrefix("New").map { it.shortName }.toList()).contains("NewView")
+		}
+
 	@Test
 	fun `indexer ignores local property inside function body`(): Unit =
 		runBlocking {

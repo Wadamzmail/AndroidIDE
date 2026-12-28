@@ -17,12 +17,12 @@
 
 package dev.mutwakil.androidide.utils
 
+import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
-import android.content.IntentSender
 import android.content.pm.PackageInstaller
+import android.net.Uri
+import androidx.core.os.BundleCompat
 import dev.mutwakil.androidide.services.InstallationResultReceiver
 import org.slf4j.LoggerFactory
 
@@ -32,68 +32,109 @@ import org.slf4j.LoggerFactory
  * @author Akash Yadav
  */
 object InstallationResultHandler {
+	private val log = LoggerFactory.getLogger(InstallationResultHandler::class.java)
 
-  private val log = LoggerFactory.getLogger(InstallationResultHandler::class.java)
+	/** EXTRA_STATUS default; 0 would read a missing status as STATUS_SUCCESS. */
+	private const val STATUS_MISSING = Int.MIN_VALUE
 
-  @JvmStatic
-  fun onResult(context: Activity?, intent: Intent?): String? {
-    if (context == null || intent == null || intent.action != InstallationResultReceiver.ACTION_INSTALL_STATUS) {
-      log.warn("Invalid broadcast received. action={}", intent?.action)
-      return null
-    }
-    log.debug("onResult: intent={}, intent.extras={}", intent, intent.extras)
+	@JvmStatic
+	fun onResult(
+		context: Activity?,
+		intent: Intent?,
+	): InstallationOutcome {
+		if (context == null || intent == null || intent.action != InstallationResultReceiver.ACTION_INSTALL_STATUS) {
+			log.warn("Invalid broadcast received. action={}", intent?.action)
+			return InstallationOutcome.NoAction
+		}
 
-    val extras =
-      intent.extras
-        ?: run {
-          log.warn("Invalid intent received in broadcast")
-          return null
-        }
+		log.debug("onResult: intent={}, intent.extras={}", intent, intent.extras)
 
-    val packageName = extras.getString(PackageInstaller.EXTRA_PACKAGE_NAME)
-    val status = extras.getInt(PackageInstaller.EXTRA_STATUS)
-    val message = extras.getString(PackageInstaller.EXTRA_STATUS_MESSAGE)
+		val extras =
+			intent.extras
+				?: run {
+					log.warn("Invalid intent received in broadcast")
+					return InstallationOutcome.NoAction
+				}
 
-    return when (status) {
-      PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-        log.debug("PENDING_USER_ACTION: extras={}", extras)
-        @Suppress("DEPRECATION")
-        extras.get(Intent.EXTRA_INTENT)?.let { intent ->
-          if (intent is Intent) {
-            if ((intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != Intent.FLAG_ACTIVITY_NEW_TASK) {
-              intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            log.debug("startingActivity: intent={}, intent.extras={}", intent, intent.extras)
-            context.startActivity(intent)
-          }
-        }
-        null
-      }
+		val packageName = extras.getString(PackageInstaller.EXTRA_PACKAGE_NAME)
+		val status = extras.getInt(PackageInstaller.EXTRA_STATUS, STATUS_MISSING)
+		val message = extras.getString(PackageInstaller.EXTRA_STATUS_MESSAGE)
 
-      PackageInstaller.STATUS_SUCCESS -> {
-        log.info("Package installed successfully!")
-        packageName
-      }
+		return when (status) {
+			PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+				val confirm = BundleCompat.getParcelable(extras, Intent.EXTRA_INTENT, Intent::class.java)
+				if (confirm == null) {
+					log.error("PENDING_USER_ACTION without a confirmation intent: extras={}", extras)
+					InstallationOutcome.Failure.Unknown
+				} else {
+					confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+					log.debug("startingActivity: intent={}, intent.extras={}", confirm, confirm.extras)
+					context.startActivity(confirm)
+					InstallationOutcome.NoAction
+				}
+			}
 
-      PackageInstaller.STATUS_FAILURE,
-      PackageInstaller.STATUS_FAILURE_ABORTED,
-      PackageInstaller.STATUS_FAILURE_BLOCKED,
-      PackageInstaller.STATUS_FAILURE_CONFLICT,
-      PackageInstaller.STATUS_FAILURE_INCOMPATIBLE,
-      PackageInstaller.STATUS_FAILURE_INVALID,
-      PackageInstaller.STATUS_FAILURE_STORAGE -> {
-        log.error(
-          "Package installation failed with status code {} and message {}",
-          status,
-          message
-        )
-        null
-      }
+			PackageInstaller.STATUS_SUCCESS -> {
+				success(packageName)
+			}
 
-      else -> {
-        log.warn("Invalid status code received in broadcast: {}", status)
-        null
-      }
-    }
-  }
+			else -> {
+				log.error("Package installation failed with status code {} and message {}", status, message)
+				failureFor(status, packageName)
+			}
+		}
+	}
+
+	private fun success(packageName: String?): InstallationOutcome {
+		if (packageName.isNullOrBlank()) {
+			log.warn("Package installed, but the broadcast carried no package name to launch")
+			return InstallationOutcome.NoAction
+		}
+		log.info("Package {} installed successfully", packageName)
+		return InstallationOutcome.Success(packageName)
+	}
+
+	// STATUS_FAILURE_TIMEOUT is a compile-time constant; platforms that predate it never send it.
+	@SuppressLint("InlinedApi")
+	private fun failureFor(
+		status: Int,
+		packageName: String?,
+	): InstallationOutcome.Failure =
+		when (status) {
+			PackageInstaller.STATUS_FAILURE_ABORTED -> {
+				InstallationOutcome.Failure.Aborted
+			}
+
+			PackageInstaller.STATUS_FAILURE_BLOCKED -> {
+				InstallationOutcome.Failure.Blocked
+			}
+
+			PackageInstaller.STATUS_FAILURE_CONFLICT -> {
+				InstallationOutcome.Failure.Conflict(packageName?.takeIf { it.isNotBlank() })
+			}
+
+			PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> {
+				InstallationOutcome.Failure.Incompatible
+			}
+
+			PackageInstaller.STATUS_FAILURE_INVALID -> {
+				InstallationOutcome.Failure.Invalid
+			}
+
+			PackageInstaller.STATUS_FAILURE_STORAGE -> {
+				InstallationOutcome.Failure.Storage
+			}
+
+			PackageInstaller.STATUS_FAILURE_TIMEOUT -> {
+				InstallationOutcome.Failure.Timeout
+			}
+
+			// STATUS_FAILURE, a missing status, and any code newer than this build.
+			else -> {
+				InstallationOutcome.Failure.Unknown
+			}
+		}
+
+	@JvmStatic
+	fun createUninstallIntent(packageName: String): Intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", packageName, null))
 }

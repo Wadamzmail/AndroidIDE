@@ -6,6 +6,7 @@ import dev.mutwakil.androidide.lsp.actions.IActionsMenuProvider
 import dev.mutwakil.androidide.lsp.actions.SurroundWithTryCatchAction
 import dev.mutwakil.androidide.lsp.actions.UncommentLineAction
 import dev.mutwakil.androidide.lsp.kotlin.actions.AddImportAction
+import dev.mutwakil.androidide.lsp.kotlin.actions.AddWhenBranchesAction
 import dev.mutwakil.androidide.lsp.kotlin.actions.ExtractMethodAction
 import dev.mutwakil.androidide.lsp.kotlin.actions.ExtractVariableAction
 import dev.mutwakil.androidide.lsp.kotlin.actions.FindReferencesAction
@@ -47,6 +48,7 @@ object KotlinCodeActionsMenu : IActionsMenuProvider {
 			),
 			NullSafetyAction(),
 			ImplementMembersAction(),
+			AddWhenBranchesAction(),
 			ExtractVariableAction(),
 			ExtractMethodAction(),
 			InlineVariableAction(),

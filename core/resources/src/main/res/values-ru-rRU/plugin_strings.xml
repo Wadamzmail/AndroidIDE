@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">Не удалось установить плагин: установленная версия %1$s не выгрузилась. Перезапустите AndroidIDE и повторите попытку.</string>
 	<string name="msg_plugin_installed">Плагин успешно установлен</string>
 	<string name="msg_plugin_invalid_file">Недопустимый или повреждённый файл плагина. Не удаётся прочитать его метаданные.</string>
+	<string name="msg_plugin_incomplete_file">Файл плагина неполный или повреждён. Скачайте его ещё раз.</string>
+	<string name="msg_plugin_needs_newer_android">Для этого плагина нужен Android API %1$d или новее. На этом устройстве API %2$d.</string>
 	<string name="msg_plugin_load_failed">Не удалось загрузить плагины: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">Не удалось запустить менеджер плагинов: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">«%1$s» v%2$s уже установлен. Заменить на v%3$s?</string>
@@ -50,11 +52,16 @@
 	<string name="msg_plugin_uninstalled">Плагин успешно удалён</string>
 	<string name="msg_restart_for_plugin_changes">Изменения плагинов вступят в силу после перезапуска приложения. Перезапустить сейчас?</string>
 	<string name="msg_source_delete_failed">Не удалось удалить установочный файл</string>
+	<string name="msg_template_uninstall_failed">Не удалось удалить «%1$s»</string>
+	<string name="msg_template_uninstalled">Шаблон «%1$s» удалён</string>
 	<string name="msg_uninstall_plugin_confirm">Удалить «%1$s»?</string>
+	<string name="msg_uninstall_template_confirm">«%1$s» исчезнет с экрана нового проекта. Чтобы использовать его снова, установите его файл .ait ещё раз.</string>
 	<string name="msg_unsupported_extension_file">Неподдерживаемый тип файла. Выберите плагин .aip или файл шаблонов .ait</string>
 	<string name="msg_unsupported_plugin_file">Неподдерживаемый тип файла. Выберите файл .aip</string>
 	<string name="no_plugins_installed">Нет установленных плагинов</string>
 	<string name="no_plugins_installed_hint">Нажмите +, чтобы установить первый плагин</string>
+	<string name="no_templates_found">Шаблоны не найдены</string>
+	<string name="no_templates_found_hint">Здесь показаны установленные шаблоны и файлы .ait из загрузок.</string>
 	<string name="plugin_details">Сведения о плагине</string>
 	<string name="plugin_manager">Менеджер плагинов</string>
 	<string name="plugin_permissions">Разрешения</string>
@@ -62,6 +69,11 @@
 	<string name="status_enabled">Включён</string>
 	<string name="status_installing_plugin">Установка плагина…</string>
 	<string name="status_not_loaded">Не загружен</string>
+	<string name="tab_plugins">Плагины</string>
+	<string name="tab_templates">Шаблоны</string>
+	<string name="template_from_plugin">Установлен плагином</string>
+	<string name="template_in_downloads">В загрузках</string>
+	<string name="template_installed">Установлен</string>
 	<string name="title_install_plugin">Установить плагин</string>
 	<string name="title_plugin_already_installed">Плагин уже установлен</string>
 	<string name="title_plugin_crash_log">Журнал сбоя: %1$s</string>
@@ -69,5 +81,6 @@
 	<string name="title_plugin_manager">Менеджер плагинов</string>
 	<string name="title_restart_required">Требуется перезапуск</string>
 	<string name="title_uninstall_plugin">Удалить плагин</string>
+	<string name="title_uninstall_template">Удалить шаблон?</string>
 	<string name="uninstall_plugin">Удалить</string>
 </resources>

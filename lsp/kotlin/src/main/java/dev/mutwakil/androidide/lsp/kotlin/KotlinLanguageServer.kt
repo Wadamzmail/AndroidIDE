@@ -32,7 +32,7 @@ import dev.mutwakil.androidide.indexing.IndexWriteSettings
 import dev.mutwakil.androidide.lsp.api.ILanguageClient
 import dev.mutwakil.androidide.lsp.api.ILanguageServer
 import dev.mutwakil.androidide.lsp.api.IServerSettings
-import dev.mutwakil.androidide.lsp.kotlin.compiler.CompilationEnvironment
+import dev.mutwakil.androidide.lsp.kotlin.compiler.AbstractCompilationEnvironment
 import dev.mutwakil.androidide.lsp.kotlin.compiler.Compiler
 import dev.mutwakil.androidide.lsp.kotlin.compiler.KotlinModuleLayout
 import dev.mutwakil.androidide.lsp.kotlin.compiler.KotlinProjectModel
@@ -41,7 +41,9 @@ import dev.mutwakil.androidide.lsp.kotlin.completion.KotlinSnippetRepository
 import dev.mutwakil.androidide.lsp.kotlin.completion.codeComplete
 import dev.mutwakil.androidide.lsp.kotlin.format.KotlinCodeFormatter
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findDefinitionAt
+import dev.mutwakil.androidide.lsp.kotlin.navigation.findJavaDeclarationIn
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findUsagesAt
+import dev.mutwakil.androidide.lsp.kotlin.selection.expandSelectionOf
 import dev.mutwakil.androidide.lsp.kotlin.signaturehelp.doSignatureHelp
 import dev.mutwakil.androidide.lsp.kotlin.stubs.KotlinJavaStubGenerator
 import dev.mutwakil.androidide.lsp.kotlin.stubs.KotlinJavaStubResult
@@ -53,12 +55,15 @@ import dev.mutwakil.androidide.lsp.models.DefinitionResult
 import dev.mutwakil.androidide.lsp.models.DiagnosticResult
 import dev.mutwakil.androidide.lsp.models.ExpandSelectionParams
 import dev.mutwakil.androidide.lsp.models.FormatCodeParams
+import dev.mutwakil.androidide.lsp.models.JavaDeclaration
 import dev.mutwakil.androidide.lsp.models.ReferenceParams
 import dev.mutwakil.androidide.lsp.models.ReferenceResult
 import dev.mutwakil.androidide.lsp.models.SignatureHelp
 import dev.mutwakil.androidide.lsp.models.SignatureHelpParams
 import dev.mutwakil.androidide.lsp.util.LSPEditorActions
+import dev.mutwakil.androidide.models.Location
 import dev.mutwakil.androidide.models.Range
+import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.FileManager
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.api.Workspace
@@ -213,8 +218,8 @@ class KotlinLanguageServer : ILanguageServer {
 		this.compiler?.updateLanguageClient(client)
 	}
 
-	/** Returns the [CompilationEnvironment] responsible for [file], or null if the compiler is not ready. */
-	internal fun compilationEnvironmentFor(file: Path): CompilationEnvironment? = compiler?.compilationEnvironmentFor(file)
+	/** Returns the environment responsible for [file], or null if the compiler is not ready. */
+	internal fun compilationEnvironmentFor(file: Path): AbstractCompilationEnvironment? = compiler?.compilationEnvironmentFor(file)
 
 	private val _projectUpdates = MutableStateFlow(0L)
 
@@ -381,7 +386,28 @@ class KotlinLanguageServer : ILanguageServer {
 			?: DefinitionResult.empty()
 	}
 
-	override suspend fun expandSelection(params: ExpandSelectionParams): Range = params.selection
+	/**
+	 * Where [declaration], as Java code sees it, is written in the Kotlin source at [file]; null when it is
+	 * not there any more.
+	 */
+	suspend fun findJavaDeclaration(
+		file: Path,
+		declaration: JavaDeclaration,
+		cancelChecker: ICancelChecker,
+	): Location? {
+		val environment = compilationEnvironmentFor(file) ?: return null
+		return context(environment) { findJavaDeclarationIn(file, declaration, cancelChecker) }
+	}
+
+	override suspend fun expandSelection(params: ExpandSelectionParams): Range {
+		if (!settings.smartSelectionsEnabled() || !DocumentUtils.isKotlinFile(params.file)) {
+			return params.selection
+		}
+		return compiler
+			?.compilationEnvironmentFor(params.file)
+			?.let { context(it) { expandSelectionOf(params) } }
+			?: params.selection
+	}
 
 	override fun formatCode(params: FormatCodeParams?): CodeFormatResult = KotlinCodeFormatter.format(requireNotNull(params).content)
 

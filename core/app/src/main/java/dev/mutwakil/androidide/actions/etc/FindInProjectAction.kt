@@ -31,13 +31,17 @@ class FindInProjectAction() : EditorActivityAction() {
   override var requiresUIThread: Boolean = true
   override var order: Int = 0
 
+  companion object {
+    const val ID = "ide.editor.find.inProject"
+  }
+
   constructor(context: Context, order: Int) : this() {
     this.label = context.getString(R.string.menu_find_project)
     this.icon = ContextCompat.getDrawable(context, R.drawable.ic_search_project)
     this.order = order
   }
 
-  override val id: String = "ide.editor.find.inProject"
+  override val id: String = ID
 
   override fun prepare(data: ActionData) {
     super.prepare(data)

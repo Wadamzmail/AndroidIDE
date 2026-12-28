@@ -18,26 +18,33 @@
 package dev.mutwakil.androidide.activities.editor
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.text.TextUtils
+import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup.LayoutParams
+import android.widget.EditText
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.widget.PopupMenu
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.collection.MutableIntObjectMap
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.GravityCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import com.blankj.utilcode.util.ImageUtils
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.R.string
 import dev.mutwakil.androidide.actions.ActionData
@@ -49,6 +56,13 @@ import dev.mutwakil.androidide.api.ActionContextProvider
 import dev.mutwakil.androidide.app.EditorEvents
 import dev.mutwakil.androidide.app.EditorProviderImpl
 import dev.mutwakil.androidide.app.IDEApplication
+import dev.mutwakil.androidide.commands.CommandContext
+import dev.mutwakil.androidide.commands.Dismissible
+import dev.mutwakil.androidide.commands.EditorDismissOrder
+import dev.mutwakil.androidide.commands.EditorFileOpener
+import dev.mutwakil.androidide.commands.FileSearchController
+import dev.mutwakil.androidide.commands.FileTreeSearchDismissible
+import dev.mutwakil.androidide.commands.SidebarNavigator
 import dev.mutwakil.androidide.completion.kotlin.KotlinStubService
 import dev.mutwakil.androidide.di.APPLICATION_SCOPE
 import dev.mutwakil.androidide.editor.floating.MetricsCarouselDockableContent
@@ -61,10 +75,13 @@ import dev.mutwakil.androidide.editor.language.treesitter.XMLLanguage
 import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
 import dev.mutwakil.androidide.editor.ui.IDEEditor
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentChangeEvent
+import dev.mutwakil.androidide.eventbus.events.editor.DocumentSaveEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileRenameEvent
 import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
+import dev.mutwakil.androidide.eventbus.events.preferences.PreferenceChangeEvent
 import dev.mutwakil.androidide.events.PluginLanguagesChangedEvent
 import dev.mutwakil.androidide.floating.model.DockingManager
+import dev.mutwakil.androidide.floating.window.OverlayDialogs
 import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.interfaces.IEditorHandler
 import dev.mutwakil.androidide.lsp.PluginLanguageSupport
@@ -78,9 +95,16 @@ import dev.mutwakil.androidide.plugins.manager.fragment.PluginFragmentFactory
 import dev.mutwakil.androidide.plugins.manager.ui.PluginEditorTabManager
 import dev.mutwakil.androidide.plugins.manager.ui.PluginToolbarHost
 import dev.mutwakil.androidide.plugins.manager.ui.PluginUiActionManager
+import dev.mutwakil.androidide.preferences.internal.EditorPreferences
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.builder.BuildResult
+import dev.mutwakil.androidide.shortcuts.KeyDispatchRequest
+import dev.mutwakil.androidide.shortcuts.KeymapStore
+import dev.mutwakil.androidide.shortcuts.ShortcutContext
+import dev.mutwakil.androidide.shortcuts.keyShortcutDispatcherFor
+import dev.mutwakil.androidide.shortcuts.reloadKeymap
+import dev.mutwakil.androidide.shortcuts.typesText
 import dev.mutwakil.androidide.tasks.executeAsync
 import dev.mutwakil.androidide.ui.ARCHIVE_EXTENSIONS
 import dev.mutwakil.androidide.ui.CodeEditorView
@@ -92,6 +116,7 @@ import dev.mutwakil.androidide.utils.IntentUtils.openImage
 import dev.mutwakil.androidide.utils.UniqueNameBuilder
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashSuccess
+import dev.mutwakil.androidide.utils.hasVisibleDialog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -125,12 +150,101 @@ open class EditorHandlerActivity :
 
 	private val fileTimestamps = ConcurrentHashMap<String, Long>()
 
+	private val keymapStore: KeymapStore by inject()
+	private val keyShortcutDispatcher by lazy { keyShortcutDispatcherFor(keymapStore) }
+
 	private val appScope: CoroutineScope by inject(named(APPLICATION_SCOPE))
 
 	// True once onCreate() has completed past its isFinishing check -- see there and preDestroy()
 	// for why a doomed, finishing-from-birth instance must not run teardown meant only for an
 	// instance that actually became the live one.
 	private var didCompleteLiveOnCreate = false
+
+	override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+		keyShortcutDispatcher.dispatch(
+			event,
+			KeyDispatchRequest(
+				screen = ShortcutContext.EDITOR,
+				hasModal = supportFragmentManager.hasVisibleDialog(),
+				focusIsTextInput = currentFocus is EditText || (currentFocus is IDEEditor && event.typesText()),
+			),
+		) { CommandContext(createToolbarActionData(), commandCapabilities()) } || super.dispatchKeyEvent(event)
+
+	private fun commandCapabilities(): List<Any> {
+		val sidebar = EditorSidebarNavigator(editorViewModel, ::isStartDrawerOpen)
+		val fileSearch = EditorFileSearchController(editorViewModel, ::getFileTreeFragment, ::focusStartDrawer)
+		return listOf(
+			sidebar,
+			EditorBottomPanelController(bottomSheetViewModel),
+			fileSearch,
+			// The file is created off the main thread, and this screen can be gone by the time it is there.
+			EditorFileOpener { file -> if (!isFinishing && !isDestroyed) openFileAndSelect(file, null) },
+		) + editorDismissibles(sidebar, fileSearch)
+	}
+
+	private fun isStartDrawerOpen(): Boolean = _binding?.editorDrawerLayout?.isDrawerOpen(GravityCompat.START) == true
+
+	private fun editorDismissibles(
+		sidebar: SidebarNavigator,
+		fileSearch: FileSearchController,
+	): List<Dismissible> {
+		val order =
+			EditorDismissOrder(
+				editorEntries =
+					listOf(
+						dismissible({ currentIdeEditor()?.isShowingPopupWindow == true }) {
+							currentIdeEditor()?.ensureWindowsDismissed()
+						},
+						dismissible({ getCurrentEditor()?.isSearchOptionsShowing == true }) {
+							getCurrentEditor()?.dismissSearchOptions()
+						},
+						dismissible({ getCurrentEditor()?.isSearchActive == true }, ::closeFindInFile),
+					),
+				drawerEntries =
+					listOf(
+						FileTreeSearchDismissible(sidebar, fileSearch),
+						dismissible(::isStartDrawerOpen, ::closeStartDrawer),
+					),
+				screenEntries =
+					listOf(
+						dismissible(::isBottomPanelExpanded) {
+							bottomSheetViewModel.setSheetState(sheetState = BottomSheetBehavior.STATE_COLLAPSED)
+						},
+					),
+			)
+		return if (isStartDrawerOpen()) order.whileDrawerOpen() else order.whileDrawerClosed()
+	}
+
+	private fun currentIdeEditor(): IDEEditor? = getCurrentEditor()?.editor
+
+	private fun closeFindInFile() {
+		getCurrentEditor()?.endSearch()
+		currentIdeEditor()?.requestFocus()
+	}
+
+	private fun focusStartDrawer() {
+		_binding?.startNav?.requestFocus()
+	}
+
+	private fun closeStartDrawer() {
+		// A hidden drawer drops its focus to wherever Android picks; focus held elsewhere is left alone.
+		val focusWasInDrawer = isFocusInStartDrawer()
+		editorViewModel.startDrawerOpened = false
+		if (focusWasInDrawer) {
+			currentIdeEditor()?.requestFocus()
+		}
+	}
+
+	private fun isFocusInStartDrawer(): Boolean {
+		val drawer = _binding?.startNav ?: return false
+		return generateSequence(currentFocus) { it.parent as? View }.any { it === drawer }
+	}
+
+	private fun isBottomPanelExpanded(): Boolean =
+		when (bottomSheetViewModel.sheetBehaviorState) {
+			BottomSheetBehavior.STATE_EXPANDED, BottomSheetBehavior.STATE_HALF_EXPANDED -> true
+			else -> false
+		}
 
 	override fun doOpenFile(
 		file: File,
@@ -148,6 +262,20 @@ open class EditorHandlerActivity :
 	override fun provideEditorAt(index: Int): CodeEditorView? = getEditorAtIndex(index)
 
 	private val pluginTabs by lazy { PluginEditorTabs(this) }
+	private val pluginTextScaler by lazy { PluginTextScaler(EditorPreferences.editorFontScale) }
+
+	private val pluginTextScalerCallbacks =
+		object : FragmentManager.FragmentLifecycleCallbacks() {
+			override fun onFragmentViewCreated(
+				manager: FragmentManager,
+				fragment: Fragment,
+				view: View,
+				savedInstanceState: Bundle?,
+			) {
+				// Only a plugin's fragment comes from another class loader.
+				if (fragment.javaClass.classLoader !== javaClass.classLoader) pluginTextScaler.track(view)
+			}
+		}
 	private var pluginEditorProvider: EditorProviderImpl? = null
 
 	override fun hasPluginTabs(): Boolean = !pluginTabs.isEmpty
@@ -220,6 +348,13 @@ open class EditorHandlerActivity :
 	}
 
 	@Subscribe(threadMode = ThreadMode.MAIN)
+	fun onPreferenceChanged(event: PreferenceChangeEvent) {
+		if (event.key == EditorPreferences.FONT_SIZE) {
+			pluginTextScaler.onEditorFontScaleChanged(EditorPreferences.editorFontScale)
+		}
+	}
+
+	@Subscribe(threadMode = ThreadMode.MAIN)
 	fun onPluginCrashed(event: PluginCrashedEvent) {
 		if (event.wasDisabled) {
 			tearDownDisabledPluginContributions(event.pluginId)
@@ -235,8 +370,9 @@ open class EditorHandlerActivity :
 			} else {
 				getString(string.msg_plugin_crash, event.pluginName, event.crashCount)
 			}
-		newMaterialDialogBuilder(this)
-			.setTitle(string.title_plugin_crashed)
+		val builder =
+			newMaterialDialogBuilder(this)
+				.setTitle(string.title_plugin_crashed)
 			.setMessage(message)
 			.setPositiveButton(string.dismiss, null)
 			.setNeutralButton(string.cd_plugin_crash_view_logs) { _, _ ->
@@ -247,8 +383,18 @@ open class EditorHandlerActivity :
 						startActivity(Intent(this@EditorHandlerActivity, PluginManagerActivity::class.java))
 					}
 				}
-			}.show()
+			}
+		showAboveFloatingWindows(builder.create())
 	}
+
+	/** A floating window would hide a plain dialog, and a plugin can crash inside one. */
+	private fun showAboveFloatingWindows(dialog: Dialog) {
+		raisedDialogs.removeAll { !it.isShowing }
+		if (OverlayDialogs.show(dialog)) raisedDialogs.add(dialog)
+	}
+
+	/** Raised dialogs do not belong to this activity's window, so nothing else dismisses them with it. */
+	private val raisedDialogs = mutableListOf<Dialog>()
 
 	private fun showPluginCrashLog(event: PluginCrashedEvent) {
 		val dialog =
@@ -257,7 +403,8 @@ open class EditorHandlerActivity :
 				.setMessage(event.stackTrace)
 				.setPositiveButton(string.close, null)
 				.setNeutralButton(string.copy, null)
-				.show()
+				.create()
+		showAboveFloatingWindows(dialog)
 		dialog.findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
 		// Replaces the default listener, which would close the log after copying.
 		dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
@@ -310,6 +457,7 @@ open class EditorHandlerActivity :
 		mBuildEventListener.setActivity(this)
 		// Must be in place before the fragment manager recreates any plugin fragment.
 		supportFragmentManager.fragmentFactory = PluginFragmentFactory(supportFragmentManager.fragmentFactory)
+		supportFragmentManager.registerFragmentLifecycleCallbacks(pluginTextScalerCallbacks, true)
 		super.onCreate(savedInstanceState)
 
 		if (isFinishing) {
@@ -317,6 +465,7 @@ open class EditorHandlerActivity :
 		}
 
 		didCompleteLiveOnCreate = true
+		reloadKeymap(keymapStore)
 		pluginTabs.removeStaleFragments()
 		pluginEditorProvider =
 			EditorProviderImpl(this).also { provider ->
@@ -336,6 +485,19 @@ open class EditorHandlerActivity :
 				if (opened) openDrawer(GravityCompat.START) else closeDrawer(GravityCompat.START)
 			}
 		}
+
+		// A swipe, Back or the hamburger closes the drawer without touching the flag, and a stale
+		// true would reopen it on recreation. Written only on a change, so the observer above
+		// does not close the drawer again.
+		binding.editorDrawerLayout.addDrawerListener(
+			object : DrawerLayout.SimpleDrawerListener() {
+				override fun onDrawerClosed(drawerView: View) {
+					if (editorViewModel.startDrawerOpened) {
+						editorViewModel.startDrawerOpened = false
+					}
+				}
+			},
+		)
 
 		editorViewModel._filesModified.observe(this) { invalidateOptionsMenu() }
 		editorViewModel._filesSaving.observe(this) { invalidateOptionsMenu() }
@@ -386,8 +548,7 @@ open class EditorHandlerActivity :
 		}
 	}
 
-	/** Undock the file tab at [fileIndex] into a floating window over other apps. */
-	fun undockFileTab(fileIndex: Int) {
+	override fun undockFileTab(fileIndex: Int) {
 		floatingTabController.undock(fileIndex)
 	}
 
@@ -395,6 +556,8 @@ open class EditorHandlerActivity :
 		super.onResume()
 		ActionContextProvider.setActivity(this)
 		isOpenedFilesSaved.set(false)
+		// Picks up keymap edits made outside the IDE's editor, such as from the terminal.
+		reloadKeymap(keymapStore)
 		reloadChangedPluginLanguages()
 		checkForExternalFileChanges()
 	}
@@ -461,6 +624,8 @@ open class EditorHandlerActivity :
 
 	override fun onStart() {
 		super.onStart()
+		// The event is missed while another activity, such as the preferences, is in front.
+		pluginTextScaler.onEditorFontScaleChanged(EditorPreferences.editorFontScale)
 
 		try {
 			editorViewModel.getOrReadOpenedFilesCache { cache ->
@@ -810,6 +975,8 @@ open class EditorHandlerActivity :
 	}
 
 	override fun onDestroy() {
+		raisedDialogs.filter { it.isShowing }.forEach { it.dismiss() }
+		raisedDialogs.clear()
 		super.onDestroy()
 		ActionContextProvider.clearActivity(this)
 	}
@@ -1090,8 +1257,7 @@ open class EditorHandlerActivity :
 		}
 
 		// If there are NO unsaved files, just perform the close action directly.
-		// The 'manualFinish' is false because this action doesn't exit the activity by itself.
-		performCloseAllFiles(manualFinish = false)
+		performCloseAllFiles()
 		runAfter()
 	}
 
@@ -1105,7 +1271,7 @@ open class EditorHandlerActivity :
 		confirmProjectClose()
 	}
 
-	private fun performCloseAllFiles(manualFinish: Boolean) {
+	private fun performCloseAllFiles() {
 		// Close all open file editors
 		val fileCount = editorViewModel.getOpenedFileCount()
 		for (i in 0 until fileCount) {
@@ -1121,8 +1287,13 @@ open class EditorHandlerActivity :
 			tabs.removeAllTabs()
 			editorContainer.removeAllViews()
 		}
+	}
 
-		if (manualFinish) {
+	/** Closes the project with its floating windows, which would otherwise outlive it. */
+	private fun closeProject(saveFloatingFiles: Boolean) {
+		performCloseAllFiles()
+		lifecycleScope.launch {
+			floatingTabController.closeAll(save = saveFloatingFiles)
 			finish()
 		}
 	}
@@ -1142,18 +1313,25 @@ open class EditorHandlerActivity :
 				(content.editorContainer.getChildAt(i) as? CodeEditorView)?.editor?.markUnmodified()
 			}
 
-			performCloseAllFiles(manualFinish = true)
+			closeProject(saveFloatingFiles = false)
 		}
 
 		// OPTION 2: Save and close
 		builder.setPositiveButton(string.save_and_close) { dialog, _ ->
 			dialog.dismiss()
 
-			saveAllAsync(notify = false) {
-				GeneralPreferences.lastOpenedProject = GeneralPreferences.NO_OPENED_PROJECT
-
-				runOnUiThread {
-					performCloseAllFiles(manualFinish = true)
+			saveAllAsync(notify = false) { succeeded ->
+				// On appScope, like the save before it, so that the files are written even if this activity goes away.
+				appScope.launch(Dispatchers.Main.immediate) {
+					// Before the check below: once the project closes, an edit that could not be saved is lost.
+					val floatingSaved = floatingTabController.saveAll()
+					if (isFinishing || isDestroyed) return@launch
+					if (!succeeded || !floatingSaved || hasFilesThatFailedToSave()) {
+						flashError(getString(string.save_failed))
+						return@launch
+					}
+					GeneralPreferences.lastOpenedProject = GeneralPreferences.NO_OPENED_PROJECT
+					closeProject(saveFloatingFiles = true)
 				}
 			}
 		}
@@ -1234,6 +1412,13 @@ open class EditorHandlerActivity :
 	}
 
 	@Subscribe(threadMode = ThreadMode.MAIN)
+	fun onKeymapFileSaved(event: DocumentSaveEvent) {
+		if (event.savedFile == keymapStore.userFile()?.toPath()) {
+			reloadKeymap(keymapStore)
+		}
+	}
+
+	@Subscribe(threadMode = ThreadMode.MAIN)
 	fun onDocumentChange(event: DocumentChangeEvent) {
 		// update content modification status
 		editorViewModel.areFilesModified = true
@@ -1293,3 +1478,16 @@ open class EditorHandlerActivity :
 		private const val MENU_UNDOCK_PLUGIN_TAB = 2
 	}
 }
+
+private fun dismissible(
+	showing: () -> Boolean,
+	close: () -> Unit,
+): Dismissible =
+	object : Dismissible {
+		override val isShowing: Boolean
+			get() = showing()
+
+		override fun dismiss() {
+			close()
+		}
+	}

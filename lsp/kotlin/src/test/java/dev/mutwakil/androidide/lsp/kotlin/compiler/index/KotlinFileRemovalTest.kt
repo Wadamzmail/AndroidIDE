@@ -10,7 +10,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter
 import org.jetbrains.kotlin.com.intellij.openapi.application.ApplicationManager
-import org.jetbrains.kotlin.psi.KtFile
 import org.junit.After
 import org.junit.Test
 import java.nio.file.Files
@@ -36,20 +35,24 @@ internal class KotlinFileRemovalTest : KtLspTest() {
 
 	private class Sources(
 		val declaring: Path,
-		val calling: KtFile,
+		val calling: Path,
 	)
 
 	/** A file declaring `foo`, and a caller whose analysis loads the declaring file's disk copy. */
 	private fun createSources(): Sources {
 		createSourceFile("p/A.kt", declaringContent)
-		val calling = createSourceFile("p/B.kt", "package p\n\nfun bar() = foo()\n")
-		return Sources(env.sourceRoots.first().resolve("p/A.kt"), calling)
+		createSourceFile("p/B.kt", "package p\n\nfun bar() = foo()\n")
+		val root = env.sourceRoots.first()
+		return Sources(root.resolve("p/A.kt"), root.resolve("p/B.kt"))
 	}
 
-	private fun diagnosticNames(ktFile: KtFile): List<String> =
-		analyze(ktFile) {
+	/** Looks the file up each time: the index worker may have replaced the copy an earlier call got. */
+	private fun diagnosticNames(path: Path): List<String> {
+		val ktFile = env.ktFile(path)
+		return analyze(ktFile) {
 			ktFile.collectDiagnostics(KaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS).map { it.factoryName }
 		}
+	}
 
 	/** Whether the index worker drops the metadata row for [path] within the timeout. */
 	private fun rowRemoved(path: Path): Boolean =

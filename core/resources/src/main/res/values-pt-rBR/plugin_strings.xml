@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">Falha ao instalar o plugin: a versão instalada de %1$s não pôde ser descarregada. Reinicie o AndroidIDE e tente novamente.</string>
 	<string name="msg_plugin_installed">Plugin instalado com sucesso</string>
 	<string name="msg_plugin_invalid_file">Arquivo de plugin inválido ou corrompido. Não é possível ler os metadados do plugin.</string>
+	<string name="msg_plugin_incomplete_file">O arquivo do plugin está incompleto ou corrompido. Baixe-o novamente.</string>
+	<string name="msg_plugin_needs_newer_android">Este plugin precisa da API %1$d do Android ou posterior. Este dispositivo tem a API %2$d.</string>
 	<string name="msg_plugin_load_failed">Falha ao carregar os plugins: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">Falha ao inicializar o Gerenciador de plugins: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">\'%1$s\' v%2$s já está instalado. Substituir por v%3$s?</string>
@@ -52,11 +54,16 @@
 	<string name="msg_restart_for_plugin_changes">As alterações do plugin entrarão em vigor após a reinicialização do aplicativo. Deseja reiniciar
 		agora?</string>
 	<string name="msg_source_delete_failed">Não foi possível excluir o arquivo de instalação</string>
+	<string name="msg_template_uninstall_failed">Não foi possível desinstalar \'%1$s\'</string>
+	<string name="msg_template_uninstalled">\'%1$s\' foi desinstalado</string>
 	<string name="msg_uninstall_plugin_confirm">Tem certeza de que deseja desinstalar \'%1$s\'?</string>
+	<string name="msg_uninstall_template_confirm">Isso remove \'%1$s\' da tela de novo projeto. Para usá-lo novamente, instale o arquivo .ait outra vez.</string>
 	<string name="msg_unsupported_extension_file">Tipo de arquivo incompatível. Selecione um plugin .aip ou um arquivo de template .ait</string>
 	<string name="msg_unsupported_plugin_file">Tipo de arquivo incompatível. Selecione um arquivo .aip</string>
 	<string name="no_plugins_installed">Nenhum plugin instalado</string>
 	<string name="no_plugins_installed_hint">Toque no botão + para instalar seu primeiro plugin</string>
+	<string name="no_templates_found">Nenhum modelo encontrado</string>
+	<string name="no_templates_found_hint">Os modelos que você instala e os arquivos .ait de Downloads aparecem aqui.</string>
 	<string name="plugin_details">Detalhes do plugin</string>
 	<string name="plugin_manager">Gerenciador de plugins</string>
 	<string name="plugin_permissions">Permissões</string>
@@ -64,6 +71,11 @@
 	<string name="status_enabled">Ativado</string>
 	<string name="status_installing_plugin">Instalando plugin…</string>
 	<string name="status_not_loaded">Não carregado</string>
+	<string name="tab_plugins">Plugins</string>
+	<string name="tab_templates">Modelos</string>
+	<string name="template_from_plugin">Instalado por um plugin</string>
+	<string name="template_in_downloads">Em Downloads</string>
+	<string name="template_installed">Instalado</string>
 	<string name="title_install_plugin">Instalar plugin</string>
 	<string name="title_plugin_already_installed">Plugin já instalado</string>
 	<string name="title_plugin_crash_log">Log de falha: %1$s</string>
@@ -71,5 +83,6 @@
 	<string name="title_plugin_manager">Gerenciador de plugins</string>
 	<string name="title_restart_required">Reinicialização necessária</string>
 	<string name="title_uninstall_plugin">Desinstalar plugin</string>
+	<string name="title_uninstall_template">Desinstalar o modelo?</string>
 	<string name="uninstall_plugin">Desinstalar</string>
 </resources>
