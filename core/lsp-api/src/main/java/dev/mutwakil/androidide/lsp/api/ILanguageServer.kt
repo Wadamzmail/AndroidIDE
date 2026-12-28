@@ -40,6 +40,8 @@ import dev.mutwakil.androidide.lsp.models.DefinitionResult
 import dev.mutwakil.androidide.lsp.models.DiagnosticResult
 import dev.mutwakil.androidide.lsp.models.ExpandSelectionParams
 import dev.mutwakil.androidide.lsp.models.FormatCodeParams
+import dev.mutwakil.androidide.lsp.models.Hover
+import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.lsp.models.LSPFailure
 import dev.mutwakil.androidide.lsp.models.ReferenceParams
 import dev.mutwakil.androidide.lsp.models.ReferenceResult
@@ -143,6 +145,17 @@ interface ILanguageServer {
    * @return The signature help.
    */
   suspend fun signatureHelp(params: SignatureHelpParams): SignatureHelp
+
+  /** Whether [hover] can give anything. */
+  val supportsHover: Boolean
+  	get() = false
+
+  /**
+   * The quick documentation of the name at the given position.
+   *
+   * @return The documentation, or `null` if the position names nothing or the server has none.
+   */
+  suspend fun hover(params: HoverParams): Hover? = null
 
   /**
    * Analyze the given file and provide diagnostics from the analyze result.

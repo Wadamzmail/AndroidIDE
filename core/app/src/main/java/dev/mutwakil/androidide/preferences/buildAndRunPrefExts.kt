@@ -35,6 +35,8 @@ import dev.mutwakil.androidide.preferences.internal.BuildPreferences.gradleInsta
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isBuildCacheEnabled
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isDebugEnabled
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isInfoEnabled
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences.DOWNLOAD_LIBRARY_SOURCES
+import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isLibrarySourcesDownloadEnabled
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isOfflineEnabled
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isScanEnabled
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isStacktraceEnabled
@@ -95,6 +97,18 @@ private class GradleAutoTune(
 	)
 
 @Parcelize
+private class LibrarySourcesDownload(
+	override val key: String = DOWNLOAD_LIBRARY_SOURCES,
+	override val title: Int = R.string.idepref_download_library_sources_title,
+	override val summary: Int? = R.string.idepref_download_library_sources_summary,
+	override val icon: Int? = R.drawable.ic_docs,
+) :
+	SwitchPreference(
+		setValue = ::isLibrarySourcesDownloadEnabled::set,
+		getValue = ::isLibrarySourcesDownloadEnabled::get,
+	)
+
+@Parcelize
 private class GradleOptions(
 override val key: String = "idepref_build_gradle",
 override val title: Int = string.gradle,
@@ -104,6 +118,7 @@ override val children: List<IPreference> = mutableListOf(),
 init {
 	addPreference(DependenciesUpdater())
 	addPreference(GradleAutoTune())
+	addPreference(LibrarySourcesDownload())
 	addPreference(GradleCommands())
 	addPreference(CpuCores())
 	addPreference(GradleDistrubution())

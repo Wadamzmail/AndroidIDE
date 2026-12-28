@@ -40,6 +40,7 @@ import dev.mutwakil.androidide.lsp.kotlin.compiler.kotlinModuleLayout
 import dev.mutwakil.androidide.lsp.kotlin.completion.KotlinSnippetRepository
 import dev.mutwakil.androidide.lsp.kotlin.completion.codeComplete
 import dev.mutwakil.androidide.lsp.kotlin.format.KotlinCodeFormatter
+import dev.mutwakil.androidide.lsp.kotlin.hover.findHoverAt
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findDefinitionAt
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findJavaDeclarationIn
 import dev.mutwakil.androidide.lsp.kotlin.navigation.findUsagesAt
@@ -55,6 +56,8 @@ import dev.mutwakil.androidide.lsp.models.DefinitionResult
 import dev.mutwakil.androidide.lsp.models.DiagnosticResult
 import dev.mutwakil.androidide.lsp.models.ExpandSelectionParams
 import dev.mutwakil.androidide.lsp.models.FormatCodeParams
+import dev.mutwakil.androidide.lsp.models.Hover
+import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.lsp.models.JavaDeclaration
 import dev.mutwakil.androidide.lsp.models.ReferenceParams
 import dev.mutwakil.androidide.lsp.models.ReferenceResult
@@ -388,15 +391,16 @@ class KotlinLanguageServer : ILanguageServer {
 
 	/**
 	 * Where [declaration], as Java code sees it, is written in the Kotlin source at [file]; null when it is
-	 * not there any more.
+	 * not there any more. Without [isExact], a member that is gone leads to its class.
 	 */
 	suspend fun findJavaDeclaration(
 		file: Path,
 		declaration: JavaDeclaration,
 		cancelChecker: ICancelChecker,
+		isExact: Boolean = false,
 	): Location? {
 		val environment = compilationEnvironmentFor(file) ?: return null
-		return context(environment) { findJavaDeclarationIn(file, declaration, cancelChecker) }
+		return context(environment) { findJavaDeclarationIn(file, declaration, cancelChecker, isExact) }
 	}
 
 	override suspend fun expandSelection(params: ExpandSelectionParams): Range {
@@ -407,6 +411,16 @@ class KotlinLanguageServer : ILanguageServer {
 			?.compilationEnvironmentFor(params.file)
 			?.let { context(it) { expandSelectionOf(params) } }
 			?: params.selection
+	}
+
+	override val supportsHover: Boolean
+		get() = true
+
+	override suspend fun hover(params: HoverParams): Hover? {
+		if (!DocumentUtils.isKotlinFile(params.file)) return null
+		return compiler
+			?.compilationEnvironmentFor(params.file)
+			?.let { context(it) { findHoverAt(params) } }
 	}
 
 	override fun formatCode(params: FormatCodeParams?): CodeFormatResult = KotlinCodeFormatter.format(requireNotNull(params).content)

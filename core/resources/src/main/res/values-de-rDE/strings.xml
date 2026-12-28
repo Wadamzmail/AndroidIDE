@@ -1258,4 +1258,19 @@
 	<string name="command_find_files">Dateien suchen</string>
 	<string name="command_dismiss">Schließen</string>
 	<string name="command_open_keymap_file">Tastenbelegungsdatei öffnen</string>
+	<string name="action_quick_documentation">Schnelldokumentation</string>
+	<string name="msg_loading_documentation">Dokumentation wird geladen…</string>
+	<string name="msg_no_documentation">Keine Dokumentation gefunden</string>
+	<string name="doc_section_deprecated">Veraltet:</string>
+	<string name="doc_section_receiver">Empfänger:</string>
+	<string name="doc_section_parameters">Parameter:</string>
+	<string name="doc_section_properties">Eigenschaften:</string>
+	<string name="doc_section_returns">Rückgabe:</string>
+	<string name="doc_section_throws">Löst aus:</string>
+	<string name="doc_section_samples">Beispiele:</string>
+	<string name="doc_section_see_also">Siehe auch:</string>
+	<string name="doc_section_since">Seit:</string>
+	<string name="doc_section_authors">Autor:</string>
+	<string name="idepref_download_library_sources_title">Bibliotheksquellen herunterladen</string>
+	<string name="idepref_download_library_sources_summary">Lädt beim Synchronisieren die Quellen von Bibliotheken für die Schnelldokumentation, und das Javadoc derer ohne Quellen. Benötigt mehr Daten und Speicher.</string>
 </resources>

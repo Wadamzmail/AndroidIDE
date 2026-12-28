@@ -1266,4 +1266,19 @@
 	<string name="command_find_files">Buscar archivos</string>
 	<string name="command_dismiss">Cerrar</string>
 	<string name="command_open_keymap_file">Abrir el archivo de atajos de teclado</string>
+	<string name="action_quick_documentation">Documentación rápida</string>
+	<string name="msg_loading_documentation">Cargando documentación…</string>
+	<string name="msg_no_documentation">No se encontró documentación</string>
+	<string name="doc_section_deprecated">Obsoleto:</string>
+	<string name="doc_section_receiver">Receptor:</string>
+	<string name="doc_section_parameters">Parámetros:</string>
+	<string name="doc_section_properties">Propiedades:</string>
+	<string name="doc_section_returns">Devuelve:</string>
+	<string name="doc_section_throws">Lanza:</string>
+	<string name="doc_section_samples">Ejemplos:</string>
+	<string name="doc_section_see_also">Ver también:</string>
+	<string name="doc_section_since">Desde:</string>
+	<string name="doc_section_authors">Autor:</string>
+	<string name="idepref_download_library_sources_title">Descargar código fuente de bibliotecas</string>
+	<string name="idepref_download_library_sources_summary">Obtiene durante la sincronización el código fuente de las bibliotecas para la documentación rápida, y el Javadoc de las que no lo tienen. Usa más datos y almacenamiento.</string>
 </resources>

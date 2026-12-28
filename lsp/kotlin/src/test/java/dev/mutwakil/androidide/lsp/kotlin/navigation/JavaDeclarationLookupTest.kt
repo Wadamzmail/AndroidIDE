@@ -19,7 +19,7 @@ class JavaDeclarationLookupTest : KtLspTest() {
 	private val server by lazy {
 		mockk<KotlinLanguageServer> {
 			every { compilationEnvironmentFor(any()) } returns env
-			coEvery { findJavaDeclaration(any(), any(), any()) } answers { callOriginal() }
+			coEvery { findJavaDeclaration(any(), any(), any(), any()) } answers { callOriginal() }
 		}
 	}
 
@@ -63,12 +63,13 @@ class JavaDeclarationLookupTest : KtLspTest() {
 		member: String? = null,
 		vararg parameters: String,
 		isMethod: Boolean = true,
+		isExact: Boolean = false,
 	): String? {
 		createSourceFile("User.kt", text)
 		val file = env.sourceRoots.first().resolve("User.kt")
 		val types = if (member == null || !isMethod) null else parameters.toList()
 		val declaration = JavaDeclaration(classes.split('.'), member, types)
-		val location = runBlocking { server.findJavaDeclaration(file, declaration, ICancelChecker.NOOP) } ?: return null
+		val location = runBlocking { server.findJavaDeclaration(file, declaration, ICancelChecker.NOOP, isExact) } ?: return null
 		assertThat(location.file).isEqualTo(file)
 		return text.substring(location.range.start.index).lineSequence().first()
 	}
@@ -121,5 +122,22 @@ class JavaDeclarationLookupTest : KtLspTest() {
 		assertThat(find("User", "deletedSince")).startsWith("User(val name")
 		assertThat(find("User.Deleted", "member")).startsWith("User(val name")
 		assertThat(find("Tools")).startsWith("@file:JvmName")
+	}
+
+	@Test
+	fun `an exact lookup leads to nothing else`() {
+		assertThat(find("User", isExact = true)).startsWith("User(val name")
+		assertThat(find("User", "getName", isExact = true)).startsWith("name: String")
+		assertThat(find("User", "greet", "List", "String[]", isExact = true)).startsWith("greet(names")
+		assertThat(find("User", CONSTRUCTOR, "int", isExact = true)).startsWith("constructor(id")
+		assertThat(find("User", "Companion", isMethod = false, isExact = true)).startsWith("companion object")
+
+		assertThat(find("Tools", "on", "java.sql.Date", isExact = true)).endsWith("= 2")
+		assertThat(find("Tools", "on", "java.time.Date", isExact = true)).isNull()
+		assertThat(find("User", "deletedSince", isExact = true)).isNull()
+		assertThat(find("User", "greet", "long", isExact = true)).isNull()
+		assertThat(find("User", "copy", "String", "boolean", isExact = true)).isNull()
+		assertThat(find("User.Deleted", isExact = true)).isNull()
+		assertThat(find("Tools", isExact = true)).isNull()
 	}
 }

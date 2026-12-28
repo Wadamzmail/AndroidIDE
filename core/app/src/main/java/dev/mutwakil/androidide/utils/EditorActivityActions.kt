@@ -30,6 +30,7 @@ import dev.mutwakil.androidide.actions.build.RunTasksAction
 import dev.mutwakil.androidide.actions.editor.CopyAction
 import dev.mutwakil.androidide.actions.editor.CutAction
 import dev.mutwakil.androidide.actions.editor.ExpandSelectionAction
+import dev.mutwakil.androidide.actions.editor.QuickDocumentationAction
 import dev.mutwakil.androidide.actions.editor.LongSelectAction
 import dev.mutwakil.androidide.actions.editor.PasteAction
 import dev.mutwakil.androidide.actions.editor.SelectAllAction
@@ -92,6 +93,7 @@ class EditorActivityActions {
 			registry.registerAction(LaunchAppAction(context, order++))
 
 			// editor text actions
+			registry.registerAction(QuickDocumentationAction(context, order++))
 			registry.registerAction(ExpandSelectionAction(context, order++))
 			registry.registerAction(SelectAllAction(context, order++))
 			registry.registerAction(LongSelectAction(context, order++))

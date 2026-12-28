@@ -15,6 +15,8 @@ import dev.mutwakil.androidide.lsp.models.DefinitionResult
 import dev.mutwakil.androidide.lsp.models.DiagnosticResult
 import dev.mutwakil.androidide.lsp.models.ExpandSelectionParams
 import dev.mutwakil.androidide.lsp.models.FormatCodeParams
+import dev.mutwakil.androidide.lsp.models.Hover
+import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.lsp.models.MatchLevel
 import dev.mutwakil.androidide.lsp.models.ReferenceParams
 import dev.mutwakil.androidide.lsp.models.ReferenceResult
@@ -40,6 +42,7 @@ import org.eclipse.lsp4j.DocumentFormattingParams
 import org.eclipse.lsp4j.DocumentRangeFormattingParams
 import org.eclipse.lsp4j.FormattingCapabilities
 import org.eclipse.lsp4j.FormattingOptions
+import org.eclipse.lsp4j.HoverCapabilities
 import org.eclipse.lsp4j.InitializeParams
 import org.eclipse.lsp4j.InitializedParams
 import org.eclipse.lsp4j.MessageActionItem
@@ -85,6 +88,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import org.eclipse.lsp4j.CompletionParams as LspCompletionParams
 import org.eclipse.lsp4j.DefinitionParams as LspDefinitionParams
+import org.eclipse.lsp4j.HoverParams as LspHoverParams
 import org.eclipse.lsp4j.ReferenceParams as LspReferenceParams
 import org.eclipse.lsp4j.SignatureHelpParams as LspSignatureHelpParams
 
@@ -205,6 +209,21 @@ class ExternalLanguageServer(
 				}
 			}
 		return result?.toIde() ?: SignatureHelp.empty()
+	}
+
+	override val supportsHover: Boolean
+		get() = true
+
+	override suspend fun hover(params: HoverParams): Hover? {
+		if (!handles(params.file)) return null
+		val lspParams = LspHoverParams(TextDocumentIdentifier(params.file.toLspUri()), params.position.toLsp())
+		val result =
+			withContext(Dispatchers.IO) {
+				request(params.cancelChecker, REQUEST_TIMEOUT_SECONDS, { it.hoverProvider.isEnabled() }) {
+					it.textDocumentService.hover(lspParams)
+				}
+			}
+		return result?.toIde()
 	}
 
 	override suspend fun expandSelection(params: ExpandSelectionParams): Range {
@@ -510,6 +529,7 @@ class ExternalLanguageServer(
 							definition = DefinitionCapabilities()
 							references = ReferencesCapabilities()
 							signatureHelp = SignatureHelpCapabilities()
+							hover = HoverCapabilities(listOf("markdown", "plaintext"), false)
 							formatting = FormattingCapabilities()
 							rangeFormatting = RangeFormattingCapabilities()
 							selectionRange = SelectionRangeCapabilities()

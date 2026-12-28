@@ -25,6 +25,7 @@ import dev.mutwakil.androidide.project.ProjectModelInfo
 import dev.mutwakil.androidide.project.SyncIssue
 import dev.mutwakil.androidide.projects.models.projectDir
 import dev.mutwakil.androidide.tooling.api.IAndroidProject
+import dev.mutwakil.androidide.tooling.api.LibrarySourcesModel
 import dev.mutwakil.androidide.tooling.api.messages.InitializeProjectParams
 import dev.mutwakil.androidide.tooling.api.sync.ProjectSyncHelper
 import dev.mutwakil.androidide.tooling.impl.Main
@@ -199,6 +200,15 @@ object RootModelBuilder :
 
 				if (!success) {
 					throw ModelBuilderException("Failed to acquire sync lock. Unable to write cache.")
+				}
+
+				// Last, so that nothing the IDE needs waits for it. Projects without the model are left out.
+				for (module in ideaModules) {
+					try {
+						controller.findModel(module.gradleProject, LibrarySourcesModel::class.java)
+					} catch (e: Exception) {
+						System.err.println("Could not fetch the library sources of ${module.gradleProject.path}: ${e.message}")
+					}
 				}
 
 				return@action projectCacheFile

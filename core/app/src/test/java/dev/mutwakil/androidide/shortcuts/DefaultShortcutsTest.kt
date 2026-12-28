@@ -4,6 +4,7 @@ import android.app.Application
 import android.view.KeyEvent
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import dev.mutwakil.androidide.actions.editor.QuickDocumentationAction
 import dev.mutwakil.androidide.actions.etc.FindInFileAction
 import dev.mutwakil.androidide.actions.etc.FindInProjectAction
 import dev.mutwakil.androidide.actions.etc.ReplaceInProjectAction
@@ -66,6 +67,7 @@ class DefaultShortcutsTest {
 			editor(ctrlShift(KeyEvent.KEYCODE_F), FindInProjectAction.ID),
 			editor(ctrl(KeyEvent.KEYCODE_F), FindInFileAction.ID),
 			editor(ctrlShift(KeyEvent.KEYCODE_R), ReplaceInProjectAction.ID),
+			editor(ctrl(KeyEvent.KEYCODE_Q), QuickDocumentationAction.ID),
 			main(alt(KeyEvent.KEYCODE_F12), MainScreenCommand.Destination.TERMINAL.commandId),
 			main(ctrlAlt(KeyEvent.KEYCODE_S), MainScreenCommand.Destination.PREFERENCES.commandId),
 			main(ctrl(KeyEvent.KEYCODE_N), MainScreenCommand.Destination.CREATE_PROJECT.commandId),

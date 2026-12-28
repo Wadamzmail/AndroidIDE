@@ -109,7 +109,7 @@ key is pressed.
 | `ide.command.bottomPanel.show` | `tab` (required): `buildOutput`, `appLogs`, `ideLogs`, `diagnostics`, `searchResults` or `git` | Expands the bottom panel on that tab. Collapses it if it is already expanded on that tab. |
 | `ide.command.fileTree.findFiles` | none | Opens the drawer on the file tree and focuses its search. Never closes. |
 | `ide.command.keymap.openFile` | none | Creates the keymap file if missing and opens it in the editor. |
-| `ide.command.dismiss` | none | Closes the innermost thing showing, one per press: editor popups (completion, signature help, diagnostics, text-actions menu), the find-in-file options popup, the find-in-file bar, the file tree search (leaving the drawer open with focus in it), the drawer, the bottom panel. While the drawer is open, the file tree search and the drawer come first, since the drawer covers the editor. Does nothing, and passes the key through, when none is showing. |
+| `ide.command.dismiss` | none | Closes the innermost thing showing, one per press: editor popups (completion, signature help, diagnostics, quick documentation, text-actions menu), the find-in-file options popup, the find-in-file bar, the file tree search (leaving the drawer open with focus in it), the drawer, the bottom panel. While the drawer is open, the file tree search and the drawer come first, since the drawer covers the editor. Does nothing, and passes the key through, when none is showing. |
 | `ide.main.createProject`, `ide.main.openProject`, `ide.main.cloneRepository`, `ide.main.openTerminal`, `ide.main.preferences` | none | What the main screen's buttons do. They work on the main screen only. |
 
 ## Default shortcuts
@@ -121,6 +121,7 @@ key is pressed.
 | Ctrl+F | `ide.editor.find.inFile` | editor |
 | Ctrl+Shift+F | `ide.editor.find.inProject` | editor |
 | Ctrl+Shift+R | `ide.editor.replace.inProject` | editor |
+| Ctrl+Q | `ide.editor.code.actions.quickDocumentation` | editor |
 | Alt+F12 | `ide.editor.sidebar.terminal` | editor |
 | Ctrl+Alt+S | `ide.editor.sidebar.preferences` | editor |
 | Ctrl+N | `ide.main.createProject` | main |

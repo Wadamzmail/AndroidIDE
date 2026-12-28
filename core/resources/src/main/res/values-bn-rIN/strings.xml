@@ -1259,4 +1259,19 @@
 	<string name="command_find_files">ফাইল খুঁজুন</string>
 	<string name="command_dismiss">বন্ধ করুন</string>
 	<string name="command_open_keymap_file">কিম্যাপ ফাইল খুলুন</string>
+	<string name="action_quick_documentation">দ্রুত ডকুমেন্টেশন</string>
+	<string name="msg_loading_documentation">ডকুমেন্টেশন লোড হচ্ছে…</string>
+	<string name="msg_no_documentation">কোনো ডকুমেন্টেশন পাওয়া যায়নি</string>
+	<string name="doc_section_deprecated">অপ্রচলিত:</string>
+	<string name="doc_section_receiver">রিসিভার:</string>
+	<string name="doc_section_parameters">প্যারামিটার:</string>
+	<string name="doc_section_properties">প্রপার্টি:</string>
+	<string name="doc_section_returns">ফেরত দেয়:</string>
+	<string name="doc_section_throws">থ্রো করে:</string>
+	<string name="doc_section_samples">নমুনা:</string>
+	<string name="doc_section_see_also">আরও দেখুন:</string>
+	<string name="doc_section_since">যবে থেকে:</string>
+	<string name="doc_section_authors">লেখক:</string>
+	<string name="idepref_download_library_sources_title">লাইব্রেরির সোর্স ডাউনলোড করুন</string>
+	<string name="idepref_download_library_sources_summary">দ্রুত ডকুমেন্টেশনের জন্য সিঙ্কের সময় লাইব্রেরির সোর্স আনে, আর যেগুলোর সোর্স নেই সেগুলোর Javadoc আনে। বেশি ডেটা ও স্টোরেজ লাগে।</string>
 </resources>

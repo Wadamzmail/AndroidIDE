@@ -5,7 +5,10 @@ import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.DiagnosticItem
 import dev.mutwakil.androidide.lsp.models.DiagnosticResult
 import dev.mutwakil.androidide.lsp.models.DiagnosticSeverity
+import dev.mutwakil.androidide.lsp.models.Documentation
+import dev.mutwakil.androidide.lsp.models.Hover
 import dev.mutwakil.androidide.lsp.models.IndexedTextEdit
+import dev.mutwakil.androidide.lsp.models.MarkdownCode
 import dev.mutwakil.androidide.lsp.models.MarkupContent
 import dev.mutwakil.androidide.lsp.models.MarkupKind
 import dev.mutwakil.androidide.lsp.models.ParameterInformation
@@ -22,6 +25,7 @@ import org.eclipse.lsp4j.CompletionItem as LspCompletionItem
 import org.eclipse.lsp4j.CompletionItemKind as LspCompletionItemKind
 import org.eclipse.lsp4j.Diagnostic as LspDiagnostic
 import org.eclipse.lsp4j.DiagnosticSeverity as LspDiagnosticSeverity
+import org.eclipse.lsp4j.Hover as LspHover
 import org.eclipse.lsp4j.Location as LspLocation
 import org.eclipse.lsp4j.LocationLink as LspLocationLink
 import org.eclipse.lsp4j.MarkupContent as LspMarkupContent
@@ -100,6 +104,30 @@ internal fun LspCompletionItemKind?.toIde(): CompletionItemKind =
 		LspCompletionItemKind.TypeParameter -> CompletionItemKind.TYPE_PARAMETER
 		else -> CompletionItemKind.NONE
 	}
+
+/** More than the popup shows; a server can send any amount. */
+private const val MAX_HOVER_LENGTH = 50_000
+private const val MAX_HOVER_PARTS = 20
+
+/** Servers put the signature into the Markdown themselves, as its first code block. */
+internal fun LspHover.toIde(): Hover? {
+	val contents = contents ?: return null
+	val text =
+		if (contents.isLeft) {
+			contents.left.orEmpty().take(MAX_HOVER_PARTS).joinToString("\n\n") { part ->
+				if (part.isLeft) part.left.take(MAX_HOVER_LENGTH) else fenced(part.right.value, part.right.language)
+			}
+		} else {
+			val markup = contents.right
+			if (markup.kind == "markdown") markup.value.take(MAX_HOVER_LENGTH) else fenced(markup.value, language = null)
+		}
+	return Hover(signature = "", language = "", documentation = Documentation(text.trim())).takeUnless { it.isEmpty }
+}
+
+private fun fenced(
+	text: String?,
+	language: String?,
+): String = if (text.isNullOrBlank()) "" else MarkdownCode.block(text.take(MAX_HOVER_LENGTH), language.orEmpty())
 
 internal fun LspSignatureHelp.toIde(): SignatureHelp =
 	SignatureHelp(

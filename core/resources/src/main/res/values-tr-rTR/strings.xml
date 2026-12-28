@@ -1258,4 +1258,19 @@
 	<string name="command_find_files">Dosya bul</string>
 	<string name="command_dismiss">Kapat</string>
 	<string name="command_open_keymap_file">Klavye kısayolları dosyasını aç</string>
+	<string name="action_quick_documentation">Hızlı belgeler</string>
+	<string name="msg_loading_documentation">Belgeler yükleniyor…</string>
+	<string name="msg_no_documentation">Belge bulunamadı</string>
+	<string name="doc_section_deprecated">Kullanımdan kaldırıldı:</string>
+	<string name="doc_section_receiver">Alıcı:</string>
+	<string name="doc_section_parameters">Parametreler:</string>
+	<string name="doc_section_properties">Özellikler:</string>
+	<string name="doc_section_returns">Döndürür:</string>
+	<string name="doc_section_throws">Fırlatır:</string>
+	<string name="doc_section_samples">Örnekler:</string>
+	<string name="doc_section_see_also">Ayrıca bkz.:</string>
+	<string name="doc_section_since">Sürüm:</string>
+	<string name="doc_section_authors">Yazar:</string>
+	<string name="idepref_download_library_sources_title">Kütüphane kaynaklarını indir</string>
+	<string name="idepref_download_library_sources_summary">Eşitleme sırasında hızlı belgeler için kütüphanelerin kaynaklarını, kaynağı olmayanların da Javadoc dosyalarını getirir. Daha fazla veri ve depolama kullanır.</string>
 </resources>

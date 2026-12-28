@@ -1267,4 +1267,19 @@ Dernier projet ouvert : \n%s</string>
 	<string name="command_find_files">Rechercher des fichiers</string>
 	<string name="command_dismiss">Fermer</string>
 	<string name="command_open_keymap_file">Ouvrir le fichier des raccourcis clavier</string>
+	<string name="action_quick_documentation">Documentation rapide</string>
+	<string name="msg_loading_documentation">Chargement de la documentation…</string>
+	<string name="msg_no_documentation">Aucune documentation trouvée</string>
+	<string name="doc_section_deprecated">Obsolète :</string>
+	<string name="doc_section_receiver">Récepteur :</string>
+	<string name="doc_section_parameters">Paramètres :</string>
+	<string name="doc_section_properties">Propriétés :</string>
+	<string name="doc_section_returns">Renvoie :</string>
+	<string name="doc_section_throws">Lève :</string>
+	<string name="doc_section_samples">Exemples :</string>
+	<string name="doc_section_see_also">Voir aussi :</string>
+	<string name="doc_section_since">Depuis :</string>
+	<string name="doc_section_authors">Auteur :</string>
+	<string name="idepref_download_library_sources_title">Télécharger les sources des bibliothèques</string>
+	<string name="idepref_download_library_sources_summary">Récupère pendant la synchronisation les sources des bibliothèques pour la documentation rapide, et le Javadoc de celles qui n’en ont pas. Utilise plus de données et de stockage.</string>
 </resources>

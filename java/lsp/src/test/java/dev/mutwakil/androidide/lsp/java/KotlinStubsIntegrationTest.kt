@@ -150,7 +150,7 @@ class KotlinStubsIntegrationTest {
 		val server = JavaLSPTest.server
 		try {
 			server.kotlinDefinitionFinder =
-				KotlinDefinitionFinder { definition, _ ->
+				KotlinDefinitionFinder { definition, _, _ ->
 					asked = definition
 					answer
 				}

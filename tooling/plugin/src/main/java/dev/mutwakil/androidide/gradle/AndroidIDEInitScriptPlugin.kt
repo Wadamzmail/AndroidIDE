@@ -18,6 +18,7 @@
 package dev.mutwakil.androidide.gradle
 
 import dev.mutwakil.androidide.buildinfo.BuildInfo
+import dev.mutwakil.androidide.tooling.api.LibrarySourcesConfig.PROPERTY_DOWNLOAD_SOURCES
 import dev.mutwakil.androidide.tooling.api.LogSenderConfig._PROPERTY_IS_TEST_ENV
 import dev.mutwakil.androidide.tooling.api.LogSenderConfig._PROPERTY_MAVEN_LOCAL_REPOSITORY
 import org.gradle.StartParameter
@@ -61,6 +62,12 @@ class AndroidIDEInitScriptPlugin : Plugin<Gradle> {
         }
 
         repositories.addDependencyRepositories(rootProject.gradle.startParameter)
+      }
+    }
+
+    if (target.startParameter.projectProperties[PROPERTY_DOWNLOAD_SOURCES].toBoolean()) {
+      target.projectsLoaded { gradle ->
+        gradle.rootProject.allprojects { it.pluginManager.apply(LibrarySourcesPlugin::class.java) }
       }
     }
 

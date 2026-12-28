@@ -1250,4 +1250,19 @@
 	<string name="command_find_files">查找文件</string>
 	<string name="command_dismiss">关闭</string>
 	<string name="command_open_keymap_file">打开快捷键文件</string>
+	<string name="action_quick_documentation">快速文档</string>
+	<string name="msg_loading_documentation">正在加载文档…</string>
+	<string name="msg_no_documentation">未找到文档</string>
+	<string name="doc_section_deprecated">已弃用：</string>
+	<string name="doc_section_receiver">接收者：</string>
+	<string name="doc_section_parameters">参数：</string>
+	<string name="doc_section_properties">属性：</string>
+	<string name="doc_section_returns">返回：</string>
+	<string name="doc_section_throws">抛出：</string>
+	<string name="doc_section_samples">示例：</string>
+	<string name="doc_section_see_also">另请参阅：</string>
+	<string name="doc_section_since">自版本：</string>
+	<string name="doc_section_authors">作者：</string>
+	<string name="idepref_download_library_sources_title">下载库源码</string>
+	<string name="idepref_download_library_sources_summary">同步时获取库的源码，供快速文档使用；没有源码的库则获取其 Javadoc。会占用更多流量和存储空间。</string>
 </resources>

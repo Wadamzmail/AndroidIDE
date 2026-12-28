@@ -23,6 +23,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -45,6 +46,7 @@ import dev.mutwakil.androidide.editor.snippets.AbstractSnippetVariableResolver
 import dev.mutwakil.androidide.editor.snippets.FileVariableResolver
 import dev.mutwakil.androidide.editor.snippets.WorkspaceVariableResolver
 import dev.mutwakil.androidide.editor.ui.IDEEditor.Companion.LARGE_FILE_LINE_THRESHOLD
+import dev.mutwakil.androidide.editor.ui.hover.HoverWindow
 import dev.mutwakil.androidide.eventbus.events.editor.ChangeType
 import dev.mutwakil.androidide.eventbus.events.editor.ColorSchemeInvalidatedEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentChangeEvent
@@ -60,6 +62,8 @@ import dev.mutwakil.androidide.lsp.models.Command
 import dev.mutwakil.androidide.lsp.models.DefinitionParams
 import dev.mutwakil.androidide.lsp.models.DefinitionResult
 import dev.mutwakil.androidide.lsp.models.ExpandSelectionParams
+import dev.mutwakil.androidide.lsp.models.Hover
+import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.lsp.models.ReferenceParams
 import dev.mutwakil.androidide.lsp.models.ReferenceResult
 import dev.mutwakil.androidide.lsp.models.ShowDocumentParams
@@ -77,6 +81,8 @@ import dev.mutwakil.androidide.tasks.doAsyncWithProgress
 import dev.mutwakil.androidide.utils.DocumentUtils
 import dev.mutwakil.androidide.utils.flashError
 import io.github.rosemoe.sora.event.ContentChangeEvent
+import io.github.rosemoe.sora.event.EditorMotionEvent
+import io.github.rosemoe.sora.event.HoverEvent
 import io.github.rosemoe.sora.lang.diagnostic.DiagnosticRegion
 import io.github.rosemoe.sora.event.SelectionChangeEvent
 import io.github.rosemoe.sora.lang.EmptyLanguage
@@ -95,6 +101,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -130,6 +137,14 @@ open class IDEEditor @JvmOverloads constructor(
 	private var _actionsMenu: EditorActionsMenu? = null
 	private var _signatureHelpWindow: SignatureHelpWindow? = null
 	private var _diagnosticWindow: DiagnosticWindow? = null
+	private var _hoverWindow: HoverWindow? = null
+	private var documentationRequest: Job? = null
+
+	/** Closes the documentation once the pointer is neither on the name nor on the window. */
+	private var pointerLeave: Job? = null
+
+	/** The name whose documentation the mouse opened; null when the user asked for it by other means. */
+	private var pointerName: Pair<Int, Int>? = null
 	private var fileVersion = AtomicInteger(0)
 	private val documentChangeMutex = Mutex()
 
@@ -143,7 +158,7 @@ open class IDEEditor @JvmOverloads constructor(
 		val languageClient = languageClient ?: return@Runnable
 		val cursor = this.cursor ?: return@Runnable
 
-		if (cursor.isSelected || _signatureHelpWindow?.isShowing == true) {
+		if (cursor.isSelected || _signatureHelpWindow?.isShowing == true || _hoverWindow?.isShowing == true) {
 			return@Runnable
 		}
 
@@ -212,6 +227,8 @@ open class IDEEditor @JvmOverloads constructor(
 	companion object {
 
 		private const val SELECTION_CHANGE_DELAY = 500L
+		private const val POINTER_HOVER_DELAY = 600L
+		private const val POINTER_LEAVE_DELAY = 300L
 		private const val LARGE_FILE_LINE_THRESHOLD = 10000
 
 		internal val log = LoggerFactory.getLogger(IDEEditor::class.java)
@@ -423,6 +440,133 @@ open class IDEEditor @JvmOverloads constructor(
 		}?.logError("definition request")
 	}
 
+	override fun quickDocumentation() {
+		// The start of a selection is inside the selected name; its end can be past it.
+		requestDocumentation(cursorLSPRange.start, name = null)
+	}
+
+	/**
+	 * Fetches the documentation of the name at [position] in the background, while a small window says so.
+	 * Closing that window cancels the request. [name] is the one a mouse rests on, null if the user asked.
+	 */
+	private fun requestDocumentation(
+		position: Position,
+		name: Pair<Int, Int>?,
+	) {
+		documentationRequest?.cancel()
+		val languageServer = this.languageServer?.takeIf { it.supportsHover } ?: return
+		val file = file ?: return
+		if (isReleased) return
+		val textVersion = text.documentVersion
+
+		documentationRequest =
+			editorScope.launch {
+				if (name != null) delay(POINTER_HOVER_DELAY)
+				val request = coroutineContext[Job]
+				val window =
+					withContext(Dispatchers.Main) {
+						// What the user opened is not covered by a window that merely follows the pointer.
+						if (isReleased || isOutdated(file, textVersion) || (name != null && isShowingPopupWindow)) return@withContext null
+						ensureWindowsDismissed()
+						// A window beside a caret that is scrolled away would have no place.
+						if (name == null) ensurePositionVisible(position.line, position.column, true)
+						pointerName = name
+						val window = _hoverWindow ?: newHoverWindow()
+						window.showMessage(string.msg_loading_documentation, position)
+						window.onDismiss = { request?.cancel() }
+						window
+					} ?: return@launch
+				val hover = requestHover(languageServer, HoverParams(file.toPath(), position, JobCancelChecker(request)))
+				withContext(Dispatchers.Main) {
+					if (isReleased || !window.isShowing) return@withContext
+					window.onDismiss = null
+					if (isOutdated(file, textVersion)) {
+						window.dismiss()
+						return@withContext
+					}
+					if (hover == null) window.showMessage(string.msg_no_documentation, position) else window.show(hover, position)
+				}
+			}.logError("hover request")
+	}
+
+	private fun newHoverWindow(): HoverWindow =
+		HoverWindow(this).also {
+			it.onPointerLeave = ::leavePointer
+			_hoverWindow = it
+		}
+
+	/** Leaving the name can mean entering the window, to scroll it, and the other way round. */
+	private fun leavePointer() {
+		if (pointerName == null) return
+		pointerLeave?.cancel()
+		pointerLeave =
+			editorScope.launch(Dispatchers.Main) {
+				delay(POINTER_LEAVE_DELAY)
+				if (pointerName != null && _hoverWindow?.isPointerInside == false) dismissDocumentation()
+			}
+	}
+
+	private suspend fun requestHover(
+		languageServer: ILanguageServer,
+		params: HoverParams,
+	): Hover? =
+		safeGet("hover request") {
+			// Else the server could answer for the text before the last edit, whose positions differ.
+			lastDocumentChange?.join()
+			eventDispatcher.awaitDispatched()
+			languageServer.hover(params)
+		}
+
+	private fun isOutdated(
+		file: File,
+		textVersion: Long,
+	): Boolean = this.file != file || text.documentVersion != textVersion
+
+	internal val isShowingDocumentation: Boolean
+		get() = _hoverWindow?.isShowing == true
+
+	/** Closes the documentation, and tells whether there was any to close. */
+	fun dismissDocumentation(): Boolean {
+		if (!isShowingDocumentation) return false
+		_hoverWindow?.dismiss()
+		return true
+	}
+
+	/** Shows the documentation of the name a mouse rests on, until it moves to another place. */
+	private fun onPointerHover(event: HoverEvent) {
+		pointerLeave?.cancel()
+		if (isShowingDocumentation) {
+			if (pointerName == null) return
+			if (event.causingEvent.actionMasked == MotionEvent.ACTION_HOVER_EXIT) {
+				leavePointer()
+				return
+			}
+			if (pointerName == nameAt(event)) return
+			_hoverWindow?.dismiss()
+		}
+		documentationRequest?.cancel()
+		if (event.causingEvent.actionMasked == MotionEvent.ACTION_HOVER_EXIT) return
+		val name = nameAt(event) ?: return
+		requestDocumentation(Position(event.line, event.column, event.index), name)
+	}
+
+	/** The line and the start column of the name under the pointer. */
+	private fun nameAt(event: HoverEvent): Pair<Int, Int>? {
+		if (event.motionRegion != EditorMotionEvent.REGION_TEXT) return null
+		return nameStartAt(event.line, event.column)?.let { event.line to it }
+	}
+
+	private fun nameStartAt(
+		line: Int,
+		column: Int,
+	): Int? {
+		val text = text.getLine(line)
+		if (column >= text.length || !Character.isJavaIdentifierPart(text[column])) return null
+		var start = column
+		while (start > 0 && Character.isJavaIdentifierPart(text[start - 1])) start--
+		return start
+	}
+
 	override fun findReferences() {
 		if (isReleased) {
 			return
@@ -471,6 +615,7 @@ open class IDEEditor @JvmOverloads constructor(
 	val isShowingPopupWindow: Boolean
 		get() =
 			_diagnosticWindow?.isShowing == true ||
+				_hoverWindow?.isShowing == true ||
 				_signatureHelpWindow?.isShowing == true ||
 				_actionsMenu?.isShowing == true ||
 				getComponent(EditorAutoCompletion::class.java).isShowing
@@ -482,6 +627,10 @@ open class IDEEditor @JvmOverloads constructor(
 
 		if (_signatureHelpWindow?.isShowing == true) {
 			_signatureHelpWindow?.dismiss()
+		}
+
+		if (_hoverWindow?.isShowing == true) {
+			_hoverWindow?.dismiss()
 		}
 
 		if (_actionsMenu?.isShowing == true) {
@@ -501,6 +650,10 @@ open class IDEEditor @JvmOverloads constructor(
 
 		if (_signatureHelpWindow?.isShowing == true) {
 			_signatureHelpWindow?.dismiss()
+		}
+
+		if (_hoverWindow?.isShowing == true) {
+			_hoverWindow?.dismiss()
 		}
 
 		if (_actionsMenu?.isShowing == true) {
@@ -619,6 +772,7 @@ open class IDEEditor @JvmOverloads constructor(
 		_actionsMenu = null
 		_signatureHelpWindow = null
 		_diagnosticWindow = null
+		_hoverWindow = null
 
 		languageServer = null
 		languageClient = null
@@ -941,6 +1095,8 @@ open class IDEEditor @JvmOverloads constructor(
 				checkForSignatureHelp(event)
 			}
 		}
+
+		subscribeEvent(HoverEvent::class.java) { event, _ -> if (!isReleased) onPointerHover(event) }
 
 		subscribeEvent(SelectionChangeEvent::class.java) { _, _ ->
 			if (isReleased) {

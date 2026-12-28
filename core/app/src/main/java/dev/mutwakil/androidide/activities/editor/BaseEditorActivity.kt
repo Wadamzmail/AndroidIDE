@@ -281,6 +281,9 @@ abstract class BaseEditorActivity :
 			override fun handleOnBackPressed() {
 				if (binding.root.isDrawerOpen(GravityCompat.START)) {
 					binding.root.closeDrawer(GravityCompat.START)
+				} else if (provideCurrentEditor()?.editor?.dismissDocumentation() == true) {
+					// The popup can show above a half expanded sheet.
+					return
 				} else if (bottomSheetViewModel.sheetState.value.sheetState != BottomSheetBehavior.STATE_COLLAPSED) {
 					bottomSheetViewModel.setSheetState(BottomSheetBehavior.STATE_COLLAPSED)
 				} else if (binding.swipeReveal.isOpen) {

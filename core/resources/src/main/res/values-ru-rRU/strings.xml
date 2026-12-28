@@ -1274,4 +1274,19 @@
 	<string name="command_find_files">Найти файлы</string>
 	<string name="command_dismiss">Закрыть</string>
 	<string name="command_open_keymap_file">Открыть файл сочетаний клавиш</string>
+	<string name="action_quick_documentation">Быстрая документация</string>
+	<string name="msg_loading_documentation">Загрузка документации…</string>
+	<string name="msg_no_documentation">Документация не найдена</string>
+	<string name="doc_section_deprecated">Устарело:</string>
+	<string name="doc_section_receiver">Получатель:</string>
+	<string name="doc_section_parameters">Параметры:</string>
+	<string name="doc_section_properties">Свойства:</string>
+	<string name="doc_section_returns">Возвращает:</string>
+	<string name="doc_section_throws">Бросает:</string>
+	<string name="doc_section_samples">Примеры:</string>
+	<string name="doc_section_see_also">См. также:</string>
+	<string name="doc_section_since">Начиная с:</string>
+	<string name="doc_section_authors">Автор:</string>
+	<string name="idepref_download_library_sources_title">Скачивать исходники библиотек</string>
+	<string name="idepref_download_library_sources_summary">При синхронизации загружает исходники библиотек для быстрой документации, а для библиотек без исходников их Javadoc. Расходует больше трафика и памяти.</string>
 </resources>

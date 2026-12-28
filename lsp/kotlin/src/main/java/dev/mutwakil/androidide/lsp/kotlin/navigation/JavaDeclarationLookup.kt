@@ -17,6 +17,10 @@ import org.jetbrains.kotlin.com.intellij.psi.PsiClassType
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.com.intellij.psi.PsiMethod
 import org.jetbrains.kotlin.com.intellij.psi.PsiType
+import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtConstructor
+import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 
@@ -31,12 +35,16 @@ private val logger = LoggerFactory.getLogger("JavaDeclarationLookup")
  * A member the compiler made up leads to what it was made for: a data class's `copy` to the primary
  * constructor, one the source no longer has or a default constructor to the class. Null when
  * the file has no such class, or could not be analyzed.
+ *
+ * With [isExact], only the declaration itself will do, else null: what is said about it must not be
+ * about another one. A default constructor is still its class, which is where it is documented.
  */
 context(env: AbstractCompilationEnvironment)
 internal suspend fun findJavaDeclarationIn(
 	file: Path,
 	declaration: JavaDeclaration,
 	cancelChecker: ICancelChecker,
+	isExact: Boolean = false,
 ): Location? =
 	try {
 		retryingOnPreemption(cancelChecker, "Java declaration lookup in $file") { checker ->
@@ -54,8 +62,13 @@ internal suspend fun findJavaDeclarationIn(
 					val found = classes.filterNotNull()
 					val member = if (found.size == declaration.classNames.size) findMember(found.last(), declaration) else null
 
+					if (isExact) {
+						if (found.size != declaration.classNames.size) return@analyzing null
+						val target = if (declaration.memberName == null) found.last() else member
+						return@analyzing target?.takeIf { it.isExactly(declaration) }?.kotlinOrigin()?.takeIf { declaration.isDeclaredAs(it) }?.let(::locationOfPsi)
+					}
 					(listOfNotNull(member) + found.asReversed())
-						.firstNotNullOfOrNull { light -> (light as? KtLightElement<*, *>)?.kotlinOrigin?.let(::locationOfPsi) }
+						.firstNotNullOfOrNull { light -> light.kotlinOrigin()?.let(::locationOfPsi) }
 						// A facade has no declaration of its own.
 						?: Location(file, Range(Position(0, 0, 0), Position(0, 0, 0)))
 				}
@@ -69,6 +82,32 @@ internal suspend fun findJavaDeclarationIn(
 		}
 		null
 	}
+
+private fun PsiElement.kotlinOrigin(): KtDeclaration? = (this as? KtLightElement<*, *>)?.kotlinOrigin as? KtDeclaration
+
+private fun PsiElement.isExactly(declaration: JavaDeclaration): Boolean {
+	val wanted = declaration.parameterTypes ?: return true
+	val types = (this as? PsiMethod)?.parameterList?.parameters?.map { typeName(it.type) } ?: return false
+	return types.size == wanted.size && types.indices.all { isSameType(types[it], wanted[it]) }
+}
+
+/** Whether they are equal, as far as the one that is not resolved tells. */
+private fun isSameType(
+	type: String,
+	other: String,
+): Boolean = type == other || type.endsWith(".$other") || other.endsWith(".$type")
+
+/** False for what the compiler made for [origin], such as a data class's `copy` for its constructor. */
+private fun JavaDeclaration.isDeclaredAs(origin: KtDeclaration): Boolean {
+	val isConstructor = memberName == JavaDeclaration.CONSTRUCTOR
+	return when (origin) {
+		// A field holds an object, such as `Companion`.
+		is KtObjectDeclaration -> true
+		is KtClassOrObject -> memberName == null || isConstructor
+		is KtConstructor<*> -> isConstructor
+		else -> true
+	}
+}
 
 private fun findMember(
 	cls: PsiClass,
