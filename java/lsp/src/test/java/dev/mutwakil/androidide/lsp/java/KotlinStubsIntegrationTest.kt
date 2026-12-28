@@ -2,9 +2,18 @@ package dev.mutwakil.androidide.lsp.java
 
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.lsp.java.compiler.SourceFileObject
+import dev.mutwakil.androidide.lsp.java.providers.definition.KotlinDefinition
+import dev.mutwakil.androidide.lsp.java.providers.definition.KotlinDefinitionFinder
+import dev.mutwakil.androidide.lsp.models.DefinitionParams
+import dev.mutwakil.androidide.lsp.models.JavaDeclaration
+import dev.mutwakil.androidide.models.Location
+import dev.mutwakil.androidide.models.Position
+import dev.mutwakil.androidide.models.Range
+import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.api.ModuleProject
 import dev.mutwakil.androidide.projects.models.ArtifactScope
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -122,5 +131,64 @@ class KotlinStubsIntegrationTest {
 				.findNode("stubs")!!
 				.children.keys,
 		).containsExactly("ZebraFromKotlin")
+	}
+
+	/** What the Kotlin side is asked for when the definition at the `|` of a method body is requested. */
+	private fun kotlinDefinition(marked: String): KotlinDefinition? {
+		// The list holds the sources of the modules `:app` depends on too.
+		val sibling =
+			app.compileJavaSourceClasses
+				.allSources()
+				.map { it.file }
+				.first { it.startsWith(app.projectDirPath) }
+		val file = sibling.resolveSibling("UsesKotlin.java").toFile()
+		val source = "package com.itsaky.test.app;\nclass UsesKotlin {\nvoid f() { $marked }\n}"
+		val column = source.lines()[2].indexOf('|')
+		var asked: KotlinDefinition? = null
+		val answer = Location(File("User.kt").toPath(), Range.pointRange(0, 0))
+		file.writeText(source.replace("|", ""))
+		val server = JavaLSPTest.server
+		try {
+			server.kotlinDefinitionFinder =
+				KotlinDefinitionFinder { definition, _ ->
+					asked = definition
+					answer
+				}
+			val params = DefinitionParams(file.toPath(), Position(2, column), ICancelChecker.NOOP)
+			val result = runBlocking { server.findDefinition(params) }
+			if (asked != null) assertThat(result.locations).containsExactly(answer)
+			return asked
+		} finally {
+			server.kotlinDefinitionFinder = null
+			file.delete()
+		}
+	}
+
+	@Test
+	fun `a definition in a stub is asked of Kotlin, naming the member`() {
+		val stub =
+			app.writeStub(
+				"User",
+				"""
+				public static final int LIMIT = 1;
+				public User(int id) {}
+				public <T> void put(T key, java.util.List<String> all, int[] ids, String... rest) {}
+				public static class Address {}
+				""",
+			)
+
+		fun assertAsked(
+			code: String,
+			classes: List<String>,
+			member: String? = null,
+			parameters: List<String>? = null,
+		) = assertThat(kotlinDefinition(code)).isEqualTo(KotlinDefinition(stub.toPath(), JavaDeclaration(classes, member, parameters)))
+
+		assertAsked("int i = stubs.User.LI|MIT;", listOf("User"), "LIMIT")
+		assertAsked("stubs.User u = null; u.pu|t(1, null, null);", listOf("User"), "put", listOf("T", "java.util.List", "int[]", "java.lang.String[]"))
+		assertAsked("stubs.User u = null; u.pu|t(1);", listOf("User"), "put")
+		assertAsked("stubs.User u = null; u.miss|ing();", listOf("User"), "missing")
+		assertAsked("stubs.User.Addr|ess a = null;", listOf("User", "Address"))
+		assertThat(kotlinDefinition("int local = 1; int b = loc|al;")).isNull()
 	}
 }

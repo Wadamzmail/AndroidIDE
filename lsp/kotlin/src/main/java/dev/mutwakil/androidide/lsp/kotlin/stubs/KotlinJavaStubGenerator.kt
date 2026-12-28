@@ -137,7 +137,8 @@ internal object KotlinJavaStubGenerator {
 		return KotlinJavaStubResult.Generated(sourceHash, stubs, hasUnresolvedTypes)
 	}
 
-	private fun lightClasses(file: KtFile): Sequence<PsiClass> {
+	/** The classes Java sees in [file]. Call it in an analysis session of the file. */
+	internal fun lightClasses(file: KtFile): Sequence<PsiClass> {
 		val support = KotlinAsJavaSupport.getInstance(file.project)
 		val classes =
 			file.declarations
