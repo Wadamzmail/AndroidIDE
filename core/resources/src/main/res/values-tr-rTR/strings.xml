@@ -1272,5 +1272,5 @@
 	<string name="doc_section_since">Sürüm:</string>
 	<string name="doc_section_authors">Yazar:</string>
 	<string name="idepref_download_library_sources_title">Kütüphane kaynaklarını indir</string>
-	<string name="idepref_download_library_sources_summary">Hızlı belgeler için eşitleme sırasında kütüphanelerin kaynaklarını, yoksa Javadoc dosyalarını getirir. Daha fazla veri ve depolama kullanır.</string>
+	<string name="idepref_download_library_sources_summary">Eşitleme sırasında hızlı belgeler için kütüphanelerin kaynaklarını, kaynağı olmayanların da Javadoc dosyalarını getirir. Daha fazla veri ve depolama kullanır.</string>
 </resources>

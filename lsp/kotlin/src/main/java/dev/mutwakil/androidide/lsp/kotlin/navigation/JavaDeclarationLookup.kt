@@ -88,8 +88,14 @@ private fun PsiElement.kotlinOrigin(): KtDeclaration? = (this as? KtLightElement
 private fun PsiElement.isExactly(declaration: JavaDeclaration): Boolean {
 	val wanted = declaration.parameterTypes ?: return true
 	val types = (this as? PsiMethod)?.parameterList?.parameters?.map { typeName(it.type) } ?: return false
-	return types.size == wanted.size && types.indices.all { likeness(types[it], wanted[it]) > 0 }
+	return types.size == wanted.size && types.indices.all { isSameType(types[it], wanted[it]) }
 }
+
+/** Whether they are equal, as far as the one that is not resolved tells. */
+private fun isSameType(
+	type: String,
+	other: String,
+): Boolean = type == other || type.endsWith(".$other") || other.endsWith(".$type")
 
 /** False for what the compiler made for [origin], such as a data class's `copy` for its constructor. */
 private fun JavaDeclaration.isDeclaredAs(origin: KtDeclaration): Boolean {

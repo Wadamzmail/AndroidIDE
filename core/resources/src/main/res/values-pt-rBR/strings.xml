@@ -1280,5 +1280,5 @@
 	<string name="doc_section_since">Desde:</string>
 	<string name="doc_section_authors">Autor:</string>
 	<string name="idepref_download_library_sources_title">Baixar fontes das bibliotecas</string>
-	<string name="idepref_download_library_sources_summary">Busca durante a sincronização as fontes das bibliotecas, ou o Javadoc quando não há fontes, para a documentação rápida. Usa mais dados e armazenamento.</string>
+	<string name="idepref_download_library_sources_summary">Busca durante a sincronização as fontes das bibliotecas para a documentação rápida, e o Javadoc das que não têm fontes. Usa mais dados e armazenamento.</string>
 </resources>

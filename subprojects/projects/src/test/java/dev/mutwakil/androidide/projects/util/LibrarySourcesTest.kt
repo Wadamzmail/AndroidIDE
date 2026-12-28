@@ -91,13 +91,16 @@ class LibrarySourcesTest {
 	fun `a source file that is gone by the time it is read is left out`() {
 		val file = File(sdk, "sources/android-36/a/B.java").apply { parentFile!!.mkdirs() }
 		file.writeText("36")
-		val found = sources.find(File(sdk, "platforms/android-36/android.jar"), "a/B.class", "B")
+		var isListed = false
+		// This runs after the directory is listed and before the file is opened.
+		val found =
+			sources.find(File(sdk, "platforms/android-36/android.jar"), "a/B.class", "B") {
+				isListed = true
+				file.delete()
+			}
 
-		// Unreadable even for root, unlike a file without permissions.
-		val lister = found.iterator()
-		file.delete()
-
-		assertThat(lister.asSequence().toList()).isEmpty()
+		assertThat(found.toList()).isEmpty()
+		assertThat(isListed).isTrue()
 	}
 
 	@Test

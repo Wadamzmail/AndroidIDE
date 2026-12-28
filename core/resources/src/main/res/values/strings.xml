@@ -1380,5 +1380,5 @@
 	<string name="doc_section_since">Since:</string>
 	<string name="doc_section_authors">Author:</string>
 	<string name="idepref_download_library_sources_title">Download library sources</string>
-	<string name="idepref_download_library_sources_summary">Fetches the sources of libraries during a sync, or their Javadoc if they have none, for quick documentation. Uses more data and storage.</string>
+	<string name="idepref_download_library_sources_summary">Fetches the sources of libraries during a sync, for quick documentation, and the Javadoc of those without sources. Uses more data and storage.</string>
 </resources>

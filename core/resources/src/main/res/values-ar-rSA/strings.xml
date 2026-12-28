@@ -1304,5 +1304,5 @@
 	<string name="doc_section_since">منذ:</string>
 	<string name="doc_section_authors">المؤلف:</string>
 	<string name="idepref_download_library_sources_title">تنزيل مصادر المكتبات</string>
-	<string name="idepref_download_library_sources_summary">يجلب مصادر المكتبات أثناء المزامنة، أو Javadoc لما ليس له مصادر، من أجل التوثيق السريع. يستهلك بيانات ومساحة أكثر.</string>
+	<string name="idepref_download_library_sources_summary">يجلب مصادر المكتبات أثناء المزامنة من أجل التوثيق السريع، وJavadoc لما ليس له مصادر. يستهلك بيانات ومساحة أكثر.</string>
 </resources>

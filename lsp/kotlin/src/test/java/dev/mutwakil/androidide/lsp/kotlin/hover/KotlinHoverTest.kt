@@ -6,6 +6,8 @@ import dev.mutwakil.androidide.lsp.models.Hover
 import dev.mutwakil.androidide.lsp.models.SectionKind
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.util.LibrarySource
+import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.junit.Test
 
 class KotlinHoverTest : KtLspTest() {
@@ -158,6 +160,29 @@ class KotlinHoverTest : KtLspTest() {
 			"package kotlin.collections\n/** With index. */\nfun <T, R> Iterable<T>.map(transform: (Int, T) -> R): List<R> = TODO()\n" +
 				"/** Each. */\npublic inline fun <T, R> Iterable<T>.map(transform: (T) -> R): List<R> = TODO()"
 		assertThat(documentationOf("val a = listOf(1).ma|p { it }", "Map.kt", map)).isEqualTo("Each.")
+	}
+
+	@Test
+	fun `a definitely non-null parameter is matched`() {
+		val source = "package kotlin.collections\n/** Adds. */\nfun <T> MutableCollection<in T & Any>.plusAssign(element: T & Any) {}"
+		val file = KtPsiFactory(env.project).createFile(source)
+		val written = file.declarations.filterIsInstance<KtNamedFunction>().single().valueParameters.single().typeReference!!.typeElement
+		val main = createSourceFile("NonNull.kt", "package nonnull\nfun <T> f(value: T & Any, other: String) {}")
+		val function = main.declarations.filterIsInstance<KtNamedFunction>().single()
+
+		analyze(main) {
+			val docs = DeclarationDocs(env.project, { _, _, _ -> emptySequence() }, ICancelChecker.NOOP)
+			val (value, other) = function.symbol.valueParameters.map { it.returnType }
+			assertThat(docs.isWrittenAs(value, written)).isTrue()
+			assertThat(docs.isWrittenAs(other, written)).isFalse()
+		}
+	}
+
+	@Test
+	fun `Kotlin itself sees a tag inside a pre element`() {
+		val file = KtPsiFactory(env.project).createFile("/**\n * <pre>\n * @param a b\n * </pre>\n */\nfun f(a: Int) {}")
+
+		assertThat(file.declarations.single().docComment!!.getDefaultSection().findTagsByName("param")).hasSize(1)
 	}
 
 	@Test

@@ -464,6 +464,8 @@ open class IDEEditor @JvmOverloads constructor(
 						// What the user opened is not covered by a window that merely follows the pointer.
 						if (isReleased || (name != null && isShowingPopupWindow)) return@withContext null
 						ensureWindowsDismissed()
+						// A window beside a caret that is scrolled away would have no place.
+						if (name == null) ensurePositionVisible(position.line, position.column, true)
 						pointerName = name
 						val window = _hoverWindow ?: HoverWindow(this@IDEEditor).also { _hoverWindow = it }
 						window.showMessage(string.msg_loading_documentation, position)

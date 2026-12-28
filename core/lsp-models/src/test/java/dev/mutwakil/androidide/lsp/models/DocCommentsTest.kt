@@ -174,6 +174,21 @@ class DocCommentsTest {
 	}
 
 	@Test
+	fun `preformatted text without asterisks keeps its indentation`() {
+		val doc = javadoc("/** <pre>\n    first\n      last\n    </pre> */")
+
+		assertThat(doc.description).isEqualTo("```\n\n    first\n      last\n```")
+	}
+
+	@Test(timeout = 5_000)
+	fun `broken markup of any length is read in one pass`() {
+		for (markup in listOf("{@code ", "{@x ", "{@linkplain a ", "{", "<pre>", "<br>", "<ul><li>", "<code>")) {
+			javadoc(markup.repeat(100_000))
+		}
+		javadoc("{@x ".repeat(50_000) + "}".repeat(50_000))
+	}
+
+	@Test
 	fun `a comment that only inherits`() {
 		assertThat(DocComments.isInheritOnly("/** {@inheritDoc} */")).isTrue()
 		assertThat(DocComments.isInheritOnly("/**\n * {@inheritDoc}\n * More.\n */")).isFalse()

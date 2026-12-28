@@ -132,6 +132,8 @@ class JavaDeclarationLookupTest : KtLspTest() {
 		assertThat(find("User", CONSTRUCTOR, "int", isExact = true)).startsWith("constructor(id")
 		assertThat(find("User", "Companion", isMethod = false, isExact = true)).startsWith("companion object")
 
+		assertThat(find("Tools", "on", "java.sql.Date", isExact = true)).endsWith("= 2")
+		assertThat(find("Tools", "on", "java.time.Date", isExact = true)).isNull()
 		assertThat(find("User", "deletedSince", isExact = true)).isNull()
 		assertThat(find("User", "greet", "long", isExact = true)).isNull()
 		assertThat(find("User", "copy", "String", "boolean", isExact = true)).isNull()

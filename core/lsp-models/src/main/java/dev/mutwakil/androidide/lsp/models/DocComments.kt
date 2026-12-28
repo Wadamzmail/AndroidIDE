@@ -13,7 +13,7 @@ object DocComments {
 
 	/** Whether the Javadoc [comment] says nothing itself, which leaves what an overridden method says. */
 	@JvmStatic
-	fun isInheritOnly(comment: String): Boolean = INHERIT_ONLY.matches(contentLines(comment).joinToString("\n"))
+	fun isInheritOnly(comment: String): Boolean = INHERIT_ONLY.matches(contentLines(comment, hasMarkdown = false).joinToString("\n"))
 
 	private val INHERIT_ONLY = Regex("""\s*(\{@inheritDoc}\s*)?""")
 
@@ -103,7 +103,7 @@ object DocComments {
 	private fun blocksOfKDoc(comment: String): List<String> {
 		val blocks = mutableListOf(StringBuilder())
 		var code = MarkdownCodeLines()
-		for (line in contentLines(comment)) {
+		for (line in contentLines(comment, hasMarkdown = true)) {
 			val isTag = !code.isCode(line) && TAG.matchesAt(line, 0)
 			if (isTag) {
 				blocks += StringBuilder()
@@ -116,7 +116,8 @@ object DocComments {
 
 	/** Like [blocksOfKDoc]. Inline tags and `<pre>` elements that are never closed hold nothing. */
 	private fun blocksOfJavadoc(comment: String): List<String> {
-		val text = contentLines(comment).joinToString("\n")
+		val text = contentLines(comment, hasMarkdown = false).joinToString("\n")
+		val literalEnds = literalEnds(text)
 		val blocks = mutableListOf<String>()
 		var blockStart = 0
 		var index = 0
@@ -125,23 +126,31 @@ object DocComments {
 				blocks += text.substring(blockStart, index)
 				blockStart = index
 			}
-			index = (literalEnd(text, index) ?: index) + 1
+			index = (literalEnds[index] ?: index) + 1
 		}
 		blocks += text.substring(blockStart)
 		// A comment can start with a tag.
 		return if (TAG.matchesAt(blocks.first(), 0)) listOf("") + blocks else blocks
 	}
 
-	/** The last index of the inline tag or `<pre>` element that starts at [start]; null when none does. */
-	private fun literalEnd(
-		text: String,
-		start: Int,
-	): Int? =
-		when {
-			text.startsWith("{@", start) -> inlineTagEnd(text, start)
-			text[start] == '<' -> PRE_START.matchAt(text, start)?.let { PRE_END.find(text, it.range.last)?.range?.last }
-			else -> null
+	/** The last indices of the inline tags and `<pre>` elements in [text], by the first. Reads it once. */
+	private fun literalEnds(text: String): Map<Int, Int> {
+		val ends = hashMapOf<Int, Int>()
+		val braces = ArrayDeque<Int>()
+		for (index in text.indices) {
+			if (text[index] == '{') braces.addLast(index)
+			if (text[index] == '}') {
+				val start = braces.removeLastOrNull() ?: continue
+				if (text.startsWith("{@", start)) ends[start] = index
+			}
 		}
+		var preEnd = PRE_END.find(text)
+		for (preStart in PRE_START.findAll(text)) {
+			while (preEnd != null && preEnd.range.first < preStart.range.last) preEnd = preEnd.next()
+			ends[preStart.range.first] = (preEnd ?: break).range.last
+		}
+		return ends
+	}
 
 	/** The index of the brace that closes the inline tag at [start]; null when it stays open. */
 	private fun inlineTagEnd(
@@ -189,7 +198,10 @@ object DocComments {
 		}
 	}
 
-	private fun contentLines(comment: String): List<String> {
+	private fun contentLines(
+		comment: String,
+		hasMarkdown: Boolean,
+	): List<String> {
 		val text = comment.trim()
 		if (!text.startsWith("/**")) return comment.lines()
 		val lines =
@@ -197,9 +209,17 @@ object DocComments {
 				.removePrefix("/**")
 				.removeSuffix("*/")
 				.lines()
-		// Without asterisks, what all lines are indented by is the indentation of the comment.
+		// Without asterisks, what all lines are indented by is the indentation of the comment. It matters
+		// in Markdown only, where an indented line can be code.
 		val margin =
-			lines.drop(1).filter { it.isNotBlank() && !it.trimStart().startsWith("*") }.minOfOrNull { line -> line.indexOfFirst { !it.isWhitespace() } } ?: 0
+			if (hasMarkdown) {
+				lines
+					.drop(1)
+					.filter { it.isNotBlank() && !it.trimStart().startsWith("*") }
+					.minOfOrNull { line -> line.indexOfFirst { !it.isWhitespace() } } ?: 0
+			} else {
+				0
+			}
 		return lines.mapIndexed { index, line ->
 			val trimmed = line.trimStart()
 			when {
@@ -249,6 +269,7 @@ object DocComments {
 	private class JavadocWriter {
 		private val out = StringBuilder()
 		private val lists = ArrayDeque<Int?>()
+		private var nesting = 0
 		private var preDepth = 0
 		private var codeDepth = 0
 
@@ -282,6 +303,12 @@ object DocComments {
 			}
 		}
 
+		private fun appendNested(html: String) {
+			nesting++
+			appendAll(html)
+			nesting--
+		}
+
 		private fun character(char: Char) {
 			when {
 				preDepth > 0 -> out.append(char)
@@ -309,7 +336,8 @@ object DocComments {
 				"link", "linkplain" -> link(content, isPlain = name == "linkplain")
 				"value" -> codeSpan(content.removePrefix("#").replace('#', '.'))
 				"inheritDoc", "docRoot" -> Unit
-				else -> appendAll(content)
+				// Real comments nest at most a few tags.
+				else -> if (nesting < MAX_NESTING) appendNested(content) else content.forEach(::character)
 			}
 			return (end + 1).coerceAtMost(html.length)
 		}
@@ -330,7 +358,7 @@ object DocComments {
 				} ?: content.length
 			val label = content.substring(end).trim()
 			val shown = label.ifEmpty { content.substring(0, end).removePrefix("#").replace('#', '.') }
-			if (isPlain && label.isNotEmpty()) appendAll(shown) else codeSpan(decodeEntities(shown.replace(LABEL_MARKUP, "")))
+			if (isPlain && label.isNotEmpty() && nesting < MAX_NESTING) appendNested(shown) else codeSpan(decodeEntities(shown.replace(LABEL_MARKUP, "")))
 		}
 
 		private fun codeSpan(text: String) {
@@ -414,7 +442,8 @@ object DocComments {
 
 		private fun lineBreak() {
 			if (codeDepth > 0) return space()
-			val lineEnds = out.reversed().takeWhile(Char::isWhitespace).count { it == '\n' }
+			val textEnd = out.indexOfLast { !it.isWhitespace() }
+			val lineEnds = (textEnd + 1 until out.length).count { out[it] == '\n' }
 			if (lineEnds < 2 && out.length != itemStart) out.trimEndSpaces().append("  \n")
 		}
 
@@ -429,7 +458,7 @@ object DocComments {
 			val number = lists.lastOrNull()
 			if (lists.isNotEmpty()) lists[lists.lastIndex] = number?.plus(1)
 			if (out.trimEndSpaces().lastOrNull() != '\n') out.append('\n')
-			repeat(lists.size - 1) { out.append("    ") }
+			repeat((lists.size - 1).coerceAtMost(MAX_NESTING)) { out.append("    ") }
 			out.append(if (number == null) "- " else "$number. ")
 			itemStart = out.length
 		}
@@ -466,6 +495,7 @@ object DocComments {
 		}
 	}
 
+	private const val MAX_NESTING = 16
 	private const val MARKDOWN_SPECIALS = "\\`*_[]<>#"
 	private val HTML_TAG = Regex("""<(/?)([A-Za-z][A-Za-z0-9]*)(?:\s[^<>]*)?/?>""")
 	private val LABEL_MARKUP = Regex("""</?(?:b|i|em|strong|code|tt|var)>""")

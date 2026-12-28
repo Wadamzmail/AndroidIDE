@@ -30,7 +30,7 @@ internal class LibrarySourcesPlugin @Inject constructor(
 
 /**
  * Downloads the sources of the libraries that the code of a project is compiled with into Gradle's cache,
- * where the IDE finds them. A library without sources gets its Javadoc instead, which has the same text.
+ * where the IDE finds them. A library without sources gets its Javadoc instead, which nothing in the IDE reads yet.
  *
  * Nothing here may fail the sync: the sources are only a help to the reader.
  */

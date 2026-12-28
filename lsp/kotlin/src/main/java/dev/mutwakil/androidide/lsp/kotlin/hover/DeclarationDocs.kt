@@ -42,6 +42,7 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtFunctionType
+import org.jetbrains.kotlin.psi.KtIntersectionType
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
@@ -225,12 +226,14 @@ internal class DeclarationDocs(
 		listOfNotNull(receiverTypeReference) + valueParameters.map { it.typeReference }
 
 	/** Whether [written] can name the class of [type]. Type arguments and nullability are not compared. */
-	private fun isWrittenAs(
+	internal fun isWrittenAs(
 		type: KaType,
 		written: KtTypeElement?,
 	): Boolean =
 		when (written) {
 			is KtNullableType -> isWrittenAs(type, written.innerType)
+			// `T & Any`
+			is KtIntersectionType -> isWrittenAs(type, written.getLeftTypeRef()?.typeElement)
 			is KtFunctionType ->
 				type is KaFunctionType &&
 					type.parameterTypes.size + (if (type.hasReceiver) 1 else 0) ==
@@ -288,6 +291,9 @@ internal class DeclarationDocs(
 				owner.methods.filter { it.isConstructor == binary.isConstructor && it.name == binary.name },
 				binary.typesOfParameters(),
 				imports,
+				typeParametersOf = { method ->
+					(method.typeParameters.asList() + generateSequence(owner) { it.containingClass }.flatMap { it.typeParameters.asList() }).mapNotNull { it.name }
+				},
 			) { it.typesOfParameters() }
 		}
 		return owner.fields.firstOrNull { it.name == symbol.name?.asString() }

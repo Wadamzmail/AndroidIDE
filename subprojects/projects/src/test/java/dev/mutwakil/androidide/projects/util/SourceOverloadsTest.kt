@@ -27,6 +27,14 @@ class SourceOverloadsTest {
 	}
 
 	@Test
+	fun `a type parameter hides an imported class`() {
+		val found =
+			SourceOverloads.find(listOf("Date", "java.util.Date"), listOf("Date"), listOf("java.util.Date"), { if (it == "Date") listOf("Date") else emptyList() }) { listOf(it) }
+
+		assertThat(found).isEqualTo("Date")
+	}
+
+	@Test
 	fun `nothing is found when several could be meant`() {
 		assertThat(find("a.Date", "Date", "@A Date")).isNull()
 		assertThat(find("int", "long", "String")).isNull()

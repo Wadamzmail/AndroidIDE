@@ -1272,5 +1272,5 @@
 	<string name="doc_section_since">कब से:</string>
 	<string name="doc_section_authors">लेखक:</string>
 	<string name="idepref_download_library_sources_title">लाइब्रेरी के सोर्स डाउनलोड करें</string>
-	<string name="idepref_download_library_sources_summary">त्वरित दस्तावेज़ के लिए सिंक के दौरान लाइब्रेरी के सोर्स, या सोर्स न होने पर Javadoc, लाता है। ज़्यादा डेटा और स्टोरेज लगता है।</string>
+	<string name="idepref_download_library_sources_summary">सिंक के दौरान त्वरित दस्तावेज़ के लिए लाइब्रेरी के सोर्स लाता है, और जिनके सोर्स नहीं हैं उनका Javadoc। ज़्यादा डेटा और स्टोरेज लगता है।</string>
 </resources>

@@ -154,9 +154,10 @@ class LibrarySources(
 					val count = input.read(buffer)
 					if (count < 0) break
 					bytes.write(buffer, 0, count)
+					// At once, since a damaged file can fail after any part of it.
+					left -= count
 				}
 			} ?: return null
-			left -= bytes.size()
 			return if (bytes.size() > limit) null else bytes.toByteArray().decodeToString()
 		}
 	}

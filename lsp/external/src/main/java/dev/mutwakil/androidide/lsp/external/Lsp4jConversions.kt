@@ -105,17 +105,21 @@ internal fun LspCompletionItemKind?.toIde(): CompletionItemKind =
 		else -> CompletionItemKind.NONE
 	}
 
+/** More than the popup shows; a server can send any amount. */
+private const val MAX_HOVER_LENGTH = 50_000
+private const val MAX_HOVER_PARTS = 20
+
 /** Servers put the signature into the Markdown themselves, as its first code block. */
 internal fun LspHover.toIde(): Hover? {
 	val contents = contents ?: return null
 	val text =
 		if (contents.isLeft) {
-			contents.left.orEmpty().joinToString("\n\n") { part ->
-				if (part.isLeft) part.left else fenced(part.right.value, part.right.language)
+			contents.left.orEmpty().take(MAX_HOVER_PARTS).joinToString("\n\n") { part ->
+				if (part.isLeft) part.left.take(MAX_HOVER_LENGTH) else fenced(part.right.value, part.right.language)
 			}
 		} else {
 			val markup = contents.right
-			if (markup.kind == "markdown") markup.value else fenced(markup.value, language = null)
+			if (markup.kind == "markdown") markup.value.take(MAX_HOVER_LENGTH) else fenced(markup.value, language = null)
 		}
 	return Hover(signature = "", language = "", documentation = Documentation(text.trim())).takeUnless { it.isEmpty }
 }
@@ -123,7 +127,7 @@ internal fun LspHover.toIde(): Hover? {
 private fun fenced(
 	text: String?,
 	language: String?,
-): String = if (text.isNullOrBlank()) "" else MarkdownCode.block(text, language.orEmpty())
+): String = if (text.isNullOrBlank()) "" else MarkdownCode.block(text.take(MAX_HOVER_LENGTH), language.orEmpty())
 
 internal fun LspSignatureHelp.toIde(): SignatureHelp =
 	SignatureHelp(

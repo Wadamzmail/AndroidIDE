@@ -7,12 +7,14 @@ object SourceOverloads {
 	/**
 	 * The one of [candidates] that takes [compiled], the types with their packages. [typesOf] gives a
 	 * candidate's types as its file writes them, and [imports] the classes that file imports by name.
+	 * [typeParametersOf] gives the type parameters in scope there, which hide classes of the same name.
 	 * Null when several could be meant.
 	 */
 	fun <T : Any> find(
 		candidates: List<T>,
 		compiled: List<String>,
 		imports: Collection<String>,
+		typeParametersOf: (T) -> Collection<String> = { emptyList() },
 		typesOf: (T) -> List<String>,
 	): T? {
 		val sameCount = candidates.filter { typesOf(it).size == compiled.size }
@@ -20,7 +22,8 @@ object SourceOverloads {
 
 		fun matching(isMatch: (written: String, compiled: String) -> Boolean) =
 			sameCount.filter { candidate ->
-				typesOf(candidate).map { qualify(erase(it), imports) }.zip(erased).all { (written, type) -> isMatch(written, type) }
+				val visible = typeParametersOf(candidate).let { hidden -> imports.filterNot { it.substringAfterLast('.') in hidden } }
+				typesOf(candidate).map { qualify(erase(it), visible) }.zip(erased).all { (written, type) -> isMatch(written, type) }
 			}
 
 		val exact = matching { written, type -> written == type }

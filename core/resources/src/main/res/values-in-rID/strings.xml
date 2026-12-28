@@ -1264,5 +1264,5 @@
 	<string name="doc_section_since">Sejak:</string>
 	<string name="doc_section_authors">Penulis:</string>
 	<string name="idepref_download_library_sources_title">Unduh sumber pustaka</string>
-	<string name="idepref_download_library_sources_summary">Mengambil sumber pustaka saat sinkronisasi, atau Javadoc jika tidak ada, untuk dokumentasi cepat. Memakai lebih banyak data dan penyimpanan.</string>
+	<string name="idepref_download_library_sources_summary">Mengambil sumber pustaka saat sinkronisasi untuk dokumentasi cepat, dan Javadoc pustaka yang tidak punya sumber. Memakai lebih banyak data dan penyimpanan.</string>
 </resources>

@@ -1264,5 +1264,5 @@
 	<string name="doc_section_since">自版本：</string>
 	<string name="doc_section_authors">作者：</string>
 	<string name="idepref_download_library_sources_title">下载库源码</string>
-	<string name="idepref_download_library_sources_summary">同步时获取库的源码（没有源码则获取 Javadoc），供快速文档使用。会占用更多流量和存储空间。</string>
+	<string name="idepref_download_library_sources_summary">同步时获取库的源码，供快速文档使用；没有源码的库则获取其 Javadoc。会占用更多流量和存储空间。</string>
 </resources>

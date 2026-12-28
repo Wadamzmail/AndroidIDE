@@ -166,9 +166,11 @@ class JavaHoverProvider(
 				.asReversed()
 		var members: List<Tree> = parse.root.typeDecls
 		var owner: ClassTree? = null
+		val classTypeParameters = mutableListOf<String>()
 		for (name in classNames) {
 			owner = members.filterIsInstance<ClassTree>().firstOrNull { it.simpleName.contentEquals(name) } ?: return null
 			members = owner.members
+			owner.typeParameters.mapTo(classTypeParameters) { it.name.toString() }
 		}
 		return when {
 			element is TypeElement -> owner
@@ -178,6 +180,7 @@ class JavaHoverProvider(
 					members.filterIsInstance<MethodTree>().filter { it.name.contentEquals(element.simpleName) },
 					element.parameters.map { it.asType().toString() },
 					imports,
+					typeParametersOf = { method -> classTypeParameters + method.typeParameters.map { it.name.toString() } },
 				) { method -> method.parameters.map { it.type.toString() } }
 			}
 
