@@ -199,6 +199,49 @@ class RecentProjectsViewModelTest {
 		}
 
 	@Test
+	fun `deleting does not follow a link that took the place of the project`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			val other = temp.newFolder("other").canonicalFile
+			val link = Files.createSymbolicLink(File(projects, "App").toPath(), other.toPath()).toFile()
+			dao.insert(created(link))
+			val viewModel = RecentProjectsViewModel(app)
+			viewModel.loadProjects().join()
+
+			viewModel.deleteSelectedProjects(listOf(link.path))
+			waitUntil {
+				shadowOf(Looper.getMainLooper()).idle()
+				viewModel.deletionStatus.replayCache.isNotEmpty()
+			}
+			assertThat(viewModel.deletionStatus.replayCache).containsExactly(false)
+
+			val deletion = viewModel.deleteProjectByLocation(link.path)
+			waitUntil {
+				shadowOf(Looper.getMainLooper()).idle()
+				deletion.isCompleted
+			}
+			assertThat(other.exists()).isTrue()
+		}
+
+	@Test
+	fun `a project is saved as a whole`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			val project = File(projects, "App").apply { mkdirs() }
+			val database = RecentProjectRoomDatabase.getDatabase(app, MainScope()).openHelper.writableDatabase
+			database.execSQL(
+				"CREATE TRIGGER fail BEFORE UPDATE OF template_name ON recent_project_table BEGIN SELECT RAISE(ABORT, 'full'); END",
+			)
+			try {
+				MainViewModel(dao).saveProjectToRecents(created(project)).join()
+			} finally {
+				database.execSQL("DROP TRIGGER fail")
+			}
+
+			assertThat(dao.getCount()).isEqualTo(0)
+		}
+
+	@Test
 	fun `projects that are already listed twice are merged each time the list is loaded`() =
 		runBlocking<Unit> {
 			dao.deleteAll()

@@ -26,7 +26,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.mutwakil.androidide.roomData.recentproject.RecentProject
 import dev.mutwakil.androidide.roomData.recentproject.RecentProjectDao
-import dev.mutwakil.androidide.templates.Language
 import dev.mutwakil.androidide.templates.Template
 import dev.mutwakil.androidide.utils.canonicalProjectLocation
 import kotlinx.coroutines.CancellationException
@@ -122,18 +121,9 @@ class MainViewModel(
 	fun saveProjectToRecents(project: RecentProject): Job =
 		viewModelScope.launch(Dispatchers.IO) {
 			try {
-				// Insert is IGNOREd for projects already in recents, so refresh the
-				// template and the detected language separately - but never clobber
-				// a stored value with one that is not known.
 				// The other screens look projects up by this path; another one would list the project twice.
 				val location = File(project.location).canonicalProjectLocation()
-				recentProjectDao.insert(project.copy(location = location))
-				if (!project.language.equals(Language.Unknown.lang, ignoreCase = true)) {
-					recentProjectDao.updateLanguage(location, project.language)
-				}
-				if (!project.templateName.equals(Language.Unknown.lang, ignoreCase = true)) {
-					recentProjectDao.updateTemplateName(location, project.templateName)
-				}
+				recentProjectDao.save(project.copy(location = location))
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: SQLException) {

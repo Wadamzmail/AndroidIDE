@@ -18,9 +18,16 @@
 package dev.mutwakil.androidide.utils
 
 import java.io.File
+import java.nio.file.Files
 
 /** Returns a stable path for identifying the same project across app entry points. */
 internal fun File.canonicalProjectLocation(): String = runCatching { canonicalPath }.getOrElse { absolutePath }
+
+/**
+ * Whether this path itself is a link. A project is listed by the directory it is in, so its place has
+ * been taken by a link to something that the user did not choose.
+ */
+internal fun File.isReplacedByLink(): Boolean = Files.isSymbolicLink(toPath())
 
 internal fun File.isDeletedProjectDirectory(): Boolean {
     val parent = parentFile ?: return false

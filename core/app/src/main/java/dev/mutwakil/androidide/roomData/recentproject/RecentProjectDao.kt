@@ -4,12 +4,26 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
+import dev.mutwakil.androidide.templates.Language
 
 @Dao
 interface RecentProjectDao {
 	@Insert(onConflict = OnConflictStrategy.IGNORE)
 	suspend fun insert(project: RecentProject)
+
+	/**
+	 * Adds [project], or refreshes the language and the template of the one at its location. A value that
+	 * is not known never replaces a stored one.
+	 */
+	@Transaction
+	suspend fun save(project: RecentProject) {
+		insert(project)
+		val unknown = Language.Unknown.lang
+		if (!project.language.equals(unknown, ignoreCase = true)) updateLanguage(project.location, project.language)
+		if (!project.templateName.equals(unknown, ignoreCase = true)) updateTemplateName(project.location, project.templateName)
+	}
 
 	@Update
 	suspend fun update(project: RecentProject)

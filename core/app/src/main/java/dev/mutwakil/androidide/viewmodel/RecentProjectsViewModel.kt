@@ -20,6 +20,7 @@ import dev.mutwakil.androidide.utils.canonicalProjectLocation
 import dev.mutwakil.androidide.utils.getCreatedTime
 import dev.mutwakil.androidide.utils.getLastModifiedTime
 import dev.mutwakil.androidide.utils.isDeletedProjectDirectory
+import dev.mutwakil.androidide.utils.isReplacedByLink
 import dev.mutwakil.androidide.utils.isSameDirectory
 import dev.mutwakil.androidide.utils.readProjectLanguage
 import dev.mutwakil.androidide.utils.reconcileRecentProjectLocations
@@ -241,13 +242,13 @@ class RecentProjectsViewModel(
 	private suspend fun insertIfAbsent(
 		name: String,
 		location: String,
+		modifiedAt: String? = null,
 	) {
 		val projectLocation = File(location).canonicalProjectLocation()
 		// Check by location so different projects may share a name without blocking import.
 		val existingProject = recentProjectDao.getProjectByLocation(projectLocation)
 		if (existingProject == null) {
 			val createdAt = getCreatedTime(projectLocation)
-			val modifiedAt = getLastModifiedTime(projectLocation)
 			val unknown = Language.Unknown.lang
 			val detectedLanguage = readProjectLanguage(File(projectLocation))
 			val languageToStore = if (detectedLanguage != unknown) detectedLanguage else unknown
@@ -256,7 +257,7 @@ class RecentProjectsViewModel(
 					location = projectLocation,
 					name = name,
 					createdAt = createdAt.toString(),
-					lastModified = modifiedAt.toString(),
+					lastModified = modifiedAt ?: getLastModifiedTime(projectLocation).toString(),
 					templateName = unknown,
 					language = languageToStore,
 				),
@@ -282,6 +283,10 @@ class RecentProjectsViewModel(
 			try {
 				val success =
 					withContext(Dispatchers.IO) {
+						if (File(location).isReplacedByLink()) {
+							logger.warn("Not deleted, since it is a link now: {}", location)
+							return@withContext null
+						}
 						val projectLocation = File(location).canonicalProjectLocation()
 						val projectToDelete =
 							recentProjectDao.getProjectByLocation(projectLocation)
@@ -335,19 +340,16 @@ class RecentProjectsViewModel(
 			val modifiedAt = System.currentTimeMillis().toString()
 			val newProjectLocation = File(newLocation).canonicalProjectLocation()
 			// All or nothing, as a failure also undoes the rename on disk.
-			recentProjectDatabase.withTransaction {
-				// Loading can have merged the project into a row with another path to it since the user saw it.
-				val isUpdated =
+			val isUpdated =
+				recentProjectDatabase.withTransaction {
+					// Loading can have merged the project into a row with another path to it since the user saw it.
 					setOfNotNull(oldLocation, File(oldLocation).canonicalProjectLocation(), findRenamed(oldLocation))
 						.any { recentProjectDao.updateNameAndLocation(it, newName, newProjectLocation) > 0 }
-				if (!isUpdated) {
-					logger.warn("No recent project at {}, adding {}", oldLocation, newProjectLocation)
-					insertIfAbsent(newName, newProjectLocation)
+						.also { if (it) recentProjectDao.updateLastModified(newProjectLocation, modifiedAt) }
 				}
-				recentProjectDao.updateLastModified(
-					location = newProjectLocation,
-					lastModified = modifiedAt,
-				)
+			if (!isUpdated) {
+				logger.warn("No recent project at {}, adding {}", oldLocation, newProjectLocation)
+				insertIfAbsent(newName, newProjectLocation, modifiedAt)
 			}
 			loadProjects()
 			_renameStatus.emit(true)
@@ -398,7 +400,12 @@ class RecentProjectsViewModel(
 
 			try {
 				withContext(Dispatchers.IO) {
-					val canonicalLocations = selectedLocations.map { File(it).canonicalProjectLocation() }
+					val (links, directories) = selectedLocations.partition { File(it).isReplacedByLink() }
+					if (links.isNotEmpty()) {
+						logger.warn("Not deleted, since they are links now: {}", links)
+						allDeletionsSucceeded = false
+					}
+					val canonicalLocations = directories.map { File(it).canonicalProjectLocation() }
 					val projectsToDelete = recentProjectDao.getProjectsByLocations(canonicalLocations)
 					val successfullyDeletedLocations = mutableListOf<String>()
 

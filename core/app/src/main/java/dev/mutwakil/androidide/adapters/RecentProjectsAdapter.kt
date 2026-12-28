@@ -18,9 +18,7 @@ import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.databinding.RenameProjectTextinputBinding
 import dev.mutwakil.androidide.databinding.SavedRecentProjectItemBinding
 import dev.mutwakil.androidide.models.ProjectFile
-import dev.mutwakil.androidide.tasks.executeAsync
 import dev.mutwakil.androidide.tasks.executeAsyncProvideError
-import dev.mutwakil.androidide.utils.FileUtils
 import dev.mutwakil.androidide.utils.applyLongPressRecursively
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashSuccess
@@ -165,7 +163,6 @@ class RecentProjectsAdapter(
 				.setNegativeButton(R.string.no) { dialog, _ -> dialog.dismiss() }
 				.setPositiveButton(R.string.yes) { _, _ ->
 					onRemoveProjectClick(project)
-					executeAsync { FileUtils.delete(project.path) }
 				}.create()
 
 		dialog.show()
