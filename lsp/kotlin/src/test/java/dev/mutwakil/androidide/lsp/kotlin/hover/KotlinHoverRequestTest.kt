@@ -13,9 +13,12 @@ import dev.mutwakil.androidide.models.Position
 import dev.mutwakil.androidide.models.Range
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.FileManager
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -69,6 +72,41 @@ internal class KotlinHoverRequestTest : KtLspTest() {
 		val params = paramsWith(ICancelChecker.CANCELLED)
 
 		assertThrows(CancellationException::class.java) { runBlocking { context(env) { findHoverAt(params) } } }
+	}
+
+	@Test
+	fun `a cancelled coroutine throws while it waits for the file`() {
+		val original = "package p\nfun old() {}"
+		val edited = "package p\n\nfun old() {}"
+		createSourceFile("StaleCancelled.kt", original)
+		val path = env.sourceRoots.first().resolve("StaleCancelled.kt")
+		FileManager.onDocumentOpen(DocumentOpenEvent(path, original, 1))
+		try {
+			lateinit var request: Job
+			// Cancels the coroutine and stays active itself; asked just before the file is found outdated.
+			val checker =
+				object : ICancelChecker.Default() {
+					override fun abortIfCancelled() = request.cancel()
+				}
+			val params = HoverParams(path, Position(0, 0, edited.indexOf("old")), checker)
+			var thrown: Throwable? = null
+			runBlocking {
+				env.ktSymbolIndex.withLiveKtFileAsync(path) { live ->
+					FileManager.onDocumentContentChange(DocumentChangeEvent(path, edited, edited, 2, ChangeType.NEW_TEXT, 0, Range.NONE))
+					check(live.isStale)
+					request =
+						launch(Dispatchers.Default, CoroutineStart.LAZY) {
+							thrown = runCatching { context(env) { findHoverAt(params) } }.exceptionOrNull()
+						}
+					runBlocking { request.join() }
+				}
+			}
+
+			assertThat(checker.isCancelled()).isFalse()
+			assertThat(thrown).isInstanceOf(CancellationException::class.java)
+		} finally {
+			FileManager.onDocumentClose(DocumentCloseEvent(path))
+		}
 	}
 
 	@Test

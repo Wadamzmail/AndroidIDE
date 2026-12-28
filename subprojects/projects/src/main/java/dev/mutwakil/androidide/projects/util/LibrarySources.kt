@@ -52,35 +52,31 @@ class LibrarySources(
 		val roots = rootsOf(jar)
 		return sequence {
 			for (root in roots) {
-				var skipped = 0
-				do {
-					// A large package is listed in parts, which keeps the list of each part short.
-					val files = Listing(fileNames, skipped)
-					if (root.isDirectory) {
-						listFiles(File(root, packagePath), files)
-					} else {
-						listEntries(root, packagePath, isSdk = jar.name == ANDROID_JAR, files, budget.checkCancelled)
+				if (!budget.canSearch) return@sequence
+				val files = Listing(fileNames)
+				if (root.isDirectory) {
+					listFiles(File(root, packagePath), files)
+				} else {
+					listEntries(root, packagePath, isSdk = jar.name == ANDROID_JAR, files, budget)
+				}
+				val named = files.named.sortedBy { fileNames.indexOf(it.fileName) }
+				// The others are read in small groups, since most searches end before the last.
+				for (group in listOf(named) + files.others.chunked(GROUP_SIZE)) {
+					for (source in read(root, group, budget)) {
+						if (source.fileName in fileNames || name in source.text) yield(source)
 					}
-					val named = if (skipped == 0) files.named.sortedBy { fileNames.indexOf(it.fileName) } else emptyList()
-					// The others are read in small groups, since most searches end before the last.
-					for (group in listOf(named) + files.others.chunked(GROUP_SIZE)) {
-						for (source in read(root, group, budget)) {
-							if (source.fileName in fileNames || name in source.text) yield(source)
-						}
-						if (budget.isSpent) {
-							log.info("Stopped looking for {} in {}: too much to read", classFile, root)
-							return@sequence
-						}
+					if (budget.isSpent) {
+						log.info("Stopped looking for {} in {}: too much to read", classFile, root)
+						return@sequence
 					}
-					skipped += MAX_LISTED
-				} while (files.hasMore)
+				}
 			}
 		}
 	}
 
 	/** [find] for one request, whose searches share a budget. */
 	fun forRequest(checkCancelled: () -> Unit): (jar: File, classFile: String, name: String) -> Sequence<LibrarySource> {
-		val budget = ReadBudget(checkCancelled)
+		val budget = ReadBudget(checkCancelled = checkCancelled)
 		return { jar, classFile, name -> find(jar, classFile, name, budget) }
 	}
 
@@ -92,26 +88,21 @@ class LibrarySources(
 	}
 
 	/**
-	 * The files that can hold the declaration; [MAX_LISTED] of each kind, since an archive can list any
-	 * number. The first [skipped] of the others are left out.
+	 * The files that can hold the declaration. An archive can list any number, so it keeps [MAX_LISTED]
+	 * of each kind, which is all that a request can read.
 	 */
 	private class Listing(
 		private val fileNames: List<String>,
-		private var skipped: Int,
 	) {
 		val named = mutableListOf<Listed>()
 		val others = mutableListOf<Listed>()
-		var hasMore = false
-			private set
 
 		fun add(path: String) {
 			val file = Listed(path)
 			when {
 				file.fileName in fileNames -> if (named.size < MAX_LISTED) named += file
 				!path.endsWith(".kt") -> Unit
-				skipped > 0 -> skipped--
 				others.size < MAX_LISTED -> others += file
-				else -> hasMore = true
 			}
 		}
 	}
@@ -126,12 +117,16 @@ class LibrarySources(
 		packagePath: String,
 		isSdk: Boolean,
 		files: Listing,
-		checkCancelled: () -> Unit,
+		budget: ReadBudget,
 	) {
 		try {
 			ZipFile(archive).use { zip ->
 				for ((index, entry) in zip.entries().asSequence().withIndex()) {
-					if (index % CANCEL_INTERVAL == 0) checkCancelled()
+					if (index % CANCEL_INTERVAL == 0) budget.checkCancelled()
+					if (!budget.takeEntry()) {
+						log.info("Stopped listing {}: too many entries", archive)
+						break
+					}
 					if (entry.isDirectory) continue
 					// Directories can be above the packages: a multiplatform library has one for each source
 					// set. In the SDK's archives it is `src` or none, and `com.android.view` is not `android.view`.
@@ -175,16 +170,24 @@ class LibrarySources(
 		}
 
 	/**
-	 * What one request may still read, over all its searches. Sizes are counted while reading: an archive
-	 * can state any. [checkCancelled] is called before each file.
+	 * What one request may still read, over all its searches, and how many archive entries it may pass to
+	 * find it. Sizes are counted while reading: an archive can state any. [checkCancelled] is called
+	 * before each file.
 	 */
 	class ReadBudget(
+		private var entriesLeft: Int = MAX_ENTRIES,
 		internal val checkCancelled: () -> Unit = {},
 	) {
 		private var left = MAX_TOTAL_SIZE
 
 		internal val isSpent: Boolean
 			get() = left <= 0
+
+		/** Whether listing another archive can still lead to something. */
+		internal val canSearch: Boolean
+			get() = !isSpent && entriesLeft > 0
+
+		internal fun takeEntry(): Boolean = (entriesLeft > 0).also { if (it) entriesLeft-- }
 
 		/** The text [open] gives, or null when it is too long. */
 		internal fun read(open: () -> InputStream?): String? {
@@ -281,7 +284,10 @@ class LibrarySources(
 		/** For the files of one request together. */
 		private const val MAX_TOTAL_SIZE = 8 * 1024 * 1024
 		private const val GROUP_SIZE = 16
-		private const val MAX_LISTED = 1000
+		private const val MAX_LISTED = MAX_TOTAL_SIZE / FILE_COST
+
+		/** For the archives of one request together. The SDK's largest has some ten thousand. */
+		private const val MAX_ENTRIES = 1_000_000
 		private const val CANCEL_INTERVAL = 256
 		private val PLATFORM = Regex("""^android-(\d+)""")
 
