@@ -20,6 +20,9 @@ package dev.mutwakil.androidide.lsp.java.utils
 
 import androidx.annotation.NonNull
 import androidx.annotation.Nullable
+import com.github.javaparser.JavaParser
+import com.github.javaparser.ParseProblemException
+import com.github.javaparser.ParserConfiguration
 import com.github.javaparser.StaticJavaParser
 import com.github.javaparser.ast.CompilationUnit
 import com.github.javaparser.ast.ImportDeclaration
@@ -285,13 +288,19 @@ object JavaParserUtils {
     return blockStmt
   }
 
+  /** Parses [code] with the syntax of the newest Java that JavaParser knows, where it defaults to 11. */
+  internal fun parseStatement(code: String): Statement {
+    val parser = JavaParser(ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21))
+    return parser.parseStatement(code).run { result.orElseThrow { ParseProblemException(problems) } }
+  }
+
   fun toStatement(tree: StatementTree?): Statement? {
     if (tree is ExpressionStatementTree) {
       return toExpressionStatement((tree as ExpressionStatementTree?)!!)
     }
     return if (tree is VariableTree) {
       toVariableDeclarationExpression((tree as VariableTree?)!!)
-    } else StaticJavaParser.parseStatement(tree.toString())
+    } else parseStatement(tree.toString())
   }
 
   fun toExpressionStatement(tree: ExpressionStatementTree): ExpressionStmt {
