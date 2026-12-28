@@ -52,11 +52,16 @@
 	<string name="msg_plugin_uninstalled">Plugin désinstallé</string>
 	<string name="msg_restart_for_plugin_changes">Les modifications des plugins prendront effet après le redémarrage de l\'application. Voulez-vous redémarrer maintenant ?</string>
 	<string name="msg_source_delete_failed">Impossible de supprimer le fichier d\'installation</string>
+	<string name="msg_template_uninstall_failed">Impossible de désinstaller « %1$s »</string>
+	<string name="msg_template_uninstalled">« %1$s » a été désinstallé</string>
 	<string name="msg_uninstall_plugin_confirm">Voulez-vous vraiment désinstaller « %1$s » ?</string>
+	<string name="msg_uninstall_template_confirm">« %1$s » sera retiré de l\'écran de nouveau projet. Pour l\'utiliser à nouveau, réinstallez son fichier .ait.</string>
 	<string name="msg_unsupported_extension_file">Type de fichier non pris en charge. Sélectionnez un plugin .aip ou un fichier de modèles .ait</string>
 	<string name="msg_unsupported_plugin_file">Type de fichier non pris en charge. Sélectionnez un fichier .aip</string>
 	<string name="no_plugins_installed">Aucun plugin installé</string>
 	<string name="no_plugins_installed_hint">Touchez le bouton + pour installer votre premier plugin</string>
+	<string name="no_templates_found">Aucun modèle trouvé</string>
+	<string name="no_templates_found_hint">Les modèles que vous installez et les fichiers .ait de Téléchargements s\'affichent ici.</string>
 	<string name="plugin_details">Détails du plugin</string>
 	<string name="plugin_manager">Gestionnaire de plugins</string>
 	<string name="plugin_permissions">Autorisations</string>
@@ -64,6 +69,11 @@
 	<string name="status_enabled">Activé</string>
 	<string name="status_installing_plugin">Installation du plugin…</string>
 	<string name="status_not_loaded">Non chargé</string>
+	<string name="tab_plugins">Plugins</string>
+	<string name="tab_templates">Modèles</string>
+	<string name="template_from_plugin">Installé par un plugin</string>
+	<string name="template_in_downloads">Dans Téléchargements</string>
+	<string name="template_installed">Installé</string>
 	<string name="title_install_plugin">Installer un plugin</string>
 	<string name="title_plugin_already_installed">Plugin déjà installé</string>
 	<string name="title_plugin_crash_log">Journal de plantage : %1$s</string>
@@ -71,5 +81,6 @@
 	<string name="title_plugin_manager">Gestionnaire de plugins</string>
 	<string name="title_restart_required">Redémarrage requis</string>
 	<string name="title_uninstall_plugin">Désinstaller le plugin</string>
+	<string name="title_uninstall_template">Désinstaller le modèle ?</string>
 	<string name="uninstall_plugin">Désinstaller</string>
 </resources>

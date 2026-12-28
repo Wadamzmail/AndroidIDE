@@ -39,6 +39,8 @@ import androidx.drawerlayout.widget.DrawerLayout
 import androidx.collection.MutableIntObjectMap
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.GravityCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import com.blankj.utilcode.util.ImageUtils
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -75,6 +77,7 @@ import dev.mutwakil.androidide.eventbus.events.editor.DocumentChangeEvent
 import dev.mutwakil.androidide.eventbus.events.editor.DocumentSaveEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileRenameEvent
 import dev.mutwakil.androidide.eventbus.events.plugin.PluginCrashedEvent
+import dev.mutwakil.androidide.eventbus.events.preferences.PreferenceChangeEvent
 import dev.mutwakil.androidide.events.PluginLanguagesChangedEvent
 import dev.mutwakil.androidide.floating.model.DockingManager
 import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
@@ -90,6 +93,7 @@ import dev.mutwakil.androidide.plugins.manager.fragment.PluginFragmentFactory
 import dev.mutwakil.androidide.plugins.manager.ui.PluginEditorTabManager
 import dev.mutwakil.androidide.plugins.manager.ui.PluginToolbarHost
 import dev.mutwakil.androidide.plugins.manager.ui.PluginUiActionManager
+import dev.mutwakil.androidide.preferences.internal.EditorPreferences
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
 import dev.mutwakil.androidide.projects.builder.BuildResult
@@ -256,6 +260,20 @@ open class EditorHandlerActivity :
 	override fun provideEditorAt(index: Int): CodeEditorView? = getEditorAtIndex(index)
 
 	private val pluginTabs by lazy { PluginEditorTabs(this) }
+	private val pluginTextScaler by lazy { PluginTextScaler(EditorPreferences.editorFontScale) }
+
+	private val pluginTextScalerCallbacks =
+		object : FragmentManager.FragmentLifecycleCallbacks() {
+			override fun onFragmentViewCreated(
+				manager: FragmentManager,
+				fragment: Fragment,
+				view: View,
+				savedInstanceState: Bundle?,
+			) {
+				// Only a plugin's fragment comes from another class loader.
+				if (fragment.javaClass.classLoader !== javaClass.classLoader) pluginTextScaler.track(view)
+			}
+		}
 	private var pluginEditorProvider: EditorProviderImpl? = null
 
 	override fun hasPluginTabs(): Boolean = !pluginTabs.isEmpty
@@ -325,6 +343,13 @@ open class EditorHandlerActivity :
 				.mapNotNull { getEditorForFile(it) }
 		editors.forEach { it.releaseLanguage() }
 		editors.forEach { it.reloadLanguage() }
+	}
+
+	@Subscribe(threadMode = ThreadMode.MAIN)
+	fun onPreferenceChanged(event: PreferenceChangeEvent) {
+		if (event.key == EditorPreferences.FONT_SIZE) {
+			pluginTextScaler.onEditorFontScaleChanged(EditorPreferences.editorFontScale)
+		}
 	}
 
 	@Subscribe(threadMode = ThreadMode.MAIN)
@@ -418,6 +443,7 @@ open class EditorHandlerActivity :
 		mBuildEventListener.setActivity(this)
 		// Must be in place before the fragment manager recreates any plugin fragment.
 		supportFragmentManager.fragmentFactory = PluginFragmentFactory(supportFragmentManager.fragmentFactory)
+		supportFragmentManager.registerFragmentLifecycleCallbacks(pluginTextScalerCallbacks, true)
 		super.onCreate(savedInstanceState)
 
 		if (isFinishing) {
@@ -585,6 +611,8 @@ open class EditorHandlerActivity :
 
 	override fun onStart() {
 		super.onStart()
+		// The event is missed while another activity, such as the preferences, is in front.
+		pluginTextScaler.onEditorFontScaleChanged(EditorPreferences.editorFontScale)
 
 		try {
 			editorViewModel.getOrReadOpenedFilesCache { cache ->
