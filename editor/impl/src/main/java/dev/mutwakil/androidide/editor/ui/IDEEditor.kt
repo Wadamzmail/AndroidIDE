@@ -28,6 +28,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import androidx.annotation.StringRes
+import androidx.annotation.UiThread
 import com.blankj.utilcode.util.FileUtils
 import com.blankj.utilcode.util.SizeUtils
 import com.itsaky.androidide.editor.utils.getOperatorRangeAt
@@ -322,6 +323,7 @@ open class IDEEditor @JvmOverloads constructor(
 	 * in [runCatching]. This prevents the app from crashing if the editor's internal layout
 	 * calculation fails during the insertion.
 	 */
+	@UiThread
 	fun appendBatch(text: String): Boolean {
 	if (!isReadyToAppend) {
 		log.warn(

@@ -15,7 +15,8 @@ object DocComments {
 	@JvmStatic
 	fun isInheritOnly(comment: String): Boolean = INHERIT_ONLY.matches(contentLines(comment, hasMarkdown = false).joinToString("\n"))
 
-	private val INHERIT_ONLY = Regex("""\s*(\{@inheritDoc}\s*)?""")
+	// Android's regex engine rejects a lone `}`, which the JVM that runs the tests accepts.
+	private val INHERIT_ONLY = Regex("""\s*(\{@inheritDoc\}\s*)?""")
 
 	/** What [comment], a KDoc or Javadoc, says about the parameter or property [name]; null if nothing. */
 	@JvmStatic
