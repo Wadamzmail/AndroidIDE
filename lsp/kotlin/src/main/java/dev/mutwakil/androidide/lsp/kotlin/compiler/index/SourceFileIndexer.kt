@@ -239,6 +239,10 @@ internal suspend fun indexSourceFile(
 			return false
 		}
 
+	if (!ktFile.isScript()) {
+		// A file created after the last scan is not among the sources that scan made visible.
+		symbolsIndex.activateSource(newFile.filePath)
+	}
 	symbolsIndex.insertAll(symbols.asSequence())
 	fileIndex.upsert(newFile.copy(symbolKeys = symbols.map { it.key }))
 	// A closed index drops writes silently; closing is one-way, so checking afterwards never over-reports.

@@ -65,7 +65,8 @@ class QualifiedTagCompleter
 			addFromLookup(lookupFactory(module), fqn, prefix, result)
 			addFromTrie(module.compileJavaSourceClasses, fqn, prefix, result)
 
-			return CompletionResult(result)
+			// A package can have Java sources, Kotlin sources and classpath classes at once.
+			return CompletionResult(result.distinctBy { it.detail })
 		}
 
 		private fun addFromLookup(
