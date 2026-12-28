@@ -24,9 +24,11 @@ data class KotlinDefinition(
 
 /** Finds the Kotlin source of a [KotlinDefinition], which this server knows only the stub of. */
 fun interface KotlinDefinitionFinder {
+	/** With [isExact], null when the declaration itself is not there, instead of the closest place to go to. */
 	suspend fun find(
 		definition: KotlinDefinition,
 		cancelChecker: ICancelChecker,
+		isExact: Boolean,
 	): Location?
 }
 

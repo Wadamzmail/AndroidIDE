@@ -27,8 +27,10 @@ import io.github.rosemoe.sora.event.EditorMotionEvent
 import io.github.rosemoe.sora.event.HoverEvent
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -100,6 +102,16 @@ class HoverWindowTest {
 	}
 
 	@Test
+	fun `a huge documentation is cut`() {
+		val entries = List(5_000) { "`p$it` – " + "x".repeat(100) }
+		val huge = Hover("s".repeat(100), "kotlin", Documentation("word ".repeat(2_000), listOf(Documentation.Section(SectionKind.PARAMETERS, entries))), null)
+		val view = HoverContentView(activity, editor.colorScheme, Typeface.MONOSPACE).apply { show(huge) }
+
+		assertThat(textsOf(view).sumOf { it.length }).isIn(15_000..20_100)
+		assertThat(textsOf(view).last()).endsWith("…")
+	}
+
+	@Test
 	fun `moving the caret closes the window`() {
 		val window = HoverWindow(editor)
 		window.show(hover, Position(0, 6, 6))
@@ -162,6 +174,82 @@ class HoverWindowTest {
 	}
 
 	@Test
+	fun `a small window tells that documentation is fetched, until it is there`() {
+		val answer = CompletableDeferred<Hover>()
+		connectServer { answer.await() }
+		editor.quickDocumentation()
+
+		assertThat(waitUntil { shownTexts() == listOf("Fetching documentation…") }).isTrue()
+		val width = shadowOf(RuntimeEnvironment.getApplication()).latestPopupWindow.width
+		assertThat(width).isLessThan(editor.width * 3 / 4)
+
+		answer.complete(hover)
+		assertThat(waitUntil { isHoverShowing() }).isTrue()
+	}
+
+	@Test
+	fun `closing the window cancels the request`() {
+		var isCancelled = false
+		val asked =
+			connectServer {
+				try {
+					awaitCancellation()
+				} finally {
+					isCancelled = true
+				}
+			}
+		for (close in listOf({ editor.dismissDocumentation() }, { shadowOf(RuntimeEnvironment.getApplication()).latestPopupWindow.dismiss() }, { editor.setSelection(1, 0) })) {
+			isCancelled = false
+			asked.clear()
+			editor.setSelection(0, 6)
+			editor.quickDocumentation()
+			assertThat(waitUntil { asked.isNotEmpty() }).isTrue()
+
+			close()
+
+			assertThat(waitUntil { isCancelled }).isTrue()
+			assertThat(asked.single().cancelChecker.isCancelled()).isTrue()
+			assertThat(shownTexts()).isEmpty()
+		}
+	}
+
+	@Test
+	fun `that there is no documentation stays until it is closed`() {
+		connectServer { null }
+		editor.quickDocumentation()
+		assertThat(waitUntil { shownTexts() == listOf("Documentation not found") }).isTrue()
+
+		assertThat(waitUntil(1_000) { shownTexts().isEmpty() }).isFalse()
+
+		editor.setSelection(1, 0)
+		assertThat(shownTexts()).isEmpty()
+	}
+
+	@Test
+	fun `moving the mouse within the name does not start over`() {
+		val answer = CompletableDeferred<Hover>()
+		val asked = connectServer { answer.await() }
+		moveMouseTo(0, 1)
+		assertThat(waitUntil { asked.isNotEmpty() }).isTrue()
+
+		moveMouseTo(0, 3)
+		answer.complete(hover)
+
+		assertThat(waitUntil { isHoverShowing() }).isTrue()
+		assertThat(asked).hasSize(1)
+	}
+
+	@Test
+	fun `a server without documentation is not asked`() {
+		val asked = connectServer()
+		every { editor.languageServer!!.supportsHover } returns false
+
+		editor.quickDocumentation()
+
+		assertThat(waitUntil(500) { asked.isNotEmpty() || editor.isShowingDocumentation }).isFalse()
+	}
+
+	@Test
 	fun `an answer that comes after the caret moved is not shown`() {
 		val answer = CompletableDeferred<Hover>()
 		val asked = connectServer { answer.await() }
@@ -207,11 +295,18 @@ class HoverWindowTest {
 		assertThat(isHoverShowing()).isTrue()
 	}
 
-	private fun isHoverShowing() = editor.isShowingDocumentation
+	private fun isHoverShowing() = shownTexts().firstOrNull() == hover.signature
 
-	private fun connectServer(answer: suspend () -> Hover = { hover }): List<HoverParams> {
+	/** What the popup says; empty when there is none. */
+	private fun shownTexts(): List<String> {
+		if (!editor.isShowingDocumentation) return emptyList()
+		return textsOf(shadowOf(RuntimeEnvironment.getApplication()).latestPopupWindow.contentView)
+	}
+
+	private fun connectServer(answer: suspend () -> Hover? = { hover }): MutableList<HoverParams> {
 		val asked = CopyOnWriteArrayList<HoverParams>()
 		val server = mockk<ILanguageServer>(relaxed = true)
+		every { server.supportsHover } returns true
 		coEvery { server.hover(any()) } coAnswers {
 			asked += firstArg<HoverParams>()
 			answer()

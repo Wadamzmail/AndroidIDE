@@ -146,6 +146,10 @@ interface ILanguageServer {
    */
   suspend fun signatureHelp(params: SignatureHelpParams): SignatureHelp
 
+  /** Whether [hover] can give anything. */
+  val supportsHover: Boolean
+  	get() = false
+
   /**
    * The quick documentation of the name at the given position.
    *

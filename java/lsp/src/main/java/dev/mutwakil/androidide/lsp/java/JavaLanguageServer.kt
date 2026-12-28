@@ -281,7 +281,7 @@ class JavaLanguageServer : ILanguageServer {
 		} else {
 			val provider = DefinitionProvider(compiler, settings, params.cancelChecker)
 			val result = provider.findDefinition(params)
-			val location = provider.kotlinDefinition?.let { kotlinDefinitionFinder?.find(it, params.cancelChecker) }
+			val location = provider.kotlinDefinition?.let { kotlinDefinitionFinder?.find(it, params.cancelChecker, isExact = false) }
 			if (location == null) result else DefinitionResult(listOf(location))
 		}
 	}
@@ -290,11 +290,15 @@ class JavaLanguageServer : ILanguageServer {
 	@Volatile
 	var kotlinHover: (suspend (HoverParams) -> Hover?)? = null
 
+	override val supportsHover: Boolean
+		get() = true
+
 	override suspend fun hover(params: HoverParams): Hover? {
 		if (!DocumentUtils.isJavaFile(params.file) || isOutsideSelectedVariant(params.file)) return null
 		val provider = JavaHoverProvider(getCompiler(params.file), params.cancelChecker)
 		val hover = provider.hover(params)
-		val location = provider.kotlinDefinition?.let { kotlinDefinitionFinder?.find(it, params.cancelChecker) } ?: return hover
+		val location =
+			provider.kotlinDefinition?.let { kotlinDefinitionFinder?.find(it, params.cancelChecker, isExact = true) } ?: return hover
 		return kotlinHover?.invoke(HoverParams(location.file, location.range.start, params.cancelChecker)) ?: hover
 	}
 

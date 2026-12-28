@@ -5,7 +5,6 @@ import androidx.core.content.ContextCompat
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.ActionItem
 import dev.mutwakil.androidide.actions.EditorRelatedAction
-import dev.mutwakil.androidide.lsp.xml.XMLLanguageServer
 import dev.mutwakil.androidide.resources.R
 
 /** Shows the signature and the documentation of the name at the cursor. */
@@ -24,8 +23,7 @@ class QuickDocumentationAction(
 	override fun prepare(data: ActionData) {
 		super.prepare(data)
 		if (!visible) return
-		// The XML server documents nothing yet.
-		visible = data.getEditor()?.run { languageServer != null && languageServer !is XMLLanguageServer } == true
+		visible = data.getEditor()?.languageServer?.supportsHover == true
 		enabled = visible
 	}
 

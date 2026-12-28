@@ -139,7 +139,6 @@ open class IDEEditor @JvmOverloads constructor(
 	private var _diagnosticWindow: DiagnosticWindow? = null
 	private var _hoverWindow: HoverWindow? = null
 	private var documentationRequest: Job? = null
-	private var pointerHover: Job? = null
 
 	/** The name whose documentation the mouse opened; null when the user asked for it by other means. */
 	private var pointerName: Pair<Int, Int>? = null
@@ -438,32 +437,46 @@ open class IDEEditor @JvmOverloads constructor(
 	}
 
 	override fun quickDocumentation() {
-		if (isReleased) {
-			return
-		}
-		val languageServer = this.languageServer ?: return
-		val file = file ?: return
 		// The start of a selection is inside the selected name; its end can be past it.
-		val position = cursorLSPRange.start
+		requestDocumentation(cursorLSPRange.start, name = null)
+	}
+
+	/**
+	 * Fetches the documentation of the name at [position] in the background, while a small window says so.
+	 * Closing that window cancels the request. [name] is the one a mouse rests on, null if the user asked.
+	 */
+	private fun requestDocumentation(
+		position: Position,
+		name: Pair<Int, Int>?,
+	) {
+		documentationRequest?.cancel()
+		val languageServer = this.languageServer?.takeIf { it.supportsHover } ?: return
+		val file = file ?: return
+		if (isReleased) return
 		val textVersion = text.documentVersion
 
-		pointerHover?.cancel()
-		documentationRequest?.cancel()
-		documentationRequest = launchCancellableAsyncWithProgress(string.msg_loading_documentation) { _, cancelChecker ->
-			val hover = requestHover(languageServer, HoverParams(file.toPath(), position, cancelChecker))
-			withContext(Dispatchers.Main) {
-				// The user has moved on from what was asked about.
-				if (isReleased || isOutdated(file, textVersion) || cursorLSPRange.start != position) return@withContext
-				if (hover == null) {
-					flashError(string.msg_no_documentation)
-					return@withContext
+		documentationRequest =
+			editorScope.launch {
+				if (name != null) delay(POINTER_HOVER_DELAY)
+				val request = coroutineContext[Job]
+				val window =
+					withContext(Dispatchers.Main) {
+						// What the user opened is not covered by a window that merely follows the pointer.
+						if (isReleased || (name != null && isShowingPopupWindow)) return@withContext null
+						ensureWindowsDismissed()
+						pointerName = name
+						val window = _hoverWindow ?: HoverWindow(this@IDEEditor).also { _hoverWindow = it }
+						window.showMessage(string.msg_loading_documentation, position)
+						window.onDismiss = { request?.cancel() }
+						window
+					} ?: return@launch
+				val hover = requestHover(languageServer, HoverParams(file.toPath(), position, JobCancelChecker(request)))
+				withContext(Dispatchers.Main) {
+					if (isReleased || !window.isShowing || isOutdated(file, textVersion)) return@withContext
+					window.onDismiss = null
+					if (hover == null) window.showMessage(string.msg_no_documentation, position) else window.show(hover, position)
 				}
-				ensureWindowsDismissed()
-				pointerName = null
-				showHover(hover, position)
-			}
-		}
-		documentationRequest?.logError("hover request")
+			}.logError("hover request")
 	}
 
 	private suspend fun requestHover(
@@ -492,46 +505,24 @@ open class IDEEditor @JvmOverloads constructor(
 		return true
 	}
 
-	private fun showHover(
-		hover: Hover,
-		position: Position,
-	) {
-		val window = _hoverWindow ?: HoverWindow(this).also { _hoverWindow = it }
-		window.show(hover, position)
+	/** Shows the documentation of the name a mouse rests on, until it moves to another place. */
+	private fun onPointerHover(event: HoverEvent) {
+		if (isShowingDocumentation) {
+			// Leaving can mean entering the window, to scroll it.
+			if (pointerName == null || event.causingEvent.actionMasked == MotionEvent.ACTION_HOVER_EXIT) return
+			if (pointerName == nameAt(event)) return
+			_hoverWindow?.dismiss()
+		}
+		documentationRequest?.cancel()
+		if (event.causingEvent.actionMasked == MotionEvent.ACTION_HOVER_EXIT) return
+		val name = nameAt(event) ?: return
+		requestDocumentation(Position(event.line, event.column, event.index), name)
 	}
 
-	/** Shows the documentation of the name a mouse rests on. A new move drops the request of the last one. */
-	private fun onPointerHover(event: HoverEvent) {
-		// Leaving can mean entering the window, to scroll it.
-		if (event.causingEvent.actionMasked == MotionEvent.ACTION_HOVER_EXIT) {
-			pointerHover?.cancel()
-			return
-		}
-		pointerHover?.cancel()
-		val languageServer = this.languageServer ?: return
-		val file = file ?: return
-		val name =
-			if (event.motionRegion == EditorMotionEvent.REGION_TEXT) nameStartAt(event.line, event.column)?.let { event.line to it } else null
-		val isShowing = isShowingDocumentation
-		if (isShowing && (pointerName == null || pointerName == name)) return
-		if (isShowing) _hoverWindow?.dismiss()
-		if (name == null) return
-		val position = Position(event.line, event.column, event.index)
-		val textVersion = text.documentVersion
-		pointerHover =
-			editorScope.launch {
-				delay(POINTER_HOVER_DELAY)
-				val cancelChecker = JobCancelChecker(coroutineContext[Job])
-				val hover = requestHover(languageServer, HoverParams(file.toPath(), position, cancelChecker))
-				withContext(Dispatchers.Main) {
-					if (isReleased || isOutdated(file, textVersion)) return@withContext
-					// What the user opened is not covered by a window that merely follows the pointer.
-					if (hover != null && !isShowingPopupWindow) {
-						pointerName = name
-						showHover(hover, position)
-					}
-				}
-			}.logError("hover request")
+	/** The line and the start column of the name under the pointer. */
+	private fun nameAt(event: HoverEvent): Pair<Int, Int>? {
+		if (event.motionRegion != EditorMotionEvent.REGION_TEXT) return null
+		return nameStartAt(event.line, event.column)?.let { event.line to it }
 	}
 
 	private fun nameStartAt(

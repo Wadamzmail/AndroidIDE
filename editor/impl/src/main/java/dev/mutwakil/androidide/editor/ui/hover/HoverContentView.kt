@@ -88,7 +88,8 @@ internal class HoverContentView(
 		addView(content, MATCH_PARENT, WRAP_CONTENT)
 	}
 
-	fun show(hover: Hover) {
+	fun show(full: Hover) {
+		val hover = full.shortened()
 		content.removeAllViews()
 		if (hover.signature.isNotBlank()) {
 			add(text(CODE_SIZE).apply {
@@ -105,6 +106,41 @@ internal class HoverContentView(
 			add(containerRow(it))
 		}
 		scrollTo(0, 0)
+	}
+
+	fun showMessage(
+		@StringRes message: Int,
+	) {
+		content.removeAllViews()
+		add(
+			text(BODY_SIZE).apply {
+				setTextColor(mutedColor)
+				setText(message)
+			},
+		)
+	}
+
+	/** Views are made and measured on the main thread, and what a language server sends can have any size. */
+	private fun Hover.shortened(): Hover {
+		var left = MAX_LENGTH
+
+		fun cut(text: String): String {
+			val shown = if (text.length <= left) text else text.take(left) + "…"
+			left -= minOf(left, text.length)
+			return shown
+		}
+
+		return copy(
+			signature = cut(signature),
+			documentation =
+				Documentation(
+					cut(documentation.description),
+					documentation.sections.mapNotNull { section ->
+						val entries = section.entries.asSequence().takeWhile { left > 0 }.map(::cut).toList()
+						if (entries.isEmpty()) null else section.copy(entries = entries)
+					},
+				),
+		)
 	}
 
 	private fun addDocumentation(documentation: Documentation) {
@@ -188,6 +224,8 @@ internal class HoverContentView(
 	private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)
 
 	private companion object {
+		/** Characters. The longest comments of the SDK's classes have about 50000, and are cut. */
+		const val MAX_LENGTH = 20_000
 		const val CODE_SIZE = 13f
 		const val BODY_SIZE = 14f
 		const val CONTAINER_SIZE = 12f

@@ -211,6 +211,9 @@ class ExternalLanguageServer(
 		return result?.toIde() ?: SignatureHelp.empty()
 	}
 
+	override val supportsHover: Boolean
+		get() = true
+
 	override suspend fun hover(params: HoverParams): Hover? {
 		if (!handles(params.file)) return null
 		val lspParams = LspHoverParams(TextDocumentIdentifier(params.file.toLspUri()), params.position.toLsp())

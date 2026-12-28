@@ -391,15 +391,16 @@ class KotlinLanguageServer : ILanguageServer {
 
 	/**
 	 * Where [declaration], as Java code sees it, is written in the Kotlin source at [file]; null when it is
-	 * not there any more.
+	 * not there any more. Without [isExact], a member that is gone leads to its class.
 	 */
 	suspend fun findJavaDeclaration(
 		file: Path,
 		declaration: JavaDeclaration,
 		cancelChecker: ICancelChecker,
+		isExact: Boolean = false,
 	): Location? {
 		val environment = compilationEnvironmentFor(file) ?: return null
-		return context(environment) { findJavaDeclarationIn(file, declaration, cancelChecker) }
+		return context(environment) { findJavaDeclarationIn(file, declaration, cancelChecker, isExact) }
 	}
 
 	override suspend fun expandSelection(params: ExpandSelectionParams): Range {
@@ -411,6 +412,9 @@ class KotlinLanguageServer : ILanguageServer {
 			?.let { context(it) { expandSelectionOf(params) } }
 			?: params.selection
 	}
+
+	override val supportsHover: Boolean
+		get() = true
 
 	override suspend fun hover(params: HoverParams): Hover? {
 		if (!DocumentUtils.isKotlinFile(params.file)) return null

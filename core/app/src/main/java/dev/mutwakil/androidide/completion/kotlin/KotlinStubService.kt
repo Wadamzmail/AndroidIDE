@@ -100,9 +100,9 @@ object KotlinStubService {
 			)
 		EventBus.getDefault().register(coordinator)
 		javaServer.kotlinDefinitionFinder =
-			KotlinDefinitionFinder { (stub, declaration), cancelChecker ->
+			KotlinDefinitionFinder { (stub, declaration), cancelChecker, isExact ->
 				coordinator.sourcesOf(stub.toFile()).firstNotNullOfOrNull { source ->
-					kotlinServer.findJavaDeclaration(source.toPath(), declaration, cancelChecker)
+					kotlinServer.findJavaDeclaration(source.toPath(), declaration, cancelChecker, isExact)
 				}
 			}
 		javaServer.kotlinHover = kotlinServer::hover

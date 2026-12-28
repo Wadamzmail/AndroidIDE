@@ -1,6 +1,8 @@
 package dev.mutwakil.androidide.editor.ui.hover
 
 import android.view.View.MeasureSpec
+import android.widget.FrameLayout
+import androidx.annotation.StringRes
 import dev.mutwakil.androidide.editor.ui.AbstractPopupWindow
 import dev.mutwakil.androidide.editor.ui.IDEEditor
 import dev.mutwakil.androidide.lsp.models.Hover
@@ -11,11 +13,27 @@ import io.github.rosemoe.sora.event.SelectionChangeEvent
 import kotlin.math.max
 import kotlin.math.min
 
-/** Shows the quick documentation of a name next to it. Goes away on a tap, when the caret moves and when the text changes. */
+/**
+ * Shows the quick documentation of a name next to it, or a line on how the search for it goes. Goes away
+ * on a touch outside of it, when the caret moves and when the text changes.
+ */
 class HoverWindow(
 	private val ideEditor: IDEEditor,
 ) : AbstractPopupWindow(ideEditor, FEATURE_SCROLL_AS_CONTENT or FEATURE_HIDE_WHEN_FAST_SCROLL) {
+	/** Stays while what it holds changes: a popup takes no other view while it is showing. */
+	private val host = FrameLayout(ideEditor.context)
+
+	/** Called once, when the window goes away for any reason. */
+	var onDismiss: (() -> Unit)? = null
+
 	init {
+		setContentView(host)
+		popup.isOutsideTouchable = true
+		popup.setOnDismissListener {
+			val callback = onDismiss
+			onDismiss = null
+			callback?.invoke()
+		}
 		ideEditor.subscribeEvent(SelectionChangeEvent::class.java) { _, _ -> dismiss() }
 		// A tap on the caret does not move it.
 		ideEditor.subscribeEvent(ClickEvent::class.java) { _, _ -> dismiss() }
@@ -25,30 +43,37 @@ class HoverWindow(
 	fun show(
 		hover: Hover,
 		position: Position,
+	) = show(position) { it.show(hover) }
+
+	fun showMessage(
+		@StringRes message: Int,
+		position: Position,
+	) = show(position) { it.showMessage(message) }
+
+	private fun show(
+		position: Position,
+		fill: (HoverContentView) -> Unit,
 	) {
-		dismiss()
 		// Made anew each time, so that it always has the colours of the current theme.
 		val view = HoverContentView(ideEditor.context, ideEditor.colorScheme, ideEditor.typefaceText)
-		view.show(hover)
-		setContentView(view)
+		fill(view)
+		host.removeAllViews()
+		host.addView(view)
 
 		val dp = ideEditor.dpUnit
 		val margin = (MARGIN_DP * dp).toInt()
 		val rowBottom = ideEditor.getCharOffsetY(position.line, position.column).toInt()
 		val spaceAbove = rowBottom - ideEditor.rowHeight - margin
 		val spaceBelow = ideEditor.height - rowBottom - margin
-		val placement =
-			view.run {
-				val maxWidth = min(ideEditor.width - 2 * margin, (MAX_WIDTH_DP * dp).toInt())
-				measure(
-					MeasureSpec.makeMeasureSpec(max(maxWidth, 0), MeasureSpec.AT_MOST),
-					MeasureSpec.makeMeasureSpec((MAX_HEIGHT_DP * dp).toInt(), MeasureSpec.AT_MOST),
-				)
-				placeBeside(measuredHeight, spaceAbove, spaceBelow)
-			}
-		setSize(view.measuredWidth, placement.height)
+		val maxWidth = min(ideEditor.width - 2 * margin, (MAX_WIDTH_DP * dp).toInt())
+		view.measure(
+			MeasureSpec.makeMeasureSpec(max(maxWidth, 0), MeasureSpec.AT_MOST),
+			MeasureSpec.makeMeasureSpec((MAX_HEIGHT_DP * dp).toInt(), MeasureSpec.AT_MOST),
+		)
+		val placement = placeBeside(view.measuredHeight, spaceAbove, spaceBelow)
 		val x = ideEditor.getCharOffsetX(position.line, position.column).toInt()
 		val y = if (placement.isBelow) rowBottom else spaceAbove + margin - placement.height
+		setSize(view.measuredWidth, placement.height)
 		setLocationAbsolutely(x.coerceIn(margin, max(margin, ideEditor.width - margin - view.measuredWidth)), y)
 		show()
 	}
