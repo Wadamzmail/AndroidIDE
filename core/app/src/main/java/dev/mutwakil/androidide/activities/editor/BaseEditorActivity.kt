@@ -105,7 +105,8 @@ import dev.mutwakil.androidide.uidesigner.UIDesignerActivity
 import dev.mutwakil.androidide.utils.ActionMenuUtils.createMenu
 import dev.mutwakil.androidide.utils.DialogUtils.newMaterialDialogBuilder
 import dev.mutwakil.androidide.utils.FlashType
-import dev.mutwakil.androidide.utils.InstallationResultHandler.onResult
+import dev.mutwakil.androidide.utils.InstallationOutcome
+import dev.mutwakil.androidide.utils.InstallationResultHandler
 import dev.mutwakil.androidide.utils.IntentUtils
 import dev.mutwakil.androidide.utils.MemoryUsageWatcher
 import dev.mutwakil.androidide.utils.MetricsAnnotationStore
@@ -513,9 +514,27 @@ abstract class BaseEditorActivity :
 			return
 		}
 
-		val packageName = onResult(this, intent) ?: return
+		when (val outcome = InstallationResultHandler.onResult(this, intent)) {
+			is InstallationOutcome.Success -> doLaunchApp(outcome.packageName)
+			is InstallationOutcome.Failure -> showInstallFailure(outcome)
+			InstallationOutcome.NoAction -> Unit
+		}
+	}
 
-		doLaunchApp(packageName)
+	/** A conflict with a known app offers to uninstall it, since that is the only way forward. */
+	private fun showInstallFailure(failure: InstallationOutcome.Failure) {
+		val conflicting = (failure as? InstallationOutcome.Failure.Conflict)?.packageName
+		if (conflicting == null) {
+			flashError(failure.messageRes)
+			return
+		}
+		newMaterialDialogBuilder(this)
+			.setTitle(string.msg_install_conflict_title)
+			.setMessage(getString(string.msg_install_conflict_message, conflicting))
+			.setPositiveButton(string.uninstall_plugin) { _, _ ->
+				startActivity(InstallationResultHandler.createUninstallIntent(conflicting))
+			}.setNegativeButton(android.R.string.cancel, null)
+			.show()
 	}
 
 	private fun doLaunchApp(

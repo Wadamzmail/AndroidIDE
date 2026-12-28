@@ -41,6 +41,8 @@
 	<string name="msg_plugin_install_still_loaded">प्लगइन इंस्टॉल नहीं हो सका: %1$s का इंस्टॉल किया हुआ संस्करण अनलोड नहीं हुआ। AndroidIDE रीस्टार्ट करके फिर से कोशिश करें।</string>
 	<string name="msg_plugin_installed">प्लगइन सफलतापूर्वक इंस्टॉल हुआ</string>
 	<string name="msg_plugin_invalid_file">प्लगइन फ़ाइल अमान्य या दूषित है। प्लगइन का मेटाडेटा नहीं पढ़ा जा सका।</string>
+	<string name="msg_plugin_incomplete_file">प्लगइन फ़ाइल अधूरी या दूषित है। इसे फिर से डाउनलोड करें।</string>
+	<string name="msg_plugin_needs_newer_android">इस प्लगइन के लिए Android API %1$d या बाद का संस्करण चाहिए। इस डिवाइस में API %2$d है।</string>
 	<string name="msg_plugin_load_failed">प्लगइन लोड नहीं हो सके: %1$s</string>
 	<string name="msg_plugin_manager_init_failed">प्लगइन मैनेजर शुरू नहीं हो सका: %1$s</string>
 	<string name="msg_plugin_overwrite_confirm">\'%1$s\' v%2$s पहले से इंस्टॉल है। इसे v%3$s से बदलें?</string>

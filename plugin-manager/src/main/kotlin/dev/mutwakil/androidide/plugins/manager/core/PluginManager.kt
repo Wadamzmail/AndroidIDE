@@ -527,7 +527,7 @@ class PluginManager private constructor(
 		val loader = PluginLoader(context, pluginFile)
 		val manifest =
 			loader.getPluginMetadata()
-				?: return Result.failure(IllegalArgumentException("Plugin manifest not found in: ${pluginFile.name}"))
+				?: return Result.failure(loader.unreadableReason())
 		return Result.success(manifest to loader)
 	}
 
