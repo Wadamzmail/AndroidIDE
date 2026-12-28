@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "dev.mutwakil.androidide.ideprovider"
-    compileSdk = 36
+    compileSdk = 37
 
 }
 

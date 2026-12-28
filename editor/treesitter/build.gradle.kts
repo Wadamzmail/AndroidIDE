@@ -42,4 +42,9 @@ dependencies {
 	implementation(projects.pluginApi)
 	api(projects.editor.api)
 	api(projects.logging.logger)
+
+	testImplementation(libs.tests.junit)
+	testImplementation(libs.tests.google.truth)
+	testImplementation(libs.tests.mockk)
+	testImplementation(libs.tests.robolectric)
 }

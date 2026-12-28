@@ -49,7 +49,7 @@ import dev.mutwakil.androidide.ui.CodeEditorView;
 import dev.mutwakil.androidide.utils.FlashbarActivityUtilsKt;
 import dev.mutwakil.androidide.utils.FlashbarUtilsKt;
 import dev.mutwakil.androidide.utils.LSPUtils;
-import io.github.rosemoe.sora.lang.diagnostic.DiagnosticsContainer;
+import io.github.rosemoe.sora.lang.diagnostic.DiagnosticRegion;
 import io.github.rosemoe.sora.text.Content;
 import java.io.File;
 import java.util.ArrayList;
@@ -139,16 +139,16 @@ public class IDELanguageClientImpl implements ILanguageClient {
     if (editorView != null) {
       final var editor = editorView.getEditor();
       if (editor != null) {
-        final var container = new DiagnosticsContainer();
+        List<DiagnosticRegion> regions = List.of();
         try {
-          container.addDiagnostics(
+          regions =
               result.getDiagnostics().stream()
                   .map(DiagnosticItem::asDiagnosticRegion)
-                  .collect(Collectors.toList()));
+                  .collect(Collectors.toList());
         } catch (Throwable err) {
           LOG.error("Unable to map DiagnosticItem to DiagnosticRegion", err);
         }
-        editor.setDiagnostics(container);
+        editor.setDiagnostics(regions);
       }
     }
 

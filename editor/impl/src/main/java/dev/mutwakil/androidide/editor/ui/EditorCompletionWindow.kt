@@ -213,7 +213,7 @@ class EditorCompletionWindow(val editor: IDEEditor) : EditorAutoCompletion(edito
     completionThread.start()
   }
   
-  fun resetScrollPosition() {
+  override fun resetScrollPosition() {
     var list = layout.completionList ?: return
     if (list.firstVisiblePosition > 0 || (list.childCount > 0 
            && list.getChildAt(0).top < list.paddingTop)) { 

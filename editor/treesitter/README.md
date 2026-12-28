@@ -1,7 +1,8 @@
 # Tree Sitter support for AndroidIDE
 
 This module has been adapted from the [sora-editor](https://github.com/Rosemoe/sora-editor)'
-s `language-treesitter` module.
+s `language-treesitter` module. It has the changes of that module up to 0.24.7, except those that do not
+apply to its own analyzer (`TsAnalyzeWorker`) and span generator.
 
 ## License
 

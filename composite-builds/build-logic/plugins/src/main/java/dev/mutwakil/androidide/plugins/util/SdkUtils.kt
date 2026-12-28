@@ -28,8 +28,9 @@ object SdkUtils {
 
   fun AndroidComponentsExtension<*, *, *>.getAndroidJar(assertExists: Boolean = true): File {
     val sdkDirectory = sdkComponents.sdkDirectory
+    // Since API 37 the platform's directory names the minor version too.
     val androidJar = File(sdkDirectory.get().asFile,
-      "platforms/android-${BuildConfig.COMPILE_SDK}/android.jar")
+      "platforms/android-${BuildConfig.COMPILE_SDK}.0/android.jar")
 
     if (assertExists) {
       check(androidJar.exists() && androidJar.isFile) {
