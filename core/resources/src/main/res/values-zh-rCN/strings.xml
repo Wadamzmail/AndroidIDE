@@ -649,6 +649,7 @@
 	<string name="action_null_safety_safe_call">改为安全调用 (?.)</string>
 	<string name="action_null_safety_elvis">添加 Elvis 运算符 (?:)</string>
 	<string name="action_implement_members">实现成员</string>
+	<string name="action_add_when_branches">添加剩余分支</string>
 	<string name="action_override_superclass_methods">重写父类方法</string>
 	<string name="action_generate_toString">生成 toString()</string>
 	<string name="action_remove_unused_imports">删除未使用的导入</string>
@@ -1244,4 +1245,9 @@
 	<string name="msg_ide_setup_incomplete">IDE 尚未完成设置。请先打开一次，然后重试</string>
 	<string name="title_thanks_code_on_the_go">感谢 Code on the Go 团队</string>
 	<string name="summary_thanks_code_on_the_go">插件系统、模板以及更多内容来自 App Dev for All 的 Code on the Go 团队。感谢你们的出色工作。</string>
+	<string name="command_show_sidebar">显示侧边栏</string>
+	<string name="command_show_bottom_panel">显示底部面板</string>
+	<string name="command_find_files">查找文件</string>
+	<string name="command_dismiss">关闭</string>
+	<string name="command_open_keymap_file">打开快捷键文件</string>
 </resources>

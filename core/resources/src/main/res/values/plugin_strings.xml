@@ -54,11 +54,16 @@
 	<string name="msg_plugin_uninstalled">Plugin uninstalled successfully</string>
 	<string name="msg_restart_for_plugin_changes">Plugin changes will take effect after restarting the app. Do you want to restart now?</string>
 	<string name="msg_source_delete_failed">Could not delete the installation file</string>
+	<string name="msg_template_uninstall_failed">Could not uninstall \'%1$s\'</string>
+	<string name="msg_template_uninstalled">Uninstalled \'%1$s\'</string>
 	<string name="msg_uninstall_plugin_confirm">Are you sure you want to uninstall \'%1$s\'?</string>
+	<string name="msg_uninstall_template_confirm">This removes \'%1$s\' from the new project screen. To use it again, install its .ait file again.</string>
 	<string name="msg_unsupported_extension_file">Unsupported file type. Please select a .aip plugin or .ait template file</string>
 	<string name="msg_unsupported_plugin_file">Unsupported file type. Please select a .aip file</string>
 	<string name="no_plugins_installed">No plugins installed</string>
 	<string name="no_plugins_installed_hint">Tap the + button to install your first plugin</string>
+	<string name="no_templates_found">No templates found</string>
+	<string name="no_templates_found_hint">Templates you install and .ait files in Downloads are listed here.</string>
 	<string name="plugin_details">Plugin Details</string>
 	<string name="plugin_manager">Plugin Manager</string>
 	<string name="plugin_permissions">Permissions</string>
@@ -66,6 +71,11 @@
 	<string name="status_enabled">Enabled</string>
 	<string name="status_installing_plugin">Installing plugin…</string>
 	<string name="status_not_loaded">Not Loaded</string>
+	<string name="tab_plugins">Plugins</string>
+	<string name="tab_templates">Templates</string>
+	<string name="template_from_plugin">Installed by a plugin</string>
+	<string name="template_in_downloads">In Downloads</string>
+	<string name="template_installed">Installed</string>
 	<string name="title_install_plugin">Install Plugin</string>
 	<string name="title_plugin_already_installed">Plugin Already Installed</string>
 	<string name="title_plugin_crash_log">Crash log: %1$s</string>
@@ -73,6 +83,7 @@
 	<string name="title_plugin_manager">Plugin Manager</string>
 	<string name="title_restart_required">Restart required</string>
 	<string name="title_uninstall_plugin">Uninstall Plugin</string>
+	<string name="title_uninstall_template">Uninstall template?</string>
 	<string name="uninstall_plugin">Uninstall</string>
 	<string
 		name="url_discover_addons"

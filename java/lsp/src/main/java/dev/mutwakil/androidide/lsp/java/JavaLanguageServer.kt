@@ -44,6 +44,7 @@ import dev.mutwakil.androidide.lsp.java.providers.JavaDiagnosticProvider
 import dev.mutwakil.androidide.lsp.java.providers.JavaSelectionProvider
 import dev.mutwakil.androidide.lsp.java.providers.ReferenceProvider
 import dev.mutwakil.androidide.lsp.java.providers.SignatureProvider
+import dev.mutwakil.androidide.lsp.java.providers.definition.KotlinDefinitionFinder
 import dev.mutwakil.androidide.lsp.java.providers.snippet.JavaSnippetRepository
 import dev.mutwakil.androidide.lsp.java.utils.AnalyzeTimer
 import dev.mutwakil.androidide.lsp.java.utils.CancelChecker.Companion.isCancelled
@@ -266,12 +267,19 @@ class JavaLanguageServer : ILanguageServer {
 		}
 	}
 
+	/** Set while the Kotlin server runs; without it a definition in Kotlin is not found. */
+	@Volatile
+	var kotlinDefinitionFinder: KotlinDefinitionFinder? = null
+
 	override suspend fun findDefinition(params: DefinitionParams): DefinitionResult {
 		val compiler = getCompiler(params.file)
 		return if (!settings.definitionsEnabled() || isOutsideSelectedVariant(params.file)) {
 			DefinitionResult(emptyList())
 		} else {
-			DefinitionProvider(compiler, settings, params.cancelChecker).findDefinition(params)
+			val provider = DefinitionProvider(compiler, settings, params.cancelChecker)
+			val result = provider.findDefinition(params)
+			val location = provider.kotlinDefinition?.let { kotlinDefinitionFinder?.find(it, params.cancelChecker) }
+			if (location == null) result else DefinitionResult(listOf(location))
 		}
 	}
 

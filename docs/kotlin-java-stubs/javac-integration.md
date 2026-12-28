@@ -37,5 +37,12 @@ It waits for a class listing in progress, so call it from a background thread.
 
 ## Go to definition
 
-`DefinitionProvider` and `ErroneousDefinitionProvider` return nothing for a stub
-(`ModuleProject.isJavaStub`). Opening it would invite edits that the next save deletes.
+A stub (`ModuleProject.isJavaStub`) is never opened: edits to it are lost on the next save. Instead
+`DefinitionProvider` describes the element as a `JavaDeclaration`, and `KotlinStubService` answers it:
+
+1. `KotlinStubStore.sourcesOf` finds the Kotlin sources of the stub in the module's records;
+2. `KotlinLanguageServer.findJavaDeclaration` finds the member among the light classes of that source, the
+   ones the stub was rendered from, and returns the place of its `kotlinOrigin`.
+
+A member with no Kotlin declaration of its own (a default constructor) leads to its class, and a
+file facade to the start of its file. While the Kotlin server is not running, nothing is found.

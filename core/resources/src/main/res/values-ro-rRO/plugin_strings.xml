@@ -52,11 +52,16 @@
 	<string name="msg_plugin_uninstalled">Plugin dezinstalat cu succes</string>
 	<string name="msg_restart_for_plugin_changes">Modificările pluginurilor se vor aplica după repornirea aplicației. Vrei să repornești acum?</string>
 	<string name="msg_source_delete_failed">Fișierul de instalare nu a putut fi șters</string>
+	<string name="msg_template_uninstall_failed">„%1$s” nu a putut fi dezinstalat</string>
+	<string name="msg_template_uninstalled">„%1$s” a fost dezinstalat</string>
 	<string name="msg_uninstall_plugin_confirm">Sigur vrei să dezinstalezi „%1$s”?</string>
+	<string name="msg_uninstall_template_confirm">„%1$s” va fi eliminat din ecranul de proiect nou. Pentru a-l folosi din nou, reinstalează fișierul .ait.</string>
 	<string name="msg_unsupported_extension_file">Tip de fișier neacceptat. Selectează un plugin .aip sau un fișier de șabloane .ait</string>
 	<string name="msg_unsupported_plugin_file">Tip de fișier neacceptat. Selectează un fișier .aip</string>
 	<string name="no_plugins_installed">Niciun plugin instalat</string>
 	<string name="no_plugins_installed_hint">Atinge butonul + pentru a instala primul plugin</string>
+	<string name="no_templates_found">Nu s-au găsit șabloane</string>
+	<string name="no_templates_found_hint">Aici apar șabloanele instalate și fișierele .ait din Descărcări.</string>
 	<string name="plugin_details">Detalii plugin</string>
 	<string name="plugin_manager">Manager de pluginuri</string>
 	<string name="plugin_permissions">Permisiuni</string>
@@ -64,6 +69,11 @@
 	<string name="status_enabled">Activat</string>
 	<string name="status_installing_plugin">Se instalează pluginul…</string>
 	<string name="status_not_loaded">Neîncărcat</string>
+	<string name="tab_plugins">Pluginuri</string>
+	<string name="tab_templates">Șabloane</string>
+	<string name="template_from_plugin">Instalat de un plugin</string>
+	<string name="template_in_downloads">În Descărcări</string>
+	<string name="template_installed">Instalat</string>
 	<string name="title_install_plugin">Instalează un plugin</string>
 	<string name="title_plugin_already_installed">Plugin deja instalat</string>
 	<string name="title_plugin_crash_log">Jurnal de blocare: %1$s</string>
@@ -71,5 +81,6 @@
 	<string name="title_plugin_manager">Manager de pluginuri</string>
 	<string name="title_restart_required">Este necesară repornirea</string>
 	<string name="title_uninstall_plugin">Dezinstalează pluginul</string>
+	<string name="title_uninstall_template">Dezinstalezi șablonul?</string>
 	<string name="uninstall_plugin">Dezinstalează</string>
 </resources>

@@ -654,6 +654,7 @@
 	<string name="action_null_safety_safe_call">Güvenli çağrıya dönüştür (?.)</string>
 	<string name="action_null_safety_elvis">Elvis işleci ekle (?:)</string>
 	<string name="action_implement_members">Üyeleri uygula</string>
+	<string name="action_add_when_branches">Kalan dalları ekle</string>
 	<string name="action_override_superclass_methods">Üst sınıf metodlarını geçersiz kıl</string>
 	<string name="action_generate_toString">toString() oluştur</string>
 	<string name="action_remove_unused_imports">Kullanılmayan içe aktarımları sil</string>
@@ -1252,4 +1253,9 @@
 	<string name="msg_ide_setup_incomplete">IDE kurulumu tamamlanmadı. Bir kez açıp tekrar deneyin</string>
 	<string name="title_thanks_code_on_the_go">Code on the Go ekibine teşekkürler</string>
 	<string name="summary_thanks_code_on_the_go">Eklenti sistemi, şablonlar ve çok daha fazlası App Dev for All bünyesindeki Code on the Go ekibinden geliyor. Harika çalışmanız için teşekkürler.</string>
+	<string name="command_show_sidebar">Kenar çubuğunu göster</string>
+	<string name="command_show_bottom_panel">Alt paneli göster</string>
+	<string name="command_find_files">Dosya bul</string>
+	<string name="command_dismiss">Kapat</string>
+	<string name="command_open_keymap_file">Klavye kısayolları dosyasını aç</string>
 </resources>

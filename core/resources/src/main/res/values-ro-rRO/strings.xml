@@ -659,6 +659,7 @@
 	<string name="action_null_safety_safe_call">Schimbă în apel sigur (?.)</string>
 	<string name="action_null_safety_elvis">Adaugă operatorul Elvis (?:)</string>
 	<string name="action_implement_members">Implementează membrii</string>
+	<string name="action_add_when_branches">Adaugă ramurile rămase</string>
 	<string name="action_override_superclass_methods">Suprascrie metodele superclass</string>
 	<string name="action_generate_toString">Generează toString()</string>
 	<string name="action_remove_unused_imports">Eliminarea importurilor neutilizate</string>
@@ -1260,4 +1261,9 @@
 	<string name="msg_ide_setup_incomplete">Configurarea IDE-ului nu s-a încheiat. Deschide-l o dată, apoi încearcă din nou</string>
 	<string name="title_thanks_code_on_the_go">Mulțumiri echipei Code on the Go</string>
 	<string name="summary_thanks_code_on_the_go">Sistemul de pluginuri, șabloanele și multe altele provin de la echipa Code on the Go din App Dev for All. Vă mulțumim pentru munca excelentă.</string>
+	<string name="command_show_sidebar">Afișează bara laterală</string>
+	<string name="command_show_bottom_panel">Afișează panoul inferior</string>
+	<string name="command_find_files">Caută fișiere</string>
+	<string name="command_dismiss">Închide</string>
+	<string name="command_open_keymap_file">Deschide fișierul de comenzi rapide</string>
 </resources>

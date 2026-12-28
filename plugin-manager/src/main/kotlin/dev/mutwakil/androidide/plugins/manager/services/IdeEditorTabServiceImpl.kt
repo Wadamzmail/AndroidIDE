@@ -13,10 +13,18 @@ class IdeEditorTabServiceImpl(
 ) : IdeEditorTabService {
 	private val tabManager = PluginEditorTabManager.getInstance()
 
-	override fun isPluginTab(tabId: String): Boolean = tabManager.isPluginTab(tabId)
+	/** The tabs are read from the plugins on first use, and again for a plugin that came later. */
+	override fun isPluginTab(tabId: String): Boolean {
+		if (!tabManager.isPluginTab(tabId)) loadTabs()
+		return tabManager.isPluginTab(tabId)
+	}
+
+	private fun loadTabs() {
+		PluginManager.getInstance()?.let(tabManager::loadPluginTabs)
+	}
 
 	override fun selectPluginTab(tabId: String): Boolean {
-		return if (tabManager.isPluginTab(tabId)) {
+		return if (isPluginTab(tabId)) {
 			val activity = activityProvider?.getCurrentActivity()
 			if (activity != null &&
 				(activity.javaClass.simpleName == "EditorHandlerActivity" || activity.javaClass.simpleName == "EditorActivityKt")
@@ -127,7 +135,10 @@ class IdeEditorTabServiceImpl(
 		return null
 	}
 
-	override fun getAllPluginTabIds(): List<String> = tabManager.getAllPluginTabs().map { it.id }
+	override fun getAllPluginTabIds(): List<String> {
+		loadTabs()
+		return tabManager.getAllPluginTabs().map { it.id }
+	}
 
 	override fun isTabSystemAvailable(): Boolean =
 		try {

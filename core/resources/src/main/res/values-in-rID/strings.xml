@@ -649,6 +649,7 @@
 	<string name="action_null_safety_safe_call">Ubah ke panggilan aman (?.)</string>
 	<string name="action_null_safety_elvis">Tambahkan operator Elvis (?:)</string>
 	<string name="action_implement_members">Implementasikan anggota</string>
+	<string name="action_add_when_branches">Tambahkan cabang yang tersisa</string>
 	<string name="action_override_superclass_methods">Ganti metode superclass</string>
 	<string name="action_generate_toString">Hasilkan toString()</string>
 	<string name="action_remove_unused_imports">Hapus impor yang tidak digunakan</string>
@@ -1244,4 +1245,9 @@
 	<string name="msg_ide_setup_incomplete">Penyiapan IDE belum selesai. Buka sekali, lalu coba lagi</string>
 	<string name="title_thanks_code_on_the_go">Terima kasih kepada tim Code on the Go</string>
 	<string name="summary_thanks_code_on_the_go">Sistem plugin, template, dan banyak lagi berasal dari tim Code on the Go di App Dev for All. Terima kasih atas kerja hebat kalian.</string>
+	<string name="command_show_sidebar">Tampilkan bilah samping</string>
+	<string name="command_show_bottom_panel">Tampilkan panel bawah</string>
+	<string name="command_find_files">Cari file</string>
+	<string name="command_dismiss">Tutup</string>
+	<string name="command_open_keymap_file">Buka file pintasan keyboard</string>
 </resources>

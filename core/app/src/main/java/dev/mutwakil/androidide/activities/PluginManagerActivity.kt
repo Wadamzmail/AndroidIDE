@@ -13,11 +13,13 @@ import dev.mutwakil.androidide.ui.compose.theme.ManagerTheme
 import dev.mutwakil.androidide.ui.models.PluginManagerUiEvent
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.viewmodels.PluginManagerViewModel
+import dev.mutwakil.androidide.viewmodels.TemplateManagerViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.slf4j.LoggerFactory
 
 class PluginManagerActivity : EdgeToEdgeIDEActivity() {
 	private val pluginViewModel: PluginManagerViewModel by viewModel()
+	private val templateViewModel: TemplateManagerViewModel by viewModel()
 
 	private var composeView: ComposeView? = null
 
@@ -27,12 +29,13 @@ class PluginManagerActivity : EdgeToEdgeIDEActivity() {
 		try {
 			super.onCreate(savedInstanceState)
 
-			// Resolve the view model here so a failing plugin system is caught below instead of
+			// Resolve the view models here so a failing plugin system is caught below instead of
 			// crashing from inside the composition.
-			val viewModel = pluginViewModel
+			val plugins = pluginViewModel
+			val templates = templateViewModel
 			composeView?.setContent {
 				ManagerTheme {
-					ManagerScreen(activity = this, pluginViewModel = viewModel)
+					ManagerScreen(activity = this, pluginViewModel = plugins, templateViewModel = templates)
 				}
 			}
 
