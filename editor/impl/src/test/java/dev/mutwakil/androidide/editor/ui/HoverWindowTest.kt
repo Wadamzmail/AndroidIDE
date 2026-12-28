@@ -22,6 +22,7 @@ import dev.mutwakil.androidide.lsp.models.Hover
 import dev.mutwakil.androidide.lsp.models.HoverParams
 import dev.mutwakil.androidide.lsp.models.SectionKind
 import dev.mutwakil.androidide.models.Position
+import io.github.rosemoe.sora.event.ClickEvent
 import io.github.rosemoe.sora.event.EditorMotionEvent
 import io.github.rosemoe.sora.event.HoverEvent
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
@@ -101,6 +102,29 @@ class HoverWindowTest {
 		shadowOf(Looper.getMainLooper()).idle()
 
 		assertThat(window.isShowing).isFalse()
+	}
+
+	@Test
+	fun `a tap on the caret closes the window`() {
+		val window = HoverWindow(editor)
+		window.show(hover, Position(0, 0, 0))
+
+		editor.dispatchEvent(
+			ClickEvent(editor, editor.text.indexer.getCharPosition(0, 0), MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, 0f, 0f, 0), null, null, EditorMotionEvent.REGION_TEXT, EditorMotionEvent.IN_BOUND),
+		)
+
+		assertThat(window.isShowing).isFalse()
+	}
+
+	@Test
+	fun `documentation is dismissed once`() {
+		connectServer()
+		editor.quickDocumentation()
+		assertThat(waitUntil { isHoverShowing() }).isTrue()
+
+		assertThat(editor.dismissDocumentation()).isTrue()
+		assertThat(isHoverShowing()).isFalse()
+		assertThat(editor.dismissDocumentation()).isFalse()
 	}
 
 	@Test

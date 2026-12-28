@@ -5,17 +5,20 @@ import dev.mutwakil.androidide.editor.ui.AbstractPopupWindow
 import dev.mutwakil.androidide.editor.ui.IDEEditor
 import dev.mutwakil.androidide.lsp.models.Hover
 import dev.mutwakil.androidide.models.Position
+import io.github.rosemoe.sora.event.ClickEvent
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import io.github.rosemoe.sora.event.SelectionChangeEvent
 import kotlin.math.max
 import kotlin.math.min
 
-/** Shows the quick documentation of a name next to it. Goes away when the caret moves or the text changes. */
+/** Shows the quick documentation of a name next to it. Goes away on a tap, when the caret moves and when the text changes. */
 class HoverWindow(
 	private val ideEditor: IDEEditor,
 ) : AbstractPopupWindow(ideEditor, FEATURE_SCROLL_AS_CONTENT or FEATURE_HIDE_WHEN_FAST_SCROLL) {
 	init {
 		ideEditor.subscribeEvent(SelectionChangeEvent::class.java) { _, _ -> dismiss() }
+		// A tap on the caret does not move it.
+		ideEditor.subscribeEvent(ClickEvent::class.java) { _, _ -> dismiss() }
 		ideEditor.subscribeEvent(ContentChangeEvent::class.java) { _, _ -> dismiss() }
 	}
 

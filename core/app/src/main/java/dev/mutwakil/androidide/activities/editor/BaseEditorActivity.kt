@@ -285,6 +285,8 @@ abstract class BaseEditorActivity :
 					bottomSheetViewModel.setSheetState(BottomSheetBehavior.STATE_COLLAPSED)
 				} else if (binding.swipeReveal.isOpen) {
 					binding.swipeReveal.close()
+				} else if (provideCurrentEditor()?.editor?.dismissDocumentation() == true) {
+					return
 				} else {
 					doConfirmProjectClose()
 				}

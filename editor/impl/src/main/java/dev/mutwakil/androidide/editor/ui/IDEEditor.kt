@@ -464,6 +464,13 @@ open class IDEEditor @JvmOverloads constructor(
 		}?.logError("hover request")
 	}
 
+	/** Closes the documentation, and tells whether there was any to close. */
+	fun dismissDocumentation(): Boolean {
+		val window = _hoverWindow?.takeIf { it.isShowing } ?: return false
+		window.dismiss()
+		return true
+	}
+
 	private fun showHover(
 		hover: Hover,
 		position: Position,
