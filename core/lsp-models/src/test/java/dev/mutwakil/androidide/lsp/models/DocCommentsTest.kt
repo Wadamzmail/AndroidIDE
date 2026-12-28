@@ -185,6 +185,7 @@ class DocCommentsTest {
 		for (markup in listOf("{@code ", "{@x ", "{@linkplain a ", "{", "<pre>", "<br>", "<ul><li>", "<code>")) {
 			javadoc(markup.repeat(100_000))
 		}
+		javadoc("Intro.\n" + "\n".repeat(100_000) + "End.")
 		javadoc("{@x ".repeat(50_000) + "}".repeat(50_000))
 	}
 
