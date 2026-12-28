@@ -383,6 +383,21 @@ internal class KotlinJavaStubGeneratorTest : KtLspTest() {
 	}
 
 	@Test
+	fun `the facade of an open file is named after the file, not its path`() {
+		val text = "package sample\nclass KotlinClass\nfun String.toFact() = \"\""
+		createSourceFile("KotlinClass.kt", text)
+		val path = path("KotlinClass.kt")
+		FileManager.onDocumentOpen(DocumentOpenEvent(path, text, 1))
+		try {
+			val stubs = (result("KotlinClass.kt") as KotlinJavaStubResult.Generated).stubs
+			assertThat(stubs.keys).containsExactly("sample/KotlinClass.java", "sample/KotlinClassKt.java")
+			assertThat(compile(stubs, "String s = KotlinClassKt.toFact(\"\");")).isEmpty()
+		} finally {
+			FileManager.onDocumentClose(DocumentCloseEvent(path))
+		}
+	}
+
+	@Test
 	fun `a closed file changed outside the editor is reloaded`() {
 		generate("package sample\nclass A { fun before() {} }", "Closed.kt")
 		path("Closed.kt").writeText("package sample\nclass A { fun after() {} }\nclass B")

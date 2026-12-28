@@ -59,7 +59,7 @@ internal object KotlinJavaStubGenerator {
 	private val PSI_OUTDATED = KotlinJavaStubResult.Unavailable("its PSI is outdated", canRetry = true)
 
 	/** Increase whenever the same source would now render differently, so stored stubs regenerate. */
-	const val VERSION = 2
+	const val VERSION = 3
 
 	/**
 	 * Generates the stubs of [path] at the lowest analysis priority.
