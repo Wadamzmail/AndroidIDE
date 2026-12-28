@@ -28,7 +28,7 @@ internal fun reconcileRecentProjectLocations(projects: List<RecentProject>): Lis
     projects
         .groupBy { project -> File(project.location).canonicalProjectLocation() }
         .toList()
-        .mergeCaseVariants()
+        .mergeSameDirectories()
         .map { duplicates ->
             val latest = duplicates.maxBy { it.id }
             val earliestCreatedAt =
@@ -52,9 +52,12 @@ internal fun reconcileRecentProjectLocations(projects: List<RecentProject>): Lis
             )
         }
 
-/** Shared storage ignores case, which a canonical path does not show. */
-private fun List<Pair<String, List<RecentProject>>>.mergeCaseVariants(): List<List<RecentProject>> =
-    groupBy { (location, _) -> location.lowercase() }.values.flatMap { variants ->
+/**
+ * Two canonical paths can still be the same directory: shared storage ignores case, and Android mounts
+ * it in several places.
+ */
+private fun List<Pair<String, List<RecentProject>>>.mergeSameDirectories(): List<List<RecentProject>> =
+    groupBy { (location, _) -> File(location).name.lowercase() }.values.flatMap { variants ->
         val directories = mutableListOf<Pair<String, MutableList<RecentProject>>>()
         for ((location, projects) in variants) {
             val same = directories.firstOrNull { isSameDirectory(it.first, location) }

@@ -31,6 +31,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -58,6 +60,7 @@ class RecentProjectsViewModel(
 	}
 
 	private val _projects = MutableLiveData<List<ProjectFile>>()
+	private val loading = Mutex()
 	private var allProjects: List<ProjectFile> = emptyList()
 	val projects: LiveData<List<ProjectFile>> = _projects
 	private val _filterEvents = MutableSharedFlow<Unit>()
@@ -88,26 +91,31 @@ class RecentProjectsViewModel(
 
 	fun loadProjects(): Job =
 		viewModelScope.launch(Dispatchers.IO) {
-			val projectsFromDb =
-				try {
-					loadProjectsFromDatabase()
-				} catch (e: CancellationException) {
-					throw e
-				} catch (e: Exception) {
-					logger.error("Failed to load recent projects", e)
-					try {
-						recentProjectDao.dumpAll() ?: emptyList()
-					} catch (fallbackError: CancellationException) {
-						throw fallbackError
-					} catch (fallbackError: Exception) {
-						logger.error("Failed to load recent projects after reconciliation error", fallbackError)
-						emptyList()
-					}
-				}
-			allProjects =
-				withoutDeletedProjects(projectsFromDb).map { ProjectFile(it.location, it.createdAt, it.lastModified) }
-			applyFilters()
+			// One at a time, so that a list read earlier never replaces a newer one.
+			loading.withLock { readAndPublish() }
 		}
+
+	private suspend fun readAndPublish() {
+		val projectsFromDb =
+			try {
+				loadProjectsFromDatabase()
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				logger.error("Failed to load recent projects", e)
+				try {
+					recentProjectDao.dumpAll() ?: emptyList()
+				} catch (fallbackError: CancellationException) {
+					throw fallbackError
+				} catch (fallbackError: Exception) {
+					logger.error("Failed to load recent projects after reconciliation error", fallbackError)
+					emptyList()
+				}
+			}
+		allProjects =
+			withoutDeletedProjects(projectsFromDb).map { ProjectFile(it.location, it.createdAt, it.lastModified) }
+		applyFilters()
+	}
 
 	private suspend fun withoutDeletedProjects(projects: List<RecentProject>): List<RecentProject> {
 		val (deleted, present) = projects.partition { File(it.location).isDeletedProjectDirectory() }
@@ -314,11 +322,14 @@ class RecentProjectsViewModel(
 		try {
 			val modifiedAt = System.currentTimeMillis().toString()
 			val newProjectLocation = File(newLocation).canonicalProjectLocation()
-			recentProjectDao.updateNameAndLocation(
-				oldLocation = oldLocation,
-				newName = newName,
-				newLocation = newProjectLocation,
-			)
+			// Loading can have merged the project into a row with another path to it since the user saw it.
+			val isUpdated =
+				setOf(oldLocation, File(oldLocation).canonicalProjectLocation())
+					.any { recentProjectDao.updateNameAndLocation(it, newName, newProjectLocation) > 0 }
+			if (!isUpdated) {
+				logger.warn("No recent project at {}, adding {}", oldLocation, newProjectLocation)
+				insertProjectFromFolder(newName, newProjectLocation).join()
+			}
 			recentProjectDao.updateLastModified(
 				location = newProjectLocation,
 				lastModified = modifiedAt,
@@ -360,6 +371,14 @@ class RecentProjectsViewModel(
 					val canonicalLocations = selectedLocations.map { File(it).canonicalProjectLocation() }
 					val projectsToDelete = recentProjectDao.getProjectsByLocations(canonicalLocations)
 					val successfullyDeletedLocations = mutableListOf<String>()
+
+					val found = projectsToDelete.mapTo(HashSet()) { it.location }
+					for (location in canonicalLocations) {
+						if (location !in found && File(location).exists()) {
+							logger.warn("Not deleted, since its path in Recents has changed: {}", location)
+							allDeletionsSucceeded = false
+						}
+					}
 
 					for (projectToDelete in projectsToDelete) {
 						// Delete from storage

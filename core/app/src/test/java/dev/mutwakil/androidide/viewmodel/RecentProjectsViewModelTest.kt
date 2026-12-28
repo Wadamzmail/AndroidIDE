@@ -1,17 +1,20 @@
 package dev.mutwakil.androidide.viewmodel
 
 import android.app.Application
+import android.os.Looper
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.roomData.recentproject.RecentProject
 import dev.mutwakil.androidide.roomData.recentproject.RecentProjectRoomDatabase
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import java.nio.file.Files
@@ -57,6 +60,68 @@ class RecentProjectsViewModelTest {
 		}
 
 	@Test
+	fun `a project that was imported before it is saved gets its template`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			val project = File(projects, "App").apply { mkdirs() }
+			RecentProjectsViewModel(app).insertProjectFromFolder("App", project.path).join()
+
+			MainViewModel(dao).saveProjectToRecents(created(File(alias, "App")))
+			waitUntil { dao.dumpAll()!!.single().templateName == "Compose" }
+
+			// Opening it again does not tell the template.
+			MainViewModel(dao).saveProjectToRecents(created(project).copy(templateName = "unknown", language = "java"))
+			waitUntil { dao.dumpAll()!!.single().language == "java" }
+			assertThat(dao.dumpAll()!!.single().templateName).isEqualTo("Compose")
+		}
+
+	@Test
+	fun `renaming finds a project whose path was merged into another`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			val project = File(projects, "App").apply { mkdirs() }
+			dao.insert(created(project))
+			check(project.renameTo(File(projects, "New")))
+
+			RecentProjectsViewModel(app).updateProject("App", "New", File(alias, "App").path, File(alias, "New").path).join()
+
+			val saved = dao.dumpAll()!!.single()
+			assertThat(saved.location).isEqualTo(File(projects, "New").path)
+			assertThat(saved.templateName).isEqualTo("Compose")
+		}
+
+	@Test
+	fun `renaming a project that is no longer listed adds it`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			val project = File(projects, "New").apply { mkdirs() }
+
+			RecentProjectsViewModel(app).updateProject("App", "New", File(projects, "App").path, project.path).join()
+
+			assertThat(dao.dumpAll()!!.map { it.location }).containsExactly(project.path)
+		}
+
+	@Test
+	fun `deleting says so when a selected project was not found`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			val listed = File(projects, "Listed").apply { mkdirs() }
+			val missed = File(projects, "Missed").apply { mkdirs() }
+			dao.insert(created(listed))
+			val viewModel = RecentProjectsViewModel(app)
+
+			viewModel.deleteSelectedProjects(listOf(listed.path, missed.path))
+			waitUntil {
+				shadowOf(Looper.getMainLooper()).idle()
+				viewModel.deletionStatus.replayCache.isNotEmpty()
+			}
+
+			assertThat(viewModel.deletionStatus.replayCache).containsExactly(false)
+			assertThat(listed.exists()).isFalse()
+			assertThat(missed.exists()).isTrue()
+		}
+
+	@Test
 	fun `projects that are already listed twice are merged each time the list is loaded`() =
 		runBlocking<Unit> {
 			dao.deleteAll()
@@ -80,6 +145,7 @@ class RecentProjectsViewModelTest {
 			dao.deleteAll()
 			val upper = File(projects, "App").apply { mkdirs() }
 			val lower = File(projects, "app").apply { mkdirs() }
+			assumeFalse("The file system ignores case", Files.isSameFile(upper.toPath(), lower.toPath()))
 			dao.insert(created(upper))
 			dao.insert(created(lower))
 

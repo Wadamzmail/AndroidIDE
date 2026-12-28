@@ -35,12 +35,13 @@ interface RecentProjectDao {
 	@Query("DELETE FROM recent_project_table WHERE location IN (:locations)")
 	suspend fun deleteByLocations(locations: List<String>)
 
+	/** Returns the number of projects at [oldLocation]. */
 	@Query("UPDATE recent_project_table SET name = :newName, location = :newLocation WHERE location = :oldLocation")
 	suspend fun updateNameAndLocation(
 		oldLocation: String,
 		newName: String,
 		newLocation: String,
-	)
+	): Int
 
 	@Query("UPDATE recent_project_table SET last_modified = :lastModified WHERE location = :location")
 	suspend fun updateLastModified(
@@ -52,6 +53,12 @@ interface RecentProjectDao {
 	suspend fun updateLanguage(
 		location: String,
 		language: String,
+	)
+
+	@Query("UPDATE recent_project_table SET template_name = :templateName WHERE location = :location")
+	suspend fun updateTemplateName(
+		location: String,
+		templateName: String,
 	)
 
 	@Query("SELECT COUNT(*) FROM recent_project_table")
