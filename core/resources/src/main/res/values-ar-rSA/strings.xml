@@ -1305,4 +1305,13 @@
 	<string name="doc_section_authors">المؤلف:</string>
 	<string name="idepref_download_library_sources_title">تنزيل مصادر المكتبات</string>
 	<string name="idepref_download_library_sources_summary">يجلب مصادر المكتبات أثناء المزامنة من أجل التوثيق السريع، وJavadoc لما ليس له مصادر. يستهلك بيانات ومساحة أكثر.</string>
+	<string name="title_download_sdk_sources">تنزيل مصادر Android SDK</string>
+	<string name="idepref_download_sdk_sources_summary">لعرض توثيق كلاسات Android مثل View في التوثيق السريع.</string>
+	<string name="msg_sdk_sources_confirm">تُنزَّل المصادر من Google وتخضع لاتفاقية ترخيص Android SDK.</string>
+	<string name="msg_sdk_sources_none">لا توجد مصادر أخرى لتنزيلها للمنصات المثبتة.</string>
+	<string name="msg_sdk_sources_unreachable">تعذر الوصول إلى مستودع SDK من Google. تحقق من اتصالك بالإنترنت.</string>
+	<string name="msg_sdk_sources_downloaded">تم تنزيل مصادر %1$s</string>
+	<string name="msg_sdk_sources_failed">تعذر تنزيل مصادر %1$s. حاول مرة أخرى، وسيُتابع من حيث توقف إن أمكن.</string>
+	<string name="msg_sdk_sources_busy">لا يزال تنزيل مصادر %1$s جاريًا. حاول مرة أخرى بعد انتهائه.</string>
+	<string name="download">تنزيل</string>
 </resources>

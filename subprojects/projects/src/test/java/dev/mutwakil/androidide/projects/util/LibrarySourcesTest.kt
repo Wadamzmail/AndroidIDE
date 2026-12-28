@@ -8,6 +8,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FileFilter
 import java.util.concurrent.CancellationException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -116,6 +117,68 @@ class LibrarySourcesTest {
 	}
 
 	@Test
+	fun `the packed sources of a platform are read as they are`() {
+		val archives = temp.newFolder("archives")
+		zip(File(archives, "android-37.0.zip"), "src/android/view/View.java" to "37", "src/com/android/view/View.java" to "other")
+		val sources = LibrarySources({ sdk }, { gradle }, { archives })
+
+		fun find(platform: String) = sources.find(File(sdk, "platforms/$platform/android.jar"), "android/view/View.class", "View").toList()
+
+		assertThat(find("android-37.0")).containsExactly(LibrarySource("View.java", "37"))
+		assertThat(find("android-36")).containsExactly(LibrarySource("View.java", "37"))
+	}
+
+	@Test
+	fun `a damaged archive of a platform gives way to another platform's`() {
+		val archives = temp.newFolder("archives")
+		write(File(archives, "android-37.0.zip"), "damaged")
+		zip(File(archives, "android-36.zip"), "src/a/B.java" to "36")
+		val sources = LibrarySources({ sdk }, { gradle }, { archives })
+
+		assertThat(sources.find(File(sdk, "platforms/android-37.0/android.jar"), "a/B.class", "B").toList())
+			.containsExactly(LibrarySource("B.java", "36"))
+	}
+
+	@Test
+	fun `only the archive that is chosen is opened`() {
+		val archives = temp.newFolder("archives")
+		for (level in 35..37) zip(File(archives, "android-$level.zip"), "src/a/B.java" to "$level")
+		val opened = mutableListOf<String>()
+
+		class Archive(
+			file: File,
+		) : File(file.path) {
+			override fun isFile() = super.isFile().also { opened += name }
+		}
+		val directory =
+			object : File(archives.path) {
+				override fun listFiles(filter: FileFilter) = super.listFiles(filter)?.map(::Archive)?.toTypedArray()
+			}
+		val sources = LibrarySources({ sdk }, { gradle }, { directory })
+
+		assertThat(sources.find(File(sdk, "platforms/android-36/android.jar"), "a/B.class", "B").toList())
+			.containsExactly(LibrarySource("B.java", "36"))
+		assertThat(opened).containsExactly("android-36.zip")
+	}
+
+	@Test
+	fun `the stubs of a platform can be below any directory`() {
+		val jar = File(sdk, "platforms/android-37.0/android.jar")
+		zip(File(jar.parentFile, "android-stubs-src.jar"), "stubs/a/B.java" to "stub")
+
+		assertThat(sources.find(jar, "a/B.class", "B").toList()).containsExactly(LibrarySource("B.java", "stub"))
+	}
+
+	@Test
+	fun `the packages of a library can be below several directories`() {
+		val version = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0")
+		zip(File(version, "h2/lib-1.0-sources.jar"), "src/main/java/com/a/B.java" to "class B {}")
+
+		assertThat(sources.find(File(version, "h1/lib-1.0.jar"), "com/a/B.class", "B").toList())
+			.containsExactly(LibrarySource("B.java", "class B {}"))
+	}
+
+	@Test
 	fun `the stubs of a platform follow its sources`() {
 		val jar = File(sdk, "platforms/android-37.0/android.jar")
 		zip(File(jar.parentFile, "android-stubs-src.jar"), "java/util/List.java" to "stub")
@@ -134,7 +197,7 @@ class LibrarySourcesTest {
 		val jar = File(gradle, "caches/9.6/transforms/x/transformed/ui-release/jars/classes.jar")
 		val library = LibraryInfo.newBuilder().setGroup("androidx.ui").setName("ui-android").setVersion("1.6.0").build()
 
-		val found = LibrarySources({ sdk }, { gradle }, { if (it == jar) library else null }).find(jar, "a/B.class", "B")
+		val found = LibrarySources({ sdk }, { gradle }, coordinatesOf = { if (it == jar) library else null }).find(jar, "a/B.class", "B")
 
 		assertThat(found.toList()).containsExactly(LibrarySource("B.kt", "class B"))
 	}

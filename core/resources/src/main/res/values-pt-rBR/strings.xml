@@ -1281,4 +1281,13 @@
 	<string name="doc_section_authors">Autor:</string>
 	<string name="idepref_download_library_sources_title">Baixar fontes das bibliotecas</string>
 	<string name="idepref_download_library_sources_summary">Busca durante a sincronização as fontes das bibliotecas para a documentação rápida, e o Javadoc das que não têm fontes. Usa mais dados e armazenamento.</string>
+	<string name="title_download_sdk_sources">Baixar fontes do Android SDK</string>
+	<string name="idepref_download_sdk_sources_summary">Para a documentação de classes do Android como View na documentação rápida.</string>
+	<string name="msg_sdk_sources_confirm">As fontes são baixadas do Google e estão sujeitas ao Contrato de Licença do Android SDK.</string>
+	<string name="msg_sdk_sources_none">Não há mais fontes para baixar para as plataformas instaladas.</string>
+	<string name="msg_sdk_sources_unreachable">Não foi possível acessar o repositório do SDK do Google. Verifique sua conexão com a internet.</string>
+	<string name="msg_sdk_sources_downloaded">Fontes de %1$s baixadas</string>
+	<string name="msg_sdk_sources_failed">Não foi possível baixar as fontes de %1$s. Tente de novo; se possível, o download continua de onde parou.</string>
+	<string name="msg_sdk_sources_busy">As fontes de %1$s ainda estão sendo baixadas. Tente novamente quando terminar.</string>
+	<string name="download">Baixar</string>
 </resources>

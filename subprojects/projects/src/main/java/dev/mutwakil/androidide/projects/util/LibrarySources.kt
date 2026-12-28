@@ -28,6 +28,7 @@ data class LibrarySource(
 class LibrarySources(
 	private val androidHome: () -> File?,
 	private val gradleHome: () -> File?,
+	private val sdkArchives: () -> File? = { null },
 	private val coordinatesOf: (jar: File) -> LibraryInfo? = { null },
 ) {
 	/**
@@ -56,7 +57,7 @@ class LibrarySources(
 				if (root.isDirectory) {
 					listFiles(File(root, packagePath), files)
 				} else {
-					listEntries(root, packagePath, files, budget)
+					listEntries(root, packagePath, isSdkArchive = root.extension == SDK_ARCHIVE, files, budget)
 				}
 				val named = files.named.sortedBy { fileNames.indexOf(it.fileName) }
 				// The others are read in small groups, since most searches end before the last.
@@ -114,6 +115,7 @@ class LibrarySources(
 	private fun listEntries(
 		archive: File,
 		packagePath: String,
+		isSdkArchive: Boolean,
 		files: Listing,
 		budget: ReadBudget,
 	) {
@@ -126,9 +128,11 @@ class LibrarySources(
 						break
 					}
 					if (entry.isDirectory) continue
-					// A multiplatform library has a directory for each source set above its packages.
+					// Directories can be above the packages: a multiplatform library has one for each source
+					// set. In the archives of the SDK's sources it is `src` or none, and `com.android.view` is not `android.view`.
 					val directory = entry.name.substringBeforeLast('/', missingDelimiterValue = "")
-					if (directory == packagePath || directory.endsWith("/$packagePath")) files.add(entry.name)
+					val isBelow = if (isSdkArchive) directory == "src/$packagePath" else directory.endsWith("/$packagePath")
+					if (directory == packagePath || isBelow) files.add(entry.name)
 				}
 			}
 		} catch (e: IOException) {
@@ -207,7 +211,7 @@ class LibrarySources(
 	}
 
 	private fun rootsOf(jar: File): List<File> =
-		if (jar.name == "android.jar") {
+		if (jar.name == ANDROID_JAR) {
 			sdkSources(jar)
 		} else {
 			listOfNotNull(librarySources(jar))
@@ -220,13 +224,20 @@ class LibrarySources(
 	 */
 	private fun sdkSources(androidJar: File): List<File> {
 		val platform = androidJar.parentFile ?: return emptyList()
-		val all = androidHome()?.let { File(it, "sources").listFiles { file -> file.isDirectory } }.orEmpty()
+		val directories = androidHome()?.let { File(it, "sources").listFiles { file -> file.isDirectory } }.orEmpty()
+		val archives = sdkArchives()?.listFiles { file -> file.extension == SDK_ARCHIVE }.orEmpty()
+		val all = directories.toList() + archives.toList()
 		val level = apiLevel(platform.name)
-		val own = all.firstOrNull { it.name == platform.name } ?: all.firstOrNull { level != null && apiLevel(it.name) == level }
+		// Only what can be chosen is opened, since this runs for each search.
+		val own =
+			all.firstOrNull { it.name.removeSuffix(".$SDK_ARCHIVE") == platform.name && isUsable(it) }
+				?: all.firstOrNull { level != null && apiLevel(it.name) == level && isUsable(it) }
 		val stubs = File(platform, "android-stubs-src.jar").takeIf(File::isFile)
-		val closest = if (own == null) all.maxByOrNull { apiLevel(it.name) ?: 0 } else null
+		val closest = if (own == null) all.sortedByDescending { apiLevel(it.name) ?: 0 }.firstOrNull(::isUsable) else null
 		return listOfNotNull(own, stubs, closest)
 	}
+
+	private fun isUsable(sources: File): Boolean = sources.isDirectory || isReadable(sources)
 
 	private fun apiLevel(platform: String): Int? = PLATFORM.find(platform)?.groupValues?.get(1)?.toInt()
 
@@ -266,6 +277,8 @@ class LibrarySources(
 
 	companion object {
 		private val log = LoggerFactory.getLogger(LibrarySources::class.java)
+		private const val ANDROID_JAR = "android.jar"
+		private const val SDK_ARCHIVE = "zip"
 		private const val GRADLE_FILES = "files-2.1"
 
 		/** The largest source of the SDK, `View.java`, has 1.4 MB. */
@@ -284,9 +297,18 @@ class LibrarySources(
 		private const val CANCEL_INTERVAL = 256
 		private val PLATFORM = Regex("""^android-(\d+)""")
 
+		/** Whether [archive] is there and can be opened. */
+		fun isReadable(archive: File): Boolean =
+			try {
+				archive.isFile && ZipFile(archive).use { true }
+			} catch (e: IOException) {
+				log.warn("Cannot open {}: {}", archive, e.message)
+				false
+			}
+
 		/** The sources on this device. */
 		@JvmField
-		val instance = LibrarySources({ Environment.ANDROID_HOME }, { Environment.GRADLE_USER_HOME }, ::libraryOf)
+		val instance = LibrarySources({ Environment.ANDROID_HOME }, { Environment.GRADLE_USER_HOME }, { Environment.SDK_SOURCES_DIR }, ::libraryOf)
 
 		/** The library of the open project whose classes are in [jar]. */
 		private fun libraryOf(jar: File): LibraryInfo? =

@@ -1273,4 +1273,13 @@
 	<string name="doc_section_authors">Autor:</string>
 	<string name="idepref_download_library_sources_title">Bibliotheksquellen herunterladen</string>
 	<string name="idepref_download_library_sources_summary">Lädt beim Synchronisieren die Quellen von Bibliotheken für die Schnelldokumentation, und das Javadoc derer ohne Quellen. Benötigt mehr Daten und Speicher.</string>
+	<string name="title_download_sdk_sources">Android-SDK-Quellen herunterladen</string>
+	<string name="idepref_download_sdk_sources_summary">Für die Dokumentation von Android-Klassen wie View in der Schnelldokumentation.</string>
+	<string name="msg_sdk_sources_confirm">Die Quellen werden von Google heruntergeladen und unterliegen der Lizenzvereinbarung des Android SDK.</string>
+	<string name="msg_sdk_sources_none">Für die installierten Plattformen gibt es keine weiteren Quellen zum Herunterladen.</string>
+	<string name="msg_sdk_sources_unreachable">Das SDK-Repository von Google ist nicht erreichbar. Prüfe deine Internetverbindung.</string>
+	<string name="msg_sdk_sources_downloaded">Quellen von %1$s heruntergeladen</string>
+	<string name="msg_sdk_sources_failed">Die Quellen von %1$s konnten nicht heruntergeladen werden. Versuche es erneut; wenn möglich, wird der Download fortgesetzt.</string>
+	<string name="msg_sdk_sources_busy">Die Quellen von %1$s werden noch heruntergeladen. Versuche es danach erneut.</string>
+	<string name="download">Herunterladen</string>
 </resources>

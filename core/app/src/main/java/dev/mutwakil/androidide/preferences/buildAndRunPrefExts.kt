@@ -17,7 +17,10 @@
 
 package dev.mutwakil.androidide.preferences
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
+import android.text.format.Formatter
 import androidx.preference.Preference
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout
@@ -47,8 +50,12 @@ import dev.mutwakil.androidide.preferences.internal.BuildPreferences.isGradleAut
 import dev.mutwakil.androidide.preferences.internal.BuildPreferences.GRADLE_AUTO_TUNE
 import dev.mutwakil.androidide.resources.R.drawable
 import dev.mutwakil.androidide.resources.R.string
+import dev.mutwakil.androidide.sdk.SdkSourcePackage
+import dev.mutwakil.androidide.sdk.SdkSources
+import dev.mutwakil.androidide.services.SdkSourcesDownloadService
 import dev.mutwakil.androidide.services.builder.BuildCpuCores
 import dev.mutwakil.androidide.tasks.executeAsync
+import dev.mutwakil.androidide.utils.DialogUtils
 import dev.mutwakil.androidide.utils.Environment.GRADLE_USER_HOME
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashSuccess
@@ -109,6 +116,69 @@ private class LibrarySourcesDownload(
 	)
 
 @Parcelize
+private class SdkSourcesDownload(
+	override val key: String = "idepref_build_downloadSdkSources",
+	override val title: Int = R.string.title_download_sdk_sources,
+	override val summary: Int? = R.string.idepref_download_sdk_sources_summary,
+	override val icon: Int? = R.drawable.ic_download,
+) : SimplePreference() {
+	override fun onPreferenceClick(preference: Preference): Boolean {
+		val context = preference.context
+		// Asking the repository twice would show the dialog twice.
+		preference.isEnabled = false
+		executeAsync({ runCatching { SdkSources.ofDevice().findMissing() } }) { result ->
+			preference.isEnabled = true
+			// The screen can be closed or rotated by now.
+			val activity = context.findActivity() ?: return@executeAsync
+			if (activity.isFinishing || activity.isDestroyed) return@executeAsync
+			val packages = result?.getOrNull()
+			when {
+				packages == null -> flashError(string.msg_sdk_sources_unreachable)
+				packages.isEmpty() -> flashSuccess(string.msg_sdk_sources_none)
+				else -> choose(context, packages)
+			}
+		}
+		return true
+	}
+
+	private fun choose(
+		context: Context,
+		packages: List<SdkSourcePackage>,
+	) {
+		var selected = 0
+		val labels = packages.map { "${it.platform} (${Formatter.formatShortFileSize(context, it.size)})" }
+		DialogUtils
+			.newMaterialDialogBuilder(context)
+			.setTitle(title)
+			.setSingleChoiceItems(labels.toTypedArray(), selected) { _, position -> selected = position }
+			.setPositiveButton(android.R.string.ok) { _, _ -> confirm(context, packages[selected], labels[selected]) }
+			.setNegativeButton(string.cancel, null)
+			.show()
+	}
+
+	private fun confirm(
+		context: Context,
+		source: SdkSourcePackage,
+		label: String,
+	) {
+		DialogUtils
+			.newMaterialDialogBuilder(context)
+			.setTitle(label)
+			.setMessage(string.msg_sdk_sources_confirm)
+			.setPositiveButton(string.download) { _, _ -> SdkSourcesDownloadService.start(context, source) }
+			.setNegativeButton(string.cancel, null)
+			.show()
+	}
+
+	private tailrec fun Context.findActivity(): Activity? =
+		when (this) {
+			is Activity -> this
+			is ContextWrapper -> baseContext.findActivity()
+			else -> null
+		}
+}
+
+@Parcelize
 private class GradleOptions(
 override val key: String = "idepref_build_gradle",
 override val title: Int = string.gradle,
@@ -119,6 +189,7 @@ init {
 	addPreference(DependenciesUpdater())
 	addPreference(GradleAutoTune())
 	addPreference(LibrarySourcesDownload())
+	addPreference(SdkSourcesDownload())
 	addPreference(GradleCommands())
 	addPreference(CpuCores())
 	addPreference(GradleDistrubution())

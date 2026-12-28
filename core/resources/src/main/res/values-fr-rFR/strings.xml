@@ -1282,4 +1282,13 @@ Dernier projet ouvert : \n%s</string>
 	<string name="doc_section_authors">Auteur :</string>
 	<string name="idepref_download_library_sources_title">Télécharger les sources des bibliothèques</string>
 	<string name="idepref_download_library_sources_summary">Récupère pendant la synchronisation les sources des bibliothèques pour la documentation rapide, et le Javadoc de celles qui n’en ont pas. Utilise plus de données et de stockage.</string>
+	<string name="title_download_sdk_sources">Télécharger les sources du SDK Android</string>
+	<string name="idepref_download_sdk_sources_summary">Pour la documentation des classes Android comme View dans la documentation rapide.</string>
+	<string name="msg_sdk_sources_confirm">Les sources sont téléchargées depuis Google et soumises au contrat de licence du SDK Android.</string>
+	<string name="msg_sdk_sources_none">Il n’y a pas d’autres sources à télécharger pour les plateformes installées.</string>
+	<string name="msg_sdk_sources_unreachable">Impossible de joindre le dépôt SDK de Google. Vérifiez votre connexion Internet.</string>
+	<string name="msg_sdk_sources_downloaded">Sources de %1$s téléchargées</string>
+	<string name="msg_sdk_sources_failed">Impossible de télécharger les sources de %1$s. Réessayez : le téléchargement reprendra si possible là où il s’est arrêté.</string>
+	<string name="msg_sdk_sources_busy">Le téléchargement des sources de %1$s est encore en cours. Réessayez une fois terminé.</string>
+	<string name="download">Télécharger</string>
 </resources>
