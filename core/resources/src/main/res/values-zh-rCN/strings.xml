@@ -1265,4 +1265,12 @@
 	<string name="doc_section_authors">作者：</string>
 	<string name="idepref_download_library_sources_title">下载库源码</string>
 	<string name="idepref_download_library_sources_summary">同步时获取库的源码，供快速文档使用；没有源码的库则获取其 Javadoc。会占用更多流量和存储空间。</string>
+	<string name="title_download_sdk_sources">下载 Android SDK 源码</string>
+	<string name="idepref_download_sdk_sources_summary">用于在快速文档中显示 View 等 Android 类的文档。</string>
+	<string name="msg_sdk_sources_confirm">源码从 Google 下载，受 Android SDK 许可协议约束。</string>
+	<string name="msg_sdk_sources_present">所有已安装平台的源码均已存在。</string>
+	<string name="msg_sdk_sources_unreachable">无法访问 Google 的 SDK 仓库。请检查网络连接。</string>
+	<string name="msg_sdk_sources_downloaded">已下载 %1$s 的源码</string>
+	<string name="msg_sdk_sources_failed">无法下载 %1$s 的源码。重试可从中断处继续。</string>
+	<string name="download">下载</string>
 </resources>

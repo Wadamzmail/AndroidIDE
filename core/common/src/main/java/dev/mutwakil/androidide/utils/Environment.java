@@ -39,6 +39,9 @@ public final class Environment {
 	public static File PREFIX;
 	public static File HOME;
 	public static File ANDROIDIDE_HOME;
+
+	/** The archives with the sources of Android platforms, such as `android-37.0.zip`. */
+	public static File SDK_SOURCES_DIR;
 	public static File ANDROIDIDE_UI;
 	public static File AT_AIDEHOME_PROJECTS;
 	public static File JAVA_HOME;
@@ -109,6 +112,7 @@ public final class Environment {
 		LIB_DIR = mkdirIfNotExists(new File(PREFIX, "lib"));
 		PROJECTS_DIR = mkdirIfNotExists(new File(FileUtil.getExternalStorageDir(), PROJECTS_FOLDER));
 		ANDROID_JAR = new File(ANDROIDIDE_HOME, "android.jar");
+		SDK_SOURCES_DIR = new File(ANDROIDIDE_HOME, "sdk-sources");
 		TOOLING_API_JAR = new File(mkdirIfNotExists(new File(ANDROIDIDE_HOME, "tooling-api")),
 				"tooling-api-all.jar");
 		ANDROIDIDE_GRADLE_PLUGIN_JAR = new File(mkdirIfNotExists(new File(ANDROIDIDE_HOME, "plugin")),

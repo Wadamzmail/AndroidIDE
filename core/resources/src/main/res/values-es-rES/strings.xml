@@ -1281,4 +1281,12 @@
 	<string name="doc_section_authors">Autor:</string>
 	<string name="idepref_download_library_sources_title">Descargar código fuente de bibliotecas</string>
 	<string name="idepref_download_library_sources_summary">Obtiene durante la sincronización el código fuente de las bibliotecas para la documentación rápida, y el Javadoc de las que no lo tienen. Usa más datos y almacenamiento.</string>
+	<string name="title_download_sdk_sources">Descargar código fuente del SDK de Android</string>
+	<string name="idepref_download_sdk_sources_summary">Para la documentación de clases de Android como View en la documentación rápida.</string>
+	<string name="msg_sdk_sources_confirm">El código fuente se descarga de Google y está sujeto al contrato de licencia del SDK de Android.</string>
+	<string name="msg_sdk_sources_present">El código fuente de todas las plataformas instaladas ya está aquí.</string>
+	<string name="msg_sdk_sources_unreachable">No se pudo acceder al repositorio del SDK de Google. Comprueba tu conexión a Internet.</string>
+	<string name="msg_sdk_sources_downloaded">Código fuente de %1$s descargado</string>
+	<string name="msg_sdk_sources_failed">No se pudo descargar el código fuente de %1$s. Inténtalo de nuevo para continuar donde se detuvo.</string>
+	<string name="download">Descargar</string>
 </resources>

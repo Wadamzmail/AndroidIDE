@@ -1273,4 +1273,12 @@
 	<string name="doc_section_authors">लेखक:</string>
 	<string name="idepref_download_library_sources_title">लाइब्रेरी के सोर्स डाउनलोड करें</string>
 	<string name="idepref_download_library_sources_summary">सिंक के दौरान त्वरित दस्तावेज़ के लिए लाइब्रेरी के सोर्स लाता है, और जिनके सोर्स नहीं हैं उनका Javadoc। ज़्यादा डेटा और स्टोरेज लगता है।</string>
+	<string name="title_download_sdk_sources">Android SDK सोर्स डाउनलोड करें</string>
+	<string name="idepref_download_sdk_sources_summary">त्वरित दस्तावेज़ में View जैसी Android क्लास के दस्तावेज़ के लिए।</string>
+	<string name="msg_sdk_sources_confirm">सोर्स Google से डाउनलोड होते हैं और Android SDK लाइसेंस अनुबंध के अधीन हैं।</string>
+	<string name="msg_sdk_sources_present">सभी इंस्टॉल किए गए प्लेटफ़ॉर्म के सोर्स पहले से मौजूद हैं।</string>
+	<string name="msg_sdk_sources_unreachable">Google की SDK रिपॉज़िटरी तक नहीं पहुँचा जा सका। अपना इंटरनेट कनेक्शन जाँचें।</string>
+	<string name="msg_sdk_sources_downloaded">%1$s के सोर्स डाउनलोड हो गए</string>
+	<string name="msg_sdk_sources_failed">%1$s के सोर्स डाउनलोड नहीं हो सके। जहाँ रुका था वहाँ से जारी रखने के लिए फिर कोशिश करें।</string>
+	<string name="download">डाउनलोड करें</string>
 </resources>

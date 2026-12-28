@@ -28,6 +28,7 @@ data class LibrarySource(
 class LibrarySources(
 	private val androidHome: () -> File?,
 	private val gradleHome: () -> File?,
+	private val sdkArchives: () -> File? = { null },
 	private val coordinatesOf: (jar: File) -> LibraryInfo? = { null },
 ) {
 	/**
@@ -93,9 +94,10 @@ class LibrarySources(
 					.filter { !it.isDirectory }
 					.map { it.name }
 					.filter {
-						// A multiplatform library has a directory for each source set above its packages.
+						// One directory can be above the packages: a multiplatform library has one for each
+						// source set, and the SDK's archives have `src`.
 						val directory = it.substringBeforeLast('/', missingDelimiterValue = "")
-						directory == packagePath || directory.endsWith("/$packagePath")
+						directory == packagePath || directory.substringAfter('/') == packagePath
 					}.map(::Listed)
 					.toList()
 			}
@@ -176,9 +178,11 @@ class LibrarySources(
 	 */
 	private fun sdkSources(androidJar: File): List<File> {
 		val platform = androidJar.parentFile ?: return emptyList()
-		val all = androidHome()?.let { File(it, "sources").listFiles { file -> file.isDirectory } }.orEmpty()
+		val directories = androidHome()?.let { File(it, "sources").listFiles { file -> file.isDirectory } }.orEmpty()
+		val archives = sdkArchives()?.listFiles { file -> file.isFile && file.extension == "zip" }.orEmpty()
+		val all = directories.toList() + archives.toList()
 		val level = apiLevel(platform.name)
-		val own = all.firstOrNull { it.name == platform.name } ?: all.firstOrNull { level != null && apiLevel(it.name) == level }
+		val own = all.firstOrNull { it.name.removeSuffix(".zip") == platform.name } ?: all.firstOrNull { level != null && apiLevel(it.name) == level }
 		val stubs = File(platform, "android-stubs-src.jar").takeIf(File::isFile)
 		val closest = if (own == null) all.maxByOrNull { apiLevel(it.name) ?: 0 } else null
 		return listOfNotNull(own, stubs, closest)
@@ -234,7 +238,7 @@ class LibrarySources(
 
 		/** The sources on this device. */
 		@JvmField
-		val instance = LibrarySources({ Environment.ANDROID_HOME }, { Environment.GRADLE_USER_HOME }, ::libraryOf)
+		val instance = LibrarySources({ Environment.ANDROID_HOME }, { Environment.GRADLE_USER_HOME }, { Environment.SDK_SOURCES_DIR }, ::libraryOf)
 
 		/** The library of the open project whose classes are in [jar]. */
 		private fun libraryOf(jar: File): LibraryInfo? =

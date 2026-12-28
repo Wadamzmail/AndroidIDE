@@ -1274,4 +1274,12 @@
 	<string name="doc_section_authors">লেখক:</string>
 	<string name="idepref_download_library_sources_title">লাইব্রেরির সোর্স ডাউনলোড করুন</string>
 	<string name="idepref_download_library_sources_summary">দ্রুত ডকুমেন্টেশনের জন্য সিঙ্কের সময় লাইব্রেরির সোর্স আনে, আর যেগুলোর সোর্স নেই সেগুলোর Javadoc আনে। বেশি ডেটা ও স্টোরেজ লাগে।</string>
+	<string name="title_download_sdk_sources">Android SDK সোর্স ডাউনলোড করুন</string>
+	<string name="idepref_download_sdk_sources_summary">দ্রুত ডকুমেন্টেশনে View-এর মতো Android ক্লাসের ডকুমেন্টেশনের জন্য।</string>
+	<string name="msg_sdk_sources_confirm">সোর্স Google থেকে ডাউনলোড হয় এবং Android SDK লাইসেন্স চুক্তির আওতায় পড়ে।</string>
+	<string name="msg_sdk_sources_present">ইনস্টল করা সব প্ল্যাটফর্মের সোর্স আগে থেকেই আছে।</string>
+	<string name="msg_sdk_sources_unreachable">Google-এর SDK রিপোজিটরিতে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখুন।</string>
+	<string name="msg_sdk_sources_downloaded">%1$s-এর সোর্স ডাউনলোড হয়েছে</string>
+	<string name="msg_sdk_sources_failed">%1$s-এর সোর্স ডাউনলোড করা যায়নি। যেখানে থেমেছে সেখান থেকে চালিয়ে যেতে আবার চেষ্টা করুন।</string>
+	<string name="download">ডাউনলোড</string>
 </resources>

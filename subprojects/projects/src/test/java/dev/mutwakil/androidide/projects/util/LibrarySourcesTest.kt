@@ -115,6 +115,18 @@ class LibrarySourcesTest {
 	}
 
 	@Test
+	fun `the packed sources of a platform are read as they are`() {
+		val archives = temp.newFolder("archives")
+		zip(File(archives, "android-37.0.zip"), "src/android/view/View.java" to "37", "src/com/android/view/View.java" to "other")
+		val sources = LibrarySources({ sdk }, { gradle }, { archives })
+
+		fun find(platform: String) = sources.find(File(sdk, "platforms/$platform/android.jar"), "android/view/View.class", "View").toList()
+
+		assertThat(find("android-37.0")).containsExactly(LibrarySource("View.java", "37"))
+		assertThat(find("android-36")).containsExactly(LibrarySource("View.java", "37"))
+	}
+
+	@Test
 	fun `the stubs of a platform follow its sources`() {
 		val jar = File(sdk, "platforms/android-37.0/android.jar")
 		zip(File(jar.parentFile, "android-stubs-src.jar"), "java/util/List.java" to "stub")
@@ -133,7 +145,7 @@ class LibrarySourcesTest {
 		val jar = File(gradle, "caches/9.6/transforms/x/transformed/ui-release/jars/classes.jar")
 		val library = LibraryInfo.newBuilder().setGroup("androidx.ui").setName("ui-android").setVersion("1.6.0").build()
 
-		val found = LibrarySources({ sdk }, { gradle }, { if (it == jar) library else null }).find(jar, "a/B.class", "B")
+		val found = LibrarySources({ sdk }, { gradle }, coordinatesOf = { if (it == jar) library else null }).find(jar, "a/B.class", "B")
 
 		assertThat(found.toList()).containsExactly(LibrarySource("B.kt", "class B"))
 	}
