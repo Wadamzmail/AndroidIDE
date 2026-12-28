@@ -273,4 +273,54 @@ class RecentProjectsViewModelTest {
 
 			assertThat(dao.dumpAll()!!.map { it.location }).containsExactly(upper.path, lower.path)
 		}
+
+	private fun delete(
+		viewModel: RecentProjectsViewModel,
+		path: String,
+	) {
+		for (deletion in listOf(viewModel.deleteSelectedProjects(listOf(path)), viewModel.deleteProjectByLocation(path))) {
+			waitUntil {
+				shadowOf(Looper.getMainLooper()).idle()
+				deletion.isCompleted
+			}
+		}
+	}
+
+	@Test
+	fun `deleting does not follow a parent that was replaced since the project was listed`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			val project = File(projects, "group/App").apply { mkdirs() }
+			val other = File(projects, "other/App").apply { mkdirs() }
+			dao.insert(created(project))
+			dao.insert(created(other))
+			val viewModel = RecentProjectsViewModel(app)
+			viewModel.loadProjects().join()
+			check(project.parentFile!!.renameTo(File(projects, "moved")))
+			Files.createSymbolicLink(project.parentFile!!.toPath(), other.parentFile!!.toPath())
+
+			delete(viewModel, project.path)
+
+			assertThat(other.exists()).isTrue()
+			assertThat(dao.dumpAll()!!.map { it.location }).contains(other.path)
+		}
+
+	@Test
+	fun `a link that took the place of a project is still known after reloading`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			val other = temp.newFolder("other").canonicalFile
+			val project = File(projects, "App").apply { mkdirs() }
+			dao.insert(created(project))
+			val viewModel = RecentProjectsViewModel(app)
+			viewModel.loadProjects().join()
+			check(project.delete())
+			Files.createSymbolicLink(project.toPath(), other.toPath())
+			viewModel.loadProjects().join()
+			shadowOf(Looper.getMainLooper()).idle()
+
+			delete(viewModel, viewModel.projects.value!!.single().path)
+
+			assertThat(other.exists()).isTrue()
+		}
 }

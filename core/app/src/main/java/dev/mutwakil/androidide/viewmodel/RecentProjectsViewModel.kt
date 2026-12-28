@@ -39,6 +39,7 @@ import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 enum class SortCriteria {
 	NAME,
@@ -65,6 +66,9 @@ class RecentProjectsViewModel(
 	private val loading = Mutex()
 	private val filtering = Mutex()
 	private var allProjects: List<ProjectFile> = emptyList()
+
+	// Where each path led when it was listed. It may lead elsewhere by the time the user acts on it.
+	private val listedDirectories = ConcurrentHashMap<String, String>()
 	val projects: LiveData<List<ProjectFile>> = _projects
 	private val _filterEvents = MutableSharedFlow<Unit>()
 	val filterEvents = _filterEvents
@@ -115,8 +119,10 @@ class RecentProjectsViewModel(
 					emptyList()
 				}
 			}
-		allProjects =
+		val listed =
 			withoutDeletedProjects(projectsFromDb).map { ProjectFile(it.location, it.createdAt, it.lastModified) }
+		listed.forEach { listedDirectories[it.path] = File(it.path).canonicalProjectLocation() }
+		allProjects = listed
 		applyFilters()
 	}
 
@@ -140,7 +146,8 @@ class RecentProjectsViewModel(
 		}
 
 	private suspend fun reconcileCanonicalProjectLocations() {
-		val projects = recentProjectDao.dumpAll() ?: emptyList()
+		// A link in the place of a project keeps its path, by which it is recognised when it is to be deleted.
+		val projects = recentProjectDao.dumpAll().orEmpty().filterNot { File(it.location).isReplacedByLink() }
 		val reconciled = reconcileRecentProjectLocations(projects)
 		val retainedIds = reconciled.mapTo(mutableSetOf()) { it.id }
 		val duplicateIds = projects.filterNot { it.id in retainedIds }.map { it.id }
@@ -265,12 +272,20 @@ class RecentProjectsViewModel(
 		}
 	}
 
+	/** Whether a link in [location] now leads to a directory other than the one the user was shown. */
+	private fun leadsElsewhere(location: String): Boolean {
+		val file = File(location)
+		val listed = listedDirectories[location]
+		return file.isReplacedByLink() || (listed != null && listed != file.canonicalProjectLocation())
+	}
+
 	fun deleteProject(project: ProjectFile) = deleteProjectByLocation(project.path)
 
 	suspend fun removeProjectFromRecents(location: String) =
 		withContext(Dispatchers.IO) {
 			try {
-				recentProjectDao.deleteByLocation(File(location).canonicalProjectLocation())
+				val file = File(location)
+				recentProjectDao.deleteByLocation(if (file.isReplacedByLink()) location else file.canonicalProjectLocation())
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: Exception) {
@@ -283,8 +298,8 @@ class RecentProjectsViewModel(
 			try {
 				val success =
 					withContext(Dispatchers.IO) {
-						if (File(location).isReplacedByLink()) {
-							logger.warn("Not deleted, since it is a link now: {}", location)
+						if (leadsElsewhere(location)) {
+							logger.warn("Not deleted, since it leads to another directory now: {}", location)
 							return@withContext null
 						}
 						val projectLocation = File(location).canonicalProjectLocation()
@@ -304,6 +319,8 @@ class RecentProjectsViewModel(
 					val currentList = _projects.value ?: emptyList()
 					allProjects = allProjects.filter { it.path != success.location }
 					_projects.value = currentList.filter { it.path != success.location }
+					// A load under way may have read the row before it was deleted.
+					loadProjects()
 					_deletionStatus.emit(true)
 				} else {
 					// Emit failure if files couldn't be deleted
@@ -343,7 +360,11 @@ class RecentProjectsViewModel(
 			val isUpdated =
 				recentProjectDatabase.withTransaction {
 					// Loading can have merged the project into a row with another path to it since the user saw it.
-					setOfNotNull(oldLocation, File(oldLocation).canonicalProjectLocation(), findRenamed(oldLocation))
+					setOfNotNull(
+						oldLocation,
+						listedDirectories[oldLocation] ?: File(oldLocation).canonicalProjectLocation(),
+						findRenamed(oldLocation),
+					)
 						.any { recentProjectDao.updateNameAndLocation(it, newName, newProjectLocation) > 0 }
 						.also { if (it) recentProjectDao.updateLastModified(newProjectLocation, modifiedAt) }
 				}
@@ -400,9 +421,9 @@ class RecentProjectsViewModel(
 
 			try {
 				withContext(Dispatchers.IO) {
-					val (links, directories) = selectedLocations.partition { File(it).isReplacedByLink() }
+					val (links, directories) = selectedLocations.partition(::leadsElsewhere)
 					if (links.isNotEmpty()) {
-						logger.warn("Not deleted, since they are links now: {}", links)
+						logger.warn("Not deleted, since they lead to other directories now: {}", links)
 						allDeletionsSucceeded = false
 					}
 					val canonicalLocations = directories.map { File(it).canonicalProjectLocation() }
