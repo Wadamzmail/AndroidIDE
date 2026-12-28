@@ -17,7 +17,9 @@
  */
 package dev.mutwakil.androidide.managers;
 
+import android.content.pm.PackageManager;
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.blankj.utilcode.util.FileUtils;
 import com.blankj.utilcode.util.ResourceUtils;
@@ -64,7 +66,7 @@ public class ToolsManager {
       extractAndroidIdeGradlePlugin();
       extractAapt2();
       extractToolingApi();
-      extractAndroidJar();
+      extractAndroidJar(app);
       extractColorScheme(app);
       writeInitScript();
 
@@ -170,13 +172,39 @@ public class ToolsManager {
     }
   }
 
-  private static void extractAndroidJar() {
-    if (Environment.ANDROID_JAR.isDirectory()) {
-      Environment.ANDROID_JAR.delete();
+  private static void extractAndroidJar(final BaseApplication app) {
+    final var jar = Environment.ANDROID_JAR;
+    if (jar.isDirectory()) {
+      jar.delete();
     }
-    if (!Environment.ANDROID_JAR.exists()) {
-      ResourceUtils.copyFileFromAssets(getCommonAsset("android.jar"),
-          Environment.ANDROID_JAR.getAbsolutePath());
+    if (!isOlderThanInstall(jar, getInstallTime(app))) {
+      return;
+    }
+
+    // Renamed into place, so that a copy that stops halfway is not taken for the new JAR.
+    final var temp = new File(jar.getParentFile(), jar.getName() + ".tmp");
+    if (!ResourceUtils.copyFileFromAssets(getCommonAsset("android.jar"), temp.getAbsolutePath())
+        || !temp.renameTo(jar)) {
+      LOG.error("Failed to extract {}", jar);
+      temp.delete();
+    }
+  }
+
+  /**
+   * Whether {@code file} is missing or was extracted before the app was last installed or updated,
+   * so that it can come from another version of the app.
+   */
+  @VisibleForTesting
+  static boolean isOlderThanInstall(final File file, final long installTime) {
+    return !file.exists() || file.lastModified() < installTime;
+  }
+
+  private static long getInstallTime(final BaseApplication app) {
+    try {
+      return app.getPackageManager().getPackageInfo(app.getPackageName(), 0).lastUpdateTime;
+    } catch (PackageManager.NameNotFoundException e) {
+      LOG.error("Failed to read the install time", e);
+      return 0;
     }
   }
 
