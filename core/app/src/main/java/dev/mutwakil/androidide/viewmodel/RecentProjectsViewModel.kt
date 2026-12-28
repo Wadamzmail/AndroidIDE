@@ -20,6 +20,7 @@ import dev.mutwakil.androidide.utils.canonicalProjectLocation
 import dev.mutwakil.androidide.utils.getCreatedTime
 import dev.mutwakil.androidide.utils.getLastModifiedTime
 import dev.mutwakil.androidide.utils.isDeletedProjectDirectory
+import dev.mutwakil.androidide.utils.isSameDirectory
 import dev.mutwakil.androidide.utils.readProjectLanguage
 import dev.mutwakil.androidide.utils.reconcileRecentProjectLocations
 import kotlinx.coroutines.CancellationException
@@ -61,6 +62,7 @@ class RecentProjectsViewModel(
 
 	private val _projects = MutableLiveData<List<ProjectFile>>()
 	private val loading = Mutex()
+	private val filtering = Mutex()
 	private var allProjects: List<ProjectFile> = emptyList()
 	val projects: LiveData<List<ProjectFile>> = _projects
 	private val _filterEvents = MutableSharedFlow<Unit>()
@@ -161,26 +163,31 @@ class RecentProjectsViewModel(
 	private suspend fun applyFilters() {
 		_filterState.value = FilterState(currentQuery, currentSort, isAscending)
 		withContext(Dispatchers.Default) {
-			var result = allProjects
-
-			if (currentQuery.isNotEmpty()) {
-				result = result.filter { it.name.contains(currentQuery, ignoreCase = true) }
-			}
-
-			val criteria = currentSort
-			if (criteria != null) {
-				result =
-					when (criteria) {
-						SortCriteria.NAME -> result.sortedBy { it.name.lowercase() }
-						SortCriteria.DATE_CREATED -> result.sortedBy { it.createdAt }
-						SortCriteria.DATE_MODIFIED -> result.sortedBy { it.lastModified }
-					}
-				if (!isAscending) {
-					result = result.reversed()
-				}
-			}
-			_projects.postValue(result)
+			// From the read to the published list, so that the last pass to publish has read the newest projects.
+			filtering.withLock { filterAndPublish() }
 		}
+	}
+
+	private fun filterAndPublish() {
+		var result = allProjects
+
+		if (currentQuery.isNotEmpty()) {
+			result = result.filter { it.name.contains(currentQuery, ignoreCase = true) }
+		}
+
+		val criteria = currentSort
+		if (criteria != null) {
+			result =
+				when (criteria) {
+					SortCriteria.NAME -> result.sortedBy { it.name.lowercase() }
+					SortCriteria.DATE_CREATED -> result.sortedBy { it.createdAt }
+					SortCriteria.DATE_MODIFIED -> result.sortedBy { it.lastModified }
+				}
+			if (!isAscending) {
+				result = result.reversed()
+			}
+		}
+		_projects.postValue(result)
 	}
 
 	suspend fun onSearchQuery(query: String) {
@@ -327,18 +334,21 @@ class RecentProjectsViewModel(
 		try {
 			val modifiedAt = System.currentTimeMillis().toString()
 			val newProjectLocation = File(newLocation).canonicalProjectLocation()
-			// Loading can have merged the project into a row with another path to it since the user saw it.
-			val isUpdated =
-				setOfNotNull(oldLocation, File(oldLocation).canonicalProjectLocation(), findRenamed(oldLocation))
-					.any { recentProjectDao.updateNameAndLocation(it, newName, newProjectLocation) > 0 }
-			if (!isUpdated) {
-				logger.warn("No recent project at {}, adding {}", oldLocation, newProjectLocation)
-				insertIfAbsent(newName, newProjectLocation)
+			// All or nothing, as a failure also undoes the rename on disk.
+			recentProjectDatabase.withTransaction {
+				// Loading can have merged the project into a row with another path to it since the user saw it.
+				val isUpdated =
+					setOfNotNull(oldLocation, File(oldLocation).canonicalProjectLocation(), findRenamed(oldLocation))
+						.any { recentProjectDao.updateNameAndLocation(it, newName, newProjectLocation) > 0 }
+				if (!isUpdated) {
+					logger.warn("No recent project at {}, adding {}", oldLocation, newProjectLocation)
+					insertIfAbsent(newName, newProjectLocation)
+				}
+				recentProjectDao.updateLastModified(
+					location = newProjectLocation,
+					lastModified = modifiedAt,
+				)
 			}
-			recentProjectDao.updateLastModified(
-				location = newProjectLocation,
-				lastModified = modifiedAt,
-			)
 			loadProjects()
 			_renameStatus.emit(true)
 		} catch (e: SQLException) {
@@ -355,16 +365,17 @@ class RecentProjectsViewModel(
 
 	/**
 	 * The path in Recents of the directory that was at [oldLocation] until it was renamed, when they are
-	 * two different canonical paths. The directory is gone from both, so only its name can tell.
+	 * two different paths. The directory is gone from both, but the one it was in is still there to compare.
 	 */
 	private suspend fun findRenamed(oldLocation: String): String? {
-		val name = File(oldLocation).name
+		val old = File(oldLocation)
 		return recentProjectDao
 			.dumpAll()
 			.orEmpty()
-			.map { it.location }
-			.filter { File(it).name.equals(name, ignoreCase = true) && File(it).isDeletedProjectDirectory() }
-			.singleOrNull()
+			.map { File(it.location) }
+			.filter { it.name.equals(old.name, ignoreCase = true) && it.isDeletedProjectDirectory() }
+			.singleOrNull { isSameDirectory(it.parent.orEmpty(), old.parent.orEmpty()) }
+			?.path
 	}
 
 	fun updateProjectModifiedDate(location: String) =

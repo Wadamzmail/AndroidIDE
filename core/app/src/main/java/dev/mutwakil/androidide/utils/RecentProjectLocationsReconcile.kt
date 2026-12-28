@@ -68,7 +68,7 @@ private fun List<Pair<String, List<RecentProject>>>.mergeSameDirectories(): List
         directories.map { it.second }
     }
 
-private fun isSameDirectory(
+internal fun isSameDirectory(
     first: String,
     second: String,
 ): Boolean =

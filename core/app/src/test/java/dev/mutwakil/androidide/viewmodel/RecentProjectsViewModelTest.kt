@@ -91,12 +91,10 @@ class RecentProjectsViewModelTest {
 		}
 
 	@Test
-	fun `renaming finds a project whose row has another canonical path`() =
+	fun `renaming finds a project whose row has another path to it`() =
 		runBlocking<Unit> {
 			dao.deleteAll()
-			// Two mounts of one directory: after the rename, the project is gone from both.
-			val otherMount = temp.newFolder("mount").canonicalFile
-			dao.insert(created(File(otherMount, "App")))
+			dao.insert(created(File(alias, "App")))
 			val renamed = File(projects, "New").apply { mkdirs() }
 
 			RecentProjectsViewModel(app).updateProject("App", "New", File(projects, "App").path, renamed.path).join()
@@ -104,6 +102,39 @@ class RecentProjectsViewModelTest {
 			val saved = dao.dumpAll()!!.single()
 			assertThat(saved.location).isEqualTo(renamed.path)
 			assertThat(saved.templateName).isEqualTo("Compose")
+		}
+
+	@Test
+	fun `renaming does not take the row of a project of the same name elsewhere`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			dao.insert(created(File(temp.newFolder("elsewhere").canonicalFile, "App")))
+			val renamed = File(projects, "New").apply { mkdirs() }
+
+			RecentProjectsViewModel(app).updateProject("App", "New", File(projects, "App").path, renamed.path).join()
+
+			assertThat(dao.getProjectByLocation(renamed.path)!!.templateName).isNotEqualTo("Compose")
+		}
+
+	@Test
+	fun `a rename that is saved only in part is undone everywhere`() =
+		runBlocking<Unit> {
+			dao.deleteAll()
+			val old = File(projects, "App")
+			val renamed = File(projects, "New").apply { mkdirs() }
+			dao.insert(created(old))
+			val database = RecentProjectRoomDatabase.getDatabase(app, MainScope()).openHelper.writableDatabase
+			database.execSQL(
+				"CREATE TRIGGER fail BEFORE UPDATE OF last_modified ON recent_project_table BEGIN SELECT RAISE(ABORT, 'full'); END",
+			)
+			try {
+				RecentProjectsViewModel(app).updateProject("App", "New", old.path, renamed.path).join()
+			} finally {
+				database.execSQL("DROP TRIGGER fail")
+			}
+
+			assertThat(old.exists()).isTrue()
+			assertThat(dao.dumpAll()!!.single().location).isEqualTo(old.path)
 		}
 
 	@Test
