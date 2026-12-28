@@ -722,7 +722,7 @@ class EditorActivity : BaseActivity() {
 		binding.editorLayout.post {
 			binding.editorLayout.requestLayout()
 			binding.editorLayout.invalidate()
-			binding.editorLayout.updateUndoRedoHistory()
+			binding.editorLayout.resetUndoRedoHistory()
 			binding.editorLayout.markAsSaved()
 		}
 
