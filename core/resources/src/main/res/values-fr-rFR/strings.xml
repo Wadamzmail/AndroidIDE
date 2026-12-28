@@ -987,6 +987,16 @@
 	<string name="build_status_sucess">Build réussi</string>
 	<string name="msg_installing_apk">Installation de l\'application...</string>
 	<string name="msg_action_open_application">Voulez-vous ouvrir l\'application ?</string>
+	<string name="msg_install_conflict_title">Conflit de signature de l\'application</string>
+	<string name="msg_install_conflict_message">%1$s est déjà installée avec une autre clé de signature. Désinstallez l\'application installée pour continuer, ce qui efface ses données, puis relancez le projet.</string>
+	<string name="msg_install_failed_aborted">L\'installation a été annulée avant la fin.</string>
+	<string name="msg_install_failed_blocked">L\'installation a été bloquée par le système, par exemple par une règle de l\'appareil.</string>
+	<string name="msg_install_failed_conflict">L\'application est en conflit avec une autre déjà installée sur cet appareil. Désinstallez-la, puis relancez le projet.</string>
+	<string name="msg_install_failed_incompatible">L\'application n\'est pas compatible avec cet appareil. Son minSdk est peut-être trop élevé, ou elle nécessite un matériel absent de l\'appareil.</string>
+	<string name="msg_install_failed_invalid">L\'APK n\'est pas valide, par exemple corrompu ou non signé. Nettoyez et recompilez le projet, puis relancez-le.</string>
+	<string name="msg_install_failed_storage">Espace insuffisant pour installer l\'application. Libérez de l\'espace, puis relancez le projet.</string>
+	<string name="msg_install_failed_timeout">L\'installation a expiré. Relancez le projet.</string>
+	<string name="msg_install_failed_unknown">Échec de l\'installation. Consultez les journaux de l\'IDE pour plus de détails.</string>
 	<string name="msg_err_select_tasks">Sélectionnez les tâches à exécuter</string>
 	<string name="msg_tasks_to_run">Les tâches suivantes seront exécutées, dans l\'ordre. Appuyez à nouveau sur \'Exécuter\' pour confirmer.\n\n%1$s</string>
 	<string name="msg_loading_tasks">Chargement des tâches...</string>

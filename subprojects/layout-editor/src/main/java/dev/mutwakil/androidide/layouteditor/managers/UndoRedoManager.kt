@@ -18,13 +18,23 @@ class UndoRedoManager(
   /** Index to track the current history  */
   private var index = 0
 
+  /** Forgets the history and starts it from [xml], the layout as it was opened. */
+  fun reset(xml: String) {
+    history.clear()
+    history.add(xml)
+    index = 0
+    updateButtons()
+  }
+
   /**
-   * Add XML to the history
+   * Add XML to the history, after the state shown now. What was undone before it is dropped, since
+   * the change was not made on top of it.
    *
    * @param xml XML string to add to history
    */
   fun addToHistory(xml: String) {
-    if (matchLastHistory(xml)) return
+    if (matchesCurrent(xml)) return
+    if (isRedoEnabled) history.subList(index + 1, history.size).clear()
     history.add(xml)
     if (history.size == maxSize) {
       history.removeAt(0)
@@ -85,15 +95,6 @@ class UndoRedoManager(
      */
     get() = index < history.size - 1
 
-  /**
-   * To check if the last history is same as the current one
-   *
-   * @param xml Current XML
-   * @return true if last history is same as the current one
-   */
-  private fun matchLastHistory(xml: String): Boolean {
-    val lastIndex = history.size - 1
-    if (lastIndex < 0) return false
-    return xml == history[lastIndex]
-  }
+  /** Whether [xml] is the state shown now, so that there is nothing to add. */
+  private fun matchesCurrent(xml: String): Boolean = history.getOrNull(index) == xml
 }

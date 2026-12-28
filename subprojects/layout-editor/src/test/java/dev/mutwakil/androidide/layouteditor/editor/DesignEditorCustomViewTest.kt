@@ -119,6 +119,20 @@ class DesignEditorCustomViewTest {
 	}
 
 	@Test
+	fun `the first view added to an empty layout can be undone`() {
+		editor.bindUndoRedoManager(UndoRedoManager(null, null))
+		editor.resetUndoRedoHistory()
+		load()
+		editor.updateUndoRedoHistory()
+
+		editor.undo()
+		assertThat(editor.childCount).isEqualTo(0)
+
+		editor.redo()
+		assertThat(XmlLayoutGenerator().generate(editor, true)).contains("<dev.mutwakil.ui.MyCard")
+	}
+
+	@Test
 	fun `removing only an id counts as a change`() {
 		editor.bindUndoRedoManager(UndoRedoManager(null, null))
 		load()
