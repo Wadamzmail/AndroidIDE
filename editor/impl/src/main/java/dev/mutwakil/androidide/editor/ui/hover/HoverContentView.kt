@@ -40,7 +40,8 @@ internal class HoverContentView(
 	scheme: EditorColorScheme,
 	private val codeTypeface: Typeface,
 ) : ScrollView(context) {
-	private val background = scheme.getColor(EditorColorScheme.WHOLE_BACKGROUND)
+	// The default schemes have a transparent background, which lets the screen behind the editor through.
+	private val background = ColorUtils.setAlphaComponent(scheme.getColor(EditorColorScheme.WHOLE_BACKGROUND), 0xFF)
 	private val textColor = scheme.getColor(EditorColorScheme.TEXT_NORMAL)
 	private val mutedColor = blend(0.6f)
 	private val lineColor = blend(0.2f)

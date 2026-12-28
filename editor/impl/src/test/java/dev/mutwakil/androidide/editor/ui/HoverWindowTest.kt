@@ -3,6 +3,7 @@ package dev.mutwakil.androidide.editor.ui
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Looper
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -109,6 +110,14 @@ class HoverWindowTest {
 
 		assertThat(textsOf(view).sumOf { it.length }).isIn(15_000..20_100)
 		assertThat(textsOf(view).last()).endsWith("…")
+	}
+
+	@Test
+	fun `the code does not show through, though the scheme's background is transparent`() {
+		editor.colorScheme.setColor(EditorColorScheme.WHOLE_BACKGROUND, 0x001E1B19)
+		val view = HoverContentView(activity, editor.colorScheme, Typeface.MONOSPACE)
+
+		assertThat(Color.alpha((view.background as GradientDrawable).color!!.defaultColor)).isEqualTo(0xFF)
 	}
 
 	@Test
