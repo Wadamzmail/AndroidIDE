@@ -15,6 +15,7 @@
 package dev.mutwakil.androidide.completion.kotlin
 
 import dev.mutwakil.androidide.lsp.java.JavaLanguageServer
+import dev.mutwakil.androidide.lsp.java.providers.definition.KotlinDefinitionFinder
 import dev.mutwakil.androidide.lsp.kotlin.KotlinLanguageServer
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.projects.ProjectManagerImpl
@@ -46,6 +47,7 @@ object KotlinStubService {
 		val scope: CoroutineScope,
 		val coordinator: KotlinStubCoordinator,
 		val kotlinServer: KotlinLanguageServer,
+		val javaServer: JavaLanguageServer,
 	)
 
 	private val SHOW_AFTER = 500.milliseconds
@@ -97,7 +99,13 @@ object KotlinStubService {
 				onStubsChanged = javaServer::onKotlinStubsChanged,
 			)
 		EventBus.getDefault().register(coordinator)
-		session.value = Session(scope, coordinator, kotlinServer)
+		javaServer.kotlinDefinitionFinder =
+			KotlinDefinitionFinder { (stub, declaration), cancelChecker ->
+				coordinator.sourcesOf(stub.toFile()).firstNotNullOfOrNull { source ->
+					kotlinServer.findJavaDeclaration(source.toPath(), declaration, cancelChecker)
+				}
+			}
+		session.value = Session(scope, coordinator, kotlinServer, javaServer)
 	}
 
 	/** Drops unfinished work; opening the project again finds what is missing. */
@@ -105,6 +113,7 @@ object KotlinStubService {
 	fun stop() {
 		val stopped = session.value ?: return
 		session.value = null
+		stopped.javaServer.kotlinDefinitionFinder = null
 		EventBus.getDefault().unregister(stopped.coordinator)
 		stopped.scope.cancel()
 	}

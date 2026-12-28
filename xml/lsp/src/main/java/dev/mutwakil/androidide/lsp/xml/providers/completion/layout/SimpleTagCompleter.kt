@@ -66,7 +66,8 @@ class SimpleTagCompleter
 			addFromLookup(lookupFactory(module).children(""), prefix, result)
 			addFromTrie(module.compileJavaSourceClasses, prefix, result)
 
-			return CompletionResult(result)
+			// A package can have Java sources, Kotlin sources and classpath classes at once.
+			return CompletionResult(result.distinctBy { it.detail })
 		}
 
 		private fun addFromLookup(

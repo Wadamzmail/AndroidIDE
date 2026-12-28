@@ -731,6 +731,7 @@
 	<string name="action_null_safety_safe_call">Change to safe call (?.)</string>
 	<string name="action_null_safety_elvis">Add Elvis operator (?:)</string>
 	<string name="action_implement_members">Implement members</string>
+	<string name="action_add_when_branches">Add remaining branches</string>
 	<string name="action_override_superclass_methods">Override superclass methods</string>
 	<string name="action_generate_toString">Generate toString()</string>
 	<string name="action_remove_unused_imports">Remove unused imports</string>
@@ -1072,6 +1073,16 @@
 	<string name="build_status_sucess">Build successful</string>
 	<string name="msg_installing_apk">Installing APK...</string>
 	<string name="msg_action_open_application">Do you want to open the application?</string>
+	<string name="msg_install_conflict_title">App signature conflict</string>
+	<string name="msg_install_conflict_message">%1$s is already installed with a different signing key. Uninstall the installed app to continue, which clears its data, then run the project again.</string>
+	<string name="msg_install_failed_aborted">Installation was cancelled before it finished.</string>
+	<string name="msg_install_failed_blocked">Installation was blocked by the system, for example by a device policy.</string>
+	<string name="msg_install_failed_conflict">The app conflicts with one already installed on this device. Uninstall that app, then run the project again.</string>
+	<string name="msg_install_failed_incompatible">The app is not compatible with this device. Its minSdk may be too high, or it needs hardware this device lacks.</string>
+	<string name="msg_install_failed_invalid">The APK is invalid, for example corrupt or unsigned. Clean and rebuild the project, then run it again.</string>
+	<string name="msg_install_failed_storage">Not enough storage to install the app. Free up space, then run the project again.</string>
+	<string name="msg_install_failed_timeout">Installation timed out. Run the project again.</string>
+	<string name="msg_install_failed_unknown">Installation failed. See the IDE logs for details.</string>
 	<string name="msg_err_select_tasks">Please select tasks to run</string>
 	<string name="msg_tasks_to_run">The following tasks will be run, in order. Click the \'Run\' button again to confirm.\n\n%1$s</string>
 	<string name="msg_loading_tasks">Loading tasks...</string>
@@ -1349,4 +1360,10 @@
 	<string name="msg_ide_setup_incomplete">The IDE has not finished setting up. Open it once, then try again</string>
 	<string name="title_thanks_code_on_the_go">Thanks to the Code on the Go team</string>
 	<string name="summary_thanks_code_on_the_go">The plugin system, templates and much more come from the Code on the Go team at App Dev for All. Thank you for your great work.</string>
+	<string name="command_show_sidebar">Show sidebar</string>
+	<string name="command_show_bottom_panel">Show bottom panel</string>
+	<string name="command_find_files">Find files</string>
+	<string name="command_dismiss">Dismiss</string>
+	<string name="command_open_keymap_file">Open keymap file</string>
+	<string name="msg_keymap_file_problem" translatable="false">%1$s: %2$s</string>
 </resources>

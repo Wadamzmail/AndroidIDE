@@ -88,6 +88,19 @@ class IdeFloatingTabController(
 		FloatingTabService.ensureRunning(activity.applicationContext)
 	}
 
+	/**
+	 * Saves the edited file windows and leaves them open. `false` if one failed; the others are
+	 * still tried. For "Save and close", which must not go on after a failure.
+	 */
+	suspend fun saveAll(): Boolean {
+		var allSaved = true
+		for (tab in DockingManager.windows.value) {
+			val panel = tab.content as? EditorPanelDockableContent ?: continue
+			if (panel.isModified && !savePanel(panel)) allSaved = false
+		}
+		return allSaved
+	}
+
 	/** Bring the floating metrics carousel back into the editor. */
 	fun redockMetricsCarousel() {
 		DockingManager.dock(MetricsCarouselDockableContent.ID)

@@ -397,6 +397,19 @@ class KotlinStubStoreTest {
 			assertThat(File(module, ".idea/completion/.gitignore").readText()).isEqualTo("*\n")
 		}
 
+	@Test
+	fun `a stub leads to every source it was made from`() =
+		runBlocking<Unit> {
+			val one = source("One.kt")
+			val two = source("Two.kt")
+			store.put(one, "p/One.java" to "1", "p/Facade.java" to "f")
+			store.put(two, "p/Facade.java" to "f")
+
+			assertThat(store.sourcesOf(stub("p/One.java"))).containsExactly(one)
+			assertThat(store.sourcesOf(stub("p/Facade.java"))).containsExactly(one, two)
+			assertThat(store.sourcesOf(stub("p/Unknown.java"))).isEmpty()
+		}
+
 	private fun recordsDir() = File(module, ".idea/completion/metadata/kotlin")
 
 	private fun records() = recordsDir().listFiles().orEmpty().toList()

@@ -649,6 +649,7 @@
 	<string name="action_null_safety_safe_call">改为安全调用 (?.)</string>
 	<string name="action_null_safety_elvis">添加 Elvis 运算符 (?:)</string>
 	<string name="action_implement_members">实现成员</string>
+	<string name="action_add_when_branches">添加剩余分支</string>
 	<string name="action_override_superclass_methods">重写父类方法</string>
 	<string name="action_generate_toString">生成 toString()</string>
 	<string name="action_remove_unused_imports">删除未使用的导入</string>
@@ -972,6 +973,16 @@
 	<string name="build_status_sucess">构建成功</string>
 	<string name="msg_installing_apk">正在安装 APK …</string>
 	<string name="msg_action_open_application">您想打开该应用吗？</string>
+	<string name="msg_install_conflict_title">应用签名冲突</string>
+	<string name="msg_install_conflict_message">%1$s 已使用不同的签名密钥安装。请先卸载已安装的应用（其数据将被清除），然后重新运行项目。</string>
+	<string name="msg_install_failed_aborted">安装在完成前被取消。</string>
+	<string name="msg_install_failed_blocked">安装被系统阻止，例如受设备政策限制。</string>
+	<string name="msg_install_failed_conflict">该应用与此设备上已安装的应用冲突。请卸载该应用，然后重新运行项目。</string>
+	<string name="msg_install_failed_incompatible">该应用与此设备不兼容。可能是 minSdk 过高，或需要此设备不具备的硬件。</string>
+	<string name="msg_install_failed_invalid">APK 无效，例如已损坏或未签名。请清理并重新构建项目，然后再次运行。</string>
+	<string name="msg_install_failed_storage">存储空间不足，无法安装应用。请释放空间，然后重新运行项目。</string>
+	<string name="msg_install_failed_timeout">安装超时。请重新运行项目。</string>
+	<string name="msg_install_failed_unknown">安装失败。详情请查看 IDE 日志。</string>
 	<string name="msg_err_select_tasks">请选择要运行的任务</string>
 	<string name="msg_tasks_to_run">将按顺序运行以下任务，再次单击“运行”按钮进行确认。\n\n%1$s</string>
 	<string name="msg_loading_tasks">正在加载任务…</string>
@@ -1234,4 +1245,9 @@
 	<string name="msg_ide_setup_incomplete">IDE 尚未完成设置。请先打开一次，然后重试</string>
 	<string name="title_thanks_code_on_the_go">感谢 Code on the Go 团队</string>
 	<string name="summary_thanks_code_on_the_go">插件系统、模板以及更多内容来自 App Dev for All 的 Code on the Go 团队。感谢你们的出色工作。</string>
+	<string name="command_show_sidebar">显示侧边栏</string>
+	<string name="command_show_bottom_panel">显示底部面板</string>
+	<string name="command_find_files">查找文件</string>
+	<string name="command_dismiss">关闭</string>
+	<string name="command_open_keymap_file">打开快捷键文件</string>
 </resources>

@@ -292,14 +292,15 @@ class DesignEditor : LinearLayout {
 					}
 
 					DragEvent.ACTION_DRAG_EXITED -> {
+						// Not a change to undo: the drag can still come back or be cancelled.
 						removeWidget(shadow)
-						updateUndoRedoHistory()
 					}
 
 					DragEvent.ACTION_DRAG_ENDED ->
 						if (!event.result && draggedView != null) {
 							forgetView(draggedView)
 							updateStructure()
+							updateUndoRedoHistory()
 						}
 
 					DragEvent.ACTION_DRAG_LOCATION, DragEvent.ACTION_DRAG_ENTERED ->
@@ -470,7 +471,10 @@ class DesignEditor : LinearLayout {
 	fun loadLayoutFromParser(xml: String, basePath: String? = null, layoutName: String? = null) {
 		clearAll()
 		if (layoutName != null) currentLayoutName = layoutName
-		if (xml.isEmpty()) return
+		if (xml.isEmpty()) {
+			IdManager.clear()
+			return
+		}
 
 		// Store basePath for undo/redo operations
 		if (basePath != null) {
@@ -585,12 +589,12 @@ class DesignEditor : LinearLayout {
 	fun updateUndoRedoHistory() {
 		markAsModified()
 		if (undoRedoManager == null) return
-		val result = XmlLayoutGenerator().generate(this, false)
+		undoRedoManager!!.addToHistory(XmlLayoutGenerator().generate(this, false))
+	}
 
-		// Don't add empty states to history
-		if (result.isEmpty()) return
-
-		undoRedoManager!!.addToHistory(result)
+	/** Starts the history from the layout shown now, so that undo stops at the layout as it was opened. */
+	fun resetUndoRedoHistory() {
+		undoRedoManager?.reset(XmlLayoutGenerator().generate(this, false))
 	}
 
 	fun markAsModified() {

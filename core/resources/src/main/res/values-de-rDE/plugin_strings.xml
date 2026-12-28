@@ -52,11 +52,16 @@
 	<string name="msg_plugin_uninstalled">Plugin erfolgreich deinstalliert</string>
 	<string name="msg_restart_for_plugin_changes">Plugin-Änderungen werden nach einem Neustart der App wirksam. Möchtest du jetzt neu starten?</string>
 	<string name="msg_source_delete_failed">Die Installationsdatei konnte nicht gelöscht werden</string>
+	<string name="msg_template_uninstall_failed">„%1$s“ konnte nicht deinstalliert werden</string>
+	<string name="msg_template_uninstalled">„%1$s“ wurde deinstalliert</string>
 	<string name="msg_uninstall_plugin_confirm">Möchtest du „%1$s“ wirklich deinstallieren?</string>
+	<string name="msg_uninstall_template_confirm">„%1$s“ wird aus dem Bildschirm für neue Projekte entfernt. Installiere die .ait-Datei erneut, um sie wieder zu verwenden.</string>
 	<string name="msg_unsupported_extension_file">Nicht unterstützter Dateityp. Wähle eine .aip-Plugin- oder .ait-Vorlagendatei</string>
 	<string name="msg_unsupported_plugin_file">Nicht unterstützter Dateityp. Wähle eine .aip-Datei</string>
 	<string name="no_plugins_installed">Keine Plugins installiert</string>
 	<string name="no_plugins_installed_hint">Tippe auf +, um dein erstes Plugin zu installieren</string>
+	<string name="no_templates_found">Keine Vorlagen gefunden</string>
+	<string name="no_templates_found_hint">Hier stehen installierte Vorlagen und .ait-Dateien aus Downloads.</string>
 	<string name="plugin_details">Plugin-Details</string>
 	<string name="plugin_manager">Plugin-Verwaltung</string>
 	<string name="plugin_permissions">Berechtigungen</string>
@@ -64,6 +69,11 @@
 	<string name="status_enabled">Aktiviert</string>
 	<string name="status_installing_plugin">Plugin wird installiert…</string>
 	<string name="status_not_loaded">Nicht geladen</string>
+	<string name="tab_plugins">Plugins</string>
+	<string name="tab_templates">Vorlagen</string>
+	<string name="template_from_plugin">Von einem Plugin installiert</string>
+	<string name="template_in_downloads">In Downloads</string>
+	<string name="template_installed">Installiert</string>
 	<string name="title_install_plugin">Plugin installieren</string>
 	<string name="title_plugin_already_installed">Plugin bereits installiert</string>
 	<string name="title_plugin_crash_log">Absturzprotokoll: %1$s</string>
@@ -71,5 +81,6 @@
 	<string name="title_plugin_manager">Plugin-Verwaltung</string>
 	<string name="title_restart_required">Neustart erforderlich</string>
 	<string name="title_uninstall_plugin">Plugin deinstallieren</string>
+	<string name="title_uninstall_template">Vorlage deinstallieren?</string>
 	<string name="uninstall_plugin">Deinstallieren</string>
 </resources>

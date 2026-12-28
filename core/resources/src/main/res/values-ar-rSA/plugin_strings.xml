@@ -52,11 +52,16 @@
 	<string name="msg_plugin_uninstalled">تمت إزالة الإضافة بنجاح</string>
 	<string name="msg_restart_for_plugin_changes">ستسري تغييرات الإضافات بعد إعادة تشغيل التطبيق. هل تريد إعادة التشغيل الآن؟</string>
 	<string name="msg_source_delete_failed">تعذّر حذف ملف التثبيت</string>
+	<string name="msg_template_uninstall_failed">تعذّرت إزالة \'%1$s\'</string>
+	<string name="msg_template_uninstalled">تمت إزالة \'%1$s\'</string>
 	<string name="msg_uninstall_plugin_confirm">هل تريد بالتأكيد إزالة \'%1$s\'؟</string>
+	<string name="msg_uninstall_template_confirm">سيُزال \'%1$s\' من شاشة المشروع الجديد. لاستخدامه مجددًا، ثبّت ملف ‎.ait الخاص به مرة أخرى.</string>
 	<string name="msg_unsupported_extension_file">نوع الملف غير مدعوم. اختر ملف إضافة .aip أو ملف قوالب .ait</string>
 	<string name="msg_unsupported_plugin_file">نوع الملف غير مدعوم. اختر ملف .aip</string>
 	<string name="no_plugins_installed">لا توجد إضافات مثبتة</string>
 	<string name="no_plugins_installed_hint">اضغط على زر + لتثبيت أول إضافة</string>
+	<string name="no_templates_found">لا توجد قوالب</string>
+	<string name="no_templates_found_hint">تظهر هنا القوالب التي تثبّتها وملفات ‎.ait الموجودة في التنزيلات.</string>
 	<string name="plugin_details">تفاصيل الإضافة</string>
 	<string name="plugin_manager">مدير الإضافات</string>
 	<string name="plugin_permissions">الأذونات</string>
@@ -64,6 +69,11 @@
 	<string name="status_enabled">مفعّلة</string>
 	<string name="status_installing_plugin">جارٍ تثبيت الإضافة…</string>
 	<string name="status_not_loaded">غير محمّلة</string>
+	<string name="tab_plugins">الإضافات</string>
+	<string name="tab_templates">القوالب</string>
+	<string name="template_from_plugin">ثبّتته إضافة</string>
+	<string name="template_in_downloads">في التنزيلات</string>
+	<string name="template_installed">مثبّت</string>
 	<string name="title_install_plugin">تثبيت إضافة</string>
 	<string name="title_plugin_already_installed">الإضافة مثبتة بالفعل</string>
 	<string name="title_plugin_crash_log">سجل التعطل: %1$s</string>
@@ -71,5 +81,6 @@
 	<string name="title_plugin_manager">مدير الإضافات</string>
 	<string name="title_restart_required">إعادة التشغيل مطلوبة</string>
 	<string name="title_uninstall_plugin">إزالة الإضافة</string>
+	<string name="title_uninstall_template">إزالة القالب؟</string>
 	<string name="uninstall_plugin">إزالة</string>
 </resources>

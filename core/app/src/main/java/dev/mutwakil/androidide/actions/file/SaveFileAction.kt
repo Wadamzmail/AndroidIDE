@@ -31,10 +31,12 @@ import org.slf4j.LoggerFactory
 /** @author Akash Yadav */
 class SaveFileAction(context: Context, override val order: Int) : EditorRelatedAction() {
 
-  override val id: String = "ide.editor.files.saveAll"
+  override val id: String = ID
   override var requiresUIThread: Boolean = false
 
   companion object {
+    const val ID = "ide.editor.files.saveAll"
+
     private val log = LoggerFactory.getLogger(SaveFileAction::class.java)
   }
 

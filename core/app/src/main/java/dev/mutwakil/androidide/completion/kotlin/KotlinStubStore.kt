@@ -124,6 +124,13 @@ class KotlinStubStore(
 	/** Deletes the stubs of [source], which may be gone already. */
 	suspend fun remove(source: File): List<File> = locked { records -> keyOf(source)?.let { removeRecord(it, records) }.orEmpty() }
 
+	/** The sources whose declarations [stub] holds; more than one for a multifile facade. */
+	suspend fun sourcesOf(stub: File): List<File> =
+		locked { records ->
+			val path = normalize(stub)
+			records.values.filter { path in it.files() }.map { moduleDir.resolve(it.sourcePath).toFile() }
+		}
+
 	/** The recorded sources at or under [path], which may be a deleted directory. */
 	suspend fun sourcesUnder(path: File): List<File> =
 		locked { records ->
