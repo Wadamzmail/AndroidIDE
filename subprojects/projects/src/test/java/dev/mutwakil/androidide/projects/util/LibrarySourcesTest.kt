@@ -205,6 +205,19 @@ class LibrarySourcesTest {
 	}
 
 	@Test
+	fun `listing an archive can be cancelled, and finds the class behind any number of files`() {
+		val version = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0")
+		zip(File(version, "h2/lib-1.0-sources.jar"), *Array(5_000) { "com/a/F$it.kt" to "" }, "com/a/B.kt" to "class B")
+		val jar = File(version, "h1/lib-1.0.jar")
+
+		assertThat(sources.find(jar, "com/a/B.class", "B").first()).isEqualTo(LibrarySource("B.kt", "class B"))
+
+		var checks = 0
+		val found = sources.find(jar, "com/a/C.class", "x") { if (++checks == 10) throw CancellationException() }
+		assertThrows(CancellationException::class.java) { found.toList() }
+	}
+
+	@Test
 	fun `a library without sources has none`() {
 		val jar = File(gradle, "caches/modules-2/files-2.1/com.a/lib/1.0/h1/lib-1.0.jar")
 

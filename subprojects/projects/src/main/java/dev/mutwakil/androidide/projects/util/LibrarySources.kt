@@ -54,12 +54,16 @@ class LibrarySources(
 		return sequence {
 			val budget = ReadBudget(checkCancelled)
 			for (root in roots) {
-				val files = if (root.isDirectory) filesIn(File(root, packagePath)) else entriesIn(root, packagePath, isSdk = jar.name == ANDROID_JAR)
-				val (named, others) = files.partition { it.fileName in fileNames }
+				val files = Listing(fileNames)
+				if (root.isDirectory) {
+					listFiles(File(root, packagePath), files)
+				} else {
+					listEntries(root, packagePath, isSdk = jar.name == ANDROID_JAR, files, checkCancelled)
+				}
 				// The others are read in small groups, since most searches end before the last.
 				val groups =
-					listOf(named.sortedBy { fileNames.indexOf(it.fileName) }) +
-						others.filter { it.fileName.endsWith(".kt") }.chunked(GROUP_SIZE)
+					listOf(files.named.sortedBy { fileNames.indexOf(it.fileName) }) +
+						files.others.chunked(GROUP_SIZE)
 				for (group in groups) {
 					for (source in read(root, group, budget)) {
 						if (source.fileName in fileNames || name in source.text) yield(source)
@@ -80,32 +84,48 @@ class LibrarySources(
 		val fileName = path.substringAfterLast('/')
 	}
 
-	private fun filesIn(directory: File): List<Listed> = directory.listFiles().orEmpty().filter { it.isFile }.map { Listed(it.path) }
+	/** The files that can hold the declaration; [MAX_LISTED] of each kind, since an archive can list any number. */
+	private class Listing(
+		private val fileNames: List<String>,
+	) {
+		val named = mutableListOf<Listed>()
+		val others = mutableListOf<Listed>()
 
-	private fun entriesIn(
+		fun add(path: String) {
+			val file = Listed(path)
+			val files = if (file.fileName in fileNames) named else others
+			if (files.size < MAX_LISTED && (files === named || path.endsWith(".kt"))) files += file
+		}
+	}
+
+	private fun listFiles(
+		directory: File,
+		files: Listing,
+	) = directory.listFiles().orEmpty().forEach { if (it.isFile) files.add(it.path) }
+
+	private fun listEntries(
 		archive: File,
 		packagePath: String,
 		isSdk: Boolean,
-	): List<Listed> =
+		files: Listing,
+		checkCancelled: () -> Unit,
+	) {
 		try {
 			ZipFile(archive).use { zip ->
-				zip
-					.entries()
-					.asSequence()
-					.filter { !it.isDirectory }
-					.map { it.name }
-					.filter {
-						// Directories can be above the packages: a multiplatform library has one for each source
-						// set. In the SDK's archives it is `src` or none, and `com.android.view` is not `android.view`.
-						val directory = it.substringBeforeLast('/', missingDelimiterValue = "")
-						directory == packagePath || if (isSdk) directory == "src/$packagePath" else directory.endsWith("/$packagePath")
-					}.map(::Listed)
-					.toList()
+				for ((index, entry) in zip.entries().asSequence().withIndex()) {
+					if (index % CANCEL_INTERVAL == 0) checkCancelled()
+					if (entry.isDirectory) continue
+					// Directories can be above the packages: a multiplatform library has one for each source
+					// set. In the SDK's archives it is `src` or none, and `com.android.view` is not `android.view`.
+					val directory = entry.name.substringBeforeLast('/', missingDelimiterValue = "")
+					val isBelow = if (isSdk) directory == "src/$packagePath" else directory.endsWith("/$packagePath")
+					if (directory == packagePath || isBelow) files.add(entry.name)
+				}
 			}
 		} catch (e: IOException) {
 			log.warn("Cannot read {}", archive, e)
-			emptyList()
 		}
+	}
 
 	private fun read(
 		root: File,
@@ -236,6 +256,8 @@ class LibrarySources(
 		/** For the files of one search together. */
 		private const val MAX_TOTAL_SIZE = 8 * 1024 * 1024
 		private const val GROUP_SIZE = 16
+		private const val MAX_LISTED = 1000
+		private const val CANCEL_INTERVAL = 256
 		private val PLATFORM = Regex("""^android-(\d+)""")
 
 		/** Whether [archive] is there and can be opened. */
