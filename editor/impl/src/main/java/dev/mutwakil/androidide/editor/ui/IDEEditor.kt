@@ -140,6 +140,9 @@ open class IDEEditor @JvmOverloads constructor(
 	private var _hoverWindow: HoverWindow? = null
 	private var documentationRequest: Job? = null
 
+	/** Closes the documentation once the pointer is neither on the name nor on the window. */
+	private var pointerLeave: Job? = null
+
 	/** The name whose documentation the mouse opened; null when the user asked for it by other means. */
 	private var pointerName: Pair<Int, Int>? = null
 	private var fileVersion = AtomicInteger(0)
@@ -225,6 +228,7 @@ open class IDEEditor @JvmOverloads constructor(
 
 		private const val SELECTION_CHANGE_DELAY = 500L
 		private const val POINTER_HOVER_DELAY = 600L
+		private const val POINTER_LEAVE_DELAY = 300L
 		private const val LARGE_FILE_LINE_THRESHOLD = 10000
 
 		internal val log = LoggerFactory.getLogger(IDEEditor::class.java)
@@ -462,23 +466,44 @@ open class IDEEditor @JvmOverloads constructor(
 				val window =
 					withContext(Dispatchers.Main) {
 						// What the user opened is not covered by a window that merely follows the pointer.
-						if (isReleased || (name != null && isShowingPopupWindow)) return@withContext null
+						if (isReleased || isOutdated(file, textVersion) || (name != null && isShowingPopupWindow)) return@withContext null
 						ensureWindowsDismissed()
 						// A window beside a caret that is scrolled away would have no place.
 						if (name == null) ensurePositionVisible(position.line, position.column, true)
 						pointerName = name
-						val window = _hoverWindow ?: HoverWindow(this@IDEEditor).also { _hoverWindow = it }
+						val window = _hoverWindow ?: newHoverWindow()
 						window.showMessage(string.msg_loading_documentation, position)
 						window.onDismiss = { request?.cancel() }
 						window
 					} ?: return@launch
 				val hover = requestHover(languageServer, HoverParams(file.toPath(), position, JobCancelChecker(request)))
 				withContext(Dispatchers.Main) {
-					if (isReleased || !window.isShowing || isOutdated(file, textVersion)) return@withContext
+					if (isReleased || !window.isShowing) return@withContext
 					window.onDismiss = null
+					if (isOutdated(file, textVersion)) {
+						window.dismiss()
+						return@withContext
+					}
 					if (hover == null) window.showMessage(string.msg_no_documentation, position) else window.show(hover, position)
 				}
 			}.logError("hover request")
+	}
+
+	private fun newHoverWindow(): HoverWindow =
+		HoverWindow(this).also {
+			it.onPointerLeave = ::leavePointer
+			_hoverWindow = it
+		}
+
+	/** Leaving the name can mean entering the window, to scroll it, and the other way round. */
+	private fun leavePointer() {
+		if (pointerName == null) return
+		pointerLeave?.cancel()
+		pointerLeave =
+			editorScope.launch(Dispatchers.Main) {
+				delay(POINTER_LEAVE_DELAY)
+				if (pointerName != null && _hoverWindow?.isPointerInside == false) dismissDocumentation()
+			}
 	}
 
 	private suspend fun requestHover(
@@ -509,9 +534,13 @@ open class IDEEditor @JvmOverloads constructor(
 
 	/** Shows the documentation of the name a mouse rests on, until it moves to another place. */
 	private fun onPointerHover(event: HoverEvent) {
+		pointerLeave?.cancel()
 		if (isShowingDocumentation) {
-			// Leaving can mean entering the window, to scroll it.
-			if (pointerName == null || event.causingEvent.actionMasked == MotionEvent.ACTION_HOVER_EXIT) return
+			if (pointerName == null) return
+			if (event.causingEvent.actionMasked == MotionEvent.ACTION_HOVER_EXIT) {
+				leavePointer()
+				return
+			}
 			if (pointerName == nameAt(event)) return
 			_hoverWindow?.dismiss()
 		}

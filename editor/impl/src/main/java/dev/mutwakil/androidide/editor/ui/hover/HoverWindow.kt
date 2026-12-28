@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.editor.ui.hover
 
+import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import android.widget.FrameLayout
 import androidx.annotation.StringRes
@@ -21,7 +22,26 @@ class HoverWindow(
 	private val ideEditor: IDEEditor,
 ) : AbstractPopupWindow(ideEditor, FEATURE_SCROLL_AS_CONTENT or FEATURE_HIDE_WHEN_FAST_SCROLL) {
 	/** Stays while what it holds changes: a popup takes no other view while it is showing. */
-	private val host = FrameLayout(ideEditor.context)
+	private val host =
+		object : FrameLayout(ideEditor.context) {
+			override fun dispatchHoverEvent(event: MotionEvent): Boolean {
+				isPointerInside = event.actionMasked != MotionEvent.ACTION_HOVER_EXIT
+				if (!isPointerInside) onPointerLeave?.invoke()
+				return super.dispatchHoverEvent(event)
+			}
+
+			override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+				// Pressing a button ends the hovering, but not the visit.
+				isPointerInside = true
+				return super.dispatchTouchEvent(event)
+			}
+		}
+
+	var isPointerInside = false
+		private set
+
+	/** Called when a mouse leaves the window. */
+	var onPointerLeave: (() -> Unit)? = null
 
 	/** Called once, when the window goes away for any reason. */
 	var onDismiss: (() -> Unit)? = null
@@ -30,6 +50,7 @@ class HoverWindow(
 		setContentView(host)
 		popup.isOutsideTouchable = true
 		popup.setOnDismissListener {
+			isPointerInside = false
 			val callback = onDismiss
 			onDismiss = null
 			callback?.invoke()

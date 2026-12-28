@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Looper
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -293,6 +294,55 @@ class HoverWindowTest {
 		assertThat(textViewsOf(view).mapNotNull { it.movementMethod }).isEmpty()
 	}
 
+	private fun hoverOverPopup(action: Int) =
+		shadowOf(RuntimeEnvironment.getApplication()).latestPopupWindow.contentView.dispatchGenericMotionEvent(
+			MotionEvent.obtain(0, 0, action, 1f, 1f, 0).apply { source = InputDevice.SOURCE_MOUSE },
+		)
+
+	@Test
+	fun `a mouse that leaves the editor closes the documentation and stops the search`() {
+		var isCancelled = false
+		val asked =
+			connectServer {
+				try {
+					awaitCancellation()
+				} finally {
+					isCancelled = true
+				}
+			}
+		moveMouseTo(0, 1)
+		assertThat(waitUntil { asked.isNotEmpty() }).isTrue()
+
+		moveMouseTo(0, 1, MotionEvent.ACTION_HOVER_EXIT)
+
+		assertThat(waitUntil { isCancelled }).isTrue()
+		assertThat(editor.isShowingDocumentation).isFalse()
+	}
+
+	@Test
+	fun `the documentation stays while the mouse is on it`() {
+		connectServer()
+		moveMouseTo(0, 1)
+		assertThat(waitUntil { isHoverShowing() }).isTrue()
+
+		moveMouseTo(0, 1, MotionEvent.ACTION_HOVER_EXIT)
+		hoverOverPopup(MotionEvent.ACTION_HOVER_ENTER)
+		assertThat(waitUntil(1_000) { !isHoverShowing() }).isFalse()
+
+		hoverOverPopup(MotionEvent.ACTION_HOVER_EXIT)
+		assertThat(waitUntil { !editor.isShowingDocumentation }).isTrue()
+	}
+
+	@Test
+	fun `an edit before the mouse has rested shows nothing`() {
+		val asked = connectServer()
+		moveMouseTo(0, 1)
+
+		editor.text.insert(1, 0, " ")
+
+		assertThat(waitUntil(1_500) { asked.isNotEmpty() || editor.isShowingDocumentation }).isFalse()
+	}
+
 	@Test
 	fun `the mouse leaves alone what the user opened`() {
 		connectServer()
@@ -328,8 +378,9 @@ class HoverWindowTest {
 	private fun moveMouseTo(
 		line: Int,
 		column: Int,
+		action: Int = MotionEvent.ACTION_HOVER_MOVE,
 	) {
-		val event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_HOVER_MOVE, 0f, 0f, 0)
+		val event = MotionEvent.obtain(0, 0, action, 0f, 0f, 0)
 		editor.dispatchEvent(
 			HoverEvent(editor, editor.text.indexer.getCharPosition(line, column), event, null, null, EditorMotionEvent.REGION_TEXT, EditorMotionEvent.IN_BOUND),
 		)
