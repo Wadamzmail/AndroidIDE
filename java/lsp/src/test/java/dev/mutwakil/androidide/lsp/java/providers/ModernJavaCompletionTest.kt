@@ -118,10 +118,8 @@ class ModernJavaCompletionTest {
 			.doesNotContain("isEmpty")
 	}
 
-	private fun field(
-		code: String,
-		more: String = "",
-	) = "class Holder { Object value; }\nclass Modern { Object x; void set() { x = 1; } void log() {} Object once = \"\"; $more void f(Object o, Holder h) { $code } }"
+	private fun field(code: String) =
+		"class Holder { final Object value = \"\"; }\nclass Modern { private Holder kept; void set() { x = 1; } void log() {} private Object once = \"\"; Object open = \"\"; private Object x; void f(Object o, Holder h) { $code } }"
 
 	@Test
 	fun `a field keeps its type until something may change it`() {
@@ -129,6 +127,7 @@ class ModernJavaCompletionTest {
 			"if (o instanceof String) { set(); o.isEm| }",
 			"if (once instanceof String) { log(); once.isEm| }",
 			"if (x instanceof String) { x.isEm| }",
+			"if (x instanceof String) { Runnable r = () -> set(); x.isEm| }",
 			"if (x instanceof String) { x = x.isEm| }",
 			"if (o instanceof String) { o = o.isEm| }",
 			"if (x instanceof String) { f(x.isEm|, h) }",
@@ -137,7 +136,11 @@ class ModernJavaCompletionTest {
 		}
 		for (code in listOf(
 			"if (x instanceof String) { set(); x.isEm| }",
-			"if (h.value instanceof String) { Object a = new Object() { Holder h = new Holder(); boolean e = h.value.isEm|; }; }",
+			"if (open instanceof String) { log(); open.isEm| }",
+			"if (x instanceof String) { Runnable r = () -> set(); r.run(); x.isEm| }",
+			"if (x instanceof String) { Runnable r = () -> { set(); boolean e = x.isEm|; }; }",
+			"if (h.value instanceof String) { Object a = new Object() { Holder h; boolean e = h.value.isEm|; }; }",
+			"if (kept.value instanceof String) { Holder kept = h; kept.value.isEm| }",
 			"if (once instanceof String) { Object a = new Modern() { boolean e = once.isEm|; }; }",
 		)) {
 			assertWithMessage(code).that(complete(field(code), 8).labels()).doesNotContain("isEmpty")
@@ -199,7 +202,9 @@ class ModernJavaCompletionTest {
 	@Test
 	fun `a label that an earlier one rules out is not offered`() {
 		assertThat(complete(body("switch (s) { default -> {} case Ci| -> {} }")).labels()).doesNotContain("Circle circle")
-		assertThat(complete(body("switch (s) { default -> {} case nu| -> {} }")).labels()).doesNotContain("null, default")
+		assertThat(complete(body("switch (s) { default -> {} case nu| -> {} }")).labels()).containsNoneOf("null", "null, default")
+		assertThat(complete(body("switch (s) { case Circle() -> {} case Ci| -> {} }")).labels())
+			.contains("Circle(double radius, String name)")
 		assertThat(complete(body("switch (s) { case Circle(double a, var b) -> {} case Ci| -> {} }")).labels())
 			.doesNotContain("Circle(double radius, String name)")
 		assertThat(complete(body("switch (s) { case Circle(double a, var b) -> {} case Ci| -> {} }")).labels()).contains("Circle circle")

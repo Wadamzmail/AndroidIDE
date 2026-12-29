@@ -74,13 +74,16 @@ class SwitchLabelCompletionProvider(
 		val otherLabels = labelsWithoutCursor(task, path, cases)
 		val element = type.asElement() as TypeElement
 		val list = mutableListOf<CompletionItem>()
+		var allowsNull = false
 		if (compiler.languageLevel.supports(Feature.PATTERN_SWITCH)) {
 			val covered = coveredTypes(task, path, otherLabels)
 			val selected = task.task.types.erasure(type)
 			val defaultLabel = otherLabels.firstOrNull { it is DefaultCaseLabelTree }
 			val positions = Trees.instance(task.task).sourcePositions
 			// Nothing but a constant may follow a default.
-			if (defaultLabel == null || positions.getStartPosition(path.compilationUnit, defaultLabel) > cursor) {
+			val isAfterDefault = defaultLabel != null && positions.getStartPosition(path.compilationUnit, defaultLabel) < cursor
+			allowsNull = !isAfterDefault && !hasNull(cases)
+			if (!isAfterDefault) {
 				val isTotal = defaultLabel != null || covered.any { task.task.types.isSubtype(selected, it) }
 				addNullAndDefault(partial, cases, isTotal, list)
 				addPatterns(task, path, type, partial, covered, defaultLabel != null, list)
@@ -88,7 +91,8 @@ class SwitchLabelCompletionProvider(
 		}
 
 		if (element.kind != ENUM) {
-			list.addAll(completeIdentifier(task, selectorPath, partial, endsWithParen).items)
+			val identifiers = completeIdentifier(task, selectorPath, partial, endsWithParen).items
+			list.addAll(identifiers.filter { allowsNull || it.ideLabel != "null" })
 			return CompletionResult(list.distinctBy { it.completionKind to it.ideLabel })
 		}
 
@@ -117,13 +121,16 @@ class SwitchLabelCompletionProvider(
 
 	private fun constantName(expression: ExpressionTree): String? = (expression as? IdentifierTree)?.name?.toString()
 
+	private fun hasNull(cases: List<CaseTree>): Boolean =
+		cases.flatMap { it.labels }.any { it is ConstantCaseLabelTree && it.constantExpression.kind == Tree.Kind.NULL_LITERAL }
+
 	private fun addNullAndDefault(
 		partial: String,
 		cases: List<CaseTree>,
 		hasDefault: Boolean,
 		list: MutableList<CompletionItem>,
 	) {
-		if (cases.flatMap { it.labels }.any { it is ConstantCaseLabelTree && it.constantExpression.kind == Tree.Kind.NULL_LITERAL }) {
+		if (hasNull(cases)) {
 			return
 		}
 		for (label in listOfNotNull("null", "null, default".takeUnless { hasDefault })) {
@@ -193,6 +200,7 @@ class SwitchLabelCompletionProvider(
 			.mapNotNull { (it as? PatternCaseLabelTree)?.pattern as? JCTree.JCRecordPattern }
 			.any { pattern ->
 				pattern.record == record &&
+					pattern.nested.size == record.recordComponents.size &&
 					pattern.nested.zip(record.recordComponents).all { (nested, component) ->
 						val type = types.erasure(component.asType())
 						when {

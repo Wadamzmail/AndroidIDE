@@ -360,15 +360,15 @@ internal class SmartCasts(
 			variables.none(::isAssignedElsewhere) &&
 				!isAssigned(variables.filterTo(mutableSetOf()) { Modifier.FINAL !in it.modifiers }, 0, Long.MAX_VALUE)
 
-		/** Whether [variable] is a field of a class in another file, whose code is not seen here. */
+		/** Whether [variable] is a field that code in another file, which is not seen here, can assign. */
 		private fun isAssignedElsewhere(variable: Element): Boolean =
 			variable.kind == ElementKind.FIELD &&
 				Modifier.FINAL !in variable.modifiers &&
-				trees.getPath(variable)?.compilationUnit != root
+				(Modifier.PRIVATE !in variable.modifiers || trees.getPath(variable)?.compilationUnit != root)
 
 		/**
-		 * Whether code from [start] to the cursor calls a method that may assign one of the fields. A field
-		 * that this file only assigns while constructing its object keeps its value.
+		 * Whether code from [start] to the cursor calls a method that may assign one of the fields. A private
+		 * field that is only assigned while constructing its object keeps its value.
 		 */
 		private fun mayBeChangedByCall(start: Long): Boolean {
 			val fields = variables.filter { it.kind == ElementKind.FIELD && Modifier.FINAL !in it.modifiers }
@@ -381,7 +381,7 @@ internal class SmartCasts(
 					node: MethodInvocationTree,
 					p: Unit?,
 				) {
-					called = called || hasRun(node, start, assignedUntil)
+					called = called || (hasRun(node, start, assignedUntil) && !isDeferred(currentPath))
 					super.visitMethodInvocation(node, p)
 				}
 
@@ -389,7 +389,7 @@ internal class SmartCasts(
 					node: NewClassTree,
 					p: Unit?,
 				) {
-					called = called || hasRun(node, start, assignedUntil)
+					called = called || (hasRun(node, start, assignedUntil) && !isDeferred(currentPath))
 					super.visitNewClass(node, p)
 				}
 
@@ -419,6 +419,13 @@ internal class SmartCasts(
 			}.scan(root, null)
 			return called && assigned
 		}
+
+		/** Whether [path] is in a lambda or class around it that the cursor is not in, so that it runs on a later call. */
+		private fun isDeferred(path: TreePath): Boolean =
+			path.any {
+				(it is LambdaExpressionTree || it is ClassTree) &&
+					cursor !in positions.getStartPosition(root, it)..positions.getEndPosition(root, it)
+			}
 
 		/**
 		 * Whether [tree], in the code from [start] to [end], has run at the cursor. What the cursor is in has
