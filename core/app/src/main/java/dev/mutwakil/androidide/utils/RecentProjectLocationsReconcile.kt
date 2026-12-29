@@ -20,12 +20,18 @@ package dev.mutwakil.androidide.utils
 import dev.mutwakil.androidide.roomData.recentproject.RecentProject
 import dev.mutwakil.androidide.templates.Language
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 
 /** Collapses Recents rows that resolve to the same directory, keeping useful project metadata. */
 internal fun reconcileRecentProjectLocations(projects: List<RecentProject>): List<RecentProject> =
     projects
         .groupBy { project -> File(project.location).canonicalProjectLocation() }
-        .map { (canonicalLocation, duplicates) ->
+        .toList()
+        .mergeSameDirectories()
+        .map { merged ->
+            // The newest known values are taken.
+            val duplicates = merged.sortedByDescending { it.lastModified.toLongOrNull() ?: 0 }
             val latest = duplicates.maxBy { it.id }
             val earliestCreatedAt =
                 duplicates
@@ -40,13 +46,37 @@ internal fun reconcileRecentProjectLocations(projects: List<RecentProject>): Lis
                     }.maxByOrNull { it.first }
                     ?.second ?: latest.lastModified
             latest.copy(
-                location = canonicalLocation,
+                location = File(latest.location).canonicalProjectLocation(),
                 createdAt = earliestCreatedAt,
                 lastModified = latestModifiedAt,
                 templateName = duplicates.firstUsefulValue { it.templateName },
                 language = duplicates.firstUsefulValue { it.language },
             )
         }
+
+/**
+ * Two canonical paths can still be the same directory: shared storage ignores case, and Android mounts
+ * it in several places.
+ */
+private fun List<Pair<String, List<RecentProject>>>.mergeSameDirectories(): List<List<RecentProject>> =
+    groupBy { (location, _) -> File(location).name.lowercase() }.values.flatMap { variants ->
+        val directories = mutableListOf<Pair<String, MutableList<RecentProject>>>()
+        for ((location, projects) in variants) {
+            val same = directories.firstOrNull { isSameDirectory(it.first, location) }
+            if (same == null) directories += location to projects.toMutableList() else same.second += projects
+        }
+        directories.map { it.second }
+    }
+
+internal fun isSameDirectory(
+    first: String,
+    second: String,
+): Boolean =
+    try {
+        Files.isSameFile(File(first).toPath(), File(second).toPath())
+    } catch (e: IOException) {
+        false
+    }
 
 private inline fun <T> List<RecentProject>.firstUsefulValue(value: (RecentProject) -> T): T {
     val unknown = Language.Unknown.lang

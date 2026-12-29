@@ -362,13 +362,10 @@ abstract class BaseEditorActivity :
 			?.getFileTabMenuItems(file)
 			?.filter { it.isVisible }
 			?.forEach { item ->
-				menu.add(item.title).apply {
-					isEnabled = item.isEnabled
-					setOnMenuItemClickListener {
+				FileTabMenu
+					.add(menu, FileTabMenu.ORDER_PLUGIN, item.title) {
 						runCatching { item.action() }.onFailure { log.error("Plugin file tab action failed", it) }
-						true
-					}
-				}
+					}.isEnabled = item.isEnabled
 			}
 	}
 
@@ -377,10 +374,7 @@ abstract class BaseEditorActivity :
 		position: Int,
 	) {
 		if (position !in 0 until editorViewModel.getOpenedFileCount()) return
-		menu.add(string.undock).setOnMenuItemClickListener {
-			undockFileTab(position)
-			true
-		}
+		FileTabMenu.add(menu, FileTabMenu.ORDER_UNDOCK, getString(string.undock)) { undockFileTab(position) }
 	}
 
 	/** Moves the file tab at [fileIndex] into a floating window over other apps. */
