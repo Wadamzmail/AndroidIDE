@@ -119,6 +119,9 @@ class ModernJavaCompletionTest {
 		assertThat(applied("if (o instanceof String text) { new Object() { Object text; boolean e = o.isEm|; }; }"))
 			.contains("((String) o).isEmpty()")
 		assertThat(applied("if (o instanceof String) { class String {} o.isEm| }")).contains("((java.lang.String) o).isEmpty()")
+		for (hiding in listOf("class String {} class java {}", "class String {} Object java = null;")) {
+			assertWithMessage(hiding).that(complete(body("if (o instanceof String) { $hiding o.isEm| }")).labels()).doesNotContain("isEmpty")
+		}
 		assertThat(complete(body("class Local { int only; } if (o instanceof Local) { o.onl| }")).labels()).contains("only")
 		assertThat(complete(body("switch (o) { case String text -> { o = c; o.isEm| } default -> {} }")).labels())
 			.doesNotContain("isEmpty")
@@ -127,7 +130,7 @@ class ModernJavaCompletionTest {
 	private fun field(code: String) =
 		"class Holder { final Object value = \"\"; }\nclass Modern { private Holder kept; private Object made, other, outer; Modern() { made = 1; this.other = 1; } " +
 			"Modern(Modern m) { m.other = 1; } class Inner { Inner() { outer = 1; } } " +
-			"static class Trigger { static Object field = new Modern(); } void set() { x = 1; } void log() {} private Object once = \"\"; Object open = \"\"; private Object x; void f(Object o, Holder h) { $code } }"
+			"static class Trigger { static Object field = new Modern(); } void set() { x = 1; y = 1; } static Object own = new Modern(); private static Object y; void log() {} private Object once = \"\"; Object open = \"\"; private Object x; void f(Object o, Holder h) { $code } }"
 
 	@Test
 	fun `a field keeps its type until something may change it`() {
@@ -139,6 +142,10 @@ class ModernJavaCompletionTest {
 			"if (x instanceof String) { Runnable r = () -> { x = 1; }; x.isEm| }",
 			"if (made instanceof String) { new Modern(); made.isEm| }",
 			"if (x instanceof String) { x = x.isEm| }",
+			"if (x instanceof String) { for (int i : new int[1]) {} x.isEm| }",
+			"Integer i = 1; if (x instanceof String) { Object n = \"a\" + 1 + i; x.isEm| }",
+			"if (x instanceof String) { try (AutoCloseable r = () -> { x = 1; }) { x.isEm| } }",
+			"if (y instanceof String) { Object n = own; y.isEm| }",
 			"if (o instanceof String) { o = o.isEm| }",
 			"if (x instanceof String) { f(x.isEm|, h) }",
 		)) {
@@ -152,6 +159,12 @@ class ModernJavaCompletionTest {
 			"if (outer instanceof String) { new Inner(); outer.isEm| }",
 			"if (x instanceof String) { Object n = Trigger.field; x.isEm| }",
 			"if (x instanceof String) { Runnable r = () -> set(); r.run(); x.isEm| }",
+			"if (x instanceof String) { try (AutoCloseable r = () -> { x = 1; }) {} x.isEm| }",
+			"if (x instanceof String) { try (AutoCloseable r = () -> { x = 1; }) {} finally { x.isEm| } }",
+			"Iterable<String> i = () -> { x = 1; return null; }; if (x instanceof String) { for (String s : i) { x.isEm| } }",
+			"if (x instanceof String) { Object n = \"a\" + h; x.isEm| }",
+			"String n = \"\"; if (x instanceof String) { n += h; x.isEm| }",
+			"} static class Nested { void n() { if (y instanceof String) { Object n = own; y.isEm| } }",
 			"if (x instanceof String) { Runnable r = () -> { set(); boolean e = x.isEm|; }; }",
 			"if (h.value instanceof String) { Object a = new Object() { Holder h; boolean e = h.value.isEm|; }; }",
 			"if (kept.value instanceof String) { Holder kept = h; kept.value.isEm| }",
@@ -159,6 +172,8 @@ class ModernJavaCompletionTest {
 		)) {
 			assertWithMessage(code).that(complete(field(code), 8).labels()).doesNotContain("isEmpty")
 		}
+		val accessor = "if (x instanceof String) { if (o instanceof Reset(int a)) {} x.isEm| } } record Reset(int a) { public int a() { new Modern().set(); return a; } } {"
+		assertThat(complete(field(accessor)).labels()).doesNotContain("isEmpty")
 	}
 
 	@Test
@@ -246,6 +261,18 @@ class ModernJavaCompletionTest {
 	}
 
 	@Test
+	fun `a label that would leave nothing to a later one is not offered`() {
+		val labels = { later: String -> complete(body("switch (s) { case Ci| -> {} $later -> {} }")).labels() }
+		assertThat(labels("case Shape a")).containsAtLeast("Circle circle", "Circle(double radius, String name)")
+		assertThat(labels("case Circle a")).contains("Circle(double radius, String name)")
+		assertThat(labels("case Circle a")).doesNotContain("Circle circle")
+		assertThat(labels("case Circle a when o == null")).doesNotContain("Circle circle")
+		assertThat(labels("case Circle(double a, var b) when a > 1")).containsNoneOf("Circle circle", "Circle(double radius, String name)")
+		val constant = "sealed interface I permits E {} enum E implements I { ONE }\nclass Modern { void f(I i) { switch (i) { case | -> {} case E.ONE -> {} } } }"
+		assertThat(complete(constant).labels()).doesNotContain("E e")
+	}
+
+	@Test
 	fun `a trimmed list of labels is still incomplete`() {
 		for (selector in listOf("new int[0]", "1", "o")) {
 			assertWithMessage(selector).that(completeAll(body("switch ($selector) { case S| -> {} }")).isIncomplete).isTrue()
@@ -257,6 +284,7 @@ class ModernJavaCompletionTest {
 		assertThat(complete(body("class Circle {} switch (s) { case Ci| }")).labels())
 			.contains("com.itsaky.test.app.Circle circle")
 		assertThat(complete(body("class String {} switch (s) { case Ci| }")).labels()).contains("Circle(double radius, var name)")
+		assertThat(complete(body("class Circle {} class com {} switch (s) { case Ci| }")).labels().filter { it.endsWith(" circle") }).isEmpty()
 	}
 
 	@Test
@@ -273,6 +301,11 @@ class ModernJavaCompletionTest {
 		assertThat(complete(generic).labels().filter { it.endsWith(" a") || it.endsWith(" b") || it.endsWith(" c") })
 			.containsExactly("A a", "C<?> c")
 		assertThat(complete(generic).labels()).doesNotContain("D<?> d")
+		val inner = { use: String -> "class Outer<T> { sealed interface S permits B, P {} final class B<U> implements S {} final class P implements S {} $use }\n" }
+		val use = "void f(Outer.S s) { switch (s) { case | } }"
+		for (code in listOf(inner(use), inner("") + "class Modern { $use }")) {
+			assertWithMessage(code).that(complete(code).labels()).containsAtLeast("Outer.B b", "Outer.P p")
+		}
 		val hidden = "class Outer { sealed interface S permits Seen, Hidden {} record Seen() implements S {} private record Hidden() implements S {} }\n" +
 			"class Modern { void f(Outer.S s) { switch (s) { case | } } }"
 		assertThat(complete(hidden).labels()).contains("Outer.Seen seen")

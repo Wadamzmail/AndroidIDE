@@ -37,6 +37,15 @@ internal class ScopeNames(
 		return found != type && !(found is TypeElement && type is TypeElement && found.isLocal() && type.isLocal())
 	}
 
+	/** The full name of [type], or null if it has none or something in scope has the name it starts with. */
+	fun qualifiedName(type: TypeElement): String? {
+		if (type.isLocal()) return null
+		val name = type.qualifiedName.toString()
+		val first = find(name.substringBefore('.')) { it is VariableElement || it is TypeElement || it is TypeParameterElement }
+		// A class without a package starts its own name.
+		return name.takeIf { first == null || generateSequence<Element>(type) { it.enclosingElement }.any { it == first } }
+	}
+
 	/** Whether the file or its package gives the simple name of the top-level [type] to another one. */
 	fun isTakenInFile(
 		type: TypeElement,

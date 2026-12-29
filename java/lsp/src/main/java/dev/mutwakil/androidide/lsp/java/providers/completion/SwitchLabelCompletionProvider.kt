@@ -21,6 +21,7 @@ import jdkx.lang.model.element.Modifier.SEALED
 import jdkx.lang.model.element.TypeElement
 import jdkx.lang.model.type.DeclaredType
 import jdkx.lang.model.type.IntersectionType
+import jdkx.lang.model.type.TypeKind
 import jdkx.lang.model.type.TypeMirror
 import jdkx.lang.model.type.TypeVariable
 import openjdk.source.tree.BindingPatternTree
@@ -97,7 +98,7 @@ class SwitchLabelCompletionProvider(
 			if (!isAfterDefault) {
 				val isTotal = defaultLabel != null || covered.any { task.task.types.isSubtype(selected, it) }
 				addNullAndDefault(partial, cases, isTotal, list)
-				addPatterns(task, path, type, partial, covered, defaultLabel != null, list)
+				addPatterns(task, path, type, partial, otherLabels, defaultLabel != null, list)
 			}
 		}
 
@@ -153,13 +154,13 @@ class SwitchLabelCompletionProvider(
 		}
 	}
 
-	/** Patterns for what a sealed [selector] permits and no other label covers. */
+	/** Patterns for what a sealed [selector] permits, where none of the other [labels] rules them out. */
 	private fun addPatterns(
 		task: CompileTask,
 		path: TreePath,
 		selector: DeclaredType,
 		partial: String,
-		covered: List<TypeMirror>,
+		labels: List<CaseLabelTree>,
 		hasDefault: Boolean,
 		list: MutableList<CompletionItem>,
 	) {
@@ -168,6 +169,10 @@ class SwitchLabelCompletionProvider(
 		val scope = trees.getScope(path)
 		val names = ScopeNames(task, path)
 		val castChecker = Types.instance(task.task.context)
+		val (earlier, later) = labels.partition { trees.sourcePositions.getStartPosition(path.compilationUnit, it) < cursor }
+		val covered = coveredTypes(task, path, earlier)
+		val laterTypes = later.mapNotNull(::matchedType).map(types::erasure)
+		val laterRecords = later.mapNotNull { ((it as? PatternCaseLabelTree)?.pattern as? JCTree.JCRecordPattern)?.record }
 		val bounds = if (selector is IntersectionType) selector.bounds else listOf(selector)
 		val sealed = bounds.mapNotNull { (it as? DeclaredType)?.asElement() as? TypeElement }
 		for (permitted in sealed.flatMap(::permittedTypes).distinct()) {
@@ -179,25 +184,46 @@ class SwitchLabelCompletionProvider(
 			}
 
 			// The type arguments of the selector can rule a type out.
-			val wildcards = permitted.typeParameters.map { types.getWildcardType(null, null) }
-			val candidate = if (wildcards.isEmpty()) permitted.asType() else types.getDeclaredType(permitted, *wildcards.toTypedArray())
+			val isInnerOfGeneric = isInnerOfGeneric(permitted)
+			val wildcards = if (isInnerOfGeneric) emptyList() else permitted.typeParameters.map { types.getWildcardType(null, null) }
+			val candidate =
+				when {
+					isInnerOfGeneric -> erased
+					wildcards.isEmpty() -> permitted.asType()
+					else -> types.getDeclaredType(permitted, *wildcards.toTypedArray())
+				}
 			if (!trees.isAccessible(scope, permitted) || !castChecker.isCastable(selector as Type, candidate as Type)) {
 				continue
 			}
 
 			val (name, import) = nameAt(task, path, permitted, names) ?: continue
-			val typeArguments = permitted.typeParameters.joinToString { "?" }.let { if (it.isEmpty()) "" else "<$it>" }
-			// A pattern that every value matches is a default too, and a switch has one.
-			if (!hasDefault || !types.isSubtype(types.erasure(selector), erased)) {
+			val typeArguments = if (wildcards.isEmpty()) "" else wildcards.joinToString(prefix = "<", postfix = ">") { "?" }
+			// A pattern that every value matches is a default too, and a switch has one. No later label may be left nothing.
+			if ((!hasDefault || !types.isSubtype(types.erasure(selector), erased)) && laterTypes.none { types.isSubtype(it, erased) }) {
 				list.add(patternItem(permitted, "$name$typeArguments ${names.unusedLocal(variableName(permitted))}", import, matchLevel))
 			}
 			if (permitted.kind == RECORD &&
 				compiler.languageLevel.supports(Feature.RECORD_PATTERNS) &&
+				permitted !in laterRecords &&
 				!isDeconstructed(task, path, permitted)
 			) {
 				list.add(patternItem(permitted, name + componentPatterns(task, permitted, names), import, matchLevel))
 			}
 		}
+	}
+
+	/** Whether [type] is an inner class of a generic one, where only the raw type is safe to cast to. */
+	private fun isInnerOfGeneric(type: TypeElement): Boolean = (type.asType() as Type).enclosingType.isParameterized
+
+	/** The type of the values that [label] is for. */
+	private fun matchedType(label: CaseLabelTree): TypeMirror? {
+		val tree =
+			when (label) {
+				is ConstantCaseLabelTree -> label.constantExpression
+				is PatternCaseLabelTree -> label.pattern.let { (it as? BindingPatternTree)?.variable?.type ?: it }
+				else -> null
+			}
+		return (tree as? JCTree)?.type?.takeIf { it.kind == TypeKind.DECLARED }
 	}
 
 	/** Whether another label has a pattern of [record] that matches whatever its components are. */
@@ -299,21 +325,21 @@ class SwitchLabelCompletionProvider(
 		type: TypeElement,
 		names: ScopeNames,
 	): Pair<String, String?>? {
-		val qualifiedName = type.qualifiedName.toString().takeUnless { type.isLocal() }
+		val qualifiedName = names.qualifiedName(type)
 		val trees = Trees.instance(task.task)
 		var classPath: TreePath? = path
 		while (classPath != null) {
-			if (trees.getElement(classPath) == type.enclosingElement) {
+			if (trees.getElement(classPath) == type.enclosingElement && !isInnerOfGeneric(type)) {
 				return (if (names.isHidden(type)) qualifiedName else type.simpleName.toString())?.let { it to null }
 			}
 			classPath = classPath.parentPath
 		}
-		if (qualifiedName == null) {
-			return (type.simpleName.toString() to null).takeUnless { names.isHidden(type) }
+		if (type.isLocal()) {
+			return (type.simpleName.toString() to null).takeUnless { names.isHidden(type) || isInnerOfGeneric(type) }
 		}
 		val topLevel = type.findTopLevelElement()
 		if (names.isHidden(topLevel) || names.isTakenInFile(topLevel, fileImports, filePackage)) {
-			return qualifiedName to null
+			return qualifiedName?.let { it to null }
 		}
 		val packageName = topLevel.qualifiedName.toString().substringBeforeLast('.', "")
 		val import = topLevel.qualifiedName.toString().takeUnless { packageName == filePackage || packageName == "java.lang" }

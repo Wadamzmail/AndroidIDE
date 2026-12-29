@@ -2,13 +2,14 @@ package dev.mutwakil.androidide.lsp.java.providers.completion
 
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
 import dev.mutwakil.androidide.lsp.java.utils.ScopeNames
-import dev.mutwakil.androidide.lsp.java.utils.isLocal
 import jdkx.lang.model.element.Element
 import jdkx.lang.model.element.ElementKind
 import jdkx.lang.model.element.Modifier
 import jdkx.lang.model.element.TypeElement
 import jdkx.lang.model.element.VariableElement
 import jdkx.lang.model.type.DeclaredType
+import jdkx.lang.model.type.TypeKind
+import jdkx.lang.model.type.TypeMirror
 import openjdk.source.tree.AnnotatedTypeTree
 import openjdk.source.tree.AssignmentTree
 import openjdk.source.tree.BinaryTree
@@ -20,6 +21,7 @@ import openjdk.source.tree.ClassTree
 import openjdk.source.tree.CompoundAssignmentTree
 import openjdk.source.tree.ConditionalExpressionTree
 import openjdk.source.tree.ContinueTree
+import openjdk.source.tree.DeconstructionPatternTree
 import openjdk.source.tree.DoWhileLoopTree
 import openjdk.source.tree.EnhancedForLoopTree
 import openjdk.source.tree.ExpressionTree
@@ -41,6 +43,7 @@ import openjdk.source.tree.SwitchExpressionTree
 import openjdk.source.tree.SwitchTree
 import openjdk.source.tree.ThrowTree
 import openjdk.source.tree.Tree
+import openjdk.source.tree.TryTree
 import openjdk.source.tree.UnaryTree
 import openjdk.source.tree.VariableTree
 import openjdk.source.tree.WhileLoopTree
@@ -345,7 +348,7 @@ internal class SmartCasts(
 				return typePath.leaf.toString()
 			}
 			val type = trees.getElement(typePath) as? TypeElement
-			return type?.takeUnless { it.isLocal() }?.qualifiedName?.toString()
+			return type?.let(names::qualifiedName)
 		}
 
 		private fun isTarget(path: TreePath): Boolean {
@@ -382,7 +385,7 @@ internal class SmartCasts(
 					node: MethodInvocationTree,
 					p: Unit?,
 				) {
-					called = called || (hasRun(node, start, assignedUntil) && !isDeferred(currentPath))
+					checkCall(node)
 					super.visitMethodInvocation(node, p)
 				}
 
@@ -390,8 +393,59 @@ internal class SmartCasts(
 					node: NewClassTree,
 					p: Unit?,
 				) {
-					called = called || (hasRun(node, start, assignedUntil) && !isDeferred(currentPath))
+					checkCall(node)
 					super.visitNewClass(node, p)
+				}
+
+				/** Leaving the block closes the resources. */
+				override fun visitTry(
+					node: TryTree,
+					p: Unit?,
+				) {
+					if (node.resources.isNotEmpty()) checkCall(node.block)
+					super.visitTry(node, p)
+				}
+
+				/** Anything but an array is iterated by calls. */
+				override fun visitEnhancedForLoop(
+					node: EnhancedForLoopTree,
+					p: Unit?,
+				) {
+					if (typeOf(node.expression)?.kind != TypeKind.ARRAY) checkCall(node.expression)
+					super.visitEnhancedForLoop(node, p)
+				}
+
+				/** A record pattern calls the accessors. */
+				override fun visitDeconstructionPattern(
+					node: DeconstructionPatternTree,
+					p: Unit?,
+				) {
+					checkCall(node)
+					super.visitDeconstructionPattern(node, p)
+				}
+
+				/** Adding an object to a string calls its `toString()`. */
+				override fun visitBinary(
+					node: BinaryTree,
+					p: Unit?,
+				) {
+					if (node.kind == Tree.Kind.PLUS && (hasOwnToString(node.leftOperand) || hasOwnToString(node.rightOperand))) checkCall(node)
+					super.visitBinary(node, p)
+				}
+
+				private fun hasOwnToString(operand: ExpressionTree): Boolean {
+					val type = typeOf(operand) ?: return false
+					if (type.kind == TypeKind.TYPEVAR || type.kind == TypeKind.INTERSECTION) return true
+					val element = (type as? DeclaredType)?.asElement() as? TypeElement ?: return false
+					// Strings and boxed numbers do nothing else.
+					return !(Modifier.FINAL in element.modifiers && element.qualifiedName.startsWith("java.lang."))
+				}
+
+				private fun typeOf(expression: ExpressionTree): TypeMirror? = trees.getTypeMirror(TreePath(currentPath, expression))
+
+				/** [tree], in the current path, makes a call when it has run. */
+				private fun checkCall(tree: Tree) {
+					called = called || (hasRun(tree, start, assignedUntil) && !isDeferred(currentPath))
 				}
 
 				override fun visitIdentifier(
@@ -415,8 +469,8 @@ internal class SmartCasts(
 					if (called || !hasRun(node, start, assignedUntil) || isDeferred(currentPath)) return
 					val field = trees.getElement(currentPath) as? VariableElement ?: return
 					val isStatic = field.kind == ElementKind.ENUM_CONSTANT || (field.kind == ElementKind.FIELD && Modifier.STATIC in field.modifiers)
-					// A constant is copied to where it is used, and the classes around the cursor are initialized.
-					if (isStatic && field.constantValue == null && target.none { it is ClassTree && trees.getElement(pathOf(it)) == field.enclosingElement }) {
+					// A constant is copied to where it is used, and the class of the cursor is initialized. Those around it may not be.
+					if (isStatic && field.constantValue == null && classAround(target) != field.enclosingElement) {
 						called = true
 					}
 				}
@@ -433,6 +487,7 @@ internal class SmartCasts(
 					node: CompoundAssignmentTree,
 					p: Unit?,
 				) {
+					if (node.kind == Tree.Kind.PLUS_ASSIGNMENT && hasOwnToString(node.expression)) checkCall(node)
 					check(node.variable)
 					super.visitCompoundAssignment(node, p)
 				}
@@ -457,9 +512,7 @@ internal class SmartCasts(
 						variable is IdentifierTree ||
 							(variable is MemberSelectTree && variable.expression.let { it is IdentifierTree && it.name.contentEquals("this") })
 					// An inner class writes to the object around it by a simple name too.
-					var type = path
-					while (type.leaf !is ClassTree) type = type.parentPath
-					return isOwn && trees.getElement(type) == field.enclosingElement
+					return isOwn && classAround(path) == field.enclosingElement
 				}
 			}.scan(root, null)
 			return called && assigned
@@ -474,12 +527,8 @@ internal class SmartCasts(
 		private fun hasCursor(tree: Tree): Boolean =
 			cursor in positions.getStartPosition(root, tree)..positions.getEndPosition(root, tree)
 
-		/** The path of [tree], which is around the cursor. */
-		private fun pathOf(tree: Tree): TreePath {
-			var path = target
-			while (path.leaf !== tree) path = path.parentPath
-			return path
-		}
+		private fun classAround(path: TreePath): Element? =
+			generateSequence(path) { it.parentPath }.firstOrNull { it.leaf is ClassTree }?.let(trees::getElement)
 
 		/**
 		 * Whether [tree], in the code from [start] to [end], has run at the cursor. What the cursor is in has
