@@ -8,6 +8,7 @@
   body: (_) @scope.members)
 (enum_declaration
   body: (_) @scope.members)
+(record_declaration) @scope ; whole declaration because of its components
 (lambda_expression) @scope
 (enhanced_for_statement) @scope
 
@@ -24,6 +25,10 @@
 ; try/catch
 (try_statement) @scope ; covers try+catch, individual try and catch are covered by (block)
 (catch_clause) @scope ; needed because `Exception` variable
+
+; switch
+(switch_rule) @scope ; pattern variables of a label
+(switch_block_statement_group) @scope
 
 ; loops
 (for_statement) @scope ; whole for_statement because loop iterator variable
@@ -53,6 +58,13 @@
     parameters: (identifier) @definition.var) ; x -> ...
 (enhanced_for_statement ; for (var item : items) {
   name: (identifier) @definition.var)
+
+(instanceof_expression ; o instanceof String s
+  name: (identifier) @definition.var)
+(type_pattern ; case String s ->
+  (identifier) @definition.var)
+(record_pattern_component ; Point(int x, var y)
+  (identifier) @definition.var)
 
 (field_declaration
   declarator: (variable_declarator

@@ -36,6 +36,10 @@
 (field_declaration
   declarator: (variable_declarator
                 name: (identifier) @variable.field))
+(record_declaration
+  parameters: (formal_parameters
+                (formal_parameter
+                  name: (identifier) @variable.field)))
 
 ; Annotations
 
@@ -53,6 +57,10 @@
 
 ; Types
 
+; Before the other types, as the first pattern to match a name decides its color
+((type_identifier) @type.builtin
+ (#match? @type.builtin "^var$"))
+
 (type_identifier) @type
 
 (interface_declaration
@@ -61,6 +69,12 @@
   name: (identifier) @type)
 (enum_declaration
   name: (identifier) @type)
+(record_declaration
+  name: (identifier) @type)
+(annotation_type_declaration
+  name: (identifier) @type)
+(record_pattern
+  (identifier) @type)
 
 ((field_access
   object: (identifier) @type)
@@ -76,6 +90,8 @@
  (#match? @type "^[A-Z]"))
 
 (constructor_declaration
+  name: (identifier) @type)
+(compact_constructor_declaration
   name: (identifier) @type)
 
 [
@@ -108,10 +124,24 @@
   (hex_floating_point_literal)
 ] @number
 
-[
-  (character_literal)
-  (string_literal)
-] @string
+(character_literal) @string
+
+; A string with embedded expressions is colored in parts, to leave the expressions their own colors
+((string_literal) @string
+ (#match? @string "^(?![\\s\\S]*\\\\\\{)"))
+(string_literal
+  [
+    "\""
+    "\"\"\""
+    (string_fragment)
+    (multiline_string_fragment)
+    (escape_sequence)
+  ] @string)
+(string_interpolation
+  [
+    "\\{"
+    "}"
+  ] @keyword)
 
 [
   (true)
@@ -127,6 +157,7 @@
 ; Keywords
 
 [
+  "@interface"
   "abstract"
   "assert"
   "break"
@@ -155,10 +186,12 @@
   "open"
   "opens"
   "package"
+  "permits"
   "private"
   "protected"
   "provides"
   "public"
+  "record"
   "requires"
   "return"
   "sealed"
@@ -174,6 +207,8 @@
   "try"
   "uses"
   "volatile"
+  "when"
   "while"
   "with"
+  "yield"
 ] @keyword
