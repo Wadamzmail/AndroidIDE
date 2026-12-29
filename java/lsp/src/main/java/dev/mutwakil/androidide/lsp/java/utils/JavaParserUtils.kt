@@ -291,7 +291,11 @@ object JavaParserUtils {
   /** Parses [code] with the syntax of the newest Java that JavaParser knows, where it defaults to 11. */
   internal fun parseStatement(code: String): Statement {
     val parser = JavaParser(ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_25))
-    return parser.parseStatement(code).run { result.orElseThrow { ParseProblemException(problems) } }
+    val parsed = parser.parseStatement(code)
+    if (!parsed.isSuccessful) {
+      throw ParseProblemException(parsed.problems)
+    }
+    return parsed.result.get()
   }
 
   fun toStatement(tree: StatementTree?): Statement? {

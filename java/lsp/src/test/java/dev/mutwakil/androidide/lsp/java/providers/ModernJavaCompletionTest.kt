@@ -61,7 +61,7 @@ class ModernJavaCompletionTest {
 
 	private fun List<CompletionItem>.labels() = map { it.ideLabel }
 
-	private fun body(code: String) = "$SHAPES\nclass Modern { Object x; void f(Object o, Shape s, Color c) { $code } }"
+	private fun body(code: String) = "$SHAPES\nclass Modern { Object x; static class Holder { Object value; } void f(Object o, Shape s, Color c, Holder h) { $code } }"
 
 	@Test
 	fun `a checked type's members are offered`() {
@@ -90,6 +90,8 @@ class ModernJavaCompletionTest {
 			"if (o instanceof String) { o = c; o.isEm| }",
 			"if (o instanceof String) { while (true) { o.isEm|\n o = c; } }",
 			"if (this.x instanceof String) { o.isEm| }",
+			"if (h.value instanceof String) { h = new Holder(); h.value.isEm| }",
+			"if (o instanceof String) { o /* here */ .isEm| }",
 		)) {
 			assertWithMessage(code).that(complete(body(code), level = 8).labels()).doesNotContain("isEmpty")
 		}
@@ -100,6 +102,26 @@ class ModernJavaCompletionTest {
 		assertThat(applied("if (o instanceof String) { o.isEm| }")).contains("{ ((String) o).isEmpty() }")
 		assertThat(applied("if (o instanceof String text) { o.isEm| }")).contains("{ text.isEmpty() }")
 		assertThat(applied("switch (o) { case String text -> o.isEm|; default -> {} }")).contains("-> text.isEmpty();")
+	}
+
+	@Test
+	fun `a smart cast keeps to what was checked`() {
+		assertThat(applied("if (o instanceof String) { o .isEm| }")).contains("{ ((String) o) .isEmpty() }")
+		assertThat(applied("if (o instanceof String) { o\n.isEm| }")).contains("{ ((String) o)\n.isEmpty() }")
+		assertThat(applied("if (h.value instanceof String) { h.value.isEm| }")).contains("{ ((String) h.value).isEmpty() }")
+		assertThat(applied("if (o instanceof String text) { text = null; o.isEm| }")).contains("((String) o).isEmpty()")
+		assertThat(applied("if (o instanceof String text) { new Object() { Object text; boolean e = o.isEm|; }; }"))
+			.contains("((String) o).isEmpty()")
+		assertThat(applied("if (o instanceof String) { class String {} o.isEm| }")).contains("((java.lang.String) o).isEmpty()")
+		assertThat(complete(body("class Local { int only; } if (o instanceof Local) { o.onl| }")).labels()).contains("only")
+		assertThat(complete(body("switch (o) { case String text -> { o = c; o.isEm| } default -> {} }")).labels())
+			.doesNotContain("isEmpty")
+	}
+
+	@Test
+	fun `a field and a method of one name are both offered`() {
+		val code = "class Modern { int value() { return 0; } static class Sub extends Modern { int value; } void f(Modern b) { if (b instanceof Sub) { b.val| } } }"
+		assertThat(complete(code, 8).filter { it.ideLabel == "value" }.map { it.completionKind }.toSet()).hasSize(2)
 	}
 
 	private fun applied(code: String): String {
@@ -133,6 +155,25 @@ class ModernJavaCompletionTest {
 		assertThat(complete(body("switch (s) { case Circle a when a.radius() > 1 -> {} case Ci| }")).labels())
 			.contains("Circle circle")
 		assertThat(complete(body("switch (s) { case nu| }")).labels()).containsAtLeast("null", "null, default")
+		assertThat(complete(body("switch (s) { case nu| -> {} default -> {} }")).labels()).contains("null")
+		assertThat(complete(body("switch (s) { case nu| -> {} default -> {} }")).labels()).doesNotContain("null, default")
+		assertThat(complete(body("switch (s) { case Shape a -> {} case nu| }")).labels()).doesNotContain("null, default")
+	}
+
+	@Test
+	fun `a pattern offered for a switch compiles there`() {
+		assertThat(complete(body("Object circle = null, name = null; switch (s) { case Ci| }")).labels())
+			.containsAtLeast("Circle circle1", "Circle(double radius, String name1)")
+		val generic =
+			"sealed interface S<T> permits A, B, C {} final class A implements S<String> {} " +
+				"final class B implements S<Integer> {} final class C<T> implements S<T> {}\n" +
+				"class Modern { void f(S<String> s) { switch (s) { case | } } }"
+		assertThat(complete(generic).labels().filter { it.endsWith(" a") || it.endsWith(" b") || it.endsWith(" c") })
+			.containsExactly("A a", "C<?> c")
+		val hidden = "class Outer { sealed interface S permits Seen, Hidden {} record Seen() implements S {} private record Hidden() implements S {} }\n" +
+			"class Modern { void f(Outer.S s) { switch (s) { case | } } }"
+		assertThat(complete(hidden).labels()).contains("Outer.Seen seen")
+		assertThat(complete(hidden).labels()).doesNotContain("Outer.Hidden hidden")
 	}
 
 	@Test
@@ -160,6 +201,7 @@ class ModernJavaCompletionTest {
 		val item = complete("record Modern(int abc) { toStr| }", 17).first { it.ideLabel == "toString" }
 		assertThat(item.insertText).contains("@Override")
 		assertThat(complete("class Modern extends java.util.ArrayList<String> { ensureCap| }", 8).first().insertText).contains("@Override")
+		assertThat(complete("interface Modern extends Runnable { ru| }", 8).map { it.insertText }.filter { "@Override" in it }).isEmpty()
 		assertThat(complete("enum Modern { A; toStr| }", 17).first { it.ideLabel == "toString" }.insertText).contains("@Override")
 	}
 
@@ -173,6 +215,8 @@ class ModernJavaCompletionTest {
 		assertThat(complete(body("va|").replace(SHAPES, OLD_SHAPES), 11).labels()).contains("var")
 		assertThat(complete(body("va|").replace(SHAPES, OLD_SHAPES), 8).labels()).doesNotContain("var")
 		assertThat(complete(body("int i = switch (c) { default -> { yie| } };"), 17).labels()).contains("yield")
+		assertThat(complete("class Modern { int n = switch (0) { default -> { yie| } }; }", 17).labels()).contains("yield")
+		assertThat(complete("class Modern { static { retu| } }", 17).labels()).contains("return")
 		assertThat(complete(body("yie|"), 17).labels()).doesNotContain("yield")
 		assertThat(complete(body("switch (s) { case Circle a whe| }")).labels()).contains("when")
 		assertThat(complete(body("whe|")).labels()).doesNotContain("when")

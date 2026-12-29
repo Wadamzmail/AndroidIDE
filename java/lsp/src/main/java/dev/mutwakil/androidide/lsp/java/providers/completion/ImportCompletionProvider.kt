@@ -205,6 +205,9 @@ class ImportCompletionProvider(
 			}
 
 			if (isType(member)) {
+				if (!trees.isAccessible(scope, member as TypeElement)) {
+					continue
+				}
 				list.add(classItem(member.simpleName.toString(), match))
 				continue
 			}

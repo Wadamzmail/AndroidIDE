@@ -6,6 +6,7 @@ import dev.mutwakil.androidide.lsp.java.compiler.JavaCompilerService
 import dev.mutwakil.androidide.lsp.java.edits.MultipleClassImportEditHandler
 import dev.mutwakil.androidide.lsp.java.models.JavaCompletionItem
 import dev.mutwakil.androidide.lsp.java.utils.EditHelper
+import dev.mutwakil.androidide.lsp.java.utils.ScopeNames
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionResult
 import dev.mutwakil.androidide.lsp.models.MatchLevel
@@ -23,6 +24,7 @@ import openjdk.source.tree.BindingPatternTree
 import openjdk.source.tree.CaseLabelTree
 import openjdk.source.tree.CaseTree
 import openjdk.source.tree.ConstantCaseLabelTree
+import openjdk.source.tree.DefaultCaseLabelTree
 import openjdk.source.tree.ExpressionTree
 import openjdk.source.tree.IdentifierTree
 import openjdk.source.tree.PatternCaseLabelTree
@@ -32,6 +34,8 @@ import openjdk.source.tree.Tree
 import openjdk.source.util.TreePath
 import openjdk.source.util.Trees
 import openjdk.tools.javac.code.Source.Feature
+import openjdk.tools.javac.code.Type
+import openjdk.tools.javac.code.Types
 import java.nio.file.Path
 
 /**
@@ -68,8 +72,12 @@ class SwitchLabelCompletionProvider(
 		val element = type.asElement() as TypeElement
 		val list = mutableListOf<CompletionItem>()
 		if (compiler.languageLevel.supports(Feature.PATTERN_SWITCH)) {
-			addNullAndDefault(partial, cases, list)
-			addPatterns(task, path, element, partial, otherLabels, list)
+			val covered = coveredTypes(task, path, otherLabels)
+			val selected = task.task.types.erasure(type)
+			val hasDefault =
+				otherLabels.any { it is DefaultCaseLabelTree } || covered.any { task.task.types.isSubtype(selected, it) }
+			addNullAndDefault(partial, cases, hasDefault, list)
+			addPatterns(task, path, type, partial, covered, list)
 		}
 
 		if (element.kind != ENUM) {
@@ -105,12 +113,13 @@ class SwitchLabelCompletionProvider(
 	private fun addNullAndDefault(
 		partial: String,
 		cases: List<CaseTree>,
+		hasDefault: Boolean,
 		list: MutableList<CompletionItem>,
 	) {
 		if (cases.flatMap { it.labels }.any { it is ConstantCaseLabelTree && it.constantExpression.kind == Tree.Kind.NULL_LITERAL }) {
 			return
 		}
-		for (label in listOf("null", "null, default")) {
+		for (label in listOfNotNull("null", "null, default".takeUnless { hasDefault })) {
 			val matchLevel = matchLevel(label, partial)
 			if (matchLevel != NO_MATCH) {
 				list.add(keyword(label, partial, matchLevel).apply { ideSortText = "1$label" })
@@ -122,14 +131,17 @@ class SwitchLabelCompletionProvider(
 	private fun addPatterns(
 		task: CompileTask,
 		path: TreePath,
-		selector: TypeElement,
+		selector: DeclaredType,
 		partial: String,
-		otherLabels: List<CaseLabelTree>,
+		covered: List<TypeMirror>,
 		list: MutableList<CompletionItem>,
 	) {
 		val types = task.task.types
-		val covered = coveredTypes(task, path, otherLabels)
-		for (permitted in permittedTypes(selector)) {
+		val trees = Trees.instance(task.task)
+		val scope = trees.getScope(path)
+		val names = ScopeNames(task, path)
+		val castChecker = Types.instance(task.task.context)
+		for (permitted in permittedTypes(selector.asElement() as TypeElement)) {
 			abortCompletionIfCancelled()
 			val erased = types.erasure(permitted.asType())
 			val matchLevel = matchLevel(permitted.simpleName, partial)
@@ -137,11 +149,17 @@ class SwitchLabelCompletionProvider(
 				continue
 			}
 
+			// The type arguments of the selector can rule a type out, unless they are its own to choose.
+			val candidate = if (permitted.typeParameters.isEmpty()) permitted.asType() else erased
+			if (!trees.isAccessible(scope, permitted) || !castChecker.isCastable(selector as Type, candidate as Type)) {
+				continue
+			}
+
 			val name = nameAt(task, path, permitted)
 			val typeArguments = permitted.typeParameters.joinToString { "?" }.let { if (it.isEmpty()) "" else "<$it>" }
-			list.add(patternItem(permitted, "$name$typeArguments ${variableName(permitted)}", matchLevel))
+			list.add(patternItem(permitted, "$name$typeArguments ${names.unusedLocal(variableName(permitted))}", matchLevel))
 			if (permitted.kind == RECORD && compiler.languageLevel.supports(Feature.RECORD_PATTERNS)) {
-				list.add(patternItem(permitted, name + componentPatterns(permitted), matchLevel))
+				list.add(patternItem(permitted, name + componentPatterns(permitted, names), matchLevel))
 			}
 		}
 	}
@@ -199,7 +217,7 @@ class SwitchLabelCompletionProvider(
 			completionKind = kind(type)
 			ideSortText = "0$pattern"
 			this.matchLevel = matchLevel
-			val topLevel = type.outermost()
+			val topLevel = type.findTopLevelElement()
 			val packageName = topLevel.qualifiedName.toString().substringBeforeLast('.', "")
 			if (packageName != filePackage && packageName != "java.lang") {
 				additionalEditHandler =
@@ -224,19 +242,20 @@ class SwitchLabelCompletionProvider(
 		return EditHelper.printTypeName(type)
 	}
 
-	private fun componentPatterns(record: TypeElement): String =
+	private fun componentPatterns(
+		record: TypeElement,
+		names: ScopeNames,
+	): String =
 		record.recordComponents.joinToString(prefix = "(", postfix = ")") { component ->
 			val type = component.asType()
 			val printed = if (type.kind.isPrimitive || type.toString() == "java.lang.String") EditHelper.printType(type) else "var"
-			"$printed ${component.simpleName}"
+			"$printed ${names.unusedLocal(component.simpleName.toString())}"
 		}
 
 	private fun variableName(type: TypeElement): String {
 		val name = type.simpleName.toString().replaceFirstChar { it.lowercaseChar() }
 		return if (SourceVersion.isKeyword(name)) name.take(1) else name
 	}
-
-	private fun TypeElement.outermost(): TypeElement = (enclosingElement as? TypeElement)?.outermost() ?: this
 
 	private fun completeIdentifier(
 		task: CompileTask,

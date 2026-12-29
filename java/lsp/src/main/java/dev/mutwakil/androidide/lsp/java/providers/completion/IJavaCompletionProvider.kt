@@ -25,6 +25,7 @@ import dev.mutwakil.androidide.lsp.java.edits.ClassImportEditHandler
 import dev.mutwakil.androidide.lsp.java.models.JavaCompletionItem
 import dev.mutwakil.androidide.lsp.java.providers.BaseJavaServiceProvider
 import dev.mutwakil.androidide.lsp.java.utils.EditHelper
+import dev.mutwakil.androidide.lsp.java.utils.isLocal
 import dev.mutwakil.androidide.lsp.models.ClassCompletionData
 import dev.mutwakil.androidide.lsp.models.Command
 import dev.mutwakil.androidide.lsp.models.CompletionItem
@@ -352,6 +353,11 @@ abstract class IJavaCompletionProvider(
 
   protected open fun data(task: CompileTask, element: Element, overloads: Int): ICompletionData? {
     abortCompletionIfCancelled()
+    val type = element as? TypeElement ?: element.enclosingElement as? TypeElement ?: return null
+    // A local class has no qualified name to describe it by.
+    if (type.isLocal()) {
+      return null
+    }
     return when {
       element is TypeElement -> getClassCompletionData(task, element)
       element.kind == FIELD -> getFieldCompletionData(task, element)
@@ -418,19 +424,11 @@ abstract class IJavaCompletionProvider(
   }
 
   protected open fun TypeElement.findTopLevelElement(): TypeElement {
-    if (enclosingElement.kind == PACKAGE) {
-      return this
+    // A local class is in a method.
+    var element: Element = this
+    while (element.enclosingElement.kind != PACKAGE) {
+      element = element.enclosingElement
     }
-
-    var element: TypeElement? = this
-    while (true) {
-      if (element == null || element.enclosingElement?.kind == PACKAGE) {
-        break
-      }
-
-      element = element.enclosingElement as? TypeElement
-    }
-
-    return element!!
+    return element as TypeElement
   }
 }

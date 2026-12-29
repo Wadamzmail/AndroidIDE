@@ -104,15 +104,17 @@ class MemberSelectCompletionProvider(
 		endsWithParen: Boolean,
 	): CompletionResult {
 		val narrowed = SmartCasts(task).at(expression)
-		if (narrowed.isEmpty()) {
+		val source = expression.compilationUnit.sourceFile.getCharContent(true)
+		val memberStart = (cursor.toInt() - partial.length).coerceIn(0, source.length)
+		if (narrowed.isEmpty() || SmartCastEditHandler.findReceiver(source, memberStart, expression.leaf.toString()) == null) {
 			return declared
 		}
 
-		val names = declared.items.mapTo(mutableSetOf()) { it.ideLabel }
+		val names = declared.items.mapTo(mutableSetOf()) { it.completionKind to it.ideLabel }
 		val casted = mutableListOf<CompletionItem>()
 		for ((type, replacement) in narrowed) {
 			val members = completeMembers(task, scope, type, false, partial, endsWithParen).items
-			for (member in members.filter { names.add(it.ideLabel) }) {
+			for (member in members.filter { names.add(it.completionKind to it.ideLabel) }) {
 				// Before the members every object has.
 				member.ideSortText = "0${member.ideLabel}"
 				member.editHandler = SmartCastEditHandler(expression.leaf.toString(), replacement)

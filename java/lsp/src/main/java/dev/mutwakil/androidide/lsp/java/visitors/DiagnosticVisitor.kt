@@ -160,7 +160,8 @@ class DiagnosticVisitor(task: JavacTaskImpl?) :
     val leaf = path.leaf
     if (leaf is VariableTree) {
       val isPrivate = leaf.modifiers.flags.contains(Modifier.PRIVATE)
-      if (!isPrivate || isLocalVariable(path)) {
+      val element = trees.getElement(path)
+      if (!isPrivate || isLocalVariable(path) || (element is VarSymbol && isRecordComponent(element))) {
         return true
       }
     }

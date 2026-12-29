@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.lsp.java.utils
 
+import com.github.javaparser.ParseProblemException
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.every
@@ -25,6 +26,12 @@ class JavaParserUtilsTest {
 		}
 	}
 
+	@Test
+	fun `a statement with an error is refused`() {
+		assertThat(runCatching { JavaParserUtils.parseStatement("if (true) { return 1 + ; }") }.exceptionOrNull())
+			.isInstanceOf(ParseProblemException::class.java)
+	}
+
 	private fun literal(value: Any?): String {
 		val kind = if (value == null) Tree.Kind.NULL_LITERAL else Tree.Kind.STRING_LITERAL
 		val tree =
@@ -32,7 +39,7 @@ class JavaParserUtilsTest {
 				every { this@mockk.kind } returns kind
 				every { this@mockk.value } returns value
 			}
-		return JavaParserUtils.toLiteralExpression(tree).toString()
+		return requireNotNull(JavaParserUtils.toLiteralExpression(tree)).toString()
 	}
 
 	@Test

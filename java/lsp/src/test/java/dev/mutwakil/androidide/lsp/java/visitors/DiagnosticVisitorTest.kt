@@ -51,6 +51,9 @@ class DiagnosticVisitorTest {
 				private static int field;
 				void f() { int local = 1; try { } catch (RuntimeException _) { } }
 				enum E { A; private int inEnum; }
+				private static final String KEY = "k";
+				@java.lang.annotation.Target(java.lang.annotation.ElementType.FIELD) @interface Name { String value(); }
+				record Named(@Name(KEY) int n) { }
 			}
 			""".trimIndent()
 

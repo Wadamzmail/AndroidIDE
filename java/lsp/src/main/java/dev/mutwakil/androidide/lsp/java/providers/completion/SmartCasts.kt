@@ -1,10 +1,14 @@
 package dev.mutwakil.androidide.lsp.java.providers.completion
 
 import dev.mutwakil.androidide.lsp.java.compiler.CompileTask
+import dev.mutwakil.androidide.lsp.java.utils.ScopeNames
+import dev.mutwakil.androidide.lsp.java.utils.isLocal
 import jdkx.lang.model.element.Element
 import jdkx.lang.model.element.ElementKind
 import jdkx.lang.model.element.Modifier
+import jdkx.lang.model.element.TypeElement
 import jdkx.lang.model.type.DeclaredType
+import openjdk.source.tree.AnnotatedTypeTree
 import openjdk.source.tree.AssignmentTree
 import openjdk.source.tree.BinaryTree
 import openjdk.source.tree.BindingPatternTree
@@ -26,6 +30,7 @@ import openjdk.source.tree.LambdaExpressionTree
 import openjdk.source.tree.MemberSelectTree
 import openjdk.source.tree.MethodInvocationTree
 import openjdk.source.tree.MethodTree
+import openjdk.source.tree.ParameterizedTypeTree
 import openjdk.source.tree.ParenthesizedTree
 import openjdk.source.tree.PatternCaseLabelTree
 import openjdk.source.tree.ReturnTree
@@ -35,6 +40,7 @@ import openjdk.source.tree.SwitchTree
 import openjdk.source.tree.ThrowTree
 import openjdk.source.tree.Tree
 import openjdk.source.tree.UnaryTree
+import openjdk.source.tree.VariableTree
 import openjdk.source.tree.WhileLoopTree
 import openjdk.source.util.TreePath
 import openjdk.source.util.TreePathScanner
@@ -58,22 +64,35 @@ internal class SmartCasts(
 	/** What is known of the expression at [path], a local, a parameter or a field, closest check first. */
 	fun at(path: TreePath): List<Narrowed> {
 		val expression = path.leaf as? ExpressionTree ?: return emptyList()
-		if (expression !is IdentifierTree && expression !is MemberSelectTree) {
-			return emptyList()
-		}
 		val element = trees.getElement(path)?.takeIf { it.kind in VARIABLES } ?: return emptyList()
-		return Search(path, expression.toString(), element).run()
+		val receivers = receivers(path) ?: return emptyList()
+		return Search(path, expression.toString(), element, receivers + element).run()
+	}
+
+	/** The variables that [path] selects from, as `a` and `b` in `a.b.c`. Null if anything else does, such as a call. */
+	private fun receivers(path: TreePath): Set<Element>? {
+		val found = mutableSetOf<Element>()
+		var current = path
+		while (true) {
+			val leaf = current.leaf
+			if (leaf is IdentifierTree) return found
+			if (leaf !is MemberSelectTree) return null
+			current = TreePath(current, leaf.expression)
+			trees.getElement(current)?.takeIf { it.kind in VARIABLES }?.let { found += it }
+		}
 	}
 
 	private inner class Search(
 		private val target: TreePath,
 		private val text: String,
 		private val element: Element,
+		private val variables: Set<Element>,
 	) {
 		private val root = target.compilationUnit
 		private val positions = trees.sourcePositions
 		private val cursor = positions.getStartPosition(root, target.leaf)
 		private val found = mutableListOf<Narrowed>()
+		private val names by lazy { ScopeNames(task, target) }
 
 		// Where a loop around the cursor ends: what it assigns further down has happened on the next round.
 		private var assignedUntil = cursor
@@ -191,7 +210,8 @@ internal class SmartCasts(
 				}
 			val pattern = (case.labels.singleOrNull() as? PatternCaseLabelTree)?.pattern as? BindingPatternTree ?: return
 			if (isTarget(TreePath(parent.parentPath, selector))) {
-				addType(TreePath(parent, pattern.variable.type), pattern.variable.name.toString(), case)
+				val patternPath = TreePath(TreePath(parent, case.labels.single()), pattern)
+				addType(TreePath(TreePath(patternPath, pattern.variable), pattern.variable.type), pattern.variable, pattern)
 			}
 		}
 
@@ -237,7 +257,7 @@ internal class SmartCasts(
 					if (!value || !isTarget(TreePath(path, condition.expression))) return
 					val binding = condition.pattern as? BindingPatternTree
 					when {
-						binding != null -> addType(TreePath(path, binding.variable.type), binding.variable.name.toString(), condition)
+						binding != null -> addType(TreePath(TreePath(TreePath(path, binding), binding.variable), binding.variable.type), binding.variable, condition)
 						condition.pattern == null -> addType(TreePath(path, condition.type), null, condition)
 					}
 				}
@@ -263,16 +283,51 @@ internal class SmartCasts(
 
 		private fun addType(
 			typePath: TreePath,
-			variable: String?,
+			variable: VariableTree?,
 			check: Tree,
 		) {
 			val type = trees.getTypeMirror(typePath) as? DeclaredType ?: return
 			val declared = trees.getTypeMirror(target)
 			if (declared != null && task.task.types.isSubtype(declared, type)) return
-			if (isAssigned(positions.getEndPosition(root, check), assignedUntil)) return
+			if (isAssigned(variables, positions.getEndPosition(root, check), assignedUntil)) return
+			val replacement =
+				variable?.let { usableName(typePath.parentPath, it, check) }
+					?: castName(typePath)?.let { "(($it) $text)" }
+					?: return
+			found += Narrowed(type, replacement)
+		}
+
+		/** The name of a pattern's [variable], if at the cursor it still is what the pattern matched. */
+		private fun usableName(
+			path: TreePath,
+			variable: VariableTree,
+			check: Tree,
+		): String? {
 			// A pattern without a name matches, but has nothing to select from.
-			val name = variable?.takeIf { it.isNotEmpty() && it != "_" }
-			found += Narrowed(type, name ?: "((${typePath.leaf}) $text)")
+			val name = variable.name.toString().takeIf { it.isNotEmpty() && it != "_" } ?: return null
+			val matched = trees.getElement(path) ?: return null
+			return name.takeIf { names.isVisible(matched) && !isAssigned(setOf(matched), positions.getEndPosition(root, check), assignedUntil) }
+		}
+
+		/** How to write the type at [typePath] at the cursor, where another type may have its name. Null if it can't be. */
+		private fun castName(typePath: TreePath): String? {
+			var first = typePath
+			while (true) {
+				val inner =
+					when (val leaf = first.leaf) {
+						is MemberSelectTree -> leaf.expression
+						is ParameterizedTypeTree -> leaf.type
+						is AnnotatedTypeTree -> leaf.underlyingType
+						else -> break
+					}
+				first = TreePath(first, inner)
+			}
+			val element = trees.getElement(first)
+			if (element == null || !names.isHidden(element)) {
+				return typePath.leaf.toString()
+			}
+			val type = trees.getElement(typePath) as? TypeElement
+			return type?.takeUnless { it.isLocal() }?.qualifiedName?.toString()
 		}
 
 		private fun isTarget(path: TreePath): Boolean {
@@ -284,10 +339,12 @@ internal class SmartCasts(
 			return inner.leaf.toString() == text && trees.getElement(inner) == element
 		}
 
-		private fun isNeverReassigned(): Boolean = Modifier.FINAL in element.modifiers || !isAssigned(0, Long.MAX_VALUE)
+		private fun isNeverReassigned(): Boolean =
+			!isAssigned(variables.filterTo(mutableSetOf()) { Modifier.FINAL !in it.modifiers }, 0, Long.MAX_VALUE)
 
-		/** Whether the variable is assigned in the code from [start] to [end]. */
+		/** Whether any of [variables] is assigned in the code from [start] to [end]. */
 		private fun isAssigned(
+			variables: Set<Element>,
 			start: Long,
 			end: Long,
 		): Boolean {
@@ -311,7 +368,7 @@ internal class SmartCasts(
 
 				private fun check(variable: ExpressionTree) {
 					val position = positions.getStartPosition(root, variable)
-					if (position in start until end && trees.getElement(TreePath(currentPath, variable)) == element) {
+					if (position in start until end && trees.getElement(TreePath(currentPath, variable)) in variables) {
 						assigned = true
 					}
 				}

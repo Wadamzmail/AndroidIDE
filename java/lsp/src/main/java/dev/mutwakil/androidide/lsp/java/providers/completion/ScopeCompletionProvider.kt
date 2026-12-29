@@ -42,6 +42,7 @@ import jdkx.lang.model.element.Modifier.STATIC
 import jdkx.lang.model.type.DeclaredType
 import openjdk.source.tree.ClassTree
 import openjdk.source.tree.ErroneousTree
+import openjdk.source.tree.Tree
 import openjdk.source.util.TreePath
 import openjdk.source.util.Trees
 import openjdk.tools.javac.code.Flags
@@ -148,8 +149,9 @@ class ScopeCompletionProvider(
     matchLevel: MatchLevel,
     partial: String
   ): CompletionItem {
-    if (!TreeUtils.isType(parentPath.leaf)) {
-      // Can only override if the cursor is directly in a class declaration
+    if (!TreeUtils.isType(parentPath.leaf) || parentPath.leaf.kind in INTERFACES) {
+      // Can only override if the cursor is directly in a class declaration. A method with a body needs
+      // `default` in an interface, which the override is not generated with.
       return method(task, listOf(method), !endsWithParen, matchLevel, partial)
     }
 
@@ -211,5 +213,9 @@ class ScopeCompletionProvider(
     imports.removeIf { "java.lang." == it || fileImports.contains(it) || filePackage == it }
     item.additionalEditHandler = MultipleClassImportEditHandler(imports, fileImports, file)
     return item
+  }
+
+  private companion object {
+    val INTERFACES = setOf(Tree.Kind.INTERFACE, Tree.Kind.ANNOTATION_TYPE)
   }
 }

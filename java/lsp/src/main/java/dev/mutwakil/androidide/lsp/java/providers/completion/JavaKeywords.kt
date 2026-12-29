@@ -1,6 +1,7 @@
 package dev.mutwakil.androidide.lsp.java.providers.completion
 
 import dev.mutwakil.androidide.lsp.java.compiler.JavaLanguageLevel
+import openjdk.source.tree.BlockTree
 import openjdk.source.tree.ClassTree
 import openjdk.source.tree.CompilationUnitTree
 import openjdk.source.tree.LambdaExpressionTree
@@ -88,6 +89,8 @@ internal object JavaKeywords {
 	fun contextOf(path: TreePath): Context =
 		path.firstNotNullOfOrNull { tree ->
 			when (tree) {
+				// An initializer has code outside of any method.
+				is SwitchExpressionTree, is LambdaExpressionTree, is BlockTree -> Context.METHOD_BODY
 				is CompilationUnitTree -> Context.TOP_LEVEL
 				is ClassTree -> Context.CLASS_BODY
 				is MethodTree -> Context.METHOD_BODY
