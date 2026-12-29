@@ -7,6 +7,7 @@ import jdkx.lang.model.element.Element
 import jdkx.lang.model.element.ElementKind
 import jdkx.lang.model.element.Modifier
 import jdkx.lang.model.element.TypeElement
+import jdkx.lang.model.element.VariableElement
 import jdkx.lang.model.type.DeclaredType
 import openjdk.source.tree.AnnotatedTypeTree
 import openjdk.source.tree.AssignmentTree
@@ -358,7 +359,7 @@ internal class SmartCasts(
 
 		private fun isNeverReassigned(): Boolean =
 			variables.none(::isAssignedElsewhere) &&
-				!isAssigned(variables.filterTo(mutableSetOf()) { Modifier.FINAL !in it.modifiers }, 0, Long.MAX_VALUE)
+				!isAssigned(variables.filterTo(mutableSetOf()) { Modifier.FINAL !in it.modifiers }) { true }
 
 		/** Whether [variable] is a field that code in another file, which is not seen here, can assign. */
 		private fun isAssignedElsewhere(variable: Element): Boolean =
@@ -393,6 +394,33 @@ internal class SmartCasts(
 					super.visitNewClass(node, p)
 				}
 
+				override fun visitIdentifier(
+					node: IdentifierTree,
+					p: Unit?,
+				) {
+					checkInitialization(node)
+					super.visitIdentifier(node, p)
+				}
+
+				override fun visitMemberSelect(
+					node: MemberSelectTree,
+					p: Unit?,
+				) {
+					checkInitialization(node)
+					super.visitMemberSelect(node, p)
+				}
+
+				/** The first use of a class's static field runs its static initializers. */
+				private fun checkInitialization(node: ExpressionTree) {
+					if (called || !hasRun(node, start, assignedUntil) || isDeferred(currentPath)) return
+					val field = trees.getElement(currentPath) as? VariableElement ?: return
+					val isStatic = field.kind == ElementKind.ENUM_CONSTANT || (field.kind == ElementKind.FIELD && Modifier.STATIC in field.modifiers)
+					// A constant is copied to where it is used, and the classes around the cursor are initialized.
+					if (isStatic && field.constantValue == null && target.none { it is ClassTree && trees.getElement(pathOf(it)) == field.enclosingElement }) {
+						called = true
+					}
+				}
+
 				override fun visitAssignment(
 					node: AssignmentTree,
 					p: Unit?,
@@ -410,11 +438,28 @@ internal class SmartCasts(
 				}
 
 				private fun check(variable: ExpressionTree) {
-					val method = currentPath.firstOrNull { it is MethodTree || it is LambdaExpressionTree }
-					val constructs = method is MethodTree && method.name.contentEquals("<init>")
-					if (!constructs && trees.getElement(TreePath(currentPath, variable)) in fields) {
+					val field = trees.getElement(TreePath(currentPath, variable))
+					if (field in fields && !constructs(currentPath, variable, field!!)) {
 						assigned = true
 					}
+				}
+
+				/** Whether [variable], assigned at [path], is a [field] of the object whose constructor this is. */
+				private fun constructs(
+					path: TreePath,
+					variable: ExpressionTree,
+					field: Element,
+				): Boolean {
+					val method = path.firstOrNull { it is MethodTree || it is LambdaExpressionTree || it is ClassTree }
+					if (method !is MethodTree || !method.name.contentEquals("<init>")) return false
+					if (Modifier.STATIC in field.modifiers) return false
+					val isOwn =
+						variable is IdentifierTree ||
+							(variable is MemberSelectTree && variable.expression.let { it is IdentifierTree && it.name.contentEquals("this") })
+					// An inner class writes to the object around it by a simple name too.
+					var type = path
+					while (type.leaf !is ClassTree) type = type.parentPath
+					return isOwn && trees.getElement(type) == field.enclosingElement
 				}
 			}.scan(root, null)
 			return called && assigned
@@ -422,10 +467,19 @@ internal class SmartCasts(
 
 		/** Whether [path] is in a lambda or class around it that the cursor is not in, so that it runs on a later call. */
 		private fun isDeferred(path: TreePath): Boolean =
-			path.any {
-				(it is LambdaExpressionTree || it is ClassTree) &&
-					cursor !in positions.getStartPosition(root, it)..positions.getEndPosition(root, it)
-			}
+			isInUncalledLambda(path) || path.any { it is ClassTree && !hasCursor(it) }
+
+		private fun isInUncalledLambda(path: TreePath): Boolean = path.any { it is LambdaExpressionTree && !hasCursor(it) }
+
+		private fun hasCursor(tree: Tree): Boolean =
+			cursor in positions.getStartPosition(root, tree)..positions.getEndPosition(root, tree)
+
+		/** The path of [tree], which is around the cursor. */
+		private fun pathOf(tree: Tree): TreePath {
+			var path = target
+			while (path.leaf !== tree) path = path.parentPath
+			return path
+		}
 
 		/**
 		 * Whether [tree], in the code from [start] to [end], has run at the cursor. What the cursor is in has
@@ -439,11 +493,19 @@ internal class SmartCasts(
 			positions.getStartPosition(root, tree) in start until end &&
 				(end > cursor || positions.getEndPosition(root, tree) <= cursor)
 
-		/** Whether any of [variables] is assigned in the code from [start] to [end]. */
+		/** Whether any of [variables] has been assigned in the code from [start] to [end]. */
 		private fun isAssigned(
 			variables: Set<Element>,
 			start: Long,
 			end: Long,
+		): Boolean =
+			// If a lambda has been called, that is a call that may assign.
+			isAssigned(variables) { hasRun(it.leaf, start, end) && !isInUncalledLambda(it) }
+
+		/** Whether an assignment to one of [variables] is among those that [counts]. */
+		private fun isAssigned(
+			variables: Set<Element>,
+			counts: (TreePath) -> Boolean,
 		): Boolean {
 			var assigned = false
 			object : TreePathScanner<Unit, Unit>() {
@@ -451,7 +513,7 @@ internal class SmartCasts(
 					node: AssignmentTree,
 					p: Unit?,
 				) {
-					check(node, node.variable)
+					check(node.variable)
 					super.visitAssignment(node, p)
 				}
 
@@ -459,15 +521,12 @@ internal class SmartCasts(
 					node: CompoundAssignmentTree,
 					p: Unit?,
 				) {
-					check(node, node.variable)
+					check(node.variable)
 					super.visitCompoundAssignment(node, p)
 				}
 
-				private fun check(
-					assignment: Tree,
-					variable: ExpressionTree,
-				) {
-					if (hasRun(assignment, start, end) && trees.getElement(TreePath(currentPath, variable)) in variables) {
+				private fun check(variable: ExpressionTree) {
+					if (counts(currentPath) && trees.getElement(TreePath(currentPath, variable)) in variables) {
 						assigned = true
 					}
 				}

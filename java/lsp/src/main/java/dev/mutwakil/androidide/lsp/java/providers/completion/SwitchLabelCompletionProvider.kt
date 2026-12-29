@@ -20,6 +20,7 @@ import jdkx.lang.model.element.Modifier.ABSTRACT
 import jdkx.lang.model.element.Modifier.SEALED
 import jdkx.lang.model.element.TypeElement
 import jdkx.lang.model.type.DeclaredType
+import jdkx.lang.model.type.IntersectionType
 import jdkx.lang.model.type.TypeMirror
 import jdkx.lang.model.type.TypeVariable
 import openjdk.source.tree.BindingPatternTree
@@ -66,6 +67,8 @@ class SwitchLabelCompletionProvider(
 			}
 		val selectorPath = TreePath(path, selector)
 		var type = Trees.instance(task.task).getTypeMirror(selectorPath)
+		// Its enum constants have no simple names in the labels, and its bound's sealed types can be patterns.
+		val isTypeVariable = type is TypeVariable
 		while (type is TypeVariable) {
 			type = type.upperBound
 		}
@@ -81,7 +84,7 @@ class SwitchLabelCompletionProvider(
 				!hasNull(cases)
 		// Neither a primitive nor an array has constants or subtypes to list.
 		if (type !is DeclaredType) {
-			return CompletionResult(completeNames(task, selectorPath, partial, endsWithParen, allowsNull))
+			return completeNames(task, selectorPath, partial, endsWithParen, allowsNull)
 		}
 
 		log.info("...complete switch labels of type {}", type)
@@ -98,9 +101,11 @@ class SwitchLabelCompletionProvider(
 			}
 		}
 
-		if (element.kind != ENUM) {
-			list.addAll(completeNames(task, selectorPath, partial, endsWithParen, allowsNull))
+		if (element.kind != ENUM || isTypeVariable) {
+			val names = completeNames(task, selectorPath, partial, endsWithParen, allowsNull)
+			list.addAll(names.items)
 			return CompletionResult(list.distinctBy { it.completionKind to it.ideLabel })
+				.apply { isIncomplete = isIncomplete || names.isIncomplete }
 		}
 
 		val used = otherLabels.filterIsInstance<ConstantCaseLabelTree>().mapNotNull { constantName(it.constantExpression) }
@@ -163,7 +168,9 @@ class SwitchLabelCompletionProvider(
 		val scope = trees.getScope(path)
 		val names = ScopeNames(task, path)
 		val castChecker = Types.instance(task.task.context)
-		for (permitted in permittedTypes(selector.asElement() as TypeElement)) {
+		val bounds = if (selector is IntersectionType) selector.bounds else listOf(selector)
+		val sealed = bounds.mapNotNull { (it as? DeclaredType)?.asElement() as? TypeElement }
+		for (permitted in sealed.flatMap(::permittedTypes).distinct()) {
 			abortCompletionIfCancelled()
 			val erased = types.erasure(permitted.asType())
 			val matchLevel = matchLevel(permitted.simpleName, partial)
@@ -171,8 +178,9 @@ class SwitchLabelCompletionProvider(
 				continue
 			}
 
-			// The type arguments of the selector can rule a type out, unless they are its own to choose.
-			val candidate = if (permitted.typeParameters.isEmpty()) permitted.asType() else erased
+			// The type arguments of the selector can rule a type out.
+			val wildcards = permitted.typeParameters.map { types.getWildcardType(null, null) }
+			val candidate = if (wildcards.isEmpty()) permitted.asType() else types.getDeclaredType(permitted, *wildcards.toTypedArray())
 			if (!trees.isAccessible(scope, permitted) || !castChecker.isCastable(selector as Type, candidate as Type)) {
 				continue
 			}
@@ -351,11 +359,12 @@ class SwitchLabelCompletionProvider(
 		partial: String,
 		endsWithParen: Boolean,
 		allowsNull: Boolean,
-	): List<CompletionItem> {
+	): CompletionResult {
 		abortCompletionIfCancelled()
-		return IdentifierCompletionProvider(file, cursor, compiler, settings)
-			.complete(task, path, partial, endsWithParen)
-			.items
-			.filter { allowsNull || it.ideLabel != "null" }
+		val names =
+			IdentifierCompletionProvider(file, cursor, compiler, settings)
+				.complete(task, path, partial, endsWithParen)
+		return CompletionResult(names.items.filter { allowsNull || it.ideLabel != "null" })
+			.apply { isIncomplete = names.isIncomplete }
 	}
 }

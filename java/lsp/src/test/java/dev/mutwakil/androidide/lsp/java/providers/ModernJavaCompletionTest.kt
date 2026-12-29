@@ -8,6 +8,7 @@ import dev.mutwakil.androidide.lsp.java.compiler.JavaLanguageLevel
 import dev.mutwakil.androidide.lsp.java.models.JavaServerSettings
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionParams
+import dev.mutwakil.androidide.lsp.models.CompletionResult
 import dev.mutwakil.androidide.models.Position
 import dev.mutwakil.androidide.progress.ICancelChecker
 import dev.mutwakil.androidide.projects.util.findAppModule
@@ -31,7 +32,13 @@ class ModernJavaCompletionTest {
 		code: String,
 		level: Int = 21,
 		preview: Boolean = false,
-	): List<CompletionItem> {
+	): List<CompletionItem> = completeAll(code, level, preview).items
+
+	private fun completeAll(
+		code: String,
+		level: Int = 21,
+		preview: Boolean = false,
+	): CompletionResult {
 		val languageLevel = JavaLanguageLevel(level, preview)
 		val app = findAppModule()!!
 		if (compiler?.languageLevel != languageLevel) {
@@ -53,7 +60,6 @@ class ModernJavaCompletionTest {
 			CompletionProvider()
 				.reset(compiler, JavaServerSettings.getInstance(), null) {}
 				.complete(params)
-				.items
 		} finally {
 			file.delete()
 		}
@@ -119,7 +125,9 @@ class ModernJavaCompletionTest {
 	}
 
 	private fun field(code: String) =
-		"class Holder { final Object value = \"\"; }\nclass Modern { private Holder kept; void set() { x = 1; } void log() {} private Object once = \"\"; Object open = \"\"; private Object x; void f(Object o, Holder h) { $code } }"
+		"class Holder { final Object value = \"\"; }\nclass Modern { private Holder kept; private Object made, other, outer; Modern() { made = 1; this.other = 1; } " +
+			"Modern(Modern m) { m.other = 1; } class Inner { Inner() { outer = 1; } } " +
+			"static class Trigger { static Object field = new Modern(); } void set() { x = 1; } void log() {} private Object once = \"\"; Object open = \"\"; private Object x; void f(Object o, Holder h) { $code } }"
 
 	@Test
 	fun `a field keeps its type until something may change it`() {
@@ -128,6 +136,8 @@ class ModernJavaCompletionTest {
 			"if (once instanceof String) { log(); once.isEm| }",
 			"if (x instanceof String) { x.isEm| }",
 			"if (x instanceof String) { Runnable r = () -> set(); x.isEm| }",
+			"if (x instanceof String) { Runnable r = () -> { x = 1; }; x.isEm| }",
+			"if (made instanceof String) { new Modern(); made.isEm| }",
 			"if (x instanceof String) { x = x.isEm| }",
 			"if (o instanceof String) { o = o.isEm| }",
 			"if (x instanceof String) { f(x.isEm|, h) }",
@@ -137,6 +147,10 @@ class ModernJavaCompletionTest {
 		for (code in listOf(
 			"if (x instanceof String) { set(); x.isEm| }",
 			"if (open instanceof String) { log(); open.isEm| }",
+			"if (x instanceof String) { Runnable r = () -> { x = 1; }; r.run(); x.isEm| }",
+			"if (other instanceof String) { new Modern(this); other.isEm| }",
+			"if (outer instanceof String) { new Inner(); outer.isEm| }",
+			"if (x instanceof String) { Object n = Trigger.field; x.isEm| }",
 			"if (x instanceof String) { Runnable r = () -> set(); r.run(); x.isEm| }",
 			"if (x instanceof String) { Runnable r = () -> { set(); boolean e = x.isEm|; }; }",
 			"if (h.value instanceof String) { Object a = new Object() { Holder h; boolean e = h.value.isEm|; }; }",
@@ -219,12 +233,23 @@ class ModernJavaCompletionTest {
 		assertThat(complete(variable("Object", "switch (t) { case nu| -> {} default -> {} }")).labels()).contains("null")
 		assertThat(complete(variable("Object", "switch (a) { case nu| -> {} default -> {} }")).labels()).contains("null")
 		assertThat(complete(variable("Shape", "switch (t) { case Ci| -> {} }")).labels()).contains("Circle circle")
+		assertThat(complete(variable("Color", "switch (t) { case RE| -> {} }")).labels()).doesNotContain("RED")
+		val both = complete("interface Marker {} " + variable("Shape & Marker", "switch (t) { case | -> {} }").replace("implements Shape {}\nrecord Box", "implements Shape, Marker {}\nrecord Box")).labels()
+		assertThat(both).contains("Circle circle")
+		assertThat(both).doesNotContain("Box<?> box")
 		val concrete = { end: String ->
 			"sealed class Base permits Sub {} final class Sub extends Base {}\nclass Modern { void f(Base b) { switch (b) { case | -> {} $end } } }"
 		}
 		assertThat(complete(concrete("")).labels()).containsAtLeast("Base base", "Sub sub")
 		assertThat(complete(concrete("default -> {}")).labels()).contains("Sub sub")
 		assertThat(complete(concrete("default -> {}")).labels()).doesNotContain("Base base")
+	}
+
+	@Test
+	fun `a trimmed list of labels is still incomplete`() {
+		for (selector in listOf("new int[0]", "1", "o")) {
+			assertWithMessage(selector).that(completeAll(body("switch ($selector) { case S| -> {} }")).isIncomplete).isTrue()
+		}
 	}
 
 	@Test
@@ -242,11 +267,12 @@ class ModernJavaCompletionTest {
 			"class Modern { void f(N n, int x) { switch (n) { case R| } } }"
 		assertThat(complete(numbered).labels()).contains("R(int x2, int x1)")
 		val generic =
-			"sealed interface S<T> permits A, B, C {} final class A implements S<String> {} " +
-				"final class B implements S<Integer> {} final class C<T> implements S<T> {}\n" +
+			"sealed interface S<T> permits A, B, C, D {} final class A implements S<String> {} " +
+				"final class B implements S<Integer> {} final class C<T> implements S<T> {} final class D<T> implements S<Integer> {}\n" +
 				"class Modern { void f(S<String> s) { switch (s) { case | } } }"
 		assertThat(complete(generic).labels().filter { it.endsWith(" a") || it.endsWith(" b") || it.endsWith(" c") })
 			.containsExactly("A a", "C<?> c")
+		assertThat(complete(generic).labels()).doesNotContain("D<?> d")
 		val hidden = "class Outer { sealed interface S permits Seen, Hidden {} record Seen() implements S {} private record Hidden() implements S {} }\n" +
 			"class Modern { void f(Outer.S s) { switch (s) { case | } } }"
 		assertThat(complete(hidden).labels()).contains("Outer.Seen seen")
