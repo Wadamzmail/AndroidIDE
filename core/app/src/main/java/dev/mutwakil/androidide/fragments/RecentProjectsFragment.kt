@@ -440,7 +440,7 @@ class RecentProjectsFragment : BaseFragment() {
 
     private fun openProjectInfo(project: ProjectFile) {
         viewLifecycleScope.launch {
-            val recentProject = viewModel.getProjectByLocation(project.name)
+            val recentProject = viewModel.getProjectByLocation(project.path)
 
             val sheet = ProjectInfoBottomSheet.newInstance(project, recentProject)
             sheet.show(parentFragmentManager, "project_info_sheet")
