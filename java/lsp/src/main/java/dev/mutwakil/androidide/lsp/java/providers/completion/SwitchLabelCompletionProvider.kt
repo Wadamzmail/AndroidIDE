@@ -36,6 +36,8 @@ import openjdk.source.util.Trees
 import openjdk.tools.javac.code.Source.Feature
 import openjdk.tools.javac.code.Type
 import openjdk.tools.javac.code.Types
+import openjdk.tools.javac.tree.JCTree
+import openjdk.tools.javac.tree.TreeInfo
 import java.nio.file.Path
 
 /**
@@ -178,7 +180,8 @@ class SwitchLabelCompletionProvider(
 			}
 		val trees = Trees.instance(task.task)
 		return cases
-			.filter { it.guard == null }
+			// A guard that is always true is none.
+			.filter { TreeInfo.unguardedCase(it as JCTree.JCCase) }
 			.flatMap { case ->
 				case.labels
 					.filter { it in labels }
@@ -245,12 +248,17 @@ class SwitchLabelCompletionProvider(
 	private fun componentPatterns(
 		record: TypeElement,
 		names: ScopeNames,
-	): String =
-		record.recordComponents.joinToString(prefix = "(", postfix = ")") { component ->
+	): String {
+		// A component must not get the new name of an earlier one, nor take the name of a later one.
+		val own = record.recordComponents.map { it.simpleName.toString() }
+		val used = mutableSetOf<String>()
+		return record.recordComponents.joinToString(prefix = "(", postfix = ")") { component ->
 			val type = component.asType()
 			val printed = if (type.kind.isPrimitive || type.toString() == "java.lang.String") EditHelper.printType(type) else "var"
-			"$printed ${names.unusedLocal(component.simpleName.toString())}"
+			val name = component.simpleName.toString()
+			"$printed ${names.unusedLocal(name, used + (own - name)).also { used += it }}"
 		}
+	}
 
 	private fun variableName(type: TypeElement): String {
 		val name = type.simpleName.toString().replaceFirstChar { it.lowercaseChar() }

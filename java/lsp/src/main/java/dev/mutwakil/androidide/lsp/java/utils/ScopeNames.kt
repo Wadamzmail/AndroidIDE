@@ -41,10 +41,13 @@ internal class ScopeNames(
 	private fun declaredType(name: String): Element? =
 		find(name, untilTopLevel = true) { it is TypeElement || it is TypeParameterElement }
 
-	/** [name], or [name] with a number where the code has a local variable of that name. */
-	fun unusedLocal(name: String): String {
+	/** [name], or [name] with a number where it is in [reserved] or the code has a local variable of that name. */
+	fun unusedLocal(
+		name: String,
+		reserved: Set<String> = emptySet(),
+	): String {
 		// A local class starts a scope of its own, whose names may hide those around it.
-		val taken = scope?.localElements?.mapTo(mutableSetOf()) { it.simpleName.toString() }.orEmpty()
+		val taken = scope?.localElements?.mapTo(mutableSetOf()) { it.simpleName.toString() }.orEmpty() + reserved
 		if (name !in taken) return name
 		return generateSequence(1) { it + 1 }.map { "$name$it" }.first { it !in taken }
 	}

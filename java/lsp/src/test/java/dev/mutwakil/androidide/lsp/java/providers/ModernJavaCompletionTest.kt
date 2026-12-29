@@ -157,13 +157,19 @@ class ModernJavaCompletionTest {
 		assertThat(complete(body("switch (s) { case nu| }")).labels()).containsAtLeast("null", "null, default")
 		assertThat(complete(body("switch (s) { case nu| -> {} default -> {} }")).labels()).contains("null")
 		assertThat(complete(body("switch (s) { case nu| -> {} default -> {} }")).labels()).doesNotContain("null, default")
-		assertThat(complete(body("switch (s) { case Shape a -> {} case nu| }")).labels()).doesNotContain("null, default")
+		for (guard in listOf("", "when true")) {
+			assertThat(complete(body("switch (s) { case Shape a $guard -> {} case nu| }")).labels()).doesNotContain("null, default")
+		}
+		assertThat(complete(body("switch (s) { case Shape a when o == null -> {} case nu| }")).labels()).contains("null, default")
 	}
 
 	@Test
 	fun `a pattern offered for a switch compiles there`() {
 		assertThat(complete(body("Object circle = null, name = null; switch (s) { case Ci| }")).labels())
 			.containsAtLeast("Circle circle1", "Circle(double radius, String name1)")
+		val numbered = "sealed interface N permits R {} record R(int x, int x1) implements N {}\n" +
+			"class Modern { void f(N n, int x) { switch (n) { case R| } } }"
+		assertThat(complete(numbered).labels()).contains("R(int x2, int x1)")
 		val generic =
 			"sealed interface S<T> permits A, B, C {} final class A implements S<String> {} " +
 				"final class B implements S<Integer> {} final class C<T> implements S<T> {}\n" +
