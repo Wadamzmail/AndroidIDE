@@ -379,6 +379,8 @@ class ModernJavaCompletionTest {
 		for (template in listOf("h.\"\\{o}\"", "h.\"text\"")) {
 			assertWithMessage(template).that(complete(body("Object n = $template; o.hash|"), preview = true).labels()).contains("hashCode")
 		}
+		assertThat(complete(body("o.|\"text\";"), preview = true).labels()).contains("hashCode")
+		assertThat(complete(body("o.|\"\\{c}\";"), preview = true).labels()).contains("hashCode")
 		// android.jar has no StringTemplate.
 		assertThat(complete(body("ST|"), preview = true).labels()).doesNotContain("STR")
 	}

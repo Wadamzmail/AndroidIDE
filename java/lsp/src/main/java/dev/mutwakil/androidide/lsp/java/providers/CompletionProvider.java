@@ -237,7 +237,7 @@ public class CompletionProvider extends AbstractServiceProvider implements IComp
 		if (context != null) {
 
 			abortCompletionIfCancelled();
-			contents = new ASTFixer(context).fix(contentBuilder);
+			contents = new ASTFixer(context).fix(contentBuilder, (int) cursor);
 		} else {
 			contents = contentBuilder;
 		}
