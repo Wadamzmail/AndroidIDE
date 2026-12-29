@@ -26,15 +26,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.mutwakil.androidide.roomData.recentproject.RecentProject
 import dev.mutwakil.androidide.roomData.recentproject.RecentProjectDao
-import dev.mutwakil.androidide.templates.Language
 import dev.mutwakil.androidide.templates.Template
+import dev.mutwakil.androidide.utils.canonicalProjectLocation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -116,21 +118,16 @@ class MainViewModel(
 		}
 	}
 
-	fun saveProjectToRecents(project: RecentProject) {
+	fun saveProjectToRecents(project: RecentProject): Job =
 		viewModelScope.launch(Dispatchers.IO) {
 			try {
-				// Insert is IGNOREd for projects already in recents, so refresh the
-				// detected language separately - but never clobber a stored value
-				// with a failed detection.
-				recentProjectDao.insert(project)
-				if (!project.language.equals(Language.Unknown.lang, ignoreCase = true)) {
-					recentProjectDao.updateLanguage(project.location, project.language)
-				}
+				// The other screens look projects up by this path; another one would list the project twice.
+				val location = File(project.location).canonicalProjectLocation()
+				recentProjectDao.save(project.copy(location = location))
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: SQLException) {
 				logger.warn("Failed to save project to recents", e)
 			}
 		}
-	}
 }

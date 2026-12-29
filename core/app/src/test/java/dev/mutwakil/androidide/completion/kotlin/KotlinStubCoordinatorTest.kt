@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FileNotFoundException
 import java.security.MessageDigest
 import java.util.Collections
 
@@ -91,6 +92,14 @@ class KotlinStubCoordinatorTest {
 
 	private fun ModuleProject.stubs(scope: ArtifactScope = ArtifactScope.Main) = getJavaStubsSourceDir(scope).list().orEmpty().toSet()
 
+	/** Null while the coordinator replaces the file, which can be between any check and the read. */
+	private fun File.textOrNull(): String? =
+		try {
+			readText()
+		} catch (e: FileNotFoundException) {
+			null
+		}
+
 	private suspend fun awaitNotification() = withTimeout(10_000) { notifications.receive() }
 
 	private fun saved(file: File) = coordinator.onDocumentSaved(DocumentSaveEvent(file.toPath()))
@@ -113,7 +122,7 @@ class KotlinStubCoordinatorTest {
 			lib.source("main/B.kt", "changed")
 			projectUpdates.emit(Unit)
 			awaitNotification()
-			while (File(lib.getJavaStubsSourceDir(ArtifactScope.Main), "B.java").takeIf(File::exists)?.readText() != "changed") delay(5)
+			while (File(lib.getJavaStubsSourceDir(ArtifactScope.Main), "B.java").textOrNull() != "changed") delay(5)
 			assertThat(generated).containsExactly("B.kt")
 		}
 
@@ -136,7 +145,7 @@ class KotlinStubCoordinatorTest {
 			indexed.value = true
 			val stub = File(app.getJavaStubsSourceDir(ArtifactScope.Main), "A.java")
 			withTimeout(10_000) {
-				while ("B.java" !in app.stubs() || !stub.exists() || stub.readText() != "changed") delay(5)
+				while ("B.java" !in app.stubs() || stub.textOrNull() != "changed") delay(5)
 			}
 			// A set: the save and the reconcile both ask for B.kt, which is generated twice if they overlap.
 			assertThat(generated.toSet()).containsExactly("A.kt", "B.kt")

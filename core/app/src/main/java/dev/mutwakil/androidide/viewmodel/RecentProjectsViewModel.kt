@@ -13,7 +13,6 @@ import dev.mutwakil.androidide.models.ProjectFile
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.roomData.recentproject.RecentProject
 import dev.mutwakil.androidide.roomData.recentproject.RecentProjectDao
-import dev.mutwakil.androidide.roomData.recentproject.RecentProjectMaintenance
 import dev.mutwakil.androidide.roomData.recentproject.RecentProjectRoomDatabase
 import dev.mutwakil.androidide.templates.Language
 import dev.mutwakil.androidide.utils.FileUtils
@@ -21,6 +20,8 @@ import dev.mutwakil.androidide.utils.canonicalProjectLocation
 import dev.mutwakil.androidide.utils.getCreatedTime
 import dev.mutwakil.androidide.utils.getLastModifiedTime
 import dev.mutwakil.androidide.utils.isDeletedProjectDirectory
+import dev.mutwakil.androidide.utils.isReplacedByLink
+import dev.mutwakil.androidide.utils.isSameDirectory
 import dev.mutwakil.androidide.utils.readProjectLanguage
 import dev.mutwakil.androidide.utils.reconcileRecentProjectLocations
 import kotlinx.coroutines.CancellationException
@@ -38,6 +39,7 @@ import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 enum class SortCriteria {
 	NAME,
@@ -58,14 +60,15 @@ class RecentProjectsViewModel(
 ) : AndroidViewModel(application) {
 	companion object {
 		private val logger = LoggerFactory.getLogger(RecentProjectsViewModel::class.java)
-		private val projectLocationReconciliationMutex = Mutex()
-
-		@Volatile private var projectLocationsReconciled = false
-		private const val LOCATION_RECONCILIATION_KEY = "recent_project_locations_reconciled"
 	}
 
 	private val _projects = MutableLiveData<List<ProjectFile>>()
+	private val loading = Mutex()
+	private val filtering = Mutex()
 	private var allProjects: List<ProjectFile> = emptyList()
+
+	// Where each path led when it was listed. It may lead elsewhere by the time the user acts on it.
+	private val listedDirectories = ConcurrentHashMap<String, String>()
 	val projects: LiveData<List<ProjectFile>> = _projects
 	private val _filterEvents = MutableSharedFlow<Unit>()
 	val filterEvents = _filterEvents
@@ -95,26 +98,33 @@ class RecentProjectsViewModel(
 
 	fun loadProjects(): Job =
 		viewModelScope.launch(Dispatchers.IO) {
-			val projectsFromDb =
-				try {
-					loadProjectsFromDatabase()
-				} catch (e: CancellationException) {
-					throw e
-				} catch (e: Exception) {
-					logger.error("Failed to load recent projects", e)
-					try {
-						recentProjectDao.dumpAll() ?: emptyList()
-					} catch (fallbackError: CancellationException) {
-						throw fallbackError
-					} catch (fallbackError: Exception) {
-						logger.error("Failed to load recent projects after reconciliation error", fallbackError)
-						emptyList()
-					}
-				}
-			allProjects =
-				withoutDeletedProjects(projectsFromDb).map { ProjectFile(it.location, it.createdAt, it.lastModified) }
-			applyFilters()
+			// One at a time, so that a list read earlier never replaces a newer one.
+			loading.withLock { readAndPublish() }
 		}
+
+	private suspend fun readAndPublish() {
+		val projectsFromDb =
+			try {
+				loadProjectsFromDatabase()
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				logger.error("Failed to load recent projects", e)
+				try {
+					recentProjectDao.dumpAll() ?: emptyList()
+				} catch (fallbackError: CancellationException) {
+					throw fallbackError
+				} catch (fallbackError: Exception) {
+					logger.error("Failed to load recent projects after reconciliation error", fallbackError)
+					emptyList()
+				}
+			}
+		val listed =
+			withoutDeletedProjects(projectsFromDb).map { ProjectFile(it.location, it.createdAt, it.lastModified) }
+		listed.forEach { listedDirectories[it.path] = File(it.path).canonicalProjectLocation() }
+		allProjects = listed
+		applyFilters()
+	}
 
 	private suspend fun withoutDeletedProjects(projects: List<RecentProject>): List<RecentProject> {
 		val (deleted, present) = projects.partition { File(it.location).isDeletedProjectDirectory() }
@@ -128,36 +138,16 @@ class RecentProjectsViewModel(
 		return present
 	}
 
-	private suspend fun loadProjectsFromDatabase(): List<RecentProject> {
-		if (projectLocationsReconciled) {
-			return recentProjectDao.dumpAll() ?: emptyList()
+	/** SQLite cannot tell that two paths lead to the same directory, so this is where such rows are merged. */
+	private suspend fun loadProjectsFromDatabase(): List<RecentProject> =
+		recentProjectDatabase.withTransaction {
+			reconcileCanonicalProjectLocations()
+			recentProjectDao.dumpAll() ?: emptyList()
 		}
-
-		// SQLite cannot resolve filesystem aliases; reconcile legacy rows once before reading Recents.
-		return projectLocationReconciliationMutex.withLock {
-			if (projectLocationsReconciled) {
-				return@withLock recentProjectDao.dumpAll() ?: emptyList()
-			}
-
-			val projects =
-				recentProjectDatabase.withTransaction {
-					val maintenanceDao = recentProjectDatabase.maintenanceDao()
-					val complete = maintenanceDao.isCompleted(LOCATION_RECONCILIATION_KEY) == true
-					if (!complete) {
-						reconcileCanonicalProjectLocations()
-						maintenanceDao.setCompleted(
-							RecentProjectMaintenance(LOCATION_RECONCILIATION_KEY, completed = true),
-						)
-					}
-					recentProjectDao.dumpAll() ?: emptyList()
-				}
-			projectLocationsReconciled = true
-			projects
-		}
-	}
 
 	private suspend fun reconcileCanonicalProjectLocations() {
-		val projects = recentProjectDao.dumpAll() ?: emptyList()
+		// A link in the place of a project keeps its path, by which it is recognised when it is to be deleted.
+		val projects = recentProjectDao.dumpAll().orEmpty().filterNot { File(it.location).isReplacedByLink() }
 		val reconciled = reconcileRecentProjectLocations(projects)
 		val retainedIds = reconciled.mapTo(mutableSetOf()) { it.id }
 		val duplicateIds = projects.filterNot { it.id in retainedIds }.map { it.id }
@@ -181,26 +171,31 @@ class RecentProjectsViewModel(
 	private suspend fun applyFilters() {
 		_filterState.value = FilterState(currentQuery, currentSort, isAscending)
 		withContext(Dispatchers.Default) {
-			var result = allProjects
-
-			if (currentQuery.isNotEmpty()) {
-				result = result.filter { it.name.contains(currentQuery, ignoreCase = true) }
-			}
-
-			val criteria = currentSort
-			if (criteria != null) {
-				result =
-					when (criteria) {
-						SortCriteria.NAME -> result.sortedBy { it.name.lowercase() }
-						SortCriteria.DATE_CREATED -> result.sortedBy { it.createdAt }
-						SortCriteria.DATE_MODIFIED -> result.sortedBy { it.lastModified }
-					}
-				if (!isAscending) {
-					result = result.reversed()
-				}
-			}
-			_projects.postValue(result)
+			// From the read to the published list, so that the last pass to publish has read the newest projects.
+			filtering.withLock { filterAndPublish() }
 		}
+	}
+
+	private fun filterAndPublish() {
+		var result = allProjects
+
+		if (currentQuery.isNotEmpty()) {
+			result = result.filter { it.name.contains(currentQuery, ignoreCase = true) }
+		}
+
+		val criteria = currentSort
+		if (criteria != null) {
+			result =
+				when (criteria) {
+					SortCriteria.NAME -> result.sortedBy { it.name.lowercase() }
+					SortCriteria.DATE_CREATED -> result.sortedBy { it.createdAt }
+					SortCriteria.DATE_MODIFIED -> result.sortedBy { it.lastModified }
+				}
+			if (!isAscending) {
+				result = result.reversed()
+			}
+		}
+		_projects.postValue(result)
 	}
 
 	suspend fun onSearchQuery(query: String) {
@@ -249,13 +244,18 @@ class RecentProjectsViewModel(
 	fun insertProjectFromFolder(
 		name: String,
 		location: String,
-	) = viewModelScope.launch(Dispatchers.IO) {
+	) = viewModelScope.launch(Dispatchers.IO) { insertIfAbsent(name, location) }
+
+	private suspend fun insertIfAbsent(
+		name: String,
+		location: String,
+		modifiedAt: String? = null,
+	) {
 		val projectLocation = File(location).canonicalProjectLocation()
 		// Check by location so different projects may share a name without blocking import.
 		val existingProject = recentProjectDao.getProjectByLocation(projectLocation)
 		if (existingProject == null) {
 			val createdAt = getCreatedTime(projectLocation)
-			val modifiedAt = getLastModifiedTime(projectLocation)
 			val unknown = Language.Unknown.lang
 			val detectedLanguage = readProjectLanguage(File(projectLocation))
 			val languageToStore = if (detectedLanguage != unknown) detectedLanguage else unknown
@@ -264,7 +264,7 @@ class RecentProjectsViewModel(
 					location = projectLocation,
 					name = name,
 					createdAt = createdAt.toString(),
-					lastModified = modifiedAt.toString(),
+					lastModified = modifiedAt ?: getLastModifiedTime(projectLocation).toString(),
 					templateName = unknown,
 					language = languageToStore,
 				),
@@ -272,12 +272,20 @@ class RecentProjectsViewModel(
 		}
 	}
 
+	/** Whether a link in [location] now leads to a directory other than the one the user was shown. */
+	private fun leadsElsewhere(location: String): Boolean {
+		val file = File(location)
+		val listed = listedDirectories[location]
+		return file.isReplacedByLink() || (listed != null && listed != file.canonicalProjectLocation())
+	}
+
 	fun deleteProject(project: ProjectFile) = deleteProjectByLocation(project.path)
 
 	suspend fun removeProjectFromRecents(location: String) =
 		withContext(Dispatchers.IO) {
 			try {
-				recentProjectDao.deleteByLocation(File(location).canonicalProjectLocation())
+				val file = File(location)
+				recentProjectDao.deleteByLocation(if (file.isReplacedByLink()) location else file.canonicalProjectLocation())
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: Exception) {
@@ -290,6 +298,10 @@ class RecentProjectsViewModel(
 			try {
 				val success =
 					withContext(Dispatchers.IO) {
+						if (leadsElsewhere(location)) {
+							logger.warn("Not deleted, since it leads to another directory now: {}", location)
+							return@withContext null
+						}
 						val projectLocation = File(location).canonicalProjectLocation()
 						val projectToDelete =
 							recentProjectDao.getProjectByLocation(projectLocation)
@@ -307,6 +319,8 @@ class RecentProjectsViewModel(
 					val currentList = _projects.value ?: emptyList()
 					allProjects = allProjects.filter { it.path != success.location }
 					_projects.value = currentList.filter { it.path != success.location }
+					// A load under way may have read the row before it was deleted.
+					loadProjects()
 					_deletionStatus.emit(true)
 				} else {
 					// Emit failure if files couldn't be deleted
@@ -342,15 +356,22 @@ class RecentProjectsViewModel(
 		try {
 			val modifiedAt = System.currentTimeMillis().toString()
 			val newProjectLocation = File(newLocation).canonicalProjectLocation()
-			recentProjectDao.updateNameAndLocation(
-				oldLocation = oldLocation,
-				newName = newName,
-				newLocation = newProjectLocation,
-			)
-			recentProjectDao.updateLastModified(
-				location = newProjectLocation,
-				lastModified = modifiedAt,
-			)
+			// All or nothing, as a failure also undoes the rename on disk.
+			val isUpdated =
+				recentProjectDatabase.withTransaction {
+					// Loading can have merged the project into a row with another path to it since the user saw it.
+					setOfNotNull(
+						oldLocation,
+						listedDirectories[oldLocation] ?: File(oldLocation).canonicalProjectLocation(),
+						findRenamed(oldLocation),
+					)
+						.any { recentProjectDao.updateNameAndLocation(it, newName, newProjectLocation) > 0 }
+						.also { if (it) recentProjectDao.updateLastModified(newProjectLocation, modifiedAt) }
+				}
+			if (!isUpdated) {
+				logger.warn("No recent project at {}, adding {}", oldLocation, newProjectLocation)
+				insertIfAbsent(newName, newProjectLocation, modifiedAt)
+			}
 			loadProjects()
 			_renameStatus.emit(true)
 		} catch (e: SQLException) {
@@ -363,6 +384,21 @@ class RecentProjectsViewModel(
 			}
 			_renameStatus.emit(false)
 		}
+	}
+
+	/**
+	 * The path in Recents of the directory that was at [oldLocation] until it was renamed, when they are
+	 * two different paths. The directory is gone from both, but the one it was in is still there to compare.
+	 */
+	private suspend fun findRenamed(oldLocation: String): String? {
+		val old = File(oldLocation)
+		return recentProjectDao
+			.dumpAll()
+			.orEmpty()
+			.map { File(it.location) }
+			.filter { it.name.equals(old.name, ignoreCase = true) && it.isDeletedProjectDirectory() }
+			.singleOrNull { isSameDirectory(it.parent.orEmpty(), old.parent.orEmpty()) }
+			?.path
 	}
 
 	fun updateProjectModifiedDate(location: String) =
@@ -385,9 +421,22 @@ class RecentProjectsViewModel(
 
 			try {
 				withContext(Dispatchers.IO) {
-					val canonicalLocations = selectedLocations.map { File(it).canonicalProjectLocation() }
+					val (links, directories) = selectedLocations.partition(::leadsElsewhere)
+					if (links.isNotEmpty()) {
+						logger.warn("Not deleted, since they lead to other directories now: {}", links)
+						allDeletionsSucceeded = false
+					}
+					val canonicalLocations = directories.map { File(it).canonicalProjectLocation() }
 					val projectsToDelete = recentProjectDao.getProjectsByLocations(canonicalLocations)
 					val successfullyDeletedLocations = mutableListOf<String>()
+
+					val found = projectsToDelete.mapTo(HashSet()) { it.location }
+					for (location in canonicalLocations) {
+						if (location !in found && File(location).exists()) {
+							logger.warn("Not deleted, since its path in Recents has changed: {}", location)
+							allDeletionsSucceeded = false
+						}
+					}
 
 					for (projectToDelete in projectsToDelete) {
 						// Delete from storage
