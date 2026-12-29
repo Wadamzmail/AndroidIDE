@@ -290,7 +290,7 @@ object JavaParserUtils {
 
   /** Parses [code] with the syntax of the newest Java that JavaParser knows, where it defaults to 11. */
   internal fun parseStatement(code: String): Statement {
-    val parser = JavaParser(ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21))
+    val parser = JavaParser(ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_25))
     return parser.parseStatement(code).run { result.orElseThrow { ParseProblemException(problems) } }
   }
 
@@ -364,8 +364,12 @@ object JavaParserUtils {
 
   fun toLiteralExpression(tree: LiteralTree): LiteralExpr? {
     val value = tree.value
+    if (tree.kind == Tree.Kind.NULL_LITERAL) {
+      return NullLiteralExpr()
+    }
     if (value is String) {
-      return StringLiteralExpr(value)
+      // The constructor takes text that is escaped already.
+      return StringLiteralExpr().setString(value)
     }
     if (value is Boolean) {
       return BooleanLiteralExpr(value)
@@ -377,7 +381,10 @@ object JavaParserUtils {
       return CharLiteralExpr(value)
     }
     if (value is Long) {
-      return LongLiteralExpr(value.toString())
+      return LongLiteralExpr(value)
+    }
+    if (value is Float) {
+      return DoubleLiteralExpr("${value}f")
     }
     return if (value is Double) {
       DoubleLiteralExpr(value)
