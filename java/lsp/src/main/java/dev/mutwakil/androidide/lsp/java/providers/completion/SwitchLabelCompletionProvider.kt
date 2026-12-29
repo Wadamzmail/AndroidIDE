@@ -21,6 +21,7 @@ import jdkx.lang.model.element.Modifier.SEALED
 import jdkx.lang.model.element.TypeElement
 import jdkx.lang.model.type.DeclaredType
 import jdkx.lang.model.type.TypeMirror
+import jdkx.lang.model.type.TypeVariable
 import openjdk.source.tree.BindingPatternTree
 import openjdk.source.tree.CaseLabelTree
 import openjdk.source.tree.CaseTree
@@ -64,25 +65,32 @@ class SwitchLabelCompletionProvider(
 				else -> return CompletionResult.EMPTY
 			}
 		val selectorPath = TreePath(path, selector)
-		val type = Trees.instance(task.task).getTypeMirror(selectorPath)
-		// A primitive has no constants of its own.
+		var type = Trees.instance(task.task).getTypeMirror(selectorPath)
+		while (type is TypeVariable) {
+			type = type.upperBound
+		}
+		val otherLabels = labelsWithoutCursor(task, path, cases)
+		val defaultLabel = otherLabels.firstOrNull { it is DefaultCaseLabelTree }
+		val positions = Trees.instance(task.task).sourcePositions
+		val isAfterDefault =
+			defaultLabel != null && positions.getStartPosition(path.compilationUnit, defaultLabel) < cursor
+		val allowsNull =
+			compiler.languageLevel.supports(Feature.PATTERN_SWITCH) &&
+				type?.kind?.isPrimitive != true &&
+				!isAfterDefault &&
+				!hasNull(cases)
+		// Neither a primitive nor an array has constants or subtypes to list.
 		if (type !is DeclaredType) {
-			return completeIdentifier(task, selectorPath, partial, endsWithParen)
+			return CompletionResult(completeNames(task, selectorPath, partial, endsWithParen, allowsNull))
 		}
 
 		log.info("...complete switch labels of type {}", type)
-		val otherLabels = labelsWithoutCursor(task, path, cases)
 		val element = type.asElement() as TypeElement
 		val list = mutableListOf<CompletionItem>()
-		var allowsNull = false
 		if (compiler.languageLevel.supports(Feature.PATTERN_SWITCH)) {
 			val covered = coveredTypes(task, path, otherLabels)
 			val selected = task.task.types.erasure(type)
-			val defaultLabel = otherLabels.firstOrNull { it is DefaultCaseLabelTree }
-			val positions = Trees.instance(task.task).sourcePositions
 			// Nothing but a constant may follow a default.
-			val isAfterDefault = defaultLabel != null && positions.getStartPosition(path.compilationUnit, defaultLabel) < cursor
-			allowsNull = !isAfterDefault && !hasNull(cases)
 			if (!isAfterDefault) {
 				val isTotal = defaultLabel != null || covered.any { task.task.types.isSubtype(selected, it) }
 				addNullAndDefault(partial, cases, isTotal, list)
@@ -91,8 +99,7 @@ class SwitchLabelCompletionProvider(
 		}
 
 		if (element.kind != ENUM) {
-			val identifiers = completeIdentifier(task, selectorPath, partial, endsWithParen).items
-			list.addAll(identifiers.filter { allowsNull || it.ideLabel != "null" })
+			list.addAll(completeNames(task, selectorPath, partial, endsWithParen, allowsNull))
 			return CompletionResult(list.distinctBy { it.completionKind to it.ideLabel })
 		}
 
@@ -337,14 +344,18 @@ class SwitchLabelCompletionProvider(
 		return if (SourceVersion.isKeyword(name)) name.take(1) else name
 	}
 
-	private fun completeIdentifier(
+	/** The names that may start a constant, and `null` if a label can be. */
+	private fun completeNames(
 		task: CompileTask,
 		path: TreePath,
 		partial: String,
 		endsWithParen: Boolean,
-	): CompletionResult {
+		allowsNull: Boolean,
+	): List<CompletionItem> {
 		abortCompletionIfCancelled()
 		return IdentifierCompletionProvider(file, cursor, compiler, settings)
 			.complete(task, path, partial, endsWithParen)
+			.items
+			.filter { allowsNull || it.ideLabel != "null" }
 	}
 }

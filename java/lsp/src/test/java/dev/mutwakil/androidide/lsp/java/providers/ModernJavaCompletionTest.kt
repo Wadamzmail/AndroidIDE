@@ -210,6 +210,15 @@ class ModernJavaCompletionTest {
 		assertThat(complete(body("switch (s) { case Circle(double a, var b) -> {} case Ci| -> {} }")).labels()).contains("Circle circle")
 		assertThat(complete(body("switch (s) { case Circle(double a, var b) when a > 1 -> {} case Ci| -> {} }")).labels())
 			.contains("Circle(double radius, String name)")
+		val variable = { bound: String, label: String ->
+			"$SHAPES\nclass Modern { <T extends $bound> void f(T t, int i, int[] a) { $label } }"
+		}
+		assertThat(complete(variable("Object", "switch (t) { default -> {} case nu| -> {} }")).labels()).doesNotContain("null")
+		assertThat(complete(variable("Object", "switch (a) { default -> {} case nu| -> {} }")).labels()).doesNotContain("null")
+		assertThat(complete(variable("Object", "switch (i) { case nu| -> {} }")).labels()).doesNotContain("null")
+		assertThat(complete(variable("Object", "switch (t) { case nu| -> {} default -> {} }")).labels()).contains("null")
+		assertThat(complete(variable("Object", "switch (a) { case nu| -> {} default -> {} }")).labels()).contains("null")
+		assertThat(complete(variable("Shape", "switch (t) { case Ci| -> {} }")).labels()).contains("Circle circle")
 		val concrete = { end: String ->
 			"sealed class Base permits Sub {} final class Sub extends Base {}\nclass Modern { void f(Base b) { switch (b) { case | -> {} $end } } }"
 		}
