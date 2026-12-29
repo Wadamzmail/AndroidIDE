@@ -40,6 +40,11 @@
   parameters: (formal_parameters
                 (formal_parameter
                   name: (identifier) @variable.field)))
+(record_declaration ; record R(String... names)
+  parameters: (formal_parameters
+                (spread_parameter
+                  (variable_declarator
+                    name: (identifier) @variable.field))))
 
 ; Annotations
 

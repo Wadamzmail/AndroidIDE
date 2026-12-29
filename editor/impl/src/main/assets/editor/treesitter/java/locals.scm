@@ -28,7 +28,9 @@
 
 ; switch
 (switch_rule) @scope ; pattern variables of a label
-(switch_block_statement_group) @scope
+(switch_block) @scope ; a variable of one group is visible in the next ones
+(switch_block_statement_group
+  (switch_label (pattern))) @scope ; but not a pattern variable
 
 ; loops
 (for_statement) @scope ; whole for_statement because loop iterator variable
@@ -36,6 +38,13 @@
   body: (_) @scope)
 (do_statement
   body: (_) @scope)
+(while_statement ; pattern variables of a condition that is true in the body
+  condition: (condition
+               [
+                 (instanceof_expression)
+                 (binary_expression
+                   operator: "&&")
+               ])) @scope
 (while_statement
   body: (_) @scope)
 
