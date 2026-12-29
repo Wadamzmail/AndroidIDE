@@ -46,7 +46,10 @@ public class ASTFixer {
           TokenKind.THIS,
           TokenKind.SUPER,
           TokenKind.CLASS,
-          TokenKind.STAR);
+          TokenKind.STAR,
+          // The string of a template: STR."..."
+          TokenKind.STRINGLITERAL,
+          TokenKind.STRINGFRAGMENT);
   private static final Set<TokenKind> INVALID_SELECTION_SUFFIXES =
       ImmutableSet.of(TokenKind.RBRACE);
 

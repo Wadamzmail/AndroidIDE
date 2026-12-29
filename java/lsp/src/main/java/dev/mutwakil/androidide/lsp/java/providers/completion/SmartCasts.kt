@@ -39,6 +39,7 @@ import openjdk.source.tree.ParenthesizedTree
 import openjdk.source.tree.PatternCaseLabelTree
 import openjdk.source.tree.ReturnTree
 import openjdk.source.tree.StatementTree
+import openjdk.source.tree.StringTemplateTree
 import openjdk.source.tree.SwitchExpressionTree
 import openjdk.source.tree.SwitchTree
 import openjdk.source.tree.ThrowTree
@@ -422,6 +423,15 @@ internal class SmartCasts(
 				) {
 					checkCall(node)
 					super.visitDeconstructionPattern(node, p)
+				}
+
+				/** A string template calls its processor. */
+				override fun visitStringTemplate(
+					node: StringTemplateTree,
+					p: Unit?,
+				) {
+					checkCall(node)
+					super.visitStringTemplate(node, p)
 				}
 
 				/** Adding an object to a string calls its `toString()`. */

@@ -119,9 +119,9 @@ class ModernJavaCompletionTest {
 		assertThat(applied("if (o instanceof String text) { new Object() { Object text; boolean e = o.isEm|; }; }"))
 			.contains("((String) o).isEmpty()")
 		assertThat(applied("if (o instanceof String) { class String {} o.isEm| }")).contains("((java.lang.String) o).isEmpty()")
-		for (hiding in listOf("class String {} class java {}", "class String {} Object java = null;")) {
-			assertWithMessage(hiding).that(complete(body("if (o instanceof String) { $hiding o.isEm| }")).labels()).doesNotContain("isEmpty")
-		}
+		assertThat(complete(body("if (o instanceof String) { class String {} class java {} o.isEm| }")).labels()).doesNotContain("isEmpty")
+		assertThat(applied("if (o instanceof String) { class String {} Object java = null; o.isEm| }"))
+			.contains("((java.lang.String) o).isEmpty()")
 		assertThat(complete(body("class Local { int only; } if (o instanceof Local) { o.onl| }")).labels()).contains("only")
 		assertThat(complete(body("switch (o) { case String text -> { o = c; o.isEm| } default -> {} }")).labels())
 			.doesNotContain("isEmpty")
@@ -174,6 +174,9 @@ class ModernJavaCompletionTest {
 		}
 		val accessor = "if (x instanceof String) { if (o instanceof Reset(int a)) {} x.isEm| } } record Reset(int a) { public int a() { new Modern().set(); return a; } } {"
 		assertThat(complete(field(accessor)).labels()).doesNotContain("isEmpty")
+		val template = { code: String -> complete(field("if (x instanceof String) { $code }"), preview = true).labels() }
+		assertThat(template("Object n = h.\"\\{o}\"; x.isEm|")).doesNotContain("isEmpty")
+		assertThat(template("Runnable r = () -> { Object n = h.\"\\{o}\"; }; x.isEm|")).contains("isEmpty")
 	}
 
 	@Test
@@ -270,6 +273,10 @@ class ModernJavaCompletionTest {
 		assertThat(labels("case Circle(double a, var b) when a > 1")).containsNoneOf("Circle circle", "Circle(double radius, String name)")
 		val constant = "sealed interface I permits E {} enum E implements I { ONE }\nclass Modern { void f(I i) { switch (i) { case | -> {} case E.ONE -> {} } } }"
 		assertThat(complete(constant).labels()).doesNotContain("E e")
+		val variable = "sealed class Base permits Sub {} final class Sub extends Base {}\n" +
+			"class Modern { <T extends Base> void f(T t) { switch (t) { case | -> {} case T other -> {} } } }"
+		assertThat(complete(variable).labels()).contains("Sub sub")
+		assertThat(complete(variable).labels()).doesNotContain("Base base")
 	}
 
 	@Test
@@ -369,6 +376,9 @@ class ModernJavaCompletionTest {
 		assertThat(complete(body(unnamed), preview = true).labels()).contains("hashCode")
 		assertThat(complete("voi|", preview = true).labels()).contains("void")
 		assertThat(complete("voi|", preview = false).labels()).doesNotContain("void")
+		for (template in listOf("h.\"\\{o}\"", "h.\"text\"")) {
+			assertWithMessage(template).that(complete(body("Object n = $template; o.hash|"), preview = true).labels()).contains("hashCode")
+		}
 		// android.jar has no StringTemplate.
 		assertThat(complete(body("ST|"), preview = true).labels()).doesNotContain("STR")
 	}

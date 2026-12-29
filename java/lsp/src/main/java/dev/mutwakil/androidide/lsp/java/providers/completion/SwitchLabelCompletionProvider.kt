@@ -223,7 +223,7 @@ class SwitchLabelCompletionProvider(
 				is PatternCaseLabelTree -> label.pattern.let { (it as? BindingPatternTree)?.variable?.type ?: it }
 				else -> null
 			}
-		return (tree as? JCTree)?.type?.takeIf { it.kind == TypeKind.DECLARED }
+		return (tree as? JCTree)?.type?.takeIf { it.kind == TypeKind.DECLARED || it.kind == TypeKind.TYPEVAR }
 	}
 
 	/** Whether another label has a pattern of [record] that matches whatever its components are. */
