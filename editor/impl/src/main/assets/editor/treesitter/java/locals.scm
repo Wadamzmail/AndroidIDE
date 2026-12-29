@@ -38,6 +38,13 @@
   body: (_) @scope)
 (do_statement
   body: (_) @scope)
+(do_statement ; a condition that is false after the loop
+  condition: (parenthesized_expression
+               [
+                 (instanceof_expression)
+                 (binary_expression
+                   operator: "&&")
+               ]) @scope)
 (while_statement ; pattern variables of a condition that is true in the body
   condition: (condition
                [
@@ -47,6 +54,12 @@
                ])) @scope
 (while_statement
   body: (_) @scope)
+
+; expressions, whose pattern variables are not visible after them
+(variable_declarator
+  value: (_) @scope)
+(expression_statement) @scope
+(assert_statement) @scope
 
 ; Functions
 
@@ -60,6 +73,9 @@
                 name: (identifier) @definition.var))
 (formal_parameter
   name: (identifier) @definition.var)
+(spread_parameter ; String... names
+  (variable_declarator
+    name: (identifier) @definition.var))
 (catch_formal_parameter
   name: (identifier) @definition.var)
 (inferred_parameters (identifier) @definition.var) ; (x,y) -> ...
