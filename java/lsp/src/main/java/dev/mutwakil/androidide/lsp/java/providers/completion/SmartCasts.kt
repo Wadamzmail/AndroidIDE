@@ -30,6 +30,7 @@ import openjdk.source.tree.LambdaExpressionTree
 import openjdk.source.tree.MemberSelectTree
 import openjdk.source.tree.MethodInvocationTree
 import openjdk.source.tree.MethodTree
+import openjdk.source.tree.NewClassTree
 import openjdk.source.tree.ParameterizedTypeTree
 import openjdk.source.tree.ParenthesizedTree
 import openjdk.source.tree.PatternCaseLabelTree
@@ -65,20 +66,20 @@ internal class SmartCasts(
 	fun at(path: TreePath): List<Narrowed> {
 		val expression = path.leaf as? ExpressionTree ?: return emptyList()
 		val element = trees.getElement(path)?.takeIf { it.kind in VARIABLES } ?: return emptyList()
-		val receivers = receivers(path) ?: return emptyList()
-		return Search(path, expression.toString(), element, receivers + element).run()
+		val chain = chain(path) ?: return emptyList()
+		return Search(path, expression.toString(), element, chain).run()
 	}
 
-	/** The variables that [path] selects from, as `a` and `b` in `a.b.c`. Null if anything else does, such as a call. */
-	private fun receivers(path: TreePath): Set<Element>? {
-		val found = mutableSetOf<Element>()
+	/** What each name in [path] is, last one first. Null if there is anything but names, such as a call. */
+	private fun chain(path: TreePath): List<Element?>? {
+		val found = mutableListOf<Element?>()
 		var current = path
 		while (true) {
+			found += trees.getElement(current)
 			val leaf = current.leaf
 			if (leaf is IdentifierTree) return found
 			if (leaf !is MemberSelectTree) return null
 			current = TreePath(current, leaf.expression)
-			trees.getElement(current)?.takeIf { it.kind in VARIABLES }?.let { found += it }
 		}
 	}
 
@@ -86,8 +87,9 @@ internal class SmartCasts(
 		private val target: TreePath,
 		private val text: String,
 		private val element: Element,
-		private val variables: Set<Element>,
+		private val chain: List<Element?>,
 	) {
+		private val variables = chain.filterNotNull().filterTo(mutableSetOf()) { it.kind in VARIABLES }
 		private val root = target.compilationUnit
 		private val positions = trees.sourcePositions
 		private val cursor = positions.getStartPosition(root, target.leaf)
@@ -159,11 +161,25 @@ internal class SmartCasts(
 				}
 
 				// It may run after the variable has changed.
-				is LambdaExpressionTree, is ClassTree -> {
+				is LambdaExpressionTree -> {
 					return isNeverReassigned()
+				}
+
+				is ClassTree -> {
+					return isNeverReassigned() && !isMemberOf(parent)
 				}
 			}
 			return true
+		}
+
+		/** Whether the name is a field that the class at [path] has too, and so is another object's inside it. */
+		private fun isMemberOf(path: TreePath): Boolean {
+			val first = chain.last() ?: return false
+			val owner = first.enclosingElement as? TypeElement ?: return false
+			if (first.kind != ElementKind.FIELD || Modifier.STATIC in first.modifiers) return false
+			val inner = trees.getElement(path) as? TypeElement ?: return true
+			val types = task.task.types
+			return types.isSubtype(types.erasure(inner.asType()), types.erasure(owner.asType()))
 		}
 
 		private fun enterLoop(loop: Tree) {
@@ -289,7 +305,8 @@ internal class SmartCasts(
 			val type = trees.getTypeMirror(typePath) as? DeclaredType ?: return
 			val declared = trees.getTypeMirror(target)
 			if (declared != null && task.task.types.isSubtype(declared, type)) return
-			if (isAssigned(variables, positions.getEndPosition(root, check), assignedUntil)) return
+			val checked = positions.getEndPosition(root, check)
+			if (isAssigned(variables, checked, assignedUntil) || mayBeChangedByCall(checked)) return
 			val replacement =
 				variable?.let { usableName(typePath.parentPath, it, check) }
 					?: castName(typePath)?.let { "(($it) $text)" }
@@ -336,20 +353,46 @@ internal class SmartCasts(
 				val parenthesized = inner.leaf as? ParenthesizedTree ?: break
 				inner = TreePath(inner, parenthesized.expression)
 			}
-			return inner.leaf.toString() == text && trees.getElement(inner) == element
+			return inner.leaf.toString() == text && chain(inner) == chain
 		}
 
 		private fun isNeverReassigned(): Boolean =
-			!isAssigned(variables.filterTo(mutableSetOf()) { Modifier.FINAL !in it.modifiers }, 0, Long.MAX_VALUE)
+			variables.none(::isAssignedElsewhere) &&
+				!isAssigned(variables.filterTo(mutableSetOf()) { Modifier.FINAL !in it.modifiers }, 0, Long.MAX_VALUE)
 
-		/** Whether any of [variables] is assigned in the code from [start] to [end]. */
-		private fun isAssigned(
-			variables: Set<Element>,
-			start: Long,
-			end: Long,
-		): Boolean {
-			var assigned = false
+		/** Whether [variable] is a field of a class in another file, whose code is not seen here. */
+		private fun isAssignedElsewhere(variable: Element): Boolean =
+			variable.kind == ElementKind.FIELD &&
+				Modifier.FINAL !in variable.modifiers &&
+				trees.getPath(variable)?.compilationUnit != root
+
+		/**
+		 * Whether code from [start] to the cursor calls a method that may assign one of the fields. A field
+		 * that this file only assigns while constructing its object keeps its value.
+		 */
+		private fun mayBeChangedByCall(start: Long): Boolean {
+			val fields = variables.filter { it.kind == ElementKind.FIELD && Modifier.FINAL !in it.modifiers }
+			if (fields.isEmpty()) return false
+
+			var called = false
+			var assigned = fields.any(::isAssignedElsewhere)
 			object : TreePathScanner<Unit, Unit>() {
+				override fun visitMethodInvocation(
+					node: MethodInvocationTree,
+					p: Unit?,
+				) {
+					called = called || hasRun(node, start, assignedUntil)
+					super.visitMethodInvocation(node, p)
+				}
+
+				override fun visitNewClass(
+					node: NewClassTree,
+					p: Unit?,
+				) {
+					called = called || hasRun(node, start, assignedUntil)
+					super.visitNewClass(node, p)
+				}
+
 				override fun visitAssignment(
 					node: AssignmentTree,
 					p: Unit?,
@@ -367,8 +410,57 @@ internal class SmartCasts(
 				}
 
 				private fun check(variable: ExpressionTree) {
-					val position = positions.getStartPosition(root, variable)
-					if (position in start until end && trees.getElement(TreePath(currentPath, variable)) in variables) {
+					val method = currentPath.firstOrNull { it is MethodTree || it is LambdaExpressionTree }
+					val constructs = method is MethodTree && method.name.contentEquals("<init>")
+					if (!constructs && trees.getElement(TreePath(currentPath, variable)) in fields) {
+						assigned = true
+					}
+				}
+			}.scan(root, null)
+			return called && assigned
+		}
+
+		/**
+		 * Whether [tree], in the code from [start] to [end], has run at the cursor. What the cursor is in has
+		 * not, as `s = s.trim()` assigns last, unless a loop has been through it.
+		 */
+		private fun hasRun(
+			tree: Tree,
+			start: Long,
+			end: Long,
+		): Boolean =
+			positions.getStartPosition(root, tree) in start until end &&
+				(end > cursor || positions.getEndPosition(root, tree) <= cursor)
+
+		/** Whether any of [variables] is assigned in the code from [start] to [end]. */
+		private fun isAssigned(
+			variables: Set<Element>,
+			start: Long,
+			end: Long,
+		): Boolean {
+			var assigned = false
+			object : TreePathScanner<Unit, Unit>() {
+				override fun visitAssignment(
+					node: AssignmentTree,
+					p: Unit?,
+				) {
+					check(node, node.variable)
+					super.visitAssignment(node, p)
+				}
+
+				override fun visitCompoundAssignment(
+					node: CompoundAssignmentTree,
+					p: Unit?,
+				) {
+					check(node, node.variable)
+					super.visitCompoundAssignment(node, p)
+				}
+
+				private fun check(
+					assignment: Tree,
+					variable: ExpressionTree,
+				) {
+					if (hasRun(assignment, start, end) && trees.getElement(TreePath(currentPath, variable)) in variables) {
 						assigned = true
 					}
 				}

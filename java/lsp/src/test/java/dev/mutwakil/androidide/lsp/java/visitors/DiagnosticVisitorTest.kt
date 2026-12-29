@@ -47,7 +47,7 @@ class DiagnosticVisitorTest {
 			"""
 			package com.itsaky.test.app;
 			record Unused(int component, String... rest) {
-				Unused { }
+				Unused { try { } catch (RuntimeException caught) { } }
 				private static int field;
 				void f() { int local = 1; try { } catch (RuntimeException _) { } }
 				enum E { A; private int inEnum; }
@@ -57,6 +57,6 @@ class DiagnosticVisitorTest {
 			}
 			""".trimIndent()
 
-		assertThat(unused(code)).containsExactly("field", "inEnum", "local")
+		assertThat(unused(code)).containsExactly("field", "inEnum", "local", "caught")
 	}
 }

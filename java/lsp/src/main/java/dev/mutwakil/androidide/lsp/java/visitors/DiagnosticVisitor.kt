@@ -47,6 +47,7 @@ import openjdk.source.util.TreeScanner
 import openjdk.source.util.Trees
 import openjdk.tools.javac.api.JavacTaskImpl
 import openjdk.tools.javac.code.Flags
+import openjdk.tools.javac.code.Symbol.MethodSymbol
 import openjdk.tools.javac.code.Symbol.VarSymbol
 import java.util.Objects
 
@@ -109,7 +110,7 @@ class DiagnosticVisitor(task: JavacTaskImpl?) :
   /** Whether [variable] is a component's field, or the parameter a compact constructor has for it. */
   private fun isRecordComponent(variable: VarSymbol): Boolean =
     variable.flags() and Flags.RECORD != 0L ||
-      (variable.flags() and Flags.PARAMETER != 0L && variable.owner.flags() and Flags.COMPACT_RECORD_CONSTRUCTOR != 0L)
+      (variable.owner.flags() and Flags.COMPACT_RECORD_CONSTRUCTOR != 0L && variable in (variable.owner as MethodSymbol).params())
 
   private fun foundPrivateDeclaration() {
     abortIfCancelled()

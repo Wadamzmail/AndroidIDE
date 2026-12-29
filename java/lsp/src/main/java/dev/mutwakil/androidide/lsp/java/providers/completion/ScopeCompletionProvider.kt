@@ -172,6 +172,7 @@ class ScopeCompletionProvider(
     if (
       isFinalClass ||
       isNotOverridable ||
+      enclosing == parentElement || // It is declared here already
       !types.isSubtype(types.erasure(type), types.erasure(enclosing.asType())) ||
       parentPath.leaf !is ClassTree
     ) {

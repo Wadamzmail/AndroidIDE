@@ -23,6 +23,7 @@ import dev.mutwakil.androidide.lsp.java.compiler.JavaCompilerService
 import dev.mutwakil.androidide.lsp.java.edits.SmartCastEditHandler
 import dev.mutwakil.androidide.lsp.java.utils.ScopeHelper
 import dev.mutwakil.androidide.lsp.models.CompletionItem
+import dev.mutwakil.androidide.lsp.models.CompletionItemKind
 import dev.mutwakil.androidide.lsp.models.CompletionResult
 import dev.mutwakil.androidide.lsp.models.MatchLevel
 import dev.mutwakil.androidide.lsp.models.MatchLevel.CASE_SENSITIVE_EQUAL
@@ -114,7 +115,11 @@ class MemberSelectCompletionProvider(
 		val casted = mutableListOf<CompletionItem>()
 		for ((type, replacement) in narrowed) {
 			val members = completeMembers(task, scope, type, false, partial, endsWithParen).items
-			for (member in members.filter { names.add(it.completionKind to it.ideLabel) }) {
+			for (member in members) {
+				// `this` and `super` can be selected from the name of a class only.
+				if (member.completionKind == CompletionItemKind.KEYWORD || !names.add(member.completionKind to member.ideLabel)) {
+					continue
+				}
 				// Before the members every object has.
 				member.ideSortText = "0${member.ideLabel}"
 				member.editHandler = SmartCastEditHandler(expression.leaf.toString(), replacement)

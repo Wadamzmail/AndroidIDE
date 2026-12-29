@@ -119,12 +119,17 @@ internal object JavaKeywords {
 
 	/** Whether a `case` before the cursor has no arrow or colon yet. A guard has no tree until it is typed. */
 	private fun isInCaseLabel(textBefore: CharSequence): Boolean {
-		val case = CASE.findAll(textBefore.takeLast(MAX_LABEL_LENGTH)).lastOrNull() ?: return false
-		val label = textBefore.takeLast(MAX_LABEL_LENGTH).substring(case.range.last + 1)
+		val code = textBefore.takeLast(MAX_LABEL_LENGTH).replace(NOT_CODE, " ")
+		val case = CASE.findAll(code).lastOrNull() ?: return false
+		val label = code.substring(case.range.last + 1)
 		return "->" !in label && label.none { it == ':' || it == ';' || it == '{' } && label.isNotBlank()
 	}
 
 	private const val MAX_LABEL_LENGTH = 500
 
 	private val CASE = Regex("\\bcase\\s")
+
+	/** Comments and literals, whose text may look like the end of a label. */
+	private val NOT_CODE =
+		Regex("/\\*[\\s\\S]*?\\*/|//[^\n]*|\"(?:\\\\.|[^\"\\\\\n])*\"|'(?:\\\\.|[^'\\\\\n])*'")
 }

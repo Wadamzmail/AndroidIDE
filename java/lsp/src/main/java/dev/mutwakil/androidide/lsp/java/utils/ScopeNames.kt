@@ -37,6 +37,19 @@ internal class ScopeNames(
 		return found != type && !(found is TypeElement && type is TypeElement && found.isLocal() && type.isLocal())
 	}
 
+	/** Whether the file or its package gives the simple name of the top-level [type] to another one. */
+	fun isTakenInFile(
+		type: TypeElement,
+		imports: Set<String>,
+		packageName: String,
+	): Boolean {
+		val name = type.simpleName.toString()
+		val qualifiedName = type.qualifiedName.toString()
+		if (qualifiedName in imports) return false
+		val inPackage = task.task.elements.getTypeElement(if (packageName.isEmpty()) name else "$packageName.$name")
+		return imports.any { it.substringAfterLast('.') == name } || (inPackage != null && inPackage != type)
+	}
+
 	/** The type that a declaration around the code gives [name] to. Null if it is imported or in the package. */
 	private fun declaredType(name: String): Element? =
 		find(name, untilTopLevel = true) { it is TypeElement || it is TypeParameterElement }

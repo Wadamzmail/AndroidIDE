@@ -7,6 +7,7 @@ import dev.mutwakil.androidide.lsp.java.edits.MultipleClassImportEditHandler
 import dev.mutwakil.androidide.lsp.java.models.JavaCompletionItem
 import dev.mutwakil.androidide.lsp.java.utils.EditHelper
 import dev.mutwakil.androidide.lsp.java.utils.ScopeNames
+import dev.mutwakil.androidide.lsp.java.utils.isLocal
 import dev.mutwakil.androidide.lsp.models.CompletionItem
 import dev.mutwakil.androidide.lsp.models.CompletionResult
 import dev.mutwakil.androidide.lsp.models.MatchLevel
@@ -76,10 +77,14 @@ class SwitchLabelCompletionProvider(
 		if (compiler.languageLevel.supports(Feature.PATTERN_SWITCH)) {
 			val covered = coveredTypes(task, path, otherLabels)
 			val selected = task.task.types.erasure(type)
-			val hasDefault =
-				otherLabels.any { it is DefaultCaseLabelTree } || covered.any { task.task.types.isSubtype(selected, it) }
-			addNullAndDefault(partial, cases, hasDefault, list)
-			addPatterns(task, path, type, partial, covered, list)
+			val defaultLabel = otherLabels.firstOrNull { it is DefaultCaseLabelTree }
+			val positions = Trees.instance(task.task).sourcePositions
+			// Nothing but a constant may follow a default.
+			if (defaultLabel == null || positions.getStartPosition(path.compilationUnit, defaultLabel) > cursor) {
+				val isTotal = defaultLabel != null || covered.any { task.task.types.isSubtype(selected, it) }
+				addNullAndDefault(partial, cases, isTotal, list)
+				addPatterns(task, path, type, partial, covered, defaultLabel != null, list)
+			}
 		}
 
 		if (element.kind != ENUM) {
@@ -136,6 +141,7 @@ class SwitchLabelCompletionProvider(
 		selector: DeclaredType,
 		partial: String,
 		covered: List<TypeMirror>,
+		hasDefault: Boolean,
 		list: MutableList<CompletionItem>,
 	) {
 		val types = task.task.types
@@ -157,14 +163,54 @@ class SwitchLabelCompletionProvider(
 				continue
 			}
 
-			val name = nameAt(task, path, permitted)
+			val (name, import) = nameAt(task, path, permitted, names) ?: continue
 			val typeArguments = permitted.typeParameters.joinToString { "?" }.let { if (it.isEmpty()) "" else "<$it>" }
-			list.add(patternItem(permitted, "$name$typeArguments ${names.unusedLocal(variableName(permitted))}", matchLevel))
-			if (permitted.kind == RECORD && compiler.languageLevel.supports(Feature.RECORD_PATTERNS)) {
-				list.add(patternItem(permitted, name + componentPatterns(permitted, names), matchLevel))
+			// A pattern that every value matches is a default too, and a switch has one.
+			if (!hasDefault || !types.isSubtype(types.erasure(selector), erased)) {
+				list.add(patternItem(permitted, "$name$typeArguments ${names.unusedLocal(variableName(permitted))}", import, matchLevel))
+			}
+			if (permitted.kind == RECORD &&
+				compiler.languageLevel.supports(Feature.RECORD_PATTERNS) &&
+				!isDeconstructed(task, path, permitted)
+			) {
+				list.add(patternItem(permitted, name + componentPatterns(task, permitted, names), import, matchLevel))
 			}
 		}
 	}
+
+	/** Whether another label has a pattern of [record] that matches whatever its components are. */
+	private fun isDeconstructed(
+		task: CompileTask,
+		path: TreePath,
+		record: TypeElement,
+	): Boolean {
+		val types = task.task.types
+		val positions = Trees.instance(task.task).sourcePositions
+		return casesOf(path)
+			.filter { TreeInfo.unguardedCase(it as JCTree.JCCase) }
+			.flatMap { it.labels }
+			.filter { positions.getEndPosition(path.compilationUnit, it) < cursor }
+			.mapNotNull { (it as? PatternCaseLabelTree)?.pattern as? JCTree.JCRecordPattern }
+			.any { pattern ->
+				pattern.record == record &&
+					pattern.nested.zip(record.recordComponents).all { (nested, component) ->
+						val type = types.erasure(component.asType())
+						when {
+							nested is JCTree.JCRecordPattern -> false
+							nested.type == null -> true
+							type.kind.isPrimitive -> types.isSameType(type, nested.type)
+							else -> types.isSubtype(type, types.erasure(nested.type))
+						}
+					}
+			}
+	}
+
+	private fun casesOf(path: TreePath): List<CaseTree> =
+		when (val switch = path.leaf) {
+			is SwitchTree -> switch.cases
+			is SwitchExpressionTree -> switch.cases
+			else -> emptyList()
+		}
 
 	/** The types of the unguarded type patterns, which leave nothing of theirs to a later label. */
 	private fun coveredTypes(
@@ -172,14 +218,8 @@ class SwitchLabelCompletionProvider(
 		path: TreePath,
 		labels: List<CaseLabelTree>,
 	): List<TypeMirror> {
-		val cases =
-			when (val switch = path.leaf) {
-				is SwitchTree -> switch.cases
-				is SwitchExpressionTree -> switch.cases
-				else -> emptyList()
-			}
 		val trees = Trees.instance(task.task)
-		return cases
+		return casesOf(path)
 			// A guard that is always true is none.
 			.filter { TreeInfo.unguardedCase(it as JCTree.JCCase) }
 			.flatMap { case ->
@@ -212,6 +252,7 @@ class SwitchLabelCompletionProvider(
 	private fun patternItem(
 		type: TypeElement,
 		pattern: String,
+		import: String?,
 		matchLevel: MatchLevel,
 	): CompletionItem =
 		JavaCompletionItem().apply {
@@ -220,32 +261,44 @@ class SwitchLabelCompletionProvider(
 			completionKind = kind(type)
 			ideSortText = "0$pattern"
 			this.matchLevel = matchLevel
-			val topLevel = type.findTopLevelElement()
-			val packageName = topLevel.qualifiedName.toString().substringBeforeLast('.', "")
-			if (packageName != filePackage && packageName != "java.lang") {
-				additionalEditHandler =
-					MultipleClassImportEditHandler(setOf(topLevel.qualifiedName.toString()), fileImports, file)
+			if (import != null) {
+				additionalEditHandler = MultipleClassImportEditHandler(setOf(import), fileImports, file)
 			}
 		}
 
-	/** The name of [type] in the code at [path], which needs no qualifier inside the class that declares it. */
+	/**
+	 * The name of [type] in the code at [path], which needs no qualifier inside the class that declares it,
+	 * and the class to import for it. Null if a local type can't be named, as another has its name.
+	 */
 	private fun nameAt(
 		task: CompileTask,
 		path: TreePath,
 		type: TypeElement,
-	): String {
+		names: ScopeNames,
+	): Pair<String, String?>? {
+		val qualifiedName = type.qualifiedName.toString().takeUnless { type.isLocal() }
 		val trees = Trees.instance(task.task)
 		var classPath: TreePath? = path
 		while (classPath != null) {
 			if (trees.getElement(classPath) == type.enclosingElement) {
-				return type.simpleName.toString()
+				return (if (names.isHidden(type)) qualifiedName else type.simpleName.toString())?.let { it to null }
 			}
 			classPath = classPath.parentPath
 		}
-		return EditHelper.printTypeName(type)
+		if (qualifiedName == null) {
+			return (type.simpleName.toString() to null).takeUnless { names.isHidden(type) }
+		}
+		val topLevel = type.findTopLevelElement()
+		if (names.isHidden(topLevel) || names.isTakenInFile(topLevel, fileImports, filePackage)) {
+			return qualifiedName to null
+		}
+		val packageName = topLevel.qualifiedName.toString().substringBeforeLast('.', "")
+		val import = topLevel.qualifiedName.toString().takeUnless { packageName == filePackage || packageName == "java.lang" }
+		return EditHelper.printTypeName(type) to import
 	}
 
 	private fun componentPatterns(
+		task: CompileTask,
 		record: TypeElement,
 		names: ScopeNames,
 	): String {
@@ -254,10 +307,21 @@ class SwitchLabelCompletionProvider(
 		val used = mutableSetOf<String>()
 		return record.recordComponents.joinToString(prefix = "(", postfix = ")") { component ->
 			val type = component.asType()
-			val printed = if (type.kind.isPrimitive || type.toString() == "java.lang.String") EditHelper.printType(type) else "var"
+			val printed = if (type.kind.isPrimitive || isPlainString(task, type, names)) EditHelper.printType(type) else "var"
 			val name = component.simpleName.toString()
 			"$printed ${names.unusedLocal(name, used + (own - name)).also { used += it }}"
 		}
+	}
+
+	private fun isPlainString(
+		task: CompileTask,
+		type: TypeMirror,
+		names: ScopeNames,
+	): Boolean {
+		val string = task.task.elements.getTypeElement("java.lang.String")
+		return (type as? DeclaredType)?.asElement() == string &&
+			!names.isHidden(string) &&
+			!names.isTakenInFile(string, fileImports, filePackage)
 	}
 
 	private fun variableName(type: TypeElement): String {
