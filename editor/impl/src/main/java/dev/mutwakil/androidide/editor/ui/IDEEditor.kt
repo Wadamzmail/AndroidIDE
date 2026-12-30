@@ -966,8 +966,21 @@ open class IDEEditor @JvmOverloads constructor(
 				}
 			} else {
 				setEditorLanguage(language)
+				// The background and the like come from the scheme for every file
+				IDEColorSchemeProvider.readSchemeAsync(context = context, coroutineScope = editorScope) { scheme ->
+					if (!isReleased && scheme != null) {
+						applyScheme(scheme)
+					}
+				}
 			}
 		}
+	}
+
+	private fun applyScheme(scheme: SchemeAndroidIDE) {
+		if (scheme is DynamicColorScheme) {
+			scheme.apply(context)
+		}
+		colorScheme = scheme
 	}
 
 	/**
@@ -1004,11 +1017,7 @@ open class IDEEditor @JvmOverloads constructor(
 			}
 		}
 
-		if (finalScheme is DynamicColorScheme) {
-			finalScheme.apply(context)
-		}
-
-		colorScheme = finalScheme!!
+		applyScheme(finalScheme)
 		setEditorLanguage(language)
 	}
 
