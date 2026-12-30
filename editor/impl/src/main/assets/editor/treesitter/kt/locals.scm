@@ -63,7 +63,7 @@
 			(simple_identifier) @definition.field)))
 
 (class_parameter
-	["val" "var"]
+	(binding_pattern_kind)
 	. (simple_identifier) @definition.field)
 (class_parameter
 	. (simple_identifier) @definition.parameter)

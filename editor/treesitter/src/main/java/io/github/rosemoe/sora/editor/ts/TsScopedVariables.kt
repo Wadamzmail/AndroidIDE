@@ -100,7 +100,7 @@ class TsScopedVariables(
           if (isCancelled()) break
           val startIndex = capture.node.startByte / 2
           val endIndex = capture.node.endByte / 2
-          while (startIndex >= scopeStack.peek().endIndex) {
+          while (scopeStack.size > 1 && startIndex >= scopeStack.peek().endIndex) {
             scopeStack.pop()
           }
           val pattern = capture.index

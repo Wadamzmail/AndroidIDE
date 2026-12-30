@@ -55,5 +55,5 @@
       (simple_identifier) @name)) @symbol.property)
 
 (class_parameter
-  ["val" "var"]
+  (binding_pattern_kind)
   (simple_identifier) @name) @symbol.property

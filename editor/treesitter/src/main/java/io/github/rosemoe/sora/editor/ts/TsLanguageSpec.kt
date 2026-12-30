@@ -107,6 +107,17 @@ open class TsLanguageSpec(
    */
   val localsDefinitionValueIndices = mutableListOf<Int>()
 
+  /**
+   * Indices of captures whose names end with `.container`. The captures inside such a node are
+   * styled too, as in a string with templates, and the rest of its text as the container.
+   */
+  val containerIndices = mutableListOf<Int>()
+
+  /**
+   * Indices of captures whose names start with `_`, which are for predicates only
+   */
+  val helperIndices = mutableListOf<Int>()
+
   val blocksQuery = if (codeBlocksScmSource.isBlank()) {
     TSQuery.EMPTY
   } else TSQuery.create(language, codeBlocksScmSource)
@@ -170,6 +181,10 @@ open class TsLanguageSpec(
         localsDefinitionValueIndices.add(i)
       } else if (localsCaptureSpec.isMembersScopeCapture(name)) {
         localsMembersScopeIndices.add(i)
+      } else if (name.endsWith(".container")) {
+        containerIndices.add(i)
+      } else if (name.startsWith("_")) {
+        helperIndices.add(i)
       }
     }
     for (i in 0 until tsQuery.patternCount) {

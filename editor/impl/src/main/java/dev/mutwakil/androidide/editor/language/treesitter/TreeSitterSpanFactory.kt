@@ -52,6 +52,21 @@ class TreeSitterSpanFactory(
 
 		@JvmStatic
 		private val HEX_REGEX = "#\\b([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\\b".toRegex()
+
+		private val ESCAPE_REGEX = """\\(?:u[0-9a-fA-F]{4}|.)""".toRegex()
+
+		/** The parts of [text] in order, all of it, each with whether it is an escape sequence. */
+		internal fun splitEscapes(text: CharSequence): List<Pair<IntRange, Boolean>> {
+			val parts = mutableListOf<Pair<IntRange, Boolean>>()
+			var next = 0
+			for (escape in ESCAPE_REGEX.findAll(text)) {
+				if (escape.range.first > next) parts += (next until escape.range.first) to false
+				parts += escape.range to true
+				next = escape.range.last + 1
+			}
+			if (next < text.length) parts += (next until text.length) to false
+			return parts
+		}
 	}
 
 	override fun close() {
@@ -72,7 +87,7 @@ class TreeSitterSpanFactory(
 
 		val captureName = query.getCaptureNameForId(capture.index)
 		val styleDef = langScheme.getStyles()[captureName]
-		if (styleDef == null || (!styleDef.maybeHexColor && !styleDef.underlineSourceLocation)) {
+		if (styleDef == null || (!styleDef.maybeHexColor && !styleDef.underlineSourceLocation && styleDef.escape == 0)) {
 			return super.createSpans(capture, column, spanStyle)
 		}
 
@@ -82,7 +97,7 @@ class TreeSitterSpanFactory(
 			}
 
 		if (start.line != end.line || start.column != column) {
-			// A HEX color can only be defined on a single line
+			// A HEX color or an escape sequence can only be on a single line
 			return super.createSpans(capture, column, spanStyle)
 		}
 
@@ -94,7 +109,7 @@ class TreeSitterSpanFactory(
 			return underlinedSpans(column, spanStyle, range, text.lastIndex, EditorColor(styleDef.fg))
 		}
 
-		val results = HEX_REGEX.findAll(text)
+		val results = if (styleDef.maybeHexColor) HEX_REGEX.findAll(text) else emptySequence()
 		val spans = mutableListOf<Span>()
 		var s = -1
 		var e = -1
@@ -139,7 +154,11 @@ class TreeSitterSpanFactory(
 		}
 
 		if (spans.isEmpty()) {
-			return super.createSpans(capture, column, spanStyle)
+			if (styleDef.escape == 0) return super.createSpans(capture, column, spanStyle)
+			val escapeStyle = styleDef.makeStyle(styleDef.escape)
+			return splitEscapes(text)
+				.map { (range, isEscape) -> SpanFactory.obtain(column + range.first, if (isEscape) escapeStyle else spanStyle) }
+				.ifEmpty { super.createSpans(capture, column, spanStyle) }
 		}
 
 		// make sure that the default style is used for unmatched regions
