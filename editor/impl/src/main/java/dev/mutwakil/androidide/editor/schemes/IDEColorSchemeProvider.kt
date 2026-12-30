@@ -40,7 +40,8 @@ import kotlin.coroutines.CoroutineContext
 object IDEColorSchemeProvider {
 
   private val log = LoggerFactory.getLogger(IDEColorSchemeProvider::class.java)
-  private val schemesDir = File(Environment.ANDROIDIDE_UI, "editor/schemes")
+  private val schemesDir
+    get() = File(Environment.ANDROIDIDE_UI, "editor/schemes")
 
   private val schemes = ConcurrentHashMap<String, IDEColorScheme>()
 
@@ -111,11 +112,20 @@ object IDEColorSchemeProvider {
   @JvmStatic
   @WorkerThread
   fun init() {
+    schemes.putAll(readSchemes())
+    schemes.values.forEach {
+      it.darkVariant = schemes["${it.key}-dark"]
+    }
+  }
+
+  /** The installed color schemes by their keys, not loaded. */
+  private fun readSchemes(): Map<String, IDEColorScheme> {
+    val schemes = mutableMapOf<String, IDEColorScheme>()
     val schemeDirs =
       schemesDir.listFiles(FileFilter { it.isDirectory && File(it, "scheme.prop").exists() })
         ?: run {
           log.error("No color schemes found")
-          return
+          return schemes
         }
 
     for (schemeDir in schemeDirs) {
@@ -156,10 +166,7 @@ object IDEColorSchemeProvider {
       scheme.isDarkScheme = isDark
       schemes[schemeDir.name] = scheme
     }
-
-    schemes.values.forEach {
-      it.darkVariant = schemes["${it.key}-dark"]
-    }
+    return schemes
   }
 
   /**
@@ -287,6 +294,17 @@ object IDEColorSchemeProvider {
 
     this.defaultScheme = null
     this.isDefaultSchemeLoaded = false
+  }
+
+  /**
+   * [Reloads][reload] the color schemes if the installed ones are not those that are in use: an
+   * update of the app installs new versions while the old ones may already be loaded.
+   */
+  @WorkerThread
+  fun reloadIfUpdated() {
+    if (readSchemes().mapValues { it.value.version } != schemes.mapValues { it.value.version }) {
+      reload()
+    }
   }
 
   @WorkerThread
