@@ -115,6 +115,12 @@ open class TsLanguageSpec(
    */
   val localsMemberDefinitionIndices = mutableListOf<Int>()
 
+  /**
+   * Indices of the definitions, named `definition.scope.*`, that are visible in the whole scope they
+   * are in, also before the definition, as the type parameters of a declaration are.
+   */
+  val localsScopeDefinitionIndices = mutableListOf<Int>()
+
   /** The kind of the definition or reference [captureIndex], or null if it has none. */
   fun localsKindOf(captureIndex: Int): String? = localsKinds[captureIndex]
 
@@ -210,6 +216,9 @@ open class TsLanguageSpec(
     localsKinds.putAll(kinds)
     localsDefinitionIndices.filterTo(localsMemberDefinitionIndices) {
       ".member." in tsQuery.getCaptureNameForId(it)
+    }
+    localsDefinitionIndices.filterTo(localsScopeDefinitionIndices) {
+      ".scope." in tsQuery.getCaptureNameForId(it)
     }
     for (i in 0 until tsQuery.patternCount) {
       if (tsQuery.getStartByteForPattern(i) < highlightScmOffset) {

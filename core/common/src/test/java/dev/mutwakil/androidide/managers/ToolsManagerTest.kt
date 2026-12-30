@@ -23,4 +23,18 @@ class ToolsManagerTest {
 	fun `a missing file is extracted`() {
 		assertThat(ToolsManager.isOlderThanInstall(File(temp.root, "missing.jar"), 0L)).isTrue()
 	}
+
+	@Test
+	fun `a color scheme is copied before a newer version replaces it`() {
+		val schemes = temp.newFolder("editor", "schemes")
+		val scheme = File(schemes, "dracula").apply { mkdirs() }
+		File(scheme, "scheme.prop").writeText("scheme.version=15\n")
+		File(scheme, "java.json").writeText("edited")
+
+		ToolsManager.backupScheme(scheme)
+
+		assertThat(File(temp.root, "editor/schemes-backup/dracula-15/java.json").readText()).isEqualTo("edited")
+		assertThat(schemes.list()).asList().containsExactly("dracula")
+		assertThat(File(scheme, "java.json").readText()).isEqualTo("edited")
+	}
 }

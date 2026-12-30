@@ -56,7 +56,7 @@ class TreeSitterSpanFactory(
 
 		/** A tag at the start of a line of a documentation comment, with the name after it if it takes one. */
 		private val DOC_TAG_REGEX =
-			"""^[\s/*]*(@\w+)(?:(?<=@param|@throws|@exception|@see)\s+(<\w+>|[\w.$#]+))?""".toRegex()
+			"""^[\s/*]*(@\w+)(?:(?<=@param|@throws|@exception|@see)\s+(<[\w$]+>|[\w.$#]+))?""".toRegex()
 
 		/** An inline tag of a documentation comment, as `{@link Name}`. */
 		private val DOC_INLINE_TAG_REGEX =
@@ -69,10 +69,10 @@ class TreeSitterSpanFactory(
 		): List<Pair<IntRange, Int>> {
 			val parts = mutableListOf<Pair<IntRange, Int>>()
 			if (style.escape != 0) ESCAPE_REGEX.findAll(text).mapTo(parts) { it.range to style.escape }
-			if (style.docTag != 0) {
+			if (style.docTag != 0 || style.docTagValue != 0) {
 				val tags = listOfNotNull(DOC_TAG_REGEX.find(text)) + DOC_INLINE_TAG_REGEX.findAll(text)
 				for (tag in tags) {
-					parts += tag.groups[1]!!.range to style.docTag
+					if (style.docTag != 0) parts += tag.groups[1]!!.range to style.docTag
 					tag.groups[2]?.takeIf { style.docTagValue != 0 }?.let { parts += it.range to style.docTagValue }
 				}
 			}

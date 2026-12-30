@@ -44,6 +44,7 @@ import java.util.concurrent.CompletableFuture;
 
 import kotlin.io.ConstantsKt;
 import kotlin.io.FilesKt;
+import kotlin.io.OnErrorAction;
 
 public class ToolsManager {
 
@@ -105,6 +106,7 @@ public class ToolsManager {
 
         final File schemeDir = new File(dir, asset);
         if (schemeDir.exists()) {
+          backupScheme(schemeDir);
           schemeDir.delete();
         }
 
@@ -113,6 +115,27 @@ public class ToolsManager {
     } catch (IOException e) {
       LOG.error("Failed to extract color schemes", e);
     }
+  }
+
+  /**
+   * Copies a color scheme to <code>schemes-backup/name-version</code>, next to the directory of the
+   * schemes. It may have been edited, and a newer version is about to replace it.
+   */
+  @VisibleForTesting
+  static void backupScheme(final File schemeDir) {
+    final var props = new Properties();
+    try (final var reader = new FileReader(new File(schemeDir, "scheme.prop"))) {
+      props.load(reader);
+    } catch (IOException | IllegalArgumentException e) {
+      LOG.warn("Failed to read the version of color scheme '{}'", schemeDir, e);
+    }
+
+    final var name = schemeDir.getName() + "-" + props.getProperty("scheme.version", "0");
+    final var backup = new File(new File(schemeDir.getParentFile().getParentFile(), "schemes-backup"), name);
+    FilesKt.copyRecursively(schemeDir, backup, true, (file, err) -> {
+      LOG.warn("Failed to back up '{}' to '{}'", file, backup, err);
+      return OnErrorAction.SKIP;
+    });
   }
 
   private static boolean shouldExtractScheme(final BaseApplication app, final File dir,

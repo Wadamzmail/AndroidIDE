@@ -50,6 +50,7 @@ class ColoredPartsTest {
 	fun `a tag that takes a name has it colored`() {
 		assertThat(parts(doc, " * @param name the name")).containsExactly("@param" to 3, "name" to 4).inOrder()
 		assertThat(parts(doc, " * @param <T> the type")).containsExactly("@param" to 3, "<T>" to 4).inOrder()
+		assertThat(parts(doc, " * @param <${'$'}T> the type")).containsExactly("@param" to 3, "<${'$'}T>" to 4).inOrder()
 		assertThat(parts(doc, "/** @see Foo#bar(int) */")).containsExactly("@see" to 3, "Foo#bar" to 4).inOrder()
 	}
 
@@ -74,5 +75,10 @@ class ColoredPartsTest {
 	@Test
 	fun `a tag without a color for names leaves them`() {
 		assertThat(parts(StyleDef(fg = 1, docTag = 3), " * @param name")).containsExactly("@param" to 3)
+	}
+
+	@Test
+	fun `names have their color without one for tags`() {
+		assertThat(parts(StyleDef(fg = 1, docTagValue = 4), " * @param name")).containsExactly("name" to 4)
 	}
 }
