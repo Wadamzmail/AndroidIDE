@@ -1,6 +1,7 @@
 ; The first pattern that matches a node colors it: one that starts further out, then one that is
 ; higher in this file. A pattern that goes on after the node it colors matches later than one that
 ; does not, so nothing here matches every identifier: those that no pattern colors are plain text.
+; The app leaves out the last word of a list for #any-of?, so each list here ends with an empty one.
 ;
 ; Color schemes may have a style for the start of a name only: "function.invocation" is the style of
 ; "function.invocation.extension" where that has none.
@@ -141,7 +142,7 @@
 		; kotlinx.coroutines and Compose
 		"async" "awaitAll" "callbackFlow" "channelFlow" "coroutineScope" "delay" "derivedStateOf" "flow"
 		"flowOf" "launch" "mutableIntStateOf" "mutableStateListOf" "mutableStateMapOf" "mutableStateOf"
-		"runBlocking" "snapshotFlow" "supervisorScope" "withContext" "withTimeout" "withTimeoutOrNull" "yield"))
+		"runBlocking" "snapshotFlow" "supervisorScope" "withContext" "withTimeout" "withTimeoutOrNull" "yield" ""))
 
 ; Composables that return a value
 (call_expression
@@ -191,7 +192,7 @@
 		"height" "heightIn" "horizontalScroll" "imePadding" "matchParentSize" "navigationBarsPadding" "offset"
 		"onGloballyPositioned" "padding" "pointerInput" "requiredSize" "rotate" "scale" "shadow" "size" "sizeIn"
 		"statusBarsPadding" "systemBarsPadding" "testTag" "verticalScroll" "weight" "width" "widthIn" "wrapContentHeight"
-		"wrapContentSize" "wrapContentWidth" "zIndex"))
+		"wrapContentSize" "wrapContentWidth" "zIndex" ""))
 
 (call_expression
 	(navigation_expression
@@ -231,7 +232,7 @@
 (navigation_suffix
 	(simple_identifier) @property.class.extension
 	(#any-of? @property.class.extension
-		"dp" "em" "extension" "indices" "javaClass" "lastIndex" "lifecycleScope" "nameWithoutExtension" "sp" "viewModelScope"))
+		"dp" "em" "extension" "indices" "javaClass" "lastIndex" "lifecycleScope" "nameWithoutExtension" "sp" "viewModelScope" ""))
 
 (navigation_suffix
 	(simple_identifier) @property.class)
@@ -406,13 +407,13 @@
 		"continue" "crossinline" "do" "else" "enum" "final" "finally" "for" "fun" "if" "import" "in"
 		"infix" "init" "inline" "inner" "interface" "internal" "is" "lateinit" "noinline" "object"
 		"override" "package" "private" "protected" "public" "reified" "return" "sealed" "suspend"
-		"tailrec" "throw" "try" "typealias" "val" "var" "vararg" "when" "where" "while"))
+		"tailrec" "throw" "try" "typealias" "val" "var" "vararg" "when" "where" "while" ""))
 
 ; The parameter of a lambda without one, and the value behind a property
 ((simple_identifier) @variable.implicit
-	(#any-of? @variable.implicit "it" "field"))
+	(#any-of? @variable.implicit "it" "field" ""))
 ((interpolated_identifier) @variable.implicit
-	(#any-of? @variable.implicit "it" "field"))
+	(#any-of? @variable.implicit "it" "field" ""))
 
 ; Names in SCREAMING CASE are likely constants
 ((simple_identifier) @constant

@@ -7,7 +7,7 @@
       "fg": "@log.frame.text",
       "underlineSourceLocation": true
     },
-    "begin_header": {
+    "header": {
       "fg": "@comment",
       "italic": true
     },
