@@ -1,0 +1,73 @@
+package dev.mutwakil.androidide.git.core
+
+import java.io.File
+
+/** What a git operation cannot do for a reason that the user can act on. */
+sealed class GitException(
+	message: String,
+	cause: Throwable? = null,
+) : Exception(message, cause) {
+	class UnknownRevision(
+		val revision: String,
+	) : GitException("Unknown revision: $revision")
+
+	class CannotDelete(
+		val file: File,
+	) : GitException("Cannot delete $file")
+
+	/** Another git process works in the repository, or one ended without deleting its lock. */
+	class Locked(
+		val file: File,
+		cause: Throwable,
+	) : GitException("Cannot lock $file", cause)
+
+	class NothingToCommit : GitException("Nothing to commit")
+
+	class UnresolvedConflicts(
+		val paths: List<String>,
+	) : GitException("Unresolved conflicts: ${paths.joinToString()}")
+
+	/** A merge, rebase, cherry-pick or revert has to be finished or aborted first. */
+	class OperationUnfinished : GitException("Another operation is not finished")
+
+	/** Finishing an operation commits all that is staged, and [paths] were not among the files to commit. */
+	class MoreIsStaged(
+		val paths: List<String>,
+	) : GitException("Also staged: ${paths.joinToString()}")
+
+	/** The git config wants commits to be signed, and nothing here can sign. */
+	class SignatureWanted : GitException("The git config asks for signed commits")
+
+	/** An operation failed, and the changes that were stashed for it are still in the stash [hash], with the message [stash]. */
+	class StashLeft(
+		val hash: String,
+		val stash: String,
+		cause: Throwable,
+	) : GitException("The local changes are still in the stash $hash", cause)
+
+	/** The history cannot be edited from a commit without a parent, or over a merge commit. */
+	class CannotEditHistory(
+		val hash: String,
+	) : GitException("Cannot edit the history from $hash")
+
+	/** The branch got or lost commits after the steps of a rebase were read, and it would lose them now. */
+	class HistoryMoved : GitException("The branch has changed")
+
+	class NoRemote : GitException("The repository has no remote")
+
+	/** The app cannot connect over SSH. */
+	class SshNotSupported(
+		val url: String,
+	) : GitException("SSH is not supported: $url")
+
+	class DetachedHead : GitException("No branch is checked out")
+
+	/** The remote wants a user name and a token, or refused those that it got. */
+	class AuthenticationRequired(
+		val rejected: Boolean,
+	) : GitException("Authentication required")
+
+	class FileTooLarge(
+		val path: String,
+	) : GitException("$path is too large")
+}

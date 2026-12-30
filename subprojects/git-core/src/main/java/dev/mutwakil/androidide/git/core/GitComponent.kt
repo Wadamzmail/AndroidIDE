@@ -1,0 +1,219 @@
+package dev.mutwakil.androidide.git.core
+
+import dev.mutwakil.androidide.git.core.models.GitAuthor
+import dev.mutwakil.androidide.git.core.models.GitOperationState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.api.errors.JGitInternalException
+import org.eclipse.jgit.dircache.DirCacheEntry
+import org.eclipse.jgit.dircache.DirCacheIterator
+import org.eclipse.jgit.errors.LockFailedException
+import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.ObjectId
+import org.eclipse.jgit.lib.PersonIdent
+import org.eclipse.jgit.lib.Ref
+import org.eclipse.jgit.lib.Repository
+import org.eclipse.jgit.lib.RepositoryState
+import org.eclipse.jgit.revwalk.RevWalk
+import org.eclipse.jgit.treewalk.EmptyTreeIterator
+import org.eclipse.jgit.treewalk.TreeWalk
+import org.eclipse.jgit.treewalk.filter.TreeFilter
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+
+/**
+ * A group of operations on one repository. JGit blocks, so every public function goes through [io] and
+ * can be called from the main thread.
+ */
+abstract class GitComponent internal constructor(
+	protected val repository: Repository,
+) {
+	protected val git = Git(repository)
+
+	protected val rootDir: File
+		get() = repository.workTree
+
+	/** The file of the work tree at [path], which must not lead out of it or into the data of git. */
+	protected fun fileAt(path: String): File {
+		val names = path.split('/')
+		require(!File(path).isAbsolute && names.none { it == ".." || it.equals(Constants.DOT_GIT, ignoreCase = true) }) {
+			"$path is not a file of the work tree"
+		}
+		return File(rootDir, path)
+	}
+
+	protected suspend fun <T> io(block: suspend CoroutineScope.() -> T): T =
+		withContext(Dispatchers.IO + GitSystemConfig.unsigned()) {
+			try {
+				block()
+			} catch (e: JGitInternalException) {
+				val lock = generateSequence<Throwable>(e) { it.cause }.take(5).filterIsInstance<LockFailedException>().firstOrNull()
+				throw if (lock == null) e else GitException.Locked(lock.file, e)
+			}
+		}
+
+	/** The branch [name], local or of a remote. JGit takes a tag of the same name first. */
+	protected fun branchRef(name: String): Ref? = repository.exactRef(Constants.R_HEADS + name) ?: repository.exactRef(Constants.R_REMOTES + name)
+
+	/** The commit of a branch, a tag, a hash or anything else that git takes. */
+	protected fun resolveCommit(revision: String): ObjectId =
+		repository.resolve("${branchRef(revision)?.name ?: revision}^{commit}") ?: throw GitException.UnknownRevision(revision)
+
+	protected fun identityOf(author: GitAuthor?): PersonIdent =
+		if (author == null || author.name.isBlank() || author.email.isBlank()) {
+			PersonIdent(repository)
+		} else {
+			PersonIdent(author.name, author.email)
+		}
+
+	/** The paths that the index has a different content for than the last commit has. */
+	protected fun stagedPaths(): Set<String> {
+		val head = repository.resolve(Constants.HEAD)
+		val index = repository.readDirCache()
+		val paths = LinkedHashSet<String>()
+		TreeWalk(repository).use { walk ->
+			walk.isRecursive = true
+			if (head == null) {
+				walk.addTree(EmptyTreeIterator())
+			} else {
+				RevWalk(repository).use { walk.addTree(it.parseCommit(head).tree) }
+			}
+			walk.addTree(DirCacheIterator(index))
+			walk.filter = TreeFilter.ANY_DIFF
+			while (walk.next()) paths += walk.pathString
+		}
+		return paths
+	}
+
+	/**
+	 * Makes [paths] what they are in the last commit, in the index and on disk. A file that the last commit
+	 * does not have leaves the index, and the disk too if [deleteAdded].
+	 */
+	protected fun restoreToHead(
+		paths: Collection<String>,
+		deleteAdded: Boolean,
+	) {
+		if (paths.isEmpty()) return
+		val head = repository.resolve(Constants.HEAD)
+		val (inHead, added) = paths.distinct().partition { head != null && existsIn(head, it) }
+
+		if (head != null) {
+			git.reset().setRef(Constants.HEAD).also { command -> paths.forEach(command::addPath) }.call()
+		} else {
+			git.rm().setCached(true).also { command -> paths.forEach(command::addFilepattern) }.call()
+		}
+		// Before the others come back, as both can be the same file where the case of names does not matter
+		if (deleteAdded) added.forEach { deleteWithEmptyParents(fileAt(it)) }
+		if (inHead.isNotEmpty()) git.checkout().addPaths(inHead).call()
+	}
+
+	/** Takes changes of files that the last commit has out of the index, and leaves the disk alone. */
+	protected fun unstage(paths: Collection<String>) {
+		val head = repository.resolve(Constants.HEAD) ?: return
+		val known = paths.filter { existsIn(head, it) }
+		if (known.isNotEmpty()) git.reset().setRef(Constants.HEAD).also { command -> known.forEach(command::addPath) }.call()
+	}
+
+	/** Makes [path] what the last commit has in the index, so that it leaves it if the commit does not have it. */
+	protected fun resetInIndex(path: String) {
+		if (repository.resolve(Constants.HEAD) == null) {
+			git.rm().setCached(true).addFilepattern(path).call()
+		} else {
+			git.reset().setRef(Constants.HEAD).addPath(path).call()
+		}
+	}
+
+	protected fun existsIn(
+		commit: ObjectId,
+		path: String,
+	): Boolean =
+		RevWalk(repository).use { walk ->
+			TreeWalk.forPath(repository, path, walk.parseCommit(commit).tree)?.use { true } ?: false
+		}
+
+	/**
+	 * Deletes [file], and the directories that have nothing else in them, as git does. Of a symbolic link only
+	 * the link is deleted. A directory is left, as only a submodule or another repository can be one here.
+	 */
+	protected fun deleteWithEmptyParents(file: File) {
+		if (Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)) return
+		if (!deleteFile(file)) return
+		var parent = file.parentFile
+		while (parent != null && parent != rootDir && parent.list()?.isEmpty() == true) {
+			if (!parent.delete()) return
+			parent = parent.parentFile
+		}
+	}
+
+	/** Whether a directory above [file] is a symbolic link, so that the file is not one of the work tree. */
+	protected fun isBehindLink(file: File): Boolean =
+		generateSequence(file.parentFile) { it.parentFile }
+			.takeWhile { it != rootDir }
+			.any { Files.isSymbolicLink(it.toPath()) }
+
+	/** Deletes a file or a link of the work tree, never what a link leads to. Returns false if there is none. */
+	protected fun deleteFile(file: File): Boolean =
+		try {
+			!isBehindLink(file) && Files.deleteIfExists(file.toPath())
+		} catch (_: IOException) {
+			throw GitException.CannotDelete(file)
+		}
+
+	protected fun conflictingPaths(): List<String> {
+		val index = repository.readDirCache()
+		return (0 until index.entryCount)
+			.map(index::getEntry)
+			.filter { it.stage != 0 }
+			.map { it.pathString }
+			.distinct()
+	}
+
+	/**
+	 * Puts our version of conflicting files that are not text on the disk, or theirs if we deleted the file, as
+	 * git does. JGit leaves an empty file there.
+	 */
+	protected fun restoreBinaryConflicts() {
+		val index = repository.readDirCache()
+		val versions =
+			(0 until index.entryCount)
+				.map(index::getEntry)
+				.filter { it.stage >= DirCacheEntry.STAGE_2 }
+				.groupBy { it.pathString }
+		for ((path, entries) in versions) {
+			val file = fileAt(path)
+			val isEmptyFile = Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) && file.length() == 0L
+			if (isEmptyFile && !isBehindLink(file)) file.writeBytes(repository.open(entries.minBy { it.stage }.objectId).bytes)
+		}
+	}
+
+	/** Whether tracked files have changes that are not committed. */
+	protected fun hasLocalChanges(): Boolean = git.status().call().hasUncommittedChanges()
+
+	/** Leaves a merge, cherry-pick or revert that is not finished. */
+	protected fun clearOperationState() {
+		repository.writeMergeHeads(null)
+		repository.writeMergeCommitMsg(null)
+		repository.writeCherryPickHead(null)
+		repository.writeRevertHead(null)
+		repository.writeSquashCommitMsg(null)
+	}
+
+	protected fun operationState(): GitOperationState =
+		when (repository.repositoryState) {
+			RepositoryState.MERGING, RepositoryState.MERGING_RESOLVED -> GitOperationState.MERGING
+
+			RepositoryState.CHERRY_PICKING, RepositoryState.CHERRY_PICKING_RESOLVED -> GitOperationState.CHERRY_PICKING
+
+			RepositoryState.REVERTING, RepositoryState.REVERTING_RESOLVED -> GitOperationState.REVERTING
+
+			RepositoryState.REBASING, RepositoryState.REBASING_REBASING, RepositoryState.REBASING_INTERACTIVE,
+			RepositoryState.REBASING_MERGE, RepositoryState.APPLY,
+			-> GitOperationState.REBASING
+
+			else -> GitOperationState.NONE
+		}
+}

@@ -177,9 +177,9 @@ class GitRepositoryWatcher(
 			}
 
 			for (dir in dirsToWatch) {
-				val observer = newObserver(dir)
-				observers.add(observer)
 				try {
+					val observer = newObserver(dir)
+					observers.add(observer)
 					observer.startWatching()
 				} catch (e: Exception) {
 					log.warn("Failed to watch git directory: {}", dir.absolutePath, e)

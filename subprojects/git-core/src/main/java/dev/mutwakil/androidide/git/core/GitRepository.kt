@@ -26,6 +26,14 @@ interface GitRepository : Closeable {
 	val gitDir: File
 		get() = File(rootDir, ".git")
 
+	val history: GitHistory
+
+	val stashes: GitStashes
+
+	val branches: GitBranches
+
+	val workTree: GitWorkTree
+
 	/**
 	 * Creates a [GitRepositoryWatcher] bound to this repository's [gitDir].
 	 */

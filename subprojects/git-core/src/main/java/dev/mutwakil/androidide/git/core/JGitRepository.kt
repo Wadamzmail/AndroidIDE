@@ -23,7 +23,6 @@ import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.lib.Repository
-import org.eclipse.jgit.lib.RepositoryState
 import org.eclipse.jgit.revwalk.RevCommit
 import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
@@ -59,6 +58,11 @@ class JGitRepository(
 			.build()
 
 	private val git: Git = Git(repository)
+
+	override val history = GitHistory(repository)
+	override val stashes = GitStashes(repository, history)
+	override val branches = GitBranches(repository, stashes)
+	override val workTree = GitWorkTree(repository)
 
 	override val gitDir: File
 		get() = repository.directory ?: File(rootDir, ".git")
@@ -167,13 +171,12 @@ class JGitRepository(
 			// 4. Untracked files
 			untrackedSet.forEach { if (processedPaths.add(it)) untracked.add(FileChange(it, ChangeType.UNTRACKED)) }
 
-			val isMerging = repository.repositoryState == RepositoryState.MERGING
 			val isClean = staged.isEmpty() && unstaged.isEmpty() && untracked.isEmpty() && conflicted.isEmpty()
 
 			GitStatus(
 				isClean = isClean,
 				hasConflicts = conflicted.isNotEmpty(),
-				isMerging = isMerging,
+				state = workTree.state(),
 				staged = staged,
 				unstaged = unstaged,
 				untracked = untracked,

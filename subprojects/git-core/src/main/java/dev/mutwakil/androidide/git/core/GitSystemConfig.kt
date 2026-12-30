@@ -1,13 +1,57 @@
 package dev.mutwakil.androidide.git.core
 
+import kotlinx.coroutines.ThreadContextElement
+import kotlinx.coroutines.asContextElement
+import org.eclipse.jgit.lib.Config
+import org.eclipse.jgit.lib.DefaultTypedConfigGetter
+import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.storage.file.FileBasedConfig
 import org.eclipse.jgit.util.FS
 import java.io.File
 
 /**
- * Edits the system git config that the bundled native git reads.
+ * The git config outside of repositories: that which the bundled native git reads, and what JGit makes of it.
  */
 object GitSystemConfig {
+	private val isUnsigned = ThreadLocal<Boolean>()
+
+	/**
+	 * In a coroutine with this, JGit ignores that a git config asks for signed commits. It has nothing to sign
+	 * with here, and refuses every commit if the config names a format that it does not know, as `ssh`. Only the
+	 * operations of [GitComponent] have it. No file is changed, so git in the terminal still signs.
+	 */
+	internal fun unsigned(): ThreadContextElement<Boolean> = isUnsigned.asContextElement(true)
+
+	/** Whether commits in [repository] should be signed, as the user or the repository wants it. */
+	internal fun asksForSignature(repository: Repository): Boolean =
+		DefaultTypedConfigGetter().getBoolean(repository.config, "commit", null, "gpgsign", false)
+
+	init {
+		Config.setTypedConfigGetter(UnsignedConfigGetter)
+	}
+
+	private object UnsignedConfigGetter : DefaultTypedConfigGetter() {
+		override fun getBoolean(
+			config: Config,
+			section: String,
+			subsection: String?,
+			name: String,
+			defaultValue: Boolean,
+		): Boolean {
+			val isSigning = name.equals("gpgsign", ignoreCase = true) || name.equals("forceSignAnnotated", ignoreCase = true)
+			return if (isSigning && isUnsigned.get() == true) false else super.getBoolean(config, section, subsection, name, defaultValue)
+		}
+
+		override fun <T : Enum<*>> getEnum(
+			config: Config,
+			all: Array<T>?,
+			section: String,
+			subsection: String?,
+			name: String,
+			defaultValue: T?,
+		): T? = if (section == "gpg" && isUnsigned.get() == true) defaultValue else super.getEnum(config, all, section, subsection, name, defaultValue)
+	}
+
 	/**
 	 * Adds a `safe.directory` entry to [configFile] that lets git work in every repository under
 	 * [directory], whoever owns it, unless the entry is already there. Every other entry is kept.

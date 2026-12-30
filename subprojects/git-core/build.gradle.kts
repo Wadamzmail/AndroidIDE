@@ -17,7 +17,8 @@ dependencies {
 	implementation(libs.androidx.lifecycle.viewmodel.ktx)
 	implementation(libs.androidx.security.crypto)
 
-    testImplementation(libs.tests.junit)
+	testImplementation(libs.tests.junit)
+	testImplementation(libs.tests.google.truth)
 	testImplementation(libs.tests.kotlinx.coroutines)
 	testImplementation(libs.tests.mockk)
 	androidTestImplementation(libs.tests.androidx.junit)

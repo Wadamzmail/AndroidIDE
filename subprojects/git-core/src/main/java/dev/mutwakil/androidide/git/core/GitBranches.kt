@@ -1,0 +1,359 @@
+package dev.mutwakil.androidide.git.core
+
+import dev.mutwakil.androidide.git.core.models.CheckoutMode
+import dev.mutwakil.androidide.git.core.models.GitAuthor
+import dev.mutwakil.androidide.git.core.models.GitBranch
+import dev.mutwakil.androidide.git.core.models.GitOperationState
+import dev.mutwakil.androidide.git.core.models.GitResult
+import dev.mutwakil.androidide.git.core.models.GitTag
+import kotlinx.coroutines.ensureActive
+import org.eclipse.jgit.api.CreateBranchCommand.SetupUpstreamMode
+import org.eclipse.jgit.api.ResetCommand.ResetType
+import org.eclipse.jgit.api.errors.CheckoutConflictException
+import org.eclipse.jgit.lib.BranchConfig
+import org.eclipse.jgit.lib.BranchTrackingStatus
+import org.eclipse.jgit.lib.ConfigConstants
+import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.ObjectId
+import org.eclipse.jgit.lib.Repository
+import org.eclipse.jgit.lib.StoredConfig
+import org.eclipse.jgit.revwalk.RevTag
+import org.eclipse.jgit.revwalk.RevWalk
+
+/** Branches and tags. */
+class GitBranches internal constructor(
+	repository: Repository,
+	private val stashes: GitStashes,
+) : GitComponent(repository) {
+	companion object {
+		private val CARRIED_ALONG = setOf(GitOperationState.MERGING, GitOperationState.CHERRY_PICKING, GitOperationState.REVERTING)
+		private val CHECKOUT_REFLOG = Regex("checkout: moving from (\\S+) to (\\S+)")
+	}
+
+	/** The checked out branch, or null if there is none, as on a commit or a tag. */
+	suspend fun current(): GitBranch? =
+		io {
+			val head = repository.fullBranch ?: return@io null
+			if (ObjectId.isId(head)) return@io null
+			branchOf(head, head)
+		}
+
+	/** All branches, those of remotes too. */
+	suspend fun list(): List<GitBranch> =
+		io {
+			val current = repository.fullBranch
+			val database = repository.refDatabase
+			(database.getRefsByPrefix(Constants.R_HEADS) + database.getRefsByPrefix(Constants.R_REMOTES))
+				.filterNot { it.isSymbolic || isRemoteHead(it.name) }
+				.map {
+					ensureActive()
+					branchOf(it.name, current)
+				}
+		}
+
+	/** Whether it is the default branch of a remote, as `refs/remotes/origin/HEAD`, and not a branch itself. */
+	private fun isRemoteHead(fullName: String) =
+		fullName.startsWith(Constants.R_REMOTES) && fullName.removePrefix(Constants.R_REMOTES).substringAfter('/') == Constants.HEAD
+
+	private fun branchOf(
+		fullName: String,
+		current: String?,
+	): GitBranch {
+		val name = Repository.shortenRefName(fullName)
+		if (fullName.startsWith(Constants.R_REMOTES)) {
+			return GitBranch(
+				name = name,
+				fullName = fullName,
+				isCurrent = false,
+				isRemote = true,
+				remoteName = repository.getRemoteName(fullName) ?: name.substringBefore('/'),
+			)
+		}
+		val tracking = BranchConfig(repository.config, name).trackingBranch?.takeIf { repository.exactRef(it) != null }
+		val status = if (tracking == null) null else BranchTrackingStatus.of(repository, name)
+		return GitBranch(
+			name = name,
+			fullName = fullName,
+			isCurrent = fullName == current,
+			isRemote = false,
+			upstream = tracking?.let(Repository::shortenRefName),
+			ahead = status?.aheadCount ?: 0,
+			behind = status?.behindCount ?: 0,
+		)
+	}
+
+	/** The names of the local branches that were checked out last, the newest first, without the current one. */
+	suspend fun recent(limit: Int = 5): List<String> =
+		io {
+			val reader = repository.getReflogReader(Constants.HEAD) ?: return@io emptyList()
+			reader
+				.getReverseEntries(200)
+				.asSequence()
+				.mapNotNull { CHECKOUT_REFLOG.find(it.comment.orEmpty()) }
+				.flatMap { sequenceOf(it.groupValues[2], it.groupValues[1]) }
+				.map { it.removePrefix(Constants.R_HEADS) }
+				.distinct()
+				.filter { it != repository.branch && repository.exactRef(Constants.R_HEADS + it) != null }
+				.take(limit)
+				.toList()
+		}
+
+	/**
+	 * Checks out a branch, a tag or a commit. For a remote branch, that is the local branch that tracks it,
+	 * which is created if there is none.
+	 */
+	suspend fun checkout(
+		name: String,
+		mode: CheckoutMode = CheckoutMode.SAFE,
+	): GitResult = checkout(mode) { targetOf(name) }
+
+	/** Creates a branch at [startPoint], or at the last commit, and checks it out if [checkout]. */
+	suspend fun create(
+		name: String,
+		startPoint: String? = null,
+		checkout: Boolean = true,
+		mode: CheckoutMode = CheckoutMode.SAFE,
+	): GitResult {
+		if (checkout) {
+			return checkout(mode) { Target.NewBranch(name, startPoint) }
+		}
+		return io {
+			createBranch(name, startPoint)
+			GitResult.Done
+		}
+	}
+
+	private fun createBranch(
+		name: String,
+		startPoint: String?,
+	) {
+		val command = git.branchCreate().setName(name)
+		if (startPoint != null) {
+			val remoteRef = remoteRefOf(startPoint)
+			when {
+				existsLocally(startPoint) -> command.setStartPoint(Constants.R_HEADS + startPoint)
+				repository.exactRef(remoteRef) != null -> command.setStartPoint(remoteRef).setUpstreamMode(SetupUpstreamMode.TRACK)
+				else -> command.setStartPoint(startPoint)
+			}
+		}
+		command.call()
+	}
+
+	private fun remoteRefOf(name: String) = Constants.R_REMOTES + name.removePrefix(Constants.R_REMOTES)
+
+	/** What to check out. JGit takes a short name for the tag if a tag and a branch have the same. */
+	private sealed interface Target {
+		class Existing(
+			val fullName: String,
+		) : Target
+
+		class NewBranch(
+			val name: String,
+			val startPoint: String?,
+		) : Target
+	}
+
+	private suspend fun checkout(
+		mode: CheckoutMode,
+		select: () -> Target,
+	): GitResult =
+		io {
+			// The merge would go on in the other branch
+			if (mode != CheckoutMode.FORCE && operationState() in CARRIED_ALONG) throw GitException.OperationUnfinished()
+
+			fun checkOut(fullName: String) {
+				git
+					.checkout()
+					.setName(fullName)
+					.setForced(mode == CheckoutMode.FORCE)
+					.call()
+			}
+
+			fun run() {
+				when (val target = select()) {
+					is Target.Existing -> {
+						checkOut(target.fullName)
+					}
+
+					is Target.NewBranch -> {
+						createBranch(target.name, target.startPoint)
+						try {
+							checkOut(Constants.R_HEADS + target.name)
+						} catch (e: Throwable) {
+							if (repository.branch != target.name) deleteBranch(target.name)
+							throw e
+						}
+					}
+				}
+			}
+
+			when (mode) {
+				CheckoutMode.SAFE -> {
+					stashes.alone {
+						try {
+							run()
+							GitResult.Done
+						} catch (e: CheckoutConflictException) {
+							GitResult.LocalChanges(e.conflictingPaths.orEmpty())
+						}
+					}
+				}
+
+				CheckoutMode.SMART -> {
+					stashes.around {
+						try {
+							run()
+							GitResult.Done
+						} catch (e: CheckoutConflictException) {
+							// Files that are not tracked are not stashed
+							GitResult.LocalChanges(e.conflictingPaths.orEmpty())
+						}
+					}
+				}
+
+				CheckoutMode.FORCE -> {
+					stashes.alone {
+						run()
+						// JGit leaves the files that it overwrote as conflicts in the index
+						git.reset().setMode(ResetType.HARD).call()
+						GitResult.Done
+					}
+				}
+			}
+		}
+
+	private fun targetOf(name: String): Target {
+		val localName = if (existsLocally(name)) name else name.removePrefix(Constants.R_HEADS)
+		if (existsLocally(localName)) return Target.Existing(Constants.R_HEADS + localName)
+
+		val remoteRef = remoteRefOf(name)
+		// A tag or a commit
+		if (repository.exactRef(remoteRef) == null) return Target.Existing(resolveCommit(name).name)
+
+		fun tracks(branch: String) = BranchConfig(repository.config, branch).trackingBranch == remoteRef
+
+		val remote = repository.getRemoteName(remoteRef) ?: remoteRef.removePrefix(Constants.R_REMOTES).substringBefore('/')
+		val shortName = remoteRef.removePrefix("${Constants.R_REMOTES}$remote/")
+		val locals = repository.refDatabase.getRefsByPrefix(Constants.R_HEADS).map { it.name.removePrefix(Constants.R_HEADS) }
+		val tracking = if (shortName in locals && tracks(shortName)) shortName else locals.firstOrNull(::tracks)
+		if (tracking != null) return Target.Existing(Constants.R_HEADS + tracking)
+
+		val newNames =
+			sequenceOf(shortName, "$remote-$shortName".replace('/', '-')) +
+				generateSequence(1) { it + 1 }.map { "$remote-$shortName-$it".replace('/', '-') }
+		return Target.NewBranch(newNames.first(::isFree), remoteRef)
+	}
+
+	/** Whether a branch can get this name. There cannot be both `feature` and `feature/sub`. */
+	private fun isFree(name: String) = !existsLocally(name) && !repository.refDatabase.isNameConflicting(Constants.R_HEADS + name)
+
+	private fun existsLocally(name: String) = repository.exactRef(Constants.R_HEADS + name) != null
+
+	suspend fun rename(
+		oldName: String,
+		newName: String,
+	) {
+		io {
+			git
+				.branchRename()
+				.setOldName(Constants.R_HEADS + oldName)
+				.setNewName(newName)
+				.call()
+		}
+	}
+
+	/** Whether other branches, local or of remotes, have all the commits of [name]. */
+	suspend fun isMerged(name: String): Boolean =
+		io {
+			RevWalk(repository).use { walk ->
+				walk.markStart(walk.parseCommit(resolveCommit(Constants.R_HEADS + name)))
+				val database = repository.refDatabase
+				(database.getRefsByPrefix(Constants.R_HEADS) + database.getRefsByPrefix(Constants.R_REMOTES))
+					.filter { it.name != Constants.R_HEADS + name }
+					.mapNotNull { walk.parseIfPresent(it.objectId) }
+					.forEach(walk::markUninteresting)
+				walk.next() == null
+			}
+		}
+
+	/** Deletes a local branch, also if its commits are nowhere else. */
+	suspend fun delete(name: String) {
+		io { deleteBranch(name) }
+	}
+
+	private fun deleteBranch(name: String) {
+		git
+			.branchDelete()
+			.setBranchNames(Constants.R_HEADS + name)
+			.setForce(true)
+			.call()
+	}
+
+	/** Makes a local branch track [upstream], as `origin/main`, or nothing if it is null. */
+	suspend fun setUpstream(
+		name: String,
+		upstream: String?,
+	) {
+		io {
+			val config = repository.config
+			config.load()
+			if (upstream == null) {
+				config.unset(ConfigConstants.CONFIG_BRANCH_SECTION, name, ConfigConstants.CONFIG_KEY_REMOTE)
+				config.unset(ConfigConstants.CONFIG_BRANCH_SECTION, name, ConfigConstants.CONFIG_KEY_MERGE)
+			} else {
+				val fullName = Constants.R_REMOTES + upstream
+				val remote = repository.getRemoteName(fullName) ?: upstream.substringBefore('/')
+				config.track(name, remote, upstream.removePrefix("$remote/"))
+			}
+			config.save()
+		}
+	}
+
+	suspend fun tags(): List<GitTag> =
+		io {
+			RevWalk(repository).use { walk ->
+				repository.refDatabase
+					.getRefsByPrefix(Constants.R_TAGS)
+					.map { ref ->
+						val target = walk.parseAny(ref.objectId)
+						GitTag(
+							name = ref.name.removePrefix(Constants.R_TAGS),
+							target = walk.peel(target).name,
+							message = (target as? RevTag)?.fullMessage?.trim(),
+						)
+					}.reversed()
+			}
+		}
+
+	/** Tags a commit. The tag has an author and a date only if there is a [message]. */
+	suspend fun createTag(
+		name: String,
+		revision: String,
+		message: String? = null,
+		author: GitAuthor? = null,
+	) {
+		io {
+			val command = git.tag().setName(name)
+			RevWalk(repository).use { command.setObjectId(it.parseCommit(resolveCommit(revision))) }
+			if (message.isNullOrBlank()) {
+				command.setAnnotated(false)
+			} else {
+				command.setAnnotated(true).setMessage(message).setTagger(identityOf(author))
+			}
+			command.call()
+		}
+	}
+
+	suspend fun deleteTag(name: String) {
+		io { git.tagDelete().setTags(name).call() }
+	}
+}
+
+internal fun StoredConfig.track(
+	branch: String,
+	remote: String,
+	remoteBranch: String,
+) {
+	setString(ConfigConstants.CONFIG_BRANCH_SECTION, branch, ConfigConstants.CONFIG_KEY_REMOTE, remote)
+	setString(ConfigConstants.CONFIG_BRANCH_SECTION, branch, ConfigConstants.CONFIG_KEY_MERGE, Constants.R_HEADS + remoteBranch)
+}

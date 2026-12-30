@@ -6,17 +6,25 @@ package dev.mutwakil.androidide.git.core.models
 data class GitStatus(
     val isClean: Boolean,
     val hasConflicts: Boolean,
-    val isMerging: Boolean,
+    /** What git is in the middle of. */
+    val state: GitOperationState,
     val staged: List<FileChange>,
     val unstaged: List<FileChange>,
     val untracked: List<FileChange>,
     val conflicted: List<FileChange>
 ) {
+    /** The changes of tracked files. */
+    val changes: List<FileChange>
+        get() = staged + unstaged
+
+    val isMerging: Boolean
+        get() = state == GitOperationState.MERGING
+
     companion object {
         val EMPTY = GitStatus(
             isClean = true,
             hasConflicts = false,
-            isMerging = false,
+            state = GitOperationState.NONE,
             staged = emptyList(),
             unstaged = emptyList(),
             untracked = emptyList(),
