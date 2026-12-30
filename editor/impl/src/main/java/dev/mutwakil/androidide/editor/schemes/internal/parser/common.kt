@@ -132,6 +132,7 @@ while (reader.hasNext()) {
 	"completion" -> def.completion = reader.nextBoolean()
 	"maybeHexColor" -> def.maybeHexColor = reader.nextBoolean()
 	"underlineSourceLocation" -> def.underlineSourceLocation = reader.nextBoolean()
+	"escape" -> def.escape = parseColorValue(reader.nextString())
 	}
 }
 if (def.fg == 0) {

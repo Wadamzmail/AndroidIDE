@@ -44,6 +44,12 @@
     "string": {
       "fg": "@string",
       "completion": false,
+      "maybeHexColor": true,
+      "escape": "@kt.string.esc"
+    },
+    "string.raw": {
+      "fg": "@string",
+      "completion": false,
       "maybeHexColor": true
     },
     "string.regex": {

@@ -31,6 +31,7 @@
     "kt.func.static": "#57aaf7",
     "kt.func.composable": "#6bb38a",
     "kt.type.parameter": "#16baac",
+    "kt.string.esc": "#cf8e6d",
     "kt.label": "#32b8af",
     "kt.argument.named": "#56c1d6",
     "xml.tag": "#d5b778",

@@ -130,6 +130,7 @@ class LanguageScheme {
  * If this value is `true`, the node's text will be parsed to check if it represents a valid HEX color.
  * If it does, that color will be used as the node's background color. The foreground color of the node
  * will be automatically selected based on the HEX color's brightness.
+ * @property escape The color of the escape sequences in the highlighted region, or 0 for that of the region.
  */
 data class StyleDef(
 	var fg: Int = EditorColorScheme.TEXT_NORMAL,
@@ -140,13 +141,17 @@ data class StyleDef(
 	var completion: Boolean = true,
 	var maybeHexColor: Boolean = false,
 	var underlineSourceLocation: Boolean = false,
+	var escape: Int = 0,
 ) {
 	/**
 	 * Make the style for the style definition.
 	 *
 	 * @see TextStyle.makeStyle
 	 */
-	fun makeStyle(): Long {
+	fun makeStyle(): Long = makeStyle(fg)
+
+	/** Make the style for the style definition, with the color [fg]. */
+	internal fun makeStyle(fg: Int): Long {
 		val effectiveBg =
 			if (bg > 0) bg else SchemeAndroidIDE.SYNTAX_SPAN_NO_BACKGROUND
 		return TextStyle.makeStyle(fg, effectiveBg, bold, italic, strikeThrough, !completion)

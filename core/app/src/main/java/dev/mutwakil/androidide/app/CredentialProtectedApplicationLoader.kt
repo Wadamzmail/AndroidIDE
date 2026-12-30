@@ -133,14 +133,21 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 			initializePluginSystem()
 			installPluginCrashLooperGuard()
 
-			app.coroutineScope.launch(Dispatchers.IO) {
-				// color schemes are stored in files
-				// initialize scheme provider on the IO dispatcher
-				IDEColorSchemeProvider.init()
-			}
+			val schemesInit =
+				app.coroutineScope.launch(Dispatchers.IO) {
+					// color schemes are stored in files
+					// initialize scheme provider on the IO dispatcher
+					IDEColorSchemeProvider.init()
+				}
 
 			if (!VMUtils.isJvm || VMUtils.isInstrumentedTest) {
-				ToolsManager.init(app, null)
+				ToolsManager.init(app) {
+					// This has installed the color schemes that are new in this version of the app
+					app.coroutineScope.launch(Dispatchers.IO) {
+						schemesInit.join()
+						IDEColorSchemeProvider.reloadIfUpdated()
+					}
+				}
 			}
 		} catch (e: Throwable) {
 			// Un-claim the load on failure/cancellation so a later retry (e.g. after user

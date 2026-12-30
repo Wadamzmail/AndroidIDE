@@ -41,7 +41,7 @@
 			(simple_identifier) @property.local)))
 
 (class_parameter
-	["val" "var"]
+	(binding_pattern_kind)
 	. (simple_identifier) @property.class)
 (class_parameter
 	. (simple_identifier) @parameter)
@@ -260,10 +260,24 @@
 
 ;;; Literals
 
+; The parts of a string have a color each, and its quotes that of the string. A backslash escapes
+; nothing in a raw string.
+(string_literal) @string.container
+((string_literal
+	(string_content) @string.raw) @_raw
+	(#match? @_raw "^[$]*\"\"\""))
+(string_content) @string
+; Code in a string that no other pattern colors is plain, not like the string: no scheme has this style
+(interpolated_identifier) @interpolation.container
+(interpolated_expression) @interpolation.container
 [
-	(string_literal)
-	(character_literal)
-] @string
+	(interpolation_identifier_start)
+	(interpolation_expression_start)
+	(interpolation_expression_end)
+] @string.escape
+
+(character_literal) @string.container
+(character_escape_seq) @string.escape
 
 [
 	(integer_literal)
@@ -275,7 +289,7 @@
 ] @number
 
 [
-	"null"
+	(null_literal)
 	(boolean_literal)
 ] @constant.builtin
 
@@ -311,6 +325,7 @@
 	"class"
 	"companion"
 	"constructor"
+	"context"
 	"continue"
 	"continue@"
 	"do"
@@ -325,8 +340,6 @@
 	"if"
 	"import"
 	"in"
-	"!in"
-	"!is"
 	"init"
 	"interface"
 	"is"
@@ -346,9 +359,16 @@
 	"while"
 ] @keyword
 
+; "!is" and "!in"
+(check_expression "!" @keyword)
+(range_test "!" @keyword)
+(type_test "!" @keyword)
+
 ;;; Operators and punctuation
 
 (lambda_literal ["{" "}" "->"] @bracket.lambda)
+
+(quest) @operator
 
 [
 	"!"
@@ -371,6 +391,7 @@
 	"->"
 	"."
 	".."
+	"..<"
 	"/"
 	"/="
 	":"

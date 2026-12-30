@@ -177,6 +177,7 @@ class LineSpansGenerator(
 
 			captures.sortBy { it.node.startByte }
 			var lastIndex = 0
+			val containers = ContainerStyles(theme.normalTextStyle)
 
 			for (capture in captures) {
 				val startByte = capture.node.startByte
@@ -188,12 +189,12 @@ class LineSpansGenerator(
 					(
 						pattern !in languageSpec.localsScopeIndices && pattern !in languageSpec.localsDefinitionIndices &&
 							pattern !in languageSpec.localsDefinitionValueIndices &&
-							pattern !in languageSpec.localsMembersScopeIndices
+							pattern !in languageSpec.localsMembersScopeIndices &&
+							pattern !in languageSpec.helperIndices
 					)
 				) {
-					if (start != lastIndex) {
-						list.addAll(createSpans(capture, lastIndex, start - 1, theme.normalTextStyle))
-					}
+					containers.forEachPart(lastIndex, start) { column, partStyle -> list.add(SpanFactory.obtain(column, partStyle)) }
+					lastIndex = start
 					var style = 0L
 					if (capture.index in languageSpec.localsReferenceIndices) {
 						val def =
@@ -219,13 +220,20 @@ class LineSpansGenerator(
 						style = theme.normalTextStyle
 					}
 					val end = (endByte / 2 - startIndex).coerceAtMost(endIndex)
-					list.addAll(createSpans(capture, start, end, style))
-					lastIndex = end
+					if (pattern in languageSpec.containerIndices) {
+						containers.enter(end, style)
+					} else {
+						list.addAll(createSpans(capture, start, end, style))
+						lastIndex = end
+					}
 				}
 
 				(capture as? TreeSitterQueryCapture?)?.recycle()
 			}
 
+			val length = endIndex - startIndex
+			containers.forEachPart(lastIndex, length) { column, partStyle -> list.add(SpanFactory.obtain(column, partStyle)) }
+			lastIndex = maxOf(lastIndex, length)
 			if (lastIndex != endIndex) {
 				list.add(emptySpan(lastIndex))
 			}
