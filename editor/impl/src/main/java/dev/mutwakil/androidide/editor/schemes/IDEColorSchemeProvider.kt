@@ -125,10 +125,14 @@ object IDEColorSchemeProvider {
   @WorkerThread
   fun init() {
     synchronized(lock) {
-      schemes.putAll(readSchemes())
-      schemes.values.forEach {
-        it.darkVariant = schemes["${it.key}-dark"]
-      }
+      register(readSchemes())
+    }
+  }
+
+  private fun register(installed: Map<String, IDEColorScheme>) {
+    schemes.putAll(installed)
+    schemes.values.forEach {
+      it.darkVariant = schemes["${it.key}-dark"]
     }
   }
 
@@ -304,23 +308,35 @@ object IDEColorSchemeProvider {
   fun destroy() {
     synchronized(lock) {
       this.schemes.clear()
-      this.currentScheme = null
-      this.isCurrentSchemeLoaded = false
-
-      this.defaultScheme = null
-      this.isDefaultSchemeLoaded = false
+      clearLoaded()
     }
   }
 
+  private fun clearLoaded() {
+    this.currentScheme = null
+    this.isCurrentSchemeLoaded = false
+
+    this.defaultScheme = null
+    this.isDefaultSchemeLoaded = false
+  }
+
   /**
-   * [Reloads][reload] the color schemes if the installed ones are not those that are in use: an
-   * update of the app installs new versions while the old ones may already be loaded.
+   * Replaces the color schemes in use if some of the installed ones are new or have another version:
+   * an update of the app installs them while the old ones may already be loaded. Those that cannot
+   * be read now stay as they are.
    */
   @WorkerThread
   fun reloadIfUpdated() {
-    if (readSchemes().mapValues { it.value.version } != schemes.mapValues { it.value.version }) {
-      reload()
+    val installed = readSchemes()
+    synchronized(lock) {
+      if (installed.all { (key, scheme) -> schemes[key]?.version == scheme.version }) {
+        return
+      }
+      clearLoaded()
+      register(installed)
     }
+    // notify editors
+    EventBus.getDefault().post(ColorSchemeInvalidatedEvent())
   }
 
   @WorkerThread

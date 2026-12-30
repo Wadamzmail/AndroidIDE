@@ -82,7 +82,7 @@ class IDEColorSchemeProviderTest {
 		assertThat(IDEColorSchemeProvider.list().single()).isSameInstanceAs(scheme)
 	}
 
-	@Test
+	@Test(timeout = 30_000)
 	fun `a scheme that is being read during a reload is not kept`() {
 		val key = "a"
 		mockkObject(EditorPreferences)
@@ -100,7 +100,8 @@ class IDEColorSchemeProviderTest {
 			// Opening the pipe waited for the read to begin
 			install(key, 2, file = "new.json")
 			val reload = thread { IDEColorSchemeProvider.reloadIfUpdated() }
-			reload.join(1_000)
+			// It has to wait for the read. Without that, it ends here, and the read keeps the old scheme.
+			while (reload.isAlive && !reload.waitsInProvider()) Thread.sleep(1)
 			writer.write(EMPTY_SCHEME)
 			writer.close()
 			read.join()
@@ -108,6 +109,33 @@ class IDEColorSchemeProviderTest {
 		}
 
 		assertThat(IDEColorSchemeProvider.getColorSchemeForType(null)?.version).isEqualTo(2)
+	}
+
+	private fun Thread.waitsInProvider() =
+		state == Thread.State.BLOCKED && stackTrace.firstOrNull()?.className == IDEColorSchemeProvider::class.java.name
+
+	@Test
+	fun `schemes stay when the installed ones cannot be listed`() {
+		install("a", 1)
+		IDEColorSchemeProvider.init()
+
+		File(folder.root, "editor/schemes").deleteRecursively()
+		IDEColorSchemeProvider.reloadIfUpdated()
+
+		assertThat(versions()).containsExactly("a", 1)
+	}
+
+	@Test
+	fun `a scheme that cannot be read stays when another is updated`() {
+		install("a", 1)
+		install("b", 1)
+		IDEColorSchemeProvider.init()
+
+		install("a", 2)
+		File(folder.root, "editor/schemes/b/scheme.prop").delete()
+		IDEColorSchemeProvider.reloadIfUpdated()
+
+		assertThat(versions()).containsExactly("a", 2, "b", 1)
 	}
 
 	private companion object {
