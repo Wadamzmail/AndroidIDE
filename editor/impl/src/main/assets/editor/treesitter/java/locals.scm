@@ -118,8 +118,9 @@
   member: (identifier) @definition.member.method)
  (#match? @definition.member.method "^[a-z]"))
 
-(type_parameter ; visible in the whole declaration, also in the bounds before it
-  (type_identifier) @definition.scope.type)
+(type_parameters ; each is visible in the bounds of those before it, but not in annotations
+  (type_parameter
+    (type_identifier) @definition.list.type))
 
 ; REFERENCES
 

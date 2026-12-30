@@ -31,10 +31,24 @@ class ToolsManagerTest {
 		File(scheme, "scheme.prop").writeText("scheme.version=15\n")
 		File(scheme, "java.json").writeText("edited")
 
-		ToolsManager.backupScheme(scheme)
+		assertThat(ToolsManager.backupScheme(scheme)).isTrue()
 
 		assertThat(File(temp.root, "editor/schemes-backup/dracula-15/java.json").readText()).isEqualTo("edited")
 		assertThat(schemes.list()).asList().containsExactly("dracula")
 		assertThat(File(scheme, "java.json").readText()).isEqualTo("edited")
+
+		// The app stopped after it replaced one of the files
+		File(scheme, "java.json").writeText("new")
+		assertThat(ToolsManager.backupScheme(scheme)).isTrue()
+		assertThat(File(temp.root, "editor/schemes-backup/dracula-15/java.json").readText()).isEqualTo("edited")
+	}
+
+	@Test
+	fun `a color scheme that cannot be copied is not replaced`() {
+		val scheme = temp.newFolder("editor", "schemes", "dracula")
+		File(scheme, "scheme.prop").writeText("scheme.version=15\n")
+		File(temp.root, "editor/schemes-backup").writeText("not a directory")
+
+		assertThat(ToolsManager.backupScheme(scheme)).isFalse()
 	}
 }

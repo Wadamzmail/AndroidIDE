@@ -12,7 +12,7 @@
     "definition.var",
     "definition.field",
     "definition.member.method",
-    "definition.scope.type"
+    "definition.list.type"
   ],
   "local.references": [
     "reference",

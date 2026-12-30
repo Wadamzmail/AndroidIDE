@@ -117,16 +117,18 @@ class TsScopedVariables(
             val scope = if (pattern in spec.localsMemberDefinitionIndices) {
               scopeStack.lastOrNull { it.forMembers } ?: rootScope
             } else scopeStack.peek()
-            val isInWholeScope = scope.forMembers || pattern in spec.localsScopeDefinitionIndices
             val name = text.substringChars(startIndex, endIndex)
             val scopedVar = ScopedVariable(
               name,
-              if (isInWholeScope) scope.startIndex else startIndex,
+              when {
+                scope.forMembers -> scope.startIndex
+                pattern in spec.localsListDefinitionIndices -> capture.node.parent.parent.startByte / 2
+                else -> startIndex
+              },
               scope.endIndex,
               kind = spec.localsKindOf(pattern)
             )
-            // The variables of a scope are in the order of their starts
-            scope.variables.add(if (isInWholeScope && !scope.forMembers) 0 else scope.variables.size, scopedVar)
+            scope.variables.add(scopedVar)
             lastAddedVariableNodeIndices = capture.node.indices()
             lastAddedVariable = scopedVar
           } else if (pattern !in spec.localsDefinitionValueIndices && pattern !in spec.localsReferenceIndices && lastAddedVariableNodeIndices != null) {

@@ -106,7 +106,10 @@ public class ToolsManager {
 
         final File schemeDir = new File(dir, asset);
         if (schemeDir.exists()) {
-          backupScheme(schemeDir);
+          if (!backupScheme(schemeDir)) {
+            // Tried again at the next start
+            continue;
+          }
           schemeDir.delete();
         }
 
@@ -120,9 +123,14 @@ public class ToolsManager {
   /**
    * Copies a color scheme to <code>schemes-backup/name-version</code>, next to the directory of the
    * schemes. It may have been edited, and a newer version is about to replace it.
+   *
+   * <p>A copy that is there already is kept. It is from an extraction that was interrupted, which can
+   * have replaced some of the files since.
+   *
+   * @return Whether there is a complete copy.
    */
   @VisibleForTesting
-  static void backupScheme(final File schemeDir) {
+  static boolean backupScheme(final File schemeDir) {
     final var props = new Properties();
     try (final var reader = new FileReader(new File(schemeDir, "scheme.prop"))) {
       props.load(reader);
@@ -132,10 +140,23 @@ public class ToolsManager {
 
     final var name = schemeDir.getName() + "-" + props.getProperty("scheme.version", "0");
     final var backup = new File(new File(schemeDir.getParentFile().getParentFile(), "schemes-backup"), name);
-    FilesKt.copyRecursively(schemeDir, backup, true, (file, err) -> {
-      LOG.warn("Failed to back up '{}' to '{}'", file, backup, err);
-      return OnErrorAction.SKIP;
-    });
+    if (backup.exists()) {
+      return true;
+    }
+
+    final var partial = new File(backup.getParentFile(), name + ".partial");
+    try {
+      FilesKt.deleteRecursively(partial);
+      final var copied = FilesKt.copyRecursively(schemeDir, partial, true, (file, err) -> {
+        LOG.warn("Failed to back up '{}' to '{}'", file, partial, err);
+        return OnErrorAction.TERMINATE;
+      });
+      return copied && partial.renameTo(backup);
+    } catch (Exception err) {
+      // An IOException, which Kotlin does not declare
+      LOG.warn("Failed to back up color scheme '{}'", schemeDir, err);
+      return false;
+    }
   }
 
   private static boolean shouldExtractScheme(final BaseApplication app, final File dir,

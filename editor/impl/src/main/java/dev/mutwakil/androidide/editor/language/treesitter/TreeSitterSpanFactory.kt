@@ -108,7 +108,7 @@ class TreeSitterSpanFactory(
 		var s = -1
 		var e = -1
 		results.forEach { result ->
-			if (e != -1 && e < result.range.first) {
+			if (e != -1 && e + 1 < result.range.first) {
 				// there is some interval between previous color span
 				// and this color span
 				// fill the gap

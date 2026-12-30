@@ -8,7 +8,7 @@ class LocalsKindsTest {
 	fun `a definition and a reference with the same last word have a kind`() {
 		val kinds =
 			LocalsKinds.of(
-				definitions = mapOf(1 to "definition.var", 2 to "definition.member.method", 3 to "definition.scope.type"),
+				definitions = mapOf(1 to "definition.var", 2 to "definition.member.method", 3 to "definition.list.type"),
 				references = mapOf(4 to "reference", 5 to "reference.method", 6 to "reference.type"),
 			)
 
