@@ -1,0 +1,86 @@
+{
+  "types": [
+    "kt",
+    "kts"
+  ],
+  "local.scopes": [
+    "scope"
+  ],
+  "local.scopes.members": [
+    "scope.members"
+  ],
+  "local.definitions": [
+    "definition.namespace",
+    "definition.import",
+    "definition.function",
+    "definition.method",
+    "definition.parameter",
+    "definition.field"
+  ],
+  "local.references": [
+    "reference"
+  ],
+  "styles": {
+    "preproc": "@comment",
+    "comment": "@comment",
+    "comment.documentation": {
+      "fg": "@kt.doc",
+      "italic": true
+    },
+    "keyword": "@keyword",
+    "type.qualifier": "@keyword",
+    "variable.builtin": "@keyword",
+    "constant.builtin": "@keyword",
+    "label": "@kt.label",
+    "string": {
+      "fg": "@string",
+      "completion": false,
+      "maybeHexColor": true
+    },
+    "number": "@number",
+    "attribute": "@attribute",
+    "type": "@type",
+    "type.parameter": "@kt.type.parameter",
+    "constructor": "@func.call",
+    "namespace": "@onSurface",
+    "function.declaration": "@func.decl",
+    "function.invocation": "@func.call",
+    "function.invocation.package": {
+      "fg": "@func.call",
+      "italic": true
+    },
+    "function.invocation.extension": {
+      "fg": "@kt.func.static",
+      "italic": true
+    },
+    "function.invocation.composable": "@kt.func.composable",
+    "constant": {
+      "fg": "@constant",
+      "italic": true
+    },
+    "property.class": "@field",
+    "property.class.extension": {
+      "fg": "@field",
+      "italic": true
+    },
+    "property.top_level": {
+      "fg": "@field",
+      "italic": true
+    },
+    "property.local": "@onSurface",
+    "parameter": "@variable",
+    "parameter.named": "@kt.argument.named",
+    "variable.implicit": {
+      "fg": "@onSurface",
+      "bold": true
+    },
+    "identifier": "@onSurface",
+    "operator": "@operator",
+    "punctuation.special": "@operator",
+    "bracket": "@onSurface",
+    "bracket.lambda": {
+      "fg": "@onSurface",
+      "bold": true
+    }
+  }
+}

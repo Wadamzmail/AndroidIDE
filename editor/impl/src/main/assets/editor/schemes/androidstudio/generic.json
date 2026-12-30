@@ -1,0 +1,51 @@
+{
+  "types": [
+    "*"
+  ],
+  "styles": {
+    "comment": {
+      "fg": "@comment",
+      "italic": true
+    },
+    "keyword": {
+      "fg": "@keyword"
+    },
+    "string": {
+      "fg": "@string",
+      "completion": false,
+      "maybeHexColor": true
+    },
+    "escape": "@keyword",
+    "string.escape": "@keyword",
+    "number": "@number",
+    "boolean": "@keyword",
+    "constant": {
+      "fg": "@constant"
+    },
+    "constant.builtin": "@keyword",
+    "type": "@type",
+    "type.builtin": {
+      "fg": "@keyword"
+    },
+    "constructor": "@type",
+    "module": "@type",
+    "namespace": "@type",
+    "function": "@func.decl",
+    "function.call": "@func.call",
+    "function.method": "@func.call",
+    "function.builtin": {
+      "fg": "@keyword"
+    },
+    "variable": "@onSurface",
+    "variable.builtin": {
+      "fg": "@keyword"
+    },
+    "variable.parameter": "@variable",
+    "parameter": "@variable",
+    "property": "@field",
+    "field": "@field",
+    "attribute": "@attribute",
+    "label": "@attribute",
+    "operator": "@operator"
+  }
+}

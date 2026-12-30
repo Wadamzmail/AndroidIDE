@@ -1,0 +1,79 @@
+{
+  "types": [
+    "c",
+    "cpp",
+    "cc",
+    "cxx",
+    "c++",
+    "h",
+    "hpp",
+    "hh",
+    "hxx",
+    "h++",
+    "inl",
+    "ipp",
+    "tcc"
+  ],
+  "local.scopes": [
+    "scope"
+  ],
+  "local.scopes.members": [
+    "scope.members"
+  ],
+  "local.definitions": [
+    "definition.var",
+    "definition.field",
+    "definition.function",
+    "definition.parameter"
+  ],
+  "local.references": [
+    "reference"
+  ],
+  "styles": {
+    "variable": "@onSurface",
+    "constant": {
+      "fg": "@constant"
+    },
+    "keyword": {
+      "fg": "@keyword"
+    },
+    "operator": "@operator",
+    "delimiter": "@onSurface",
+    "string": {
+      "fg": "@string",
+      "completion": false,
+      "maybeHexColor": true
+    },
+    "number": "@number",
+    "property": "@field",
+    "label": "@keyword",
+    "type": "@type",
+    "function": "@func.call",
+    "function.special": {
+      "fg": "@attribute"
+    },
+    "comment": "@comment",
+    "variable.builtin": {
+      "fg": "@keyword"
+    },
+    "myinclude": {
+      "fg": "@json.key"
+    },
+    "include.path": {
+      "fg": "@primary"
+    },
+    "tombarckets": {
+      "fg": "@field"
+    },
+    "tomtypes": {
+      "fg": "@primary"
+    },
+    "scope.operator": {
+      "fg": "@operator"
+    },
+    "itypes": {
+      "fg": "@type"
+    },
+    "ibracket": "@onSurface"
+  }
+}
