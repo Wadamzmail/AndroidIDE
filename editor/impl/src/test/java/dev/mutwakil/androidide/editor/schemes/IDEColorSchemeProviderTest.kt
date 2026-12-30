@@ -6,6 +6,9 @@ import dev.mutwakil.androidide.utils.Environment
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.asCoroutineDispatcher
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -13,7 +16,9 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.util.concurrent.Executor
 import kotlin.concurrent.thread
 
 @RunWith(RobolectricTestRunner::class)
@@ -136,6 +141,30 @@ class IDEColorSchemeProviderTest {
 		IDEColorSchemeProvider.reloadIfUpdated()
 
 		assertThat(versions()).containsExactly("a", 2, "b", 1)
+	}
+
+	@Test
+	fun `a loaded scheme is delivered without a load even if it is replaced before`() {
+		mockkObject(EditorPreferences)
+		every { EditorPreferences.colorScheme } returns "a"
+		install("a", 1)
+		File(folder.root, "editor/schemes/a/a.json").writeText(EMPTY_SCHEME)
+		IDEColorSchemeProvider.init()
+		val scheme = IDEColorSchemeProvider.getColorSchemeForType(null)
+		val posted = ArrayDeque<Runnable>()
+		val main = Executor { posted.add(it) }.asCoroutineDispatcher()
+		var delivered: Any? = null
+
+		IDEColorSchemeProvider.readSchemeAsync(
+			RuntimeEnvironment.getApplication(),
+			CoroutineScope(main),
+			callbackContext = main,
+		) { delivered = it }
+		IDEColorSchemeProvider.destroy()
+		while (posted.isNotEmpty()) posted.removeFirst().run()
+
+		assertThat(scheme).isNotNull()
+		assertThat(delivered).isSameInstanceAs(scheme)
 	}
 
 	private companion object {

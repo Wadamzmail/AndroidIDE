@@ -56,8 +56,12 @@ object IDEColorSchemeProvider {
    */
   private val lock = Any()
 
-  private var isDefaultSchemeLoaded = false
-  private var isCurrentSchemeLoaded = false
+  /** The default and the current color scheme once they are loaded, for any thread to look at. */
+  @Volatile
+  private var loadedDefaultScheme: IDEColorScheme? = null
+
+  @Volatile
+  private var loadedCurrentScheme: IDEColorScheme? = null
 
   /**
    * The default color scheme.
@@ -65,15 +69,10 @@ object IDEColorSchemeProvider {
    * This property must not be accessed from the main thread as we may need to perform
    * I/O operations if the scheme isn't loaded yet.
    */
-  @Volatile
-  private var defaultScheme: IDEColorScheme? = null
-    get() {
-      return field ?: synchronized(lock) {
-        field ?: getColorScheme(EditorPreferences.DEFAULT_COLOR_SCHEME).also { scheme ->
-          field = scheme
-          isDefaultSchemeLoaded = scheme != null
-        }
-      }
+  private val defaultScheme: IDEColorScheme?
+    get() = loadedDefaultScheme ?: synchronized(lock) {
+      loadedDefaultScheme
+        ?: getColorScheme(EditorPreferences.DEFAULT_COLOR_SCHEME).also { loadedDefaultScheme = it }
     }
 
   /**
@@ -82,15 +81,10 @@ object IDEColorSchemeProvider {
    * This property must not be accessed from the main thread as we may need to perform
    * I/O operations if the scheme isn't loaded yet.
    */
-  @Volatile
-  private var currentScheme: IDEColorScheme? = null
-    get() {
-      return field ?: synchronized(lock) {
-        field ?: getColorScheme(EditorPreferences.colorScheme).also { scheme ->
-          field = scheme
-          isCurrentSchemeLoaded = scheme != null
-        }
-      }
+  private val currentScheme: IDEColorScheme?
+    get() = loadedCurrentScheme ?: synchronized(lock) {
+      loadedCurrentScheme
+        ?: getColorScheme(EditorPreferences.colorScheme).also { loadedCurrentScheme = it }
     }
 
   /**
@@ -218,20 +212,12 @@ object IDEColorSchemeProvider {
   ) {
 
     // If the scheme has already been loaded, do not bother to dispatch an IO coroutine
-    // simply invoke the callback on the requested context providing the already loaded scheme
-    val loadedScheme = if (isCurrentSchemeLoaded && (type == null || currentScheme?.getLanguageScheme(
-        type) != null)
-    ) {
-      currentScheme
-    } else if (isDefaultSchemeLoaded) {
-      defaultScheme
-    } else {
-      null
-    }
-
+    // simply invoke the callback on the requested context providing the already loaded scheme.
+    // That one is kept until then: to look it up again could load it on the main thread.
+    val loadedScheme = getLoadedSchemeForType(type)
     if (loadedScheme != null) {
       coroutineScope.launch(callbackContext) {
-        callback(readScheme(context, type))
+        callback(loadedScheme.variantFor(context))
       }
       return
     }
@@ -263,12 +249,19 @@ object IDEColorSchemeProvider {
       return null
     }
 
-    val dark = scheme.darkVariant
-    if (context.isSystemInDarkMode() && dark != null) {
-      return dark
-    }
+    return scheme.variantFor(context)
+  }
 
-    return scheme
+  private fun IDEColorScheme.variantFor(context: Context): IDEColorScheme {
+    return darkVariant?.takeIf { context.isSystemInDarkMode() } ?: this
+  }
+
+  /**
+   * What [getColorSchemeForType] returns for the [type] if that needs nothing to be loaded, or null.
+   */
+  private fun getLoadedSchemeForType(type: String?): IDEColorScheme? {
+    val current = loadedCurrentScheme ?: return null
+    return if (type == null || current.getLanguageScheme(type) != null) current else loadedDefaultScheme
   }
 
   /**
@@ -313,11 +306,8 @@ object IDEColorSchemeProvider {
   }
 
   private fun clearLoaded() {
-    this.currentScheme = null
-    this.isCurrentSchemeLoaded = false
-
-    this.defaultScheme = null
-    this.isDefaultSchemeLoaded = false
+    this.loadedCurrentScheme = null
+    this.loadedDefaultScheme = null
   }
 
   /**
@@ -327,8 +317,8 @@ object IDEColorSchemeProvider {
    */
   @WorkerThread
   fun reloadIfUpdated() {
-    val installed = readSchemes()
     synchronized(lock) {
+      val installed = readSchemes()
       if (installed.all { (key, scheme) -> schemes[key]?.version == scheme.version }) {
         return
       }
