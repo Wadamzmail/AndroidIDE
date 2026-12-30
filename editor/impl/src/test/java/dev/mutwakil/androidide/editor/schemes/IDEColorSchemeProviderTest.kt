@@ -208,6 +208,25 @@ class IDEColorSchemeProviderTest {
 		assertThat(delivered).isSameInstanceAs(dark)
 	}
 
+	@Test
+	fun `the default scheme comes with the app and supports what it falls back for`() {
+		// It is also used for the files that the chosen scheme does not support
+		val key = EditorPreferences.DEFAULT_COLOR_SCHEME
+		for (variant in listOf(key, "$key-dark")) {
+			File("src/main/assets/editor/schemes/$variant").copyRecursively(File(folder.root, "editor/schemes/$variant"))
+		}
+		mockkObject(EditorPreferences)
+		every { EditorPreferences.colorScheme } returns key
+		IDEColorSchemeProvider.init()
+
+		for (type in listOf("java", "kt", "kts", "xml", "json", "log", "c", "cpp", "h")) {
+			val scheme = IDEColorSchemeProvider.getColorSchemeForType(type)
+			for (variant in listOf(scheme, scheme?.darkVariant)) {
+				assertThat(variant?.languages).containsKey(type)
+			}
+		}
+	}
+
 	private companion object {
 		const val EMPTY_SCHEME = """{ "definitions": {}, "editor": {}, "languages": [] }"""
 	}

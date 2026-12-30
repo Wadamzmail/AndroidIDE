@@ -53,7 +53,7 @@ object EditorPreferences {
 
 	const val COLOR_SCHEME = "idepref_editor_colorScheme"
 	const val SYNTAX_ENGINE = "idepref_editor_syntaxEngine"
-	const val DEFAULT_COLOR_SCHEME = "default"
+	const val DEFAULT_COLOR_SCHEME = "androidstudio"
 
 	const val FONT_SIZE_MIN = 6f
 	const val FONT_SIZE_DEFAULT = 14f
