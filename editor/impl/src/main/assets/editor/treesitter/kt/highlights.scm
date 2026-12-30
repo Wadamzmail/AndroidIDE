@@ -1,264 +1,284 @@
-;;; Identifiers
+; The first pattern that matches a node colors it: one that starts further out, then one that is
+; higher in this file. A pattern that goes on after the node it colors matches later than one that
+; does not, so nothing here matches every identifier: those that no pattern colors are plain text.
+;
+; Color schemes may have a style for the start of a name only: "function.invocation" is the style of
+; "function.invocation.extension" where that has none.
 
-(simple_identifier) @identifier
+;;; Declarations. Those in locals.scm have the same shape there, which gives their uses this color.
 
-; `this` this keyword inside classes
-(this_expression) @variable.builtin
+(function_declaration
+	(simple_identifier) @function.declaration)
 
-; `super` keyword inside classes
-(super_expression) @variable.builtin
+(type_parameter
+	(type_identifier) @type.parameter)
+(type_constraint
+	(type_identifier) @type.parameter)
 
-(statements
-	  (property_declaration
-  	  	(variable_declaration
-  		  	(simple_identifier) @property.local)))
+(enum_entry
+	(simple_identifier) @constant.enum)
 
 (source_file
 	(property_declaration
 		(variable_declaration
 			(simple_identifier) @property.top_level)))
-
 (class_body
 	(property_declaration
 		(variable_declaration
 			(simple_identifier) @property.class)))
+(enum_class_body
+	(property_declaration
+		(variable_declaration
+			(simple_identifier) @property.class)))
+(statements
+	(property_declaration
+		(variable_declaration
+			(simple_identifier) @property.local)))
+(property_declaration
+	(multi_variable_declaration
+		(variable_declaration
+			(simple_identifier) @property.local)))
 
 (class_parameter
-	(simple_identifier) @property.class)
+	["val" "var"]
+	. (simple_identifier) @property.class)
+(class_parameter
+	. (simple_identifier) @parameter)
+(class_parameter
+	(modifiers)
+	. (simple_identifier) @parameter)
 
-; id_1.id_2.id_3: `id_2` and `id_3` are assumed as object properties
-(_
-	(navigation_suffix
-		(simple_identifier) @property.class))
+(parameter
+	(simple_identifier) @parameter)
+(parameter_with_optional_type
+	(simple_identifier) @parameter)
+(lambda_parameters
+	(variable_declaration
+		(simple_identifier) @parameter))
+(lambda_parameters
+	(multi_variable_declaration
+		(variable_declaration
+			(simple_identifier) @parameter)))
 
-; SCREAMING CASE identifiers are assumed to be constants
-((simple_identifier) @constant
-(#match? @constant "^[A-Z][A-Z0-9_]*$"))
-
-(_
-	(navigation_suffix
-		(simple_identifier) @constant
-		(#match? @constant "^[A-Z][A-Z0-9_]*$")))
-
-(enum_entry
-	(simple_identifier) @constant)
-
-(type_identifier) @type
-
-; '?' operator, replacement for Java @Nullable
-(nullable_type) @punctuation.special
-
-((type_identifier) @type.builtin
-	(#any-of? @type.builtin
-		"Byte"
-		"Short"
-		"Int"
-		"Long"
-		"UByte"
-		"UShort"
-		"UInt"
-		"ULong"
-		"Float"
-		"Double"
-		"Boolean"
-		"Char"
-		"String"
-		"Array"
-		"ByteArray"
-		"ShortArray"
-		"IntArray"
-		"LongArray"
-		"UByteArray"
-		"UShortArray"
-		"UIntArray"
-		"ULongArray"
-		"FloatArray"
-		"DoubleArray"
-		"BooleanArray"
-		"CharArray"
-		"Map"
-		"Set"
-		"List"
-		"EmptyMap"
-		"EmptySet"
-		"EmptyList"
-		"MutableMap"
-		"MutableSet"
-		"MutableList"
-))
+;;; Packages
 
 (package_header
-  "package" @keyword)
-
+	(identifier
+		(simple_identifier) @namespace))
 (import_header
-	"import" @keyword)
+	(identifier
+		(simple_identifier) @namespace))
 
-;;; Function definitions
+;;; Annotations
 
-(function_declaration
-	(simple_identifier) @function.declaration)
+(annotation "@" @attribute)
+(use_site_target) @attribute
+(annotation
+	(user_type
+		(type_identifier) @attribute))
+(annotation
+	(constructor_invocation
+		(user_type
+			(type_identifier) @attribute)))
 
-(getter
-	("get") @function.builtin)
-(setter
-	("set") @function.builtin)
+(file_annotation "@" @attribute)
+(file_annotation "file" @attribute)
+(file_annotation ":" @attribute)
+(file_annotation
+	(user_type
+		(type_identifier) @attribute))
+(file_annotation
+	(constructor_invocation
+		(user_type
+			(type_identifier) @attribute)))
 
-(primary_constructor
-  "constructor" @keyword
-  (class_parameter
-    (simple_identifier) @property.class
-    (_
-      (type_identifier) @type )))
+;;; What is left of a declaration in code that the grammar does not know
 
-(secondary_constructor
-	("constructor") @keyword)
+(ERROR
+	"fun"
+	. (simple_identifier) @function.declaration)
 
-(constructor_delegation_call
-	[ "this" "super" ] @keyword)
+;;; Calls
 
 (constructor_invocation
 	(user_type
 		(type_identifier) @constructor))
 
-(anonymous_initializer
-	("init") @function.invocation)
+(value_argument
+	. (simple_identifier) @parameter.named
+	. "=")
 
-(parameter
-	(simple_identifier) @parameter)
+; What a statement calls by a name in upper case is likely a composable: a new object would be unused
+(statements
+	(call_expression
+		. (simple_identifier) @function.invocation.composable
+		(#match? @function.invocation.composable "^[A-Z]")))
+(statements
+	(call_expression
+		. (call_expression ; Column(...) { }
+			. (simple_identifier) @function.invocation.composable)
+		(#match? @function.invocation.composable "^[A-Z]")))
 
-(parameter_with_optional_type
-	(simple_identifier) @parameter)
+(call_expression
+	. (simple_identifier) @function.invocation.constructor
+	(#match? @function.invocation.constructor "^[A-Z][A-Za-z0-9]*[a-z]"))
 
-; lambda parameters
-(lambda_literal
-	(lambda_parameters
-		(variable_declaration
-			(simple_identifier) @parameter)))
+; Functions of the standard library that are in no class
+(call_expression
+	. (simple_identifier) @function.invocation.package
+	(#any-of? @function.invocation.package
+		"TODO" "arrayListOf" "arrayOf" "arrayOfNulls" "assert" "booleanArrayOf" "buildList" "buildMap"
+		"buildSet" "buildString" "byteArrayOf" "charArrayOf" "check" "checkNotNull" "compareBy"
+		"compareByDescending" "compareValues" "compareValuesBy" "contextOf" "doubleArrayOf" "emptyArray"
+		"emptyList" "emptyMap" "emptySequence" "emptySet" "enumEntries" "enumValueOf" "enumValues" "error"
+		"floatArrayOf" "generateSequence" "hashMapOf" "hashSetOf" "intArrayOf" "iterator" "lazy" "lazyOf"
+		"linkedMapOf" "linkedSetOf" "listOf" "listOfNotNull" "longArrayOf" "mapOf" "maxOf" "measureTime"
+		"measureTimeMillis" "minOf" "mutableListOf" "mutableMapOf" "mutableSetOf" "print" "println"
+		"readLine" "readln" "readlnOrNull" "repeat" "require" "requireNotNull" "run" "runCatching"
+		"sequence" "sequenceOf" "setOf" "setOfNotNull" "shortArrayOf" "sortedMapOf" "sortedSetOf"
+		"suspendCoroutine" "synchronized" "thread" "typeOf" "ubyteArrayOf" "uintArrayOf" "ulongArrayOf"
+		"ushortArrayOf" "with"
+		; kotlinx.coroutines and Compose
+		"async" "awaitAll" "callbackFlow" "channelFlow" "coroutineScope" "delay" "derivedStateOf" "flow"
+		"flowOf" "launch" "mutableIntStateOf" "mutableStateListOf" "mutableStateMapOf" "mutableStateOf"
+		"runBlocking" "snapshotFlow" "supervisorScope" "withContext" "withTimeout" "withTimeoutOrNull" "yield"))
 
-;;; Function calls
+; Composables that return a value
+(call_expression
+	. (simple_identifier) @function.invocation.composable
+	(#match? @function.invocation.composable "^(remember([A-Z][A-Za-z0-9]*)?|animate[A-Z][A-Za-z0-9]*AsState|(string|painter|color|dimension|plural[sS]tring|integer|boolean)(Array)?Resource|produceState|hiltViewModel|viewModel|isSystemInDarkTheme)$"))
 
-; function()
 (call_expression
 	. (simple_identifier) @function.invocation)
 
-; ::function
-(callable_reference
-	. (simple_identifier) @function.invocation)
-
-; object.function() or object.property.function()
+; Extension functions of the standard library
 (call_expression
 	(navigation_expression
 		(navigation_suffix
-			(simple_identifier) @function.invocation) . ))
+			(simple_identifier) @function.invocation.extension) .)
+	(#any-of? @function.invocation.extension
+		"all" "also" "any" "appendLine" "apply" "asFlow" "asList" "asReversed" "asSequence" "asStateFlow"
+		"asSharedFlow" "associate" "associateBy" "associateWith" "average" "bufferedReader" "bufferedWriter"
+		"capitalize" "chunked" "coerceAtLeast" "coerceAtMost" "coerceIn" "collectAsState" "collectAsStateWithLifecycle"
+		"collectLatest" "commonPrefixWith" "contentEquals" "contentToString" "copyRecursively" "copyTo" "count"
+		"debounce" "decapitalize" "deleteRecursively" "distinct" "distinctBy" "distinctUntilChanged" "drop"
+		"dropLast" "dropLastWhile" "dropWhile" "elementAt" "elementAtOrElse" "elementAtOrNull" "endsWith" "filter"
+		"filterIndexed" "filterIsInstance" "filterKeys" "filterNot" "filterNotNull" "filterTo" "filterValues" "find"
+		"findLast" "first" "firstNotNullOf" "firstNotNullOfOrNull" "firstOrNull" "flatMap" "flatMapLatest" "flatMapTo"
+		"flatten" "flowOn" "fold" "foldIndexed" "forEach" "forEachIndexed" "forEachLine" "format" "fromHtml"
+		"getOrDefault" "getOrElse" "getOrNull" "getOrPut" "getOrThrow" "getValue" "groupBy" "groupingBy"
+		"ifBlank" "ifEmpty" "indexOfFirst" "indexOfLast" "intersect" "isBlank" "isDigit" "isLetter"
+		"isLetterOrDigit" "isLowerCase" "isNotBlank" "isNotEmpty" "isNullOrBlank" "isNullOrEmpty" "isUpperCase"
+		"isWhitespace" "joinToString" "last" "lastOrNull" "launchIn" "let" "lineSequence" "lines" "lowercase"
+		"map" "mapCatching" "mapIndexed" "mapIndexedNotNull" "mapKeys" "mapLatest" "mapNotNull" "mapNotNullTo" "mapTo"
+		"mapValues" "matches" "max" "maxBy" "maxByOrNull" "maxOf" "maxOfOrNull" "maxOrNull" "min" "minBy" "minByOrNull"
+		"minOf" "minOfOrNull" "minOrNull" "none" "onCompletion" "onEach" "onFailure" "onStart" "onSuccess" "orEmpty"
+		"padEnd" "padStart" "partition" "plus" "minus" "prependIndent" "random" "readBytes" "readLines" "readText"
+		"receiveAsFlow" "recover" "reduce" "removePrefix" "removeSuffix" "removeSurrounding" "replaceAfter" "replaceBefore"
+		"replaceFirst" "replaceFirstChar" "replaceIndent" "resolve" "reversed" "reversedArray" "run" "runCatching"
+		"shuffled" "single" "singleOrNull" "sliceArray" "slice" "sortBy" "sortByDescending" "sortDescending" "sortWith"
+		"sorted" "sortedArray" "sortedBy" "sortedByDescending" "sortedDescending" "sortedWith" "split" "splitToSequence"
+		"stateIn" "subtract" "sum" "sumBy" "sumOf" "substringAfter" "substringAfterLast" "substringBefore"
+		"substringBeforeLast" "take" "takeIf" "takeLast" "takeLastWhile" "takeUnless" "takeWhile" "toArray" "toBoolean"
+		"toBooleanArray" "toByteArray" "toCharArray" "toDoubleArray" "toDoubleOrNull" "toFloatArray" "toFloatOrNull"
+		"toHashSet" "toIntArray" "toIntOrNull" "toList" "toLongArray" "toLongOrNull" "toMap" "toMutableList" "toMutableMap"
+		"toMutableSet" "toPair" "toPath" "toRegex" "toSet" "toSortedMap" "toSortedSet" "toTypedArray" "toUri" "trim" "trimEnd"
+		"trimIndent" "trimMargin" "trimStart" "union" "unzip" "uppercase" "use" "useLines" "walk" "walkBottomUp"
+		"walkTopDown" "windowed" "withIndex" "writeBytes" "writeText" "zip" "zipWithNext"
+		; Modifiers of Compose
+		"align" "alpha" "animateContentSize" "aspectRatio" "background" "border" "clickable" "clip" "combinedClickable"
+		"defaultMinSize" "drawBehind" "fillMaxHeight" "fillMaxSize" "fillMaxWidth" "focusRequester" "graphicsLayer"
+		"height" "heightIn" "horizontalScroll" "imePadding" "matchParentSize" "navigationBarsPadding" "offset"
+		"onGloballyPositioned" "padding" "pointerInput" "requiredSize" "rotate" "scale" "shadow" "size" "sizeIn"
+		"statusBarsPadding" "systemBarsPadding" "testTag" "verticalScroll" "weight" "width" "widthIn" "wrapContentHeight"
+		"wrapContentSize" "wrapContentWidth" "zIndex"))
 
 (call_expression
-	. (simple_identifier) @function.builtin
-    (#any-of? @function.builtin
-		"arrayOf"
-		"arrayOfNulls"
-		"byteArrayOf"
-		"shortArrayOf"
-		"intArrayOf"
-		"longArrayOf"
-		"ubyteArrayOf"
-		"ushortArrayOf"
-		"uintArrayOf"
-		"ulongArrayOf"
-		"floatArrayOf"
-		"doubleArrayOf"
-		"booleanArrayOf"
-		"charArrayOf"
-		"emptyArray"
-		"mapOf"
-		"setOf"
-		"listOf"
-		"emptyMap"
-		"emptySet"
-		"emptyList"
-		"mutableMapOf"
-		"mutableSetOf"
-		"mutableListOf"
-		"print"
-		"println"
-		"error"
-		"TODO"
-		"run"
-		"runCatching"
-		"repeat"
-		"lazy"
-		"lazyOf"
-		"enumValues"
-		"enumValueOf"
-		"assert"
-		"check"
-		"checkNotNull"
-		"require"
-		"requireNotNull"
-		"with"
-		"suspend"
-		"synchronized"
-))
+	(navigation_expression
+		(navigation_suffix
+			(simple_identifier) @function.invocation.member) .))
 
-;;; Literals
+(infix_expression
+	(_)
+	. (simple_identifier) @function.invocation.extension
+	. (_)
+	(#not-match? @function.invocation.extension "^(abstract|annotation|as|break|by|catch|class|companion|const|constructor|continue|crossinline|do|else|enum|final|finally|for|fun|if|import|in|infix|init|inline|inner|interface|internal|is|lateinit|noinline|object|override|package|private|protected|public|reified|return|sealed|suspend|tailrec|throw|try|typealias|val|var|vararg|when|where|while)$"))
 
-[(line_comment) (multiline_comment)] @comment
+(callable_reference
+	"::"
+	(simple_identifier) @function.invocation.member)
+
+;;; Members
+
+; R.string.app_name: the class, then the field
+(navigation_expression
+	(simple_identifier) @_resources
+	(navigation_suffix
+		(simple_identifier) @type)
+	(#eq? @_resources "R"))
+(navigation_expression
+	(navigation_expression
+		(simple_identifier) @_resources
+		(navigation_suffix))
+	(navigation_suffix
+		(simple_identifier) @constant)
+	(#eq? @_resources "R"))
+
+(navigation_suffix
+	(simple_identifier) @constant
+	(#match? @constant "^[A-Z][A-Z0-9_]+$"))
+
+(navigation_suffix
+	(simple_identifier) @property.class.extension
+	(#any-of? @property.class.extension
+		"dp" "em" "extension" "indices" "javaClass" "lastIndex" "lifecycleScope" "nameWithoutExtension" "sp" "viewModelScope"))
+
+(navigation_suffix
+	(simple_identifier) @property.class)
+
+;;; Labels, before keywords, for the names after "this@" and "super@"
+
+(label) @label
+(this_expression
+	(type_identifier) @label)
+(super_expression
+	"super@"
+	(type_identifier) @label)
+
+;;; Comments
+
+((multiline_comment) @comment.documentation
+	(#match? @comment.documentation "^/[*][*][^/]"))
+
+[
+	(line_comment)
+	(multiline_comment)
+] @comment
 
 (shebang_line) @preproc
 
-(real_literal) @number
+;;; Literals
+
+[
+	(string_literal)
+	(character_literal)
+] @string
+
 [
 	(integer_literal)
 	(long_literal)
 	(hex_literal)
 	(bin_literal)
 	(unsigned_literal)
+	(real_literal)
 ] @number
 
 [
-	"null" ; should be highlighted the same as booleans
+	"null"
 	(boolean_literal)
 ] @constant.builtin
 
-(character_literal) @string
-
-(string_literal) @string
-
-; There are 3 ways to define a regex
-;    - "[abc]?".toRegex()
-(call_expression
-	(navigation_expression
-		((string_literal) @string.regex)
-		(navigation_suffix
-			((simple_identifier) @_function
-			(#eq? @_function "toRegex")))))
-
-;    - Regex("[abc]?")
-(call_expression
-	((simple_identifier) @_function
-	(#eq? @_function "Regex"))
-	(call_suffix
-		(value_arguments
-			(value_argument
-				(string_literal) @string.regex))))
-
-;    - Regex.fromLiteral("[abc]?")
-(call_expression
-	(navigation_expression
-		((simple_identifier) @_class
-		(#eq? @_class "Regex"))
-		(navigation_suffix
-			((simple_identifier) @_function
-			(#eq? @_function "fromLiteral"))))
-	(call_suffix
-		(value_arguments
-			(value_argument
-				(string_literal) @string.regex))))
-
 ;;; Keywords
-
-(type_alias "typealias" @keyword)
-
-(companion_object "companion" @keyword)
 
 [
 	(class_modifier)
@@ -274,99 +294,130 @@
 ] @type.qualifier
 
 [
+	"this"
+	"this@"
+	"super"
+	"super@"
+] @variable.builtin
+
+[
+	"as"
+	"as?"
+	"break"
+	"break@"
+	"by"
+	"catch"
+	"class"
+	"companion"
+	"constructor"
+	"continue"
+	"continue@"
+	"do"
+	"dynamic"
+	"else"
+	"enum"
+	"field"
+	"finally"
+	"for"
+	"fun"
+	"get"
+	"if"
+	"import"
+	"in"
+	"!in"
+	"!is"
+	"init"
+	"interface"
+	"is"
+	"object"
+	"package"
+	"return"
+	"return@"
+	"set"
+	"suspend"
+	"throw"
+	"try"
+	"typealias"
 	"val"
 	"var"
-	"enum"
-	"class"
-	"object"
-	"interface"
-	"fun"
-;	"typeof" ; NOTE: It is reserved for future use
-  "fun"
-	"for"
-	"do"
+	"when"
+	"where"
 	"while"
-	"try"
-  "catch"
-  "throw"
-  "finally"
-  "if"
-  "else"
-  "when"
-  "return"
-  "continue"
-  "break"
 ] @keyword
 
-(label) @label
+;;; Operators and punctuation
 
-(annotation
-	"@" @attribute (use_site_target)? @attribute)
-(annotation
-	(user_type
-		(type_identifier) @attribute))
-(annotation
-	(constructor_invocation
-		(user_type
-			(type_identifier) @attribute)))
-
-(file_annotation
-	"@" @attribute "file" @attribute ":" @attribute)
-(file_annotation
-	(user_type
-		(type_identifier) @attribute))
-(file_annotation
-	(constructor_invocation
-		(user_type
-			(type_identifier) @attribute)))
-
-;;; Operators & Punctuation
+(lambda_literal ["{" "}" "->"] @bracket.lambda)
 
 [
 	"!"
+	"!!"
 	"!="
 	"!=="
+	"%"
+	"%="
+	"&"
+	"&&"
+	"*"
+	"*="
+	"+"
+	"++"
+	"+="
+	","
+	"-"
+	"--"
+	"-="
+	"->"
+	"."
+	".."
+	"/"
+	"/="
+	":"
+	"::"
+	";"
+	"<"
+	"<="
 	"="
 	"=="
 	"==="
 	">"
 	">="
-	"<"
-	"<="
-	"||"
-	"&&"
-	"+"
-	"++"
-	"+="
-	"-"
-	"--"
-	"-="
-	"*"
-	"*="
-	"/"
-	"/="
-	"%"
-	"%="
 	"?."
 	"?:"
-	"!!"
-	"is"
-	"!is"
-	"in"
-	"!in"
-	"as"
-	"as?"
-	".."
-	"->"
-	"."
-	","
-	";"
-	":"
-	"::"
+	"||"
 ] @operator
 
 [
-  "(" ")"
-  "[" "]"
-  "{" "}"
+	"("
+	")"
+	"["
+	"]"
+	"{"
+	"}"
 ] @bracket
+
+;;; Names
+
+; Code that the grammar does not know has keywords parsed as names. The soft ones that are common as
+; names, like "data" and "value", are not here.
+((simple_identifier) @keyword
+	(#any-of? @keyword
+		"abstract" "annotation" "as" "break" "by" "catch" "class" "companion" "const" "constructor"
+		"continue" "crossinline" "do" "else" "enum" "final" "finally" "for" "fun" "if" "import" "in"
+		"infix" "init" "inline" "inner" "interface" "internal" "is" "lateinit" "noinline" "object"
+		"override" "package" "private" "protected" "public" "reified" "return" "sealed" "suspend"
+		"tailrec" "throw" "try" "typealias" "val" "var" "vararg" "when" "where" "while"))
+
+; The parameter of a lambda without one, and the value behind a property
+((simple_identifier) @variable.implicit
+	(#any-of? @variable.implicit "it" "field"))
+((interpolated_identifier) @variable.implicit
+	(#any-of? @variable.implicit "it" "field"))
+
+; Names in SCREAMING CASE are likely constants
+((simple_identifier) @constant
+	(#match? @constant "^[A-Z][A-Z0-9_]+$"))
+((interpolated_identifier) @constant
+	(#match? @constant "^[A-Z][A-Z0-9_]+$"))
+
+(type_identifier) @type

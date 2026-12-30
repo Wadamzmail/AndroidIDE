@@ -1,0 +1,36 @@
+{
+  "types": [
+    "xml"
+  ],
+  "styles": {
+    "xml_decl": {
+      "fg": "@operator"
+    },
+    "element.tag": {
+      "fg": "@xml.tag"
+    },
+    "ns_declarator": {
+      "fg": "@keyword"
+    },
+    "xml.ref": {
+      "fg": "@xml.ref",
+      "italic": true
+    },
+    "comment": "@comment",
+    "operator": "@operator",
+    "cdata.start": "@xml.tag",
+    "cdata.end": "@xml.tag",
+    "cdata": "@onSurface",
+    "xmlns.prefix": "@ns_prefix",
+    "attr.prefix": "@ns_prefix",
+    "attr.name": "@onSurface",
+    "attr.value": {
+      "fg": "@string",
+      "maybeHexColor": true
+    },
+    "text": {
+      "fg": "@onSurface",
+      "maybeHexColor": true
+    }
+  }
+}

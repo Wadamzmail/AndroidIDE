@@ -1,0 +1,58 @@
+{
+  "types": [
+    "java"
+  ],
+  "local.scopes": [
+    "scope"
+  ],
+  "local.scopes.members": [
+    "scope.members"
+  ],
+  "local.definitions": [
+    "definition.var",
+    "definition.field"
+  ],
+  "local.references": [
+    "reference"
+  ],
+  "styles": {
+    "comment": {
+      "fg": "@comment",
+      "italic": true
+    },
+    "keyword": {
+      "fg": "@keyword"
+    },
+    "string": {
+      "fg": "@string",
+      "completion": false,
+      "maybeHexColor": true
+    },
+    "variable.builtin": {
+      "fg": "@keyword"
+    },
+    "function.builtin": {
+      "fg": "@keyword"
+    },
+    "type.builtin": {
+      "fg": "@keyword"
+    },
+    "constant": {
+      "fg": "@constant",
+      "italic": true
+    },
+    "number": "@number",
+    "variable": "@onSurface",
+    "constant.builtin": "@keyword",
+    "type": "@type",
+    "attribute": "@attribute",
+    "function.declaration": "@func.decl",
+    "function.invocation": "@func.call",
+    "variable.field": "@field",
+    "operator": "@operator",
+    "package.decl": "@java.package",
+    "import.package": "@java.package",
+    "import.type": "@type",
+    "import.member": "@field"
+  }
+}
