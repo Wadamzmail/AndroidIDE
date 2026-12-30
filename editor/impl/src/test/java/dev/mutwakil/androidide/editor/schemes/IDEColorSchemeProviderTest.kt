@@ -2,6 +2,7 @@ package dev.mutwakil.androidide.editor.schemes
 
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.preferences.internal.EditorPreferences
+import dev.mutwakil.androidide.syntax.colorschemes.SchemeAndroidIDE
 import dev.mutwakil.androidide.utils.Environment
 import io.mockk.every
 import io.mockk.mockkObject
@@ -17,6 +18,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.io.File
 import java.util.concurrent.Executor
 import kotlin.concurrent.thread
@@ -143,28 +145,67 @@ class IDEColorSchemeProviderTest {
 		assertThat(versions()).containsExactly("a", 2, "b", 1)
 	}
 
-	@Test
-	fun `a loaded scheme is delivered without a load even if it is replaced before`() {
-		mockkObject(EditorPreferences)
-		every { EditorPreferences.colorScheme } returns "a"
-		install("a", 1)
-		File(folder.root, "editor/schemes/a/a.json").writeText(EMPTY_SCHEME)
-		IDEColorSchemeProvider.init()
-		val scheme = IDEColorSchemeProvider.getColorSchemeForType(null)
+	/** What a read that finds the scheme "a" loaded delivers if [change] happens before it does. */
+	private fun deliveredAfter(change: () -> Unit): SchemeAndroidIDE? {
 		val posted = ArrayDeque<Runnable>()
 		val main = Executor { posted.add(it) }.asCoroutineDispatcher()
-		var delivered: Any? = null
+		var delivered: SchemeAndroidIDE? = null
 
 		IDEColorSchemeProvider.readSchemeAsync(
 			RuntimeEnvironment.getApplication(),
 			CoroutineScope(main),
 			callbackContext = main,
 		) { delivered = it }
-		IDEColorSchemeProvider.destroy()
+		change()
 		while (posted.isNotEmpty()) posted.removeFirst().run()
+		return delivered
+	}
+
+	private fun installLoadable(
+		key: String,
+		version: Int,
+	) {
+		install(key, version)
+		File(folder.root, "editor/schemes/$key/$key.json").writeText(EMPTY_SCHEME)
+	}
+
+	private fun useSchemeA() {
+		mockkObject(EditorPreferences)
+		every { EditorPreferences.colorScheme } returns "a"
+	}
+
+	@Test
+	fun `a loaded scheme is delivered without a load even if it is replaced before`() {
+		useSchemeA()
+		installLoadable("a", 1)
+		IDEColorSchemeProvider.init()
+		val scheme = IDEColorSchemeProvider.getColorSchemeForType(null)
+
+		val delivered = deliveredAfter { IDEColorSchemeProvider.destroy() }
 
 		assertThat(scheme).isNotNull()
 		assertThat(delivered).isSameInstanceAs(scheme)
+	}
+
+	@Test
+	@Config(qualifiers = "night")
+	fun `the dark variant that is delivered is the loaded one even if another replaces it before`() {
+		useSchemeA()
+		installLoadable("a", 1)
+		installLoadable("a-dark", 1)
+		IDEColorSchemeProvider.init()
+		val dark = IDEColorSchemeProvider.getColorSchemeForType(null)?.darkVariant
+
+		val delivered =
+			deliveredAfter {
+				// The scheme itself cannot be read now, so it stays and gets the new variant
+				File(folder.root, "editor/schemes/a/scheme.prop").delete()
+				installLoadable("a-dark", 2)
+				IDEColorSchemeProvider.reloadIfUpdated()
+			}
+
+		assertThat(dark).isNotNull()
+		assertThat(delivered).isSameInstanceAs(dark)
 	}
 
 	private companion object {

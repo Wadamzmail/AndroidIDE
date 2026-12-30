@@ -56,12 +56,22 @@ object IDEColorSchemeProvider {
    */
   private val lock = Any()
 
+  /**
+   * A loaded color scheme with the dark variant that was loaded with it. A [reload] can link another
+   * variant to the [scheme], which is not loaded yet.
+   */
+  private class LoadedScheme(val scheme: IDEColorScheme, private val dark: IDEColorScheme?) {
+    fun variantFor(context: Context) = dark?.takeIf { context.isSystemInDarkMode() } ?: scheme
+
+    fun supports(type: String?) = type == null || scheme.getLanguageScheme(type) != null
+  }
+
   /** The default and the current color scheme once they are loaded, for any thread to look at. */
   @Volatile
-  private var loadedDefaultScheme: IDEColorScheme? = null
+  private var loadedDefaultScheme: LoadedScheme? = null
 
   @Volatile
-  private var loadedCurrentScheme: IDEColorScheme? = null
+  private var loadedCurrentScheme: LoadedScheme? = null
 
   /**
    * The default color scheme.
@@ -69,7 +79,7 @@ object IDEColorSchemeProvider {
    * This property must not be accessed from the main thread as we may need to perform
    * I/O operations if the scheme isn't loaded yet.
    */
-  private val defaultScheme: IDEColorScheme?
+  private val defaultScheme: LoadedScheme?
     get() = loadedDefaultScheme ?: synchronized(lock) {
       loadedDefaultScheme
         ?: getColorScheme(EditorPreferences.DEFAULT_COLOR_SCHEME).also { loadedDefaultScheme = it }
@@ -81,7 +91,7 @@ object IDEColorSchemeProvider {
    * This property must not be accessed from the main thread as we may need to perform
    * I/O operations if the scheme isn't loaded yet.
    */
-  private val currentScheme: IDEColorScheme?
+  private val currentScheme: LoadedScheme?
     get() = loadedCurrentScheme ?: synchronized(lock) {
       loadedCurrentScheme
         ?: getColorScheme(EditorPreferences.colorScheme).also { loadedCurrentScheme = it }
@@ -92,8 +102,10 @@ object IDEColorSchemeProvider {
    * from file system if the scheme isn't loaded yet.
    */
   @WorkerThread
-  private fun getColorScheme(name: String): IDEColorScheme? {
-    return schemes[name]?.also(this::loadColorScheme)
+  private fun getColorScheme(name: String): LoadedScheme? {
+    val scheme = schemes[name] ?: return null
+    loadColorScheme(scheme)
+    return LoadedScheme(scheme, scheme.darkVariant)
   }
 
   /**
@@ -214,7 +226,7 @@ object IDEColorSchemeProvider {
     // If the scheme has already been loaded, do not bother to dispatch an IO coroutine
     // simply invoke the callback on the requested context providing the already loaded scheme.
     // That one is kept until then: to look it up again could load it on the main thread.
-    val loadedScheme = getLoadedSchemeForType(type)
+    val loadedScheme = peekLoadedSchemeForType(type)
     if (loadedScheme != null) {
       coroutineScope.launch(callbackContext) {
         callback(loadedScheme.variantFor(context))
@@ -243,7 +255,7 @@ object IDEColorSchemeProvider {
     context: Context,
     type: String? = null
   ): SchemeAndroidIDE? {
-    val scheme = getColorSchemeForType(type)
+    val scheme = getLoadedSchemeForType(type)
     if (scheme == null) {
       log.error("Failed to read color scheme")
       return null
@@ -252,16 +264,10 @@ object IDEColorSchemeProvider {
     return scheme.variantFor(context)
   }
 
-  private fun IDEColorScheme.variantFor(context: Context): IDEColorScheme {
-    return darkVariant?.takeIf { context.isSystemInDarkMode() } ?: this
-  }
-
-  /**
-   * What [getColorSchemeForType] returns for the [type] if that needs nothing to be loaded, or null.
-   */
-  private fun getLoadedSchemeForType(type: String?): IDEColorScheme? {
+  /** The scheme for the [type] if nothing has to be loaded to tell which it is, or null. */
+  private fun peekLoadedSchemeForType(type: String?): LoadedScheme? {
     val current = loadedCurrentScheme ?: return null
-    return if (type == null || current.getLanguageScheme(type) != null) current else loadedDefaultScheme
+    return if (current.supports(type)) current else loadedDefaultScheme
   }
 
   /**
@@ -269,20 +275,19 @@ object IDEColorSchemeProvider {
    * support the given file type, the [default color scheme][defaultScheme] is returned.
    */
   @WorkerThread
-  fun getColorSchemeForType(type: String?): IDEColorScheme? {
-    if (type == null) {
-      return currentScheme
+  fun getColorSchemeForType(type: String?): IDEColorScheme? = getLoadedSchemeForType(type)?.scheme
+
+  private fun getLoadedSchemeForType(type: String?): LoadedScheme? {
+    val current = currentScheme
+    if (type == null || current?.supports(type) == true) {
+      return current
     }
 
-    return currentScheme?.let { scheme ->
-      return@let if (scheme.getLanguageScheme(type) == null) {
-        log.warn("Color scheme '{}' does not support '{}'", scheme.name, type)
-        log.warn("Falling back to default color scheme")
-        null
-      } else {
-        scheme
-      }
-    } ?: defaultScheme
+    if (current != null) {
+      log.warn("Color scheme '{}' does not support '{}'", current.scheme.name, type)
+      log.warn("Falling back to default color scheme")
+    }
+    return defaultScheme
   }
 
   /**
