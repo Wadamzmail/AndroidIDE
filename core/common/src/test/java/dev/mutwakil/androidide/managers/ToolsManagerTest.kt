@@ -24,31 +24,55 @@ class ToolsManagerTest {
 		assertThat(ToolsManager.isOlderThanInstall(File(temp.root, "missing.jar"), 0L)).isTrue()
 	}
 
+	private fun scheme(
+		path: String,
+		version: Int,
+		java: String,
+	) = File(temp.root, path).apply {
+		mkdirs()
+		File(this, "scheme.prop").writeText("scheme.version=$version\n")
+		File(this, "java.json").writeText(java)
+	}
+
+	private fun java(path: String) = File(temp.root, "$path/java.json").readText()
+
 	@Test
-	fun `a color scheme is copied before a newer version replaces it`() {
-		val schemes = temp.newFolder("editor", "schemes")
-		val scheme = File(schemes, "dracula").apply { mkdirs() }
-		File(scheme, "scheme.prop").writeText("scheme.version=15\n")
-		File(scheme, "java.json").writeText("edited")
+	fun `a color scheme that is replaced is kept in the backups`() {
+		val installed = scheme("editor/schemes/dracula", 15, "edited")
 
-		assertThat(ToolsManager.backupScheme(scheme)).isTrue()
+		assertThat(ToolsManager.installScheme(scheme("editor/schemes-staged/dracula", 16, "new"), installed)).isTrue()
 
-		assertThat(File(temp.root, "editor/schemes-backup/dracula-15/java.json").readText()).isEqualTo("edited")
-		assertThat(schemes.list()).asList().containsExactly("dracula")
-		assertThat(File(scheme, "java.json").readText()).isEqualTo("edited")
-
-		// The app stopped after it replaced one of the files
-		File(scheme, "java.json").writeText("new")
-		assertThat(ToolsManager.backupScheme(scheme)).isTrue()
-		assertThat(File(temp.root, "editor/schemes-backup/dracula-15/java.json").readText()).isEqualTo("edited")
+		assertThat(java("editor/schemes/dracula")).isEqualTo("new")
+		assertThat(java("editor/schemes-backup/dracula-15")).isEqualTo("edited")
+		assertThat(File(temp.root, "editor/schemes").list()).asList().containsExactly("dracula")
 	}
 
 	@Test
-	fun `a color scheme that cannot be copied is not replaced`() {
-		val scheme = temp.newFolder("editor", "schemes", "dracula")
-		File(scheme, "scheme.prop").writeText("scheme.version=15\n")
+	fun `a backup of the same version is not overwritten`() {
+		val installed = scheme("editor/schemes/dracula", 15, "edited again")
+		scheme("editor/schemes-backup/dracula-15", 15, "edited")
+
+		ToolsManager.installScheme(scheme("editor/schemes-staged/dracula", 16, "new"), installed)
+
+		assertThat(java("editor/schemes-backup/dracula-15")).isEqualTo("edited")
+		assertThat(java("editor/schemes-backup/dracula-15-2")).isEqualTo("edited again")
+	}
+
+	@Test
+	fun `a color scheme is installed where there is none`() {
+		val installed = File(temp.root, "editor/schemes/dracula")
+
+		assertThat(ToolsManager.installScheme(scheme("editor/schemes-staged/dracula", 16, "new"), installed)).isTrue()
+		assertThat(java("editor/schemes/dracula")).isEqualTo("new")
+		assertThat(File(temp.root, "editor/schemes-backup").exists()).isFalse()
+	}
+
+	@Test
+	fun `a color scheme that cannot be kept is not replaced`() {
+		val installed = scheme("editor/schemes/dracula", 15, "edited")
 		File(temp.root, "editor/schemes-backup").writeText("not a directory")
 
-		assertThat(ToolsManager.backupScheme(scheme)).isFalse()
+		assertThat(ToolsManager.installScheme(scheme("editor/schemes-staged/dracula", 16, "new"), installed)).isFalse()
+		assertThat(java("editor/schemes/dracula")).isEqualTo("edited")
 	}
 }

@@ -26,9 +26,13 @@
     },
     "comment.documentation": {
       "fg": "@kt.doc",
-      "italic": true,
-      "docTag": "@java.doc.tag",
-      "docTagValue": "@java.doc.tag.value"
+      "italic": true
+    },
+    "comment.documentation.tag": {
+      "fg": "@java.doc.tag"
+    },
+    "comment.documentation.tag.value": {
+      "fg": "@java.doc.tag.value"
     },
     "keyword": {
       "fg": "@keyword"

@@ -23,10 +23,14 @@
     "comment": "@comment",
     "comment.documentation": {
       "fg": "@kt.doc",
-      "italic": true,
-      "docTag": "@java.doc.tag",
-      "docTagValue": "@java.doc.tag.value"
+      "italic": true
     },
+  "styles.tag": {
+    "fg": "@java.doc.tag"
+  },
+  "styles.tag.value": {
+    "fg": "@java.doc.tag.value"
+  },
     "keyword": {
       "fg": "@keyword"
     },

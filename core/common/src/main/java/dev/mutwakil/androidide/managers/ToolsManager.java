@@ -44,7 +44,6 @@ import java.util.concurrent.CompletableFuture;
 
 import kotlin.io.ConstantsKt;
 import kotlin.io.FilesKt;
-import kotlin.io.OnErrorAction;
 
 public class ToolsManager {
 
@@ -105,15 +104,11 @@ public class ToolsManager {
         }
 
         final File schemeDir = new File(dir, asset);
-        if (schemeDir.exists()) {
-          if (!backupScheme(schemeDir)) {
-            // Tried again at the next start
-            continue;
-          }
-          schemeDir.delete();
+        final var staged = new File(dir.getParentFile(), "schemes-staged/" + asset);
+        FilesKt.deleteRecursively(staged);
+        if (ResourceUtils.copyFileFromAssets(defPath + "/" + asset, staged.getAbsolutePath())) {
+          installScheme(staged, schemeDir);
         }
-
-        ResourceUtils.copyFileFromAssets(defPath + "/" + asset, schemeDir.getAbsolutePath());
       }
     } catch (IOException e) {
       LOG.error("Failed to extract color schemes", e);
@@ -121,42 +116,46 @@ public class ToolsManager {
   }
 
   /**
-   * Copies a color scheme to <code>schemes-backup/name-version</code>, next to the directory of the
-   * schemes. It may have been edited, and a newer version is about to replace it.
+   * Puts the color scheme <code>staged</code> in place of <code>schemeDir</code>. The one that was there may
+   * have been edited, so it is moved to <code>schemes-backup/name-version</code>, next to the directory of
+   * the schemes. Directories are only moved, so there is never a part of a scheme in either place.
    *
-   * <p>A copy that is there already is kept. It is from an extraction that was interrupted, which can
-   * have replaced some of the files since.
-   *
-   * @return Whether there is a complete copy.
+   * @return Whether the scheme was replaced. If not, that is tried again at the next start.
    */
   @VisibleForTesting
-  static boolean backupScheme(final File schemeDir) {
+  static boolean installScheme(final File staged, final File schemeDir) {
+    final var parent = schemeDir.getParentFile();
+    if (schemeDir.exists()) {
+      final var backups = new File(parent.getParentFile(), "schemes-backup");
+      final var name = schemeDir.getName() + "-" + versionOf(schemeDir);
+      var backup = new File(backups, name);
+      for (int i = 2; backup.exists(); i++) {
+        backup = new File(backups, name + "-" + i);
+      }
+
+      backups.mkdirs();
+      if (!schemeDir.renameTo(backup)) {
+        LOG.warn("Failed to back up color scheme '{}' to '{}'", schemeDir, backup);
+        return false;
+      }
+    }
+
+    parent.mkdirs();
+    if (!staged.renameTo(schemeDir)) {
+      LOG.warn("Failed to move color scheme '{}' to '{}'", staged, schemeDir);
+      return false;
+    }
+    return true;
+  }
+
+  private static String versionOf(final File schemeDir) {
     final var props = new Properties();
     try (final var reader = new FileReader(new File(schemeDir, "scheme.prop"))) {
       props.load(reader);
     } catch (IOException | IllegalArgumentException e) {
       LOG.warn("Failed to read the version of color scheme '{}'", schemeDir, e);
     }
-
-    final var name = schemeDir.getName() + "-" + props.getProperty("scheme.version", "0");
-    final var backup = new File(new File(schemeDir.getParentFile().getParentFile(), "schemes-backup"), name);
-    if (backup.exists()) {
-      return true;
-    }
-
-    final var partial = new File(backup.getParentFile(), name + ".partial");
-    try {
-      FilesKt.deleteRecursively(partial);
-      final var copied = FilesKt.copyRecursively(schemeDir, partial, true, (file, err) -> {
-        LOG.warn("Failed to back up '{}' to '{}'", file, partial, err);
-        return OnErrorAction.TERMINATE;
-      });
-      return copied && partial.renameTo(backup);
-    } catch (Exception err) {
-      // An IOException, which Kotlin does not declare
-      LOG.warn("Failed to back up color scheme '{}'", schemeDir, err);
-      return false;
-    }
+    return props.getProperty("scheme.version", "0");
   }
 
   private static boolean shouldExtractScheme(final BaseApplication app, final File dir,

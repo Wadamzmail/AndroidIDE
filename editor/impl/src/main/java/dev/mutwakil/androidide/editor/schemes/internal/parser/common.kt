@@ -133,8 +133,8 @@ while (reader.hasNext()) {
 	"maybeHexColor" -> def.maybeHexColor = reader.nextBoolean()
 	"underlineSourceLocation" -> def.underlineSourceLocation = reader.nextBoolean()
 	"escape" -> def.escape = parseColorValue(reader.nextString())
-	"docTag" -> def.docTag = parseColorValue(reader.nextString())
-	"docTagValue" -> def.docTagValue = parseColorValue(reader.nextString())
+	// Of a newer version, as when the app was downgraded
+	else -> reader.skipValue()
 	}
 }
 if (def.fg == 0) {

@@ -62,18 +62,23 @@ class TreeSitterSpanFactory(
 		private val DOC_INLINE_TAG_REGEX =
 			"""\{(@\w+)(?:(?<=@link|@linkplain|@value)\s+([\w.$#]+))?""".toRegex()
 
-		/** The parts of [text] that have a color of their own in [style], in order, with those colors. */
+		/**
+		 * The parts of [text] that have a color of their own, in order, with those colors: escape sequences, the
+		 * tags of a documentation comment, and the names after those. A color of 0 leaves them as the text around.
+		 */
 		internal fun coloredParts(
-			style: StyleDef,
 			text: CharSequence,
+			escape: Int = 0,
+			docTag: Int = 0,
+			docTagValue: Int = 0,
 		): List<Pair<IntRange, Int>> {
 			val parts = mutableListOf<Pair<IntRange, Int>>()
-			if (style.escape != 0) ESCAPE_REGEX.findAll(text).mapTo(parts) { it.range to style.escape }
-			if (style.docTag != 0 || style.docTagValue != 0) {
+			if (escape != 0) ESCAPE_REGEX.findAll(text).mapTo(parts) { it.range to escape }
+			if (docTag != 0 || docTagValue != 0) {
 				val tags = listOfNotNull(DOC_TAG_REGEX.find(text)) + DOC_INLINE_TAG_REGEX.findAll(text)
 				for (tag in tags) {
-					if (style.docTag != 0) parts += tag.groups[1]!!.range to style.docTag
-					tag.groups[2]?.takeIf { style.docTagValue != 0 }?.let { parts += it.range to style.docTagValue }
+					if (docTag != 0) parts += tag.groups[1]!!.range to docTag
+					tag.groups[2]?.takeIf { docTagValue != 0 }?.let { parts += it.range to docTagValue }
 				}
 			}
 			return parts.sortedBy { it.first.first }
@@ -94,7 +99,8 @@ class TreeSitterSpanFactory(
 	): List<Span> {
 		val plain = super.createSpans(capture, column, spanStyle, text)
 		if (text.isEmpty()) return plain
-		val styleDef = langScheme?.getStyles()?.get(query?.getCaptureNameForId(capture.index)) ?: return plain
+		val name = query?.getCaptureNameForId(capture.index) ?: return plain
+		val styleDef = langScheme?.getStyles()?.get(name) ?: return plain
 
 		if (styleDef.underlineSourceLocation) {
 			val range =
@@ -148,7 +154,7 @@ class TreeSitterSpanFactory(
 		}
 
 		if (spans.isEmpty()) {
-			return partSpans(styleDef, column, spanStyle, text).ifEmpty { plain }
+			return partSpans(name, styleDef, column, spanStyle, text).ifEmpty { plain }
 		}
 
 		// make sure that the default style is used for unmatched regions
@@ -165,6 +171,7 @@ class TreeSitterSpanFactory(
 
 	/** Spans for all of [text], or none if no part of it has a color of its own. */
 	private fun partSpans(
+		name: String,
 		styleDef: StyleDef,
 		column: Int,
 		spanStyle: Long,
@@ -172,7 +179,15 @@ class TreeSitterSpanFactory(
 	): List<Span> {
 		val spans = mutableListOf<Span>()
 		var end = 0
-		for ((range, color) in coloredParts(styleDef, text)) {
+		val styles = langScheme?.getStyles().orEmpty()
+		val parts =
+			coloredParts(
+				text,
+				escape = styleDef.escape,
+				docTag = styles["$name.tag"]?.fg ?: 0,
+				docTagValue = styles["$name.tag.value"]?.fg ?: 0,
+			)
+		for ((range, color) in parts) {
 			if (range.first > end) spans.add(SpanFactory.obtain(column + end, spanStyle))
 			spans.add(SpanFactory.obtain(column + range.first, styleDef.makeStyle(color)))
 			end = range.last + 1

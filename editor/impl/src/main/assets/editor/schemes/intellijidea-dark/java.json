@@ -26,8 +26,10 @@
     },
     "comment.documentation": {
       "fg": "@comment",
-      "italic": true,
-      "docTag": "@attribute"
+      "italic": true
+    },
+    "comment.documentation.tag": {
+      "fg": "@attribute"
     },
     "keyword": {
       "fg": "@keyword",
