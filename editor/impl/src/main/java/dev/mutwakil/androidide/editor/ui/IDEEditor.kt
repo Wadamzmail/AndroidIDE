@@ -147,6 +147,9 @@ open class IDEEditor @JvmOverloads constructor(
 	/** The name whose documentation the mouse opened; null when the user asked for it by other means. */
 	private var pointerName: Pair<Int, Int>? = null
 	private var fileVersion = AtomicInteger(0)
+
+	/** Counts the calls of [setupLanguage], as only what the last one asked for is to be applied. */
+	private val languageRequest = AtomicInteger(0)
 	private val documentChangeMutex = Mutex()
 
 	/** Hands the newest edit, and with it the whole current text, to the language servers. */
@@ -955,6 +958,7 @@ open class IDEEditor @JvmOverloads constructor(
 			return
 		}
 
+		val request = languageRequest.incrementAndGet()
 		createLanguage(file) { language ->
 			val extension = file.extension
 			if (language is TreeSitterLanguage) {
@@ -962,13 +966,17 @@ open class IDEEditor @JvmOverloads constructor(
 					context = context, coroutineScope = editorScope,
 					type = extension
 				) { scheme ->
-					applyTreeSitterLang(language, extension, scheme)
+					if (request == languageRequest.get()) {
+						applyTreeSitterLang(language, extension, scheme)
+					} else {
+						language.destroy()
+					}
 				}
 			} else {
 				setEditorLanguage(language)
 				// The background and the like come from the scheme for every file
 				IDEColorSchemeProvider.readSchemeAsync(context = context, coroutineScope = editorScope) { scheme ->
-					if (!isReleased && scheme != null) {
+					if (!isReleased && scheme != null && request == languageRequest.get()) {
 						applyScheme(scheme)
 					}
 				}

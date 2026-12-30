@@ -271,15 +271,15 @@ object IDEColorSchemeProvider {
   }
 
   /**
-   * Get the color scheme for the given [file type][type]. If the current color scheme does not
-   * support the given file type, the [default color scheme][defaultScheme] is returned.
+   * Get the color scheme for the given [file type][type]. If the current color scheme is missing or
+   * does not support the given file type, the [default color scheme][defaultScheme] is returned.
    */
   @WorkerThread
   fun getColorSchemeForType(type: String?): IDEColorScheme? = getLoadedSchemeForType(type)?.scheme
 
   private fun getLoadedSchemeForType(type: String?): LoadedScheme? {
     val current = currentScheme
-    if (type == null || current?.supports(type) == true) {
+    if (current?.supports(type) == true) {
       return current
     }
 

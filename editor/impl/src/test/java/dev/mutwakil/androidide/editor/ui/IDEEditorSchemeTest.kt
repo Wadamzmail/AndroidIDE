@@ -7,8 +7,14 @@ import dev.mutwakil.androidide.app.BaseApplication
 import dev.mutwakil.androidide.editor.schemes.IDEColorScheme
 import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
 import dev.mutwakil.androidide.preferences.internal.EditorPreferences
+import dev.mutwakil.androidide.syntax.colorschemes.SchemeAndroidIDE
 import dev.mutwakil.androidide.utils.Environment
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -56,6 +62,31 @@ class IDEEditorSchemeTest {
 	@Test
 	@Config(qualifiers = "night")
 	fun `a text file has the dark background`() = assertBackground("notes.txt", 0xff1e1f22)
+
+	@Test
+	fun `a scheme that arrives after that of a newer request is dropped`() {
+		val deliver = mutableListOf<(SchemeAndroidIDE?) -> Unit>()
+		mockkObject(IDEColorSchemeProvider)
+		every { IDEColorSchemeProvider.readSchemeAsync(any(), any(), any(), any(), capture(deliver)) } just Runs
+		val file = folder.newFile("notes.txt")
+		val controller = Robolectric.buildActivity(Activity::class.java).setup()
+		val editor = IDEEditor(controller.get())
+		try {
+			val old = SchemeAndroidIDE.newInstance(null)
+			val new = SchemeAndroidIDE.newInstance(null)
+			editor.setupLanguage(file)
+			editor.setupLanguage(file)
+
+			deliver[1](new)
+			deliver[0](old)
+
+			assertThat(editor.colorScheme).isSameInstanceAs(new)
+		} finally {
+			unmockkObject(IDEColorSchemeProvider)
+			editor.release()
+			controller.destroy()
+		}
+	}
 
 	private fun assertBackground(
 		name: String,

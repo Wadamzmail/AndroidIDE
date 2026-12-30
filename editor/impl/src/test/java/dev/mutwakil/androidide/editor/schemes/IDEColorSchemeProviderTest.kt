@@ -227,6 +227,18 @@ class IDEColorSchemeProviderTest {
 		}
 	}
 
+	@Test
+	fun `the default scheme stands in for a chosen one that is missing`() {
+		mockkObject(EditorPreferences)
+		every { EditorPreferences.colorScheme } returns "gone"
+		installLoadable(EditorPreferences.DEFAULT_COLOR_SCHEME, 1)
+		IDEColorSchemeProvider.init()
+
+		for (type in listOf(null, "kt")) {
+			assertThat(IDEColorSchemeProvider.getColorSchemeForType(type)?.key).isEqualTo(EditorPreferences.DEFAULT_COLOR_SCHEME)
+		}
+	}
+
 	private companion object {
 		const val EMPTY_SCHEME = """{ "definitions": {}, "editor": {}, "languages": [] }"""
 	}
