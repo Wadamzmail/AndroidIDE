@@ -1,0 +1,201 @@
+package dev.mutwakil.androidide.git
+
+import dev.mutwakil.androidide.git.core.GitCredentials
+import dev.mutwakil.androidide.git.core.models.FileChange
+import dev.mutwakil.androidide.git.core.models.GitBranch
+import dev.mutwakil.androidide.git.core.models.GitCommit
+import dev.mutwakil.androidide.git.core.models.GitRemote
+import dev.mutwakil.androidide.git.core.models.GitStash
+import dev.mutwakil.androidide.git.core.models.GitStatus
+import dev.mutwakil.androidide.git.core.models.GitTag
+import dev.mutwakil.androidide.git.core.models.GitVersion
+import dev.mutwakil.androidide.git.core.models.LogEntry
+import dev.mutwakil.androidide.git.core.models.LogQuery
+import dev.mutwakil.androidide.git.core.models.PushRequest
+import dev.mutwakil.androidide.git.core.models.RebaseStep
+
+/** What the git tool window knows of the repository of the open project. */
+data class GitUiState(
+	val availability: Availability = Availability.LOADING,
+	val status: GitStatus = GitStatus.EMPTY,
+	/** The checked out branch, or null if there is none. */
+	val branch: GitBranch? = null,
+	/** The short hash of the last commit, or null before the first one. */
+	val head: String? = null,
+	val branches: List<GitBranch> = emptyList(),
+	val recentBranches: List<String> = emptyList(),
+	val tags: List<GitTag> = emptyList(),
+	val remotes: List<GitRemote> = emptyList(),
+	val stashes: List<GitStash> = emptyList(),
+	/** Why the state could not be read the last time, or null if it was. */
+	val error: String? = null,
+) {
+	enum class Availability { LOADING, NO_REPOSITORY, READY }
+
+	/** The name of the branch, or the commit that is checked out without one. */
+	val headLabel: String
+		get() = branch?.name ?: head.orEmpty()
+}
+
+data class LogUiState(
+	val query: LogQuery = LogQuery(),
+	val entries: List<LogEntry> = emptyList(),
+	val isLoading: Boolean = false,
+	val isAtEnd: Boolean = false,
+	val error: String? = null,
+	/** The hashes of the selected commits, in the order in which they were selected. */
+	val selection: List<String> = emptyList(),
+	val details: CommitDetails? = null,
+) {
+	val selected: List<LogEntry>
+		get() = entries.filter { it.commit.hash in selection }
+}
+
+data class CommitDetails(
+	val commit: GitCommit,
+	val parent: GitVersion,
+	val changes: List<FileChange>,
+)
+
+data class CommitDraft(
+	val message: String = "",
+	/** The paths of the files to commit. */
+	val checked: Set<String> = emptySet(),
+	val amend: Boolean = false,
+	val signOff: Boolean = false,
+)
+
+/** Files to compare in two versions. */
+data class DiffRequest(
+	val title: String,
+	val changes: List<FileChange>,
+	val index: Int,
+	val from: GitVersion,
+	val to: GitVersion,
+)
+
+/** The dialogs of the tool window. They are kept here, so that they outlive the views. */
+sealed interface GitDialog {
+	data class NewBranch(
+		val startPoint: String?,
+		val label: String,
+	) : GitDialog
+
+	data class NewTag(
+		val revision: String,
+		val label: String,
+	) : GitDialog
+
+	data class RenameBranch(
+		val name: String,
+	) : GitDialog
+
+	data object CheckoutRevision : GitDialog
+
+	data class Merge(
+		val source: String?,
+	) : GitDialog
+
+	data class Rebase(
+		val onto: String?,
+	) : GitDialog
+
+	data object Pull : GitDialog
+
+	data class Push(
+		val branch: String,
+		val upTo: GitCommit? = null,
+	) : GitDialog
+
+	data class Reset(
+		val commit: GitCommit,
+	) : GitDialog
+
+	data object Remotes : GitDialog
+
+	data class Credentials(
+		val rejected: Boolean,
+		val retry: (GitCredentials) -> Unit,
+	) : GitDialog
+
+	data class Identity(
+		val retry: () -> Unit,
+	) : GitDialog
+
+	data object Stash : GitDialog
+
+	data class Confirm(
+		val title: UiText,
+		val message: UiText,
+		val confirm: UiText,
+		val action: () -> Unit,
+	) : GitDialog
+
+	data class Failure(
+		val title: UiText,
+		val message: UiText,
+	) : GitDialog
+
+	/** An operation was refused, as it would overwrite changes that are not committed. */
+	data class LocalChanges(
+		val paths: List<String>,
+		val smart: (() -> Unit)?,
+		val force: (() -> Unit)?,
+	) : GitDialog
+
+	/** A push was refused, as the remote has commits that are not here. */
+	data class RemoteHasMore(
+		val request: PushRequest,
+	) : GitDialog
+
+	data object Conflicts : GitDialog
+
+	data class MergeEditor(
+		val path: String,
+	) : GitDialog
+
+	data class Diff(
+		val request: DiffRequest,
+	) : GitDialog
+
+	data class FileHistory(
+		val path: String,
+	) : GitDialog
+
+	data class Blame(
+		val path: String,
+	) : GitDialog
+
+	data class RebaseEditor(
+		val steps: List<RebaseStep>,
+	) : GitDialog
+
+	data class Reword(
+		val commit: GitCommit,
+	) : GitDialog
+
+	data class Squash(
+		/** The oldest first. */
+		val commits: List<GitCommit>,
+	) : GitDialog
+
+	data class Compare(
+		val title: UiText,
+		val from: GitVersion,
+		val to: GitVersion,
+	) : GitDialog
+
+	data object ApplyPatch : GitDialog
+}
+
+/** Something to tell the user once. */
+sealed interface GitEvent {
+	data class Message(
+		val text: UiText,
+	) : GitEvent
+
+	class SharePatch(
+		val name: String,
+		val patch: ByteArray,
+	) : GitEvent
+}
