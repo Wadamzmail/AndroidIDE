@@ -74,7 +74,8 @@
     },
     "constant": {
       "fg": "@constant",
-      "bold": true
+      "bold": true,
+      "italic": true
     },
     "number": "@number",
     "identifier": "@onSurface",
@@ -84,11 +85,26 @@
     "attribute": "@attribute",
     "function.declaration": "@func.decl",
     "function.invocation": "@func.call",
+    "function.invocation.package": {
+      "fg": "@func.call",
+      "italic": true
+    },
+    "function.invocation.extension": {
+      "fg": "@func.call",
+      "italic": true
+    },
     "operator": "@operator",
     "punctuation.special": "@kt.punctuation.special",
     "constructor": "@kt.constructor",
     "property.class": "@kt.property",
-    "property.top_level": "@kt.property",
+    "property.class.extension": {
+      "fg": "@kt.property",
+      "italic": true
+    },
+    "property.top_level": {
+      "fg": "@kt.property",
+      "italic": true
+    },
     "property.local": "@onSurface",
     "bracket": "@onSurface"
   }
