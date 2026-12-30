@@ -4712,10 +4712,12 @@ public class JavacParser implements Parser {
             }
 
             int errPos = pos;
-            variableDeclaratorsRest(pos, mods, type, name, isInterface, dc,
+            // AndroidIDE: keep the declaration in the error, as a name being typed is parsed as its type.
+            List<JCTree> defs =
+                variableDeclaratorsRest(pos, mods, type, name, isInterface, dc,
                     new ListBuffer<JCTree>(), false).toList();
             accept(SEMI);
-            return List.of(syntaxError(errPos, null, Errors.RecordCannotDeclareInstanceFields));
+            return List.of(syntaxError(errPos, defs, Errors.RecordCannotDeclareInstanceFields));
          }
 
          pos = token.pos;

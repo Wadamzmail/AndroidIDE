@@ -82,8 +82,19 @@ class JavaPoetUtils {
       if (addComment) {
         builder.addComment("TODO: Implement this method")
       }
+      if (method.modifiers.contains(Modifier.ABSTRACT) && method.returnType !is NoType) {
+        builder.addStatement("return " + defaultValue(method.returnType.kind))
+      }
       return builder
     }
+
+    /** The value a variable of this kind has before anything is assigned to it. */
+    private fun defaultValue(kind: TypeKind): String =
+      when {
+        kind == TypeKind.BOOLEAN -> "false"
+        kind.isPrimitive -> "0"
+        else -> "null"
+      }
 
     /**
      * Create a superclass method invocation statement.

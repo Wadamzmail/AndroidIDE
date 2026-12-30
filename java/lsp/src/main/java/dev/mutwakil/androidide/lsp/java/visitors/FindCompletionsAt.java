@@ -17,9 +17,12 @@
 
 package dev.mutwakil.androidide.lsp.java.visitors;
 
+import openjdk.source.tree.CaseLabelTree;
 import openjdk.source.tree.CaseTree;
 import openjdk.source.tree.CompilationUnitTree;
+import openjdk.source.tree.ConstantCaseLabelTree;
 import openjdk.source.tree.ErroneousTree;
+import openjdk.source.tree.ExpressionTree;
 import openjdk.source.tree.IdentifierTree;
 import openjdk.source.tree.ImportTree;
 import openjdk.source.tree.MemberReferenceTree;
@@ -80,30 +83,40 @@ public class FindCompletionsAt extends TreePathScanner<TreePath, Long> {
     return super.visitMemberReference(t, find);
   }
 
+  /**
+   * A name that is a whole label may be an enum constant or the start of a pattern, which the switch
+   * decides: its path is returned for these. A cursor deeper in a label is found as anywhere else.
+   */
   @Override
   public TreePath visitCase(CaseTree t, Long find) {
     SourcePositions pos = Trees.instance(task).getSourcePositions();
-
-    // check if the cursor is in the case expression
-    // default statements have null expression
-    // In case of an identifier tree, we have to check for both, variables and switch constants
-    // in
-    // CompletionProvider
-    if (t.getExpression() != null && !(t.getExpression() instanceof IdentifierTree)) {
-      long start = pos.getStartPosition(root, t.getExpression());
-      long end = pos.getEndPosition(root, t.getExpression());
-      if (start <= find && find <= end) {
-        return new TreePath(getCurrentPath(), t.getExpression());
+    long labelsEnd = -1;
+    for (CaseLabelTree label : t.getLabels()) {
+      TreePath labelPath = new TreePath(getCurrentPath(), label);
+      long start = pos.getStartPosition(root, label);
+      long end = pos.getEndPosition(root, label);
+      labelsEnd = Math.max(labelsEnd, end);
+      if (start > find || find > end || !(label instanceof ConstantCaseLabelTree)) {
+        continue;
       }
+      ExpressionTree expression = ((ConstantCaseLabelTree) label).getConstantExpression();
+      if (expression instanceof IdentifierTree || expression instanceof ErroneousTree) {
+        return getCurrentPath().getParentPath();
+      }
+      TreePath found = scan(labelPath, find);
+      return found != null ? found : new TreePath(labelPath, expression);
+    }
+
+    TreePath found = super.visitCase(t, find);
+    if (found != null) {
+      return found;
     }
 
     long start = pos.getStartPosition(root, t) + "case".length();
-    long end = pos.getEndPosition(root, t.getExpression());
-    if (start <= find && find <= end) {
+    if (start <= find && find <= labelsEnd) {
       return getCurrentPath().getParentPath();
     }
-
-    return super.visitCase(t, find);
+    return null;
   }
 
   @Override

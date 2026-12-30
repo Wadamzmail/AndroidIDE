@@ -17,6 +17,7 @@
 package dev.mutwakil.androidide.lsp.java.visitors
 
 import dev.mutwakil.androidide.progress.ProgressManager.Companion.abortIfCancelled
+import dev.mutwakil.androidide.lsp.java.utils.TreeUtils
 import jdkx.lang.model.element.Element
 import jdkx.lang.model.element.ExecutableElement
 import jdkx.lang.model.element.Modifier
@@ -45,6 +46,9 @@ import openjdk.source.util.TreePath
 import openjdk.source.util.TreeScanner
 import openjdk.source.util.Trees
 import openjdk.tools.javac.api.JavacTaskImpl
+import openjdk.tools.javac.code.Flags
+import openjdk.tools.javac.code.Symbol.MethodSymbol
+import openjdk.tools.javac.code.Symbol.VarSymbol
 import java.util.Objects
 
 class DiagnosticVisitor(task: JavacTaskImpl?) :
@@ -98,8 +102,15 @@ class DiagnosticVisitor(task: JavacTaskImpl?) :
     unused.removeIf { Objects.isNull(it) }
     // Remove if <error > field was injected while forming the AST
     unused.removeIf { it.toString() == "<error>" }
+    // An unnamed variable is there to be unused, and a record's component is part of its API.
+    unused.removeIf { it is VarSymbol && (it.simpleName.isEmpty() || isRecordComponent(it)) }
     return unused
   }
+
+  /** Whether [variable] is a component's field, or the parameter a compact constructor has for it. */
+  private fun isRecordComponent(variable: VarSymbol): Boolean =
+    variable.flags() and Flags.RECORD != 0L ||
+      (variable.owner.flags() and Flags.COMPACT_RECORD_CONSTRUCTOR != 0L && variable in (variable.owner as MethodSymbol).params())
 
   private fun foundPrivateDeclaration() {
     abortIfCancelled()
@@ -150,7 +161,8 @@ class DiagnosticVisitor(task: JavacTaskImpl?) :
     val leaf = path.leaf
     if (leaf is VariableTree) {
       val isPrivate = leaf.modifiers.flags.contains(Modifier.PRIVATE)
-      if (!isPrivate || isLocalVariable(path)) {
+      val element = trees.getElement(path)
+      if (!isPrivate || isLocalVariable(path) || (element is VarSymbol && isRecordComponent(element))) {
         return true
       }
     }
@@ -185,7 +197,7 @@ class DiagnosticVisitor(task: JavacTaskImpl?) :
     }
 
     val parent = path.parentPath.leaf.kind
-    if (parent == Tree.Kind.CLASS || parent == Tree.Kind.INTERFACE) {
+    if (TreeUtils.isType(parent)) {
       return false
     }
 

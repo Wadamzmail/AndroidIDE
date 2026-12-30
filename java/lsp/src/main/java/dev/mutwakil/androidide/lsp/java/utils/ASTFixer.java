@@ -47,6 +47,9 @@ public class ASTFixer {
           TokenKind.SUPER,
           TokenKind.CLASS,
           TokenKind.STAR);
+  /** What follows the dot in a string template, as in {@code STR."..."}. */
+  private static final Set<TokenKind> TEMPLATE_TOKENS =
+      ImmutableSet.of(TokenKind.STRINGLITERAL, TokenKind.STRINGFRAGMENT);
   private static final Set<TokenKind> INVALID_SELECTION_SUFFIXES =
       ImmutableSet.of(TokenKind.RBRACE);
 
@@ -56,7 +59,8 @@ public class ASTFixer {
     this.context = context;
   }
 
-  public StringBuilder fix(CharSequence content) {
+  /** Completes the unfinished selections in the content, which has the cursor at the given index. */
+  public StringBuilder fix(CharSequence content, int cursor) {
     Scanner scanner = ScannerFactory.instance(context).newScanner(content, true);
     List<Edit> edits = new ArrayList<>();
     for (; ; scanner.nextToken()) {
@@ -64,7 +68,7 @@ public class ASTFixer {
       if (token.kind == TokenKind.EOF) {
         break;
       } else if (token.kind == TokenKind.DOT || token.kind == TokenKind.COLCOL) {
-        fixMemberSelection(scanner, edits);
+        fixMemberSelection(scanner, cursor, edits);
       } else if (token.kind == TokenKind.ERROR) {
         int errPos = scanner.errPos();
         if (errPos >= 0 && errPos < content.length()) {
@@ -75,7 +79,7 @@ public class ASTFixer {
     return Edit.applyInsertions(content, edits);
   }
 
-  private void fixMemberSelection(@NonNull Scanner scanner, List<Edit> edits) {
+  private void fixMemberSelection(@NonNull Scanner scanner, int cursor, List<Edit> edits) {
     Tokens.Token token = scanner.token();
     Tokens.Token nextToken = scanner.token(1);
 
@@ -85,6 +89,8 @@ public class ASTFixer {
 
     if (nextLine > tokenLine) {
       edits.add(Edit.create(token.endPos, IDENT + ";"));
+    } else if (TEMPLATE_TOKENS.contains(nextToken.kind) && token.endPos != cursor) {
+      return;
     } else if (!MEMBER_SELECTION_TOKENS.contains(nextToken.kind)) {
       String toInsert = IDENT;
       if (INVALID_SELECTION_SUFFIXES.contains(nextToken.kind)) {

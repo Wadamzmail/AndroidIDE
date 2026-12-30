@@ -38,6 +38,7 @@ import jdkx.lang.model.element.ElementKind.ENUM_CONSTANT
 import jdkx.lang.model.element.ElementKind.FIELD
 import jdkx.lang.model.element.ElementKind.INSTANCE_INIT
 import jdkx.lang.model.element.ElementKind.INTERFACE
+import jdkx.lang.model.element.ElementKind.RECORD
 import jdkx.lang.model.element.ElementKind.METHOD
 import jdkx.lang.model.element.ElementKind.STATIC_INIT
 import jdkx.lang.model.element.Modifier.STATIC
@@ -204,6 +205,9 @@ class ImportCompletionProvider(
 			}
 
 			if (isType(member)) {
+				if (!trees.isAccessible(scope, member as TypeElement)) {
+					continue
+				}
 				list.add(classItem(member.simpleName.toString(), match))
 				continue
 			}
@@ -262,7 +266,7 @@ class ImportCompletionProvider(
 
 	internal fun isType(element: Element): Boolean = isType(element.kind)
 
-	internal fun isType(kind: ElementKind): Boolean = kind == ANNOTATION_TYPE || kind == CLASS || kind == INTERFACE || kind == ENUM
+	internal fun isType(kind: ElementKind): Boolean = kind == ANNOTATION_TYPE || kind == CLASS || kind == INTERFACE || kind == ENUM || kind == RECORD
 
 	/**
 	 * Internal exception to indicate that members of a class must be completed. This is thrown and

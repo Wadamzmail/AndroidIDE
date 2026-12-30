@@ -26,15 +26,22 @@ import java.util.List;
 import java.util.Optional;
 import jdkx.lang.model.element.Name;
 import openjdk.source.tree.AnnotationTree;
+import openjdk.source.tree.AnyPatternTree;
 import openjdk.source.tree.BindingPatternTree;
 import openjdk.source.tree.BlockTree;
 import openjdk.source.tree.CaseLabelTree;
 import openjdk.source.tree.CaseTree;
 import openjdk.source.tree.ClassTree;
 import openjdk.source.tree.CompilationUnitTree;
+import openjdk.source.tree.ConstantCaseLabelTree;
+import openjdk.source.tree.DeconstructionPatternTree;
+import openjdk.source.tree.DefaultCaseLabelTree;
 import openjdk.source.tree.InstanceOfTree;
 import openjdk.source.tree.ModifiersTree;
 import openjdk.source.tree.ModuleTree;
+import openjdk.source.tree.PatternCaseLabelTree;
+import openjdk.source.tree.PatternTree;
+import openjdk.source.tree.StringTemplateTree;
 import openjdk.source.tree.SwitchExpressionTree;
 import openjdk.source.tree.Tree;
 import openjdk.source.tree.VariableTree;
@@ -87,7 +94,11 @@ public class Java17InputAstVisitor extends JavaInputAstVisitor {
           visitModifiers(modifiers, Direction.HORIZONTAL, Optional.empty());
       visitAnnotations(annotations, BreakOrNot.NO, BreakOrNot.YES);
     }
-    scan(type, null);
+    if (type == null) {
+      token("var");
+    } else {
+      scan(type, null);
+    }
     builder.breakOp(" ");
     visit(name);
   }
@@ -238,6 +249,12 @@ public class Java17InputAstVisitor extends JavaInputAstVisitor {
       }
       builder.close();
     }
+    if (node.getGuard() != null) {
+      builder.space();
+      token("when");
+      builder.space();
+      scan(node.getGuard(), null);
+    }
     switch (node.getCaseKind()) {
       case STATEMENT:
         token(":");
@@ -265,6 +282,59 @@ public class Java17InputAstVisitor extends JavaInputAstVisitor {
       default:
         throw new AssertionError(node.getCaseKind());
     }
+    return null;
+  }
+
+  @Override
+  public Void visitConstantCaseLabel(ConstantCaseLabelTree node, Void unused) {
+    return scan(node.getConstantExpression(), null);
+  }
+
+  @Override
+  public Void visitPatternCaseLabel(PatternCaseLabelTree node, Void unused) {
+    return scan(node.getPattern(), null);
+  }
+
+  @Override
+  public Void visitDefaultCaseLabel(DefaultCaseLabelTree node, Void unused) {
+    token("default");
+    return null;
+  }
+
+  @Override
+  public Void visitDeconstructionPattern(DeconstructionPatternTree node, Void unused) {
+    sync(node);
+    scan(node.getDeconstructor(), null);
+    builder.open(plusFour);
+    token("(");
+    builder.breakOp();
+    boolean first = true;
+    for (PatternTree pattern : node.getNestedPatterns()) {
+      if (!first) {
+        token(",");
+        builder.breakOp(" ");
+      }
+      first = false;
+      scan(pattern, null);
+    }
+    builder.close();
+    token(")");
+    return null;
+  }
+
+  @Override
+  public Void visitStringTemplate(StringTemplateTree node, Void unused) {
+    sync(node);
+    scan(node.getProcessor(), null);
+    token(".");
+    // One token, whatever is embedded in it: see JavacTokens.
+    token(builder.peekToken().get());
+    return null;
+  }
+
+  @Override
+  public Void visitAnyPattern(AnyPatternTree node, Void unused) {
+    token("_");
     return null;
   }
 }

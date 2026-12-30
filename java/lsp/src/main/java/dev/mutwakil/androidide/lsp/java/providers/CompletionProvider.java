@@ -38,7 +38,7 @@ import dev.mutwakil.androidide.lsp.java.providers.completion.ImportCompletionPro
 import dev.mutwakil.androidide.lsp.java.providers.completion.KeywordCompletionProvider;
 import dev.mutwakil.androidide.lsp.java.providers.completion.MemberReferenceCompletionProvider;
 import dev.mutwakil.androidide.lsp.java.providers.completion.MemberSelectCompletionProvider;
-import dev.mutwakil.androidide.lsp.java.providers.completion.SwitchConstantCompletionProvider;
+import dev.mutwakil.androidide.lsp.java.providers.completion.SwitchLabelCompletionProvider;
 import dev.mutwakil.androidide.lsp.java.utils.ASTFixer;
 import dev.mutwakil.androidide.lsp.java.utils.CancelChecker;
 import dev.mutwakil.androidide.lsp.java.visitors.FindCompletionsAt;
@@ -237,7 +237,7 @@ public class CompletionProvider extends AbstractServiceProvider implements IComp
 		if (context != null) {
 
 			abortCompletionIfCancelled();
-			contents = new ASTFixer(context).fix(contentBuilder);
+			contents = new ASTFixer(context).fix(contentBuilder, (int) cursor);
 		} else {
 			contents = contentBuilder;
 		}
@@ -282,7 +282,8 @@ public class CompletionProvider extends AbstractServiceProvider implements IComp
 			provider = new MemberReferenceCompletionProvider(file, cursor, compiler, getSettings());
 			break;
 		case SWITCH:
-			provider = new SwitchConstantCompletionProvider(file, cursor, compiler, getSettings());
+		case SWITCH_EXPRESSION:
+			provider = new SwitchLabelCompletionProvider(file, cursor, compiler, getSettings());
 			break;
 		case IMPORT:
 			provider = new ImportCompletionProvider(file, cursor, compiler, getSettings());

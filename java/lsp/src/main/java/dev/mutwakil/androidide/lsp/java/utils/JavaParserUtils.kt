@@ -20,6 +20,9 @@ package dev.mutwakil.androidide.lsp.java.utils
 
 import androidx.annotation.NonNull
 import androidx.annotation.Nullable
+import com.github.javaparser.JavaParser
+import com.github.javaparser.ParseProblemException
+import com.github.javaparser.ParserConfiguration
 import com.github.javaparser.StaticJavaParser
 import com.github.javaparser.ast.CompilationUnit
 import com.github.javaparser.ast.ImportDeclaration
@@ -285,13 +288,23 @@ object JavaParserUtils {
     return blockStmt
   }
 
+  /** Parses [code] with the syntax of the newest Java that JavaParser knows, where it defaults to 11. */
+  internal fun parseStatement(code: String): Statement {
+    val parser = JavaParser(ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_25))
+    val parsed = parser.parseStatement(code)
+    if (!parsed.isSuccessful) {
+      throw ParseProblemException(parsed.problems)
+    }
+    return parsed.result.get()
+  }
+
   fun toStatement(tree: StatementTree?): Statement? {
     if (tree is ExpressionStatementTree) {
       return toExpressionStatement((tree as ExpressionStatementTree?)!!)
     }
     return if (tree is VariableTree) {
       toVariableDeclarationExpression((tree as VariableTree?)!!)
-    } else StaticJavaParser.parseStatement(tree.toString())
+    } else parseStatement(tree.toString())
   }
 
   fun toExpressionStatement(tree: ExpressionStatementTree): ExpressionStmt {
@@ -355,8 +368,12 @@ object JavaParserUtils {
 
   fun toLiteralExpression(tree: LiteralTree): LiteralExpr? {
     val value = tree.value
+    if (tree.kind == Tree.Kind.NULL_LITERAL) {
+      return NullLiteralExpr()
+    }
     if (value is String) {
-      return StringLiteralExpr(value)
+      // The constructor takes text that is escaped already.
+      return StringLiteralExpr().setString(value)
     }
     if (value is Boolean) {
       return BooleanLiteralExpr(value)
@@ -368,7 +385,10 @@ object JavaParserUtils {
       return CharLiteralExpr(value)
     }
     if (value is Long) {
-      return LongLiteralExpr(value.toString())
+      return LongLiteralExpr(value)
+    }
+    if (value is Float) {
+      return DoubleLiteralExpr("${value}f")
     }
     return if (value is Double) {
       DoubleLiteralExpr(value)

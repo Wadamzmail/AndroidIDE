@@ -24,6 +24,7 @@ import openjdk.source.tree.Tree.Kind.CLASS
 import openjdk.source.tree.Tree.Kind.ENUM
 import openjdk.source.tree.Tree.Kind.INTERFACE
 import openjdk.source.tree.Tree.Kind.METHOD
+import openjdk.source.tree.Tree.Kind.RECORD
 
 /**
  * Utility methods for Javac Trees.
@@ -46,7 +47,8 @@ class TreeUtils {
         CLASS,
         INTERFACE,
         ANNOTATION_TYPE,
-        ENUM -> true
+        ENUM,
+        RECORD -> true
         else -> false
       }
     }
