@@ -144,4 +144,4 @@
 	(interpolated_identifier) @reference
 	(type_identifier) @reference
 ]
-	(#not-eq? @reference "it"))
+	(#not-match? @reference "^it$"))

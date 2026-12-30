@@ -211,19 +211,19 @@
 
 ;;; Members
 
-; R.string.app_name: the class, then the field
+; R.string.app_name: the class, then the field. #eq? never matches a word here, so this is #match?.
 (navigation_expression
-	(simple_identifier) @_resources
+	(simple_identifier) @type @_resources
 	(navigation_suffix
 		(simple_identifier) @type)
-	(#eq? @_resources "R"))
+	(#match? @_resources "^R$"))
 (navigation_expression
 	(navigation_expression
-		(simple_identifier) @_resources
+		(simple_identifier) @type @_resources
 		(navigation_suffix))
 	(navigation_suffix
 		(simple_identifier) @constant)
-	(#eq? @_resources "R"))
+	(#match? @_resources "^R$"))
 
 (navigation_suffix
 	(simple_identifier) @constant
