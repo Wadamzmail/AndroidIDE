@@ -918,4 +918,14 @@ class GitWorkTreeTest {
 			assertThat(outside.list()).asList().containsExactly("in")
 			assertThat(further.list()).isEmpty()
 		}
+
+	@Test
+	fun `a directory in a repository opens the whole repository`() =
+		runTest {
+			git.commit("first", "app/a" to "1")
+			JGitRepository(git.file("app")).use { repo ->
+				assertThat(repo.rootDir).isEqualTo(git.dir)
+				assertThat(repo.getStatus().isClean).isTrue()
+			}
+		}
 }

@@ -586,7 +586,8 @@ open class EditorHandlerActivity :
 						if (editorView.isModified && !force) return@withContext
 						val ideEditor = editorView.editor ?: return@withContext
 
-						ideEditor.setText(newContent)
+						// Setting the same text again would lose the cursor and the undo history
+						if (ideEditor.text.toString() != newContent) ideEditor.setText(newContent)
 						editorView.markAsSaved()
 						fileTimestamps[file.absolutePath] = currentTimestamp
 						updateTabs()
@@ -966,8 +967,7 @@ open class EditorHandlerActivity :
 					// (ADFA-5067) that has to outlive this instance, so losing it means a confirmed
 					// "Save and close" never opens the project the link asked for, with nothing logged.
 					// Each callback decides for itself what needs a live window -- see the teardown
-					// branches at the two call sites in this file, and GitBottomSheetFragment's own
-					// _binding check.
+					// branches at the two call sites in this file.
 					runAfter?.invoke(saveSucceeded)
 				}
 			}

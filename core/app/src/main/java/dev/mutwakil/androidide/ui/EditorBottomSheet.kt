@@ -73,7 +73,7 @@ import dev.mutwakil.androidide.utils.isSoftInputVisible
 import dev.mutwakil.androidide.viewmodel.ApkInstallationViewModel
 import dev.mutwakil.androidide.viewmodel.BottomSheetViewModel
 import dev.mutwakil.androidide.viewmodel.BuildOutputViewModel
-import dev.mutwakil.androidide.viewmodel.GitBottomSheetViewModel
+import dev.mutwakil.androidide.git.GitViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -176,7 +176,7 @@ class EditorBottomSheet
 		private val viewModel by (context as FragmentActivity).viewModels<BottomSheetViewModel>()
 		private val apkViewModel by (context as FragmentActivity).viewModels<ApkInstallationViewModel>()
 		private val buildOutputViewModel by (context as FragmentActivity).viewModels<BuildOutputViewModel>()
-		private val gitViewModel by (context as FragmentActivity).viewModel<GitBottomSheetViewModel>()
+		private val gitViewModel by (context as FragmentActivity).viewModel<GitViewModel>()
 		private lateinit var mediator: TabLayoutMediator
 		private var shareJob: Job? = null
 		private var fragmentEmptyStateJob: Job? = null
@@ -237,7 +237,7 @@ class EditorBottomSheet
 									previousSheetState == BottomSheetBehavior.STATE_HALF_EXPANDED
 
 							if (isNowExpanded && !wasExpanded && pagerAdapter.isGitTab(state.currentTab)) {
-								gitViewModel.refreshStatus()
+								gitViewModel.refresh()
 							}
 							previousSheetState = state.sheetState
 							updateFabVisibility(state)
@@ -269,7 +269,7 @@ class EditorBottomSheet
 
 					override fun onTabReselected(tab: Tab) {
 						if (pagerAdapter.isGitTab(tab.position)) {
-							gitViewModel.refreshStatus(force = true)
+							gitViewModel.refresh()
 						}
 					}
 				},

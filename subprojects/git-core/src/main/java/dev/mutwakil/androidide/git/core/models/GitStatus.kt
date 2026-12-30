@@ -17,10 +17,6 @@ data class GitStatus(
     val changes: List<FileChange>
         get() = staged + unstaged
 
-    /** Whether a merge has conflicts that are not resolved. */
-    val isMerging: Boolean
-        get() = state == GitOperationState.MERGING && hasConflicts
-
     companion object {
         val EMPTY = GitStatus(
             isClean = true,

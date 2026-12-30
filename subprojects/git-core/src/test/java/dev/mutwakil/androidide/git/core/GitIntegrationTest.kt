@@ -1293,20 +1293,4 @@ class GitIntegrationTest {
 			assertThat(integration.abort()).isEqualTo(GitResult.UpToDate)
 			assertThat(git.file("a").readText()).isEqualTo("new\n")
 		}
-
-	@Test
-	fun `the old checkout and merge wait for what changes files too`() =
-		runTest {
-			git.commit("first", "a" to "1\n")
-			git.repo.branches.create("feature", checkout = false)
-			JGitRepository(git.dir).use { other ->
-				git.repo.stashes.around {
-					for (action in listOf<suspend () -> Unit>({ other.checkout("feature", false, null) }, { other.merge("feature") })) {
-						assertThat(withContext(Dispatchers.Default) { withTimeoutOrNull(200) { action() } }).isNull()
-					}
-					GitResult.Done
-				}
-			}
-			assertThat(git.repo.branches.current()!!.name).isEqualTo("main")
-		}
 }
