@@ -125,10 +125,11 @@ public class ToolsManager {
   @VisibleForTesting
   static boolean installScheme(final File staged, final File schemeDir) {
     final var parent = schemeDir.getParentFile();
+    File backup = null;
     if (schemeDir.exists()) {
       final var backups = new File(parent.getParentFile(), "schemes-backup");
       final var name = schemeDir.getName() + "-" + versionOf(schemeDir);
-      var backup = new File(backups, name);
+      backup = new File(backups, name);
       for (int i = 2; backup.exists(); i++) {
         backup = new File(backups, name + "-" + i);
       }
@@ -143,6 +144,9 @@ public class ToolsManager {
     parent.mkdirs();
     if (!staged.renameTo(schemeDir)) {
       LOG.warn("Failed to move color scheme '{}' to '{}'", staged, schemeDir);
+      if (backup != null && !backup.renameTo(schemeDir)) {
+        LOG.error("Failed to restore color scheme '{}' from '{}'", schemeDir, backup);
+      }
       return false;
     }
     return true;

@@ -25,12 +25,12 @@
       "fg": "@kt.doc",
       "italic": true
     },
-  "styles.tag": {
-    "fg": "@java.doc.tag"
-  },
-  "styles.tag.value": {
-    "fg": "@java.doc.tag.value"
-  },
+    "comment.documentation.tag": {
+      "fg": "@java.doc.tag"
+    },
+    "comment.documentation.tag.value": {
+      "fg": "@java.doc.tag.value"
+    },
     "keyword": {
       "fg": "@keyword"
     },

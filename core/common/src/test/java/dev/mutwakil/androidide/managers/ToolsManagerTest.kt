@@ -75,4 +75,14 @@ class ToolsManagerTest {
 		assertThat(ToolsManager.installScheme(scheme("editor/schemes-staged/dracula", 16, "new"), installed)).isFalse()
 		assertThat(java("editor/schemes/dracula")).isEqualTo("edited")
 	}
+
+	@Test
+	fun `the old color scheme comes back if the new one cannot be put there`() {
+		val installed = scheme("editor/schemes/dracula", 15, "edited")
+
+		assertThat(ToolsManager.installScheme(File(temp.root, "editor/schemes-staged/missing"), installed)).isFalse()
+
+		assertThat(java("editor/schemes/dracula")).isEqualTo("edited")
+		assertThat(File(temp.root, "editor/schemes-backup").list()).isEmpty()
+	}
 }
