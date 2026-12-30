@@ -77,6 +77,11 @@ sealed class GitException(
 		val rejected: Boolean,
 	) : GitException("Authentication required")
 
+	/** A remote on another host than the one that the user name and the token are for wants to have some. */
+	class OtherHost(
+		val remote: String,
+	) : GitException("$remote asks for a sign-in")
+
 	class FileTooLarge(
 		val path: String,
 	) : GitException("$path is too large")

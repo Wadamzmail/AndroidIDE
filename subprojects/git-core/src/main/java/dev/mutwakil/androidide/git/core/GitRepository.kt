@@ -34,6 +34,10 @@ interface GitRepository : Closeable {
 
 	val workTree: GitWorkTree
 
+	val integration: GitIntegration
+
+	val remotes: GitRemotes
+
 	/**
 	 * Creates a [GitRepositoryWatcher] bound to this repository's [gitDir].
 	 */

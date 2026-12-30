@@ -1,0 +1,687 @@
+package dev.mutwakil.androidide.git.core
+
+import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.git.core.models.CheckoutMode
+import dev.mutwakil.androidide.git.core.models.CommitRequest
+import dev.mutwakil.androidide.git.core.models.GitAuthor
+import dev.mutwakil.androidide.git.core.models.GitOperationState
+import dev.mutwakil.androidide.git.core.models.GitResult
+import dev.mutwakil.androidide.git.core.models.GitTag
+import dev.mutwakil.androidide.git.core.models.GitVersion
+import dev.mutwakil.androidide.git.core.models.MergeOptions
+import dev.mutwakil.androidide.git.core.models.RebaseAction
+import dev.mutwakil.androidide.git.core.models.ResetMode
+import kotlinx.coroutines.test.runTest
+import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.api.RebaseCommand
+import org.eclipse.jgit.api.ResetCommand
+import org.junit.Rule
+import org.junit.Test
+
+class GitIntegrationTest {
+	@get:Rule
+	val git = GitTestRepository()
+
+	private val integration
+		get() = git.repo.integration
+
+	private suspend fun fourCommits() = listOf("one", "two", "three", "four").map { git.commit(it, it to it) }
+
+	@Test
+	fun `merging tells whether there was anything to do`() =
+		runTest {
+			git.commit("base", "a" to "1")
+			git.repo.branches.create("feature")
+			git.commit("feature", "a" to "2")
+			git.repo.branches.checkout("main")
+
+			assertThat(integration.merge("feature", MergeOptions(squash = true))).isEqualTo(GitResult.Done)
+			assertThat(git.subjects()).containsExactly("base")
+			git.repo.workTree.discardAll()
+			assertThat(integration.merge("feature")).isEqualTo(GitResult.Done)
+			assertThat(integration.merge("feature")).isEqualTo(GitResult.UpToDate)
+		}
+
+	@Test
+	fun `a merge is by the default author, if the repository names no other`() =
+		runTest {
+			git.commit("base", "a" to "1")
+			git.repo.branches.create("feature")
+			git.commit("feature", "b" to "1")
+			git.repo.branches.checkout("main")
+			val config = git.file(".git/config")
+			config.writeText(config.readText().replace("Tester", "").replace(Regex("(?m)^\\s*(name|email) =.*$"), ""))
+
+			GitIdentity.setDefault(GitAuthor("Default", "default@example.com"))
+			integration.merge("feature", MergeOptions(fastForward = MergeOptions.FastForward.NEVER))
+
+			val merge = git.repo.history.commit("HEAD")
+			assertThat(merge.isMerge).isTrue()
+			assertThat(merge.authorName to merge.authorEmail).isEqualTo("Default" to "default@example.com")
+		}
+
+	@Test
+	fun `a merge that would overwrite local changes is refused`() =
+		runTest {
+			git.commit("base", "a" to "1")
+			git.repo.branches.create("feature")
+			git.commit("feature", "a" to "2")
+			git.repo.branches.checkout("main")
+			git.write("a", "local")
+
+			assertThat(integration.merge("feature")).isEqualTo(GitResult.LocalChanges(listOf("a")))
+			assertThat(git.file("a").readText()).isEqualTo("local")
+		}
+
+	@Test
+	fun `rebasing keeps local changes`() =
+		runTest {
+			git.commit("base", "a" to "1", "b" to "1")
+			git.repo.branches.create("feature")
+			git.commit("feature", "c" to "1")
+			git.repo.branches.checkout("main")
+			git.commit("main", "a" to "2")
+			git.repo.branches.checkout("feature")
+			git.write("b", "local")
+
+			assertThat(integration.rebase("main")).isEqualTo(GitResult.Done)
+
+			assertThat(git.subjects()).containsExactly("feature", "main", "base").inOrder()
+			assertThat(git.file("b").readText()).isEqualTo("local")
+			assertThat(git.repo.stashes.list()).isEmpty()
+		}
+
+	private suspend fun conflictingRebase(): GitResult {
+		git.commit("base", "a" to "1\n", "b" to "1")
+		git.repo.branches.create("feature")
+		git.commit("feature", "a" to "feature\n")
+		git.repo.branches.checkout("main")
+		git.commit("main", "a" to "main\n")
+		git.repo.branches.checkout("feature")
+		git.write("b", "local")
+		return integration.rebase("main")
+	}
+
+	@Test
+	fun `a rebase goes on after a conflict and restores local changes at the end`() =
+		runTest {
+			assertThat(conflictingRebase()).isEqualTo(GitResult.Conflicts(listOf("a")))
+			assertThat(git.repo.workTree.state()).isEqualTo(GitOperationState.REBASING)
+			assertThat(git.repo.stashes.list()).hasSize(1)
+
+			git.repo.workTree.resolve("a", "both\n")
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.Done)
+
+			assertThat(git.subjects()).containsExactly("feature", "main", "base").inOrder()
+			assertThat(git.repo.workTree.state()).isEqualTo(GitOperationState.NONE)
+			assertThat(git.file("b").readText()).isEqualTo("local")
+			assertThat(git.repo.stashes.list()).isEmpty()
+		}
+
+	@Test
+	fun `aborting a rebase restores everything`() =
+		runTest {
+			conflictingRebase()
+			assertThat(integration.abort()).isEqualTo(GitResult.Done)
+			assertThat(git.subjects()).containsExactly("feature", "base").inOrder()
+			assertThat(git.file("a").readText()).isEqualTo("feature\n")
+			assertThat(git.file("b").readText()).isEqualTo("local")
+		}
+
+	@Test
+	fun `skipping leaves the commit out`() =
+		runTest {
+			conflictingRebase()
+			assertThat(integration.skip()).isEqualTo(GitResult.Done)
+			assertThat(git.subjects()).containsExactly("main", "base").inOrder()
+			assertThat(git.file("b").readText()).isEqualTo("local")
+		}
+
+	@Test
+	fun `an interactive rebase never loses a commit made after its steps were read`() =
+		runTest {
+			git.commit("one", "a" to "1")
+			git.commit("two", "b" to "1")
+			val steps = integration.rebaseSteps("HEAD")
+			git.commit("three", "c" to "1")
+
+			val failure = runCatching { integration.rebaseInteractively(steps) }.exceptionOrNull()
+
+			assertThat(failure).isInstanceOf(GitException.HistoryMoved::class.java)
+			assertThat(git.repo.history.commit("HEAD").subject).isEqualTo("three")
+		}
+
+	@Test
+	fun `an interactive rebase reorders, rewords, squashes and drops`() =
+		runTest {
+			git.commit("base", "base" to "1")
+			val (one, _, _, _) = fourCommits()
+			val steps = integration.rebaseSteps(one.hash)
+			assertThat(steps.map { it.commit.subject }).containsExactly("one", "two", "three", "four").inOrder()
+
+			val result =
+				integration.rebaseInteractively(
+					listOf(
+						steps[3].copy(action = RebaseAction.REWORD, message = "FOUR"),
+						steps[0],
+						steps[1].copy(action = RebaseAction.SQUASH, message = "one and two"),
+						steps[2].copy(action = RebaseAction.DROP),
+					),
+				)
+
+			assertThat(result).isEqualTo(GitResult.Done)
+			assertThat(git.subjects()).containsExactly("one and two", "FOUR", "base").inOrder()
+			assertThat(git.file("three").exists()).isFalse()
+			assertThat(git.file("two").exists()).isTrue()
+		}
+
+	@Test
+	fun `a fixup keeps the message of the commit before it`() =
+		runTest {
+			git.commit("base", "base" to "1")
+			val steps = integration.rebaseSteps(fourCommits().first().hash)
+			integration.rebaseInteractively(steps.map { if (it.commit.subject == "two") it.copy(action = RebaseAction.FIXUP) else it })
+			assertThat(git.subjects()).containsExactly("four", "three", "one", "base").inOrder()
+		}
+
+	@Test
+	fun `a rebase that stops to edit goes on with the steps that are left`() =
+		runTest {
+			git.commit("base", "base" to "1")
+			val steps = integration.rebaseSteps(fourCommits().first().hash)
+			val edited =
+				steps.map {
+					when (it.commit.subject) {
+						"two" -> it.copy(action = RebaseAction.EDIT)
+						"four" -> it.copy(action = RebaseAction.REWORD, message = "4")
+						else -> it
+					}
+				}
+			assertThat(integration.rebaseInteractively(edited)).isEqualTo(GitResult.StoppedForEdit)
+			assertThat(git.subjects().first()).isEqualTo("two")
+
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.Done)
+			assertThat(git.subjects()).containsExactly("4", "three", "two", "one", "base").inOrder()
+		}
+
+	@Test
+	fun `what is changed at a commit that a rebase stopped at goes into it`() =
+		runTest {
+			git.commit("base", "base" to "1")
+			git.commit("one", "one" to "1")
+			git.commit("two", "two" to "1")
+			val steps = integration.rebaseSteps("HEAD~1")
+			val edited = steps.mapIndexed { i, step -> if (i == 0) step.copy(action = RebaseAction.EDIT) else step }
+			assertThat(integration.rebaseInteractively(edited)).isEqualTo(GitResult.StoppedForEdit)
+
+			git.write("one", "changed")
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.Done)
+
+			assertThat(git.subjects()).containsExactly("two", "one", "base").inOrder()
+			assertThat(
+				git.repo.history
+					.content("one", GitVersion.Commit("HEAD~1"))!!
+					.decodeToString(),
+			).isEqualTo("changed")
+			assertThat(git.paths()).isEmpty()
+		}
+
+	@Test
+	fun `a squashed commit that changes nothing leaves the others as they are`() =
+		runTest {
+			git.commit("base", "base" to "1")
+			git.commit("one", "one" to "1")
+			git.commit("two", "two" to "1")
+			git.commit("three", "three" to "1")
+			git.commit("undo", "three" to null)
+			git.commit("three again", "three" to "1")
+			val steps = integration.rebaseSteps("HEAD~4").associateBy { it.commit.subject }
+
+			integration.rebaseInteractively(
+				listOf(
+					steps.getValue("one"),
+					steps.getValue("two").copy(action = RebaseAction.REWORD, message = "2"),
+					steps.getValue("three").copy(action = RebaseAction.REWORD, message = "3"),
+					steps.getValue("undo").copy(action = RebaseAction.DROP),
+					steps.getValue("three again").copy(action = RebaseAction.SQUASH, message = "all of three"),
+				),
+			)
+
+			assertThat(git.subjects()).containsExactly("all of three", "2", "one", "base").inOrder()
+			assertThat(git.file("three").exists()).isTrue()
+		}
+
+	@Test
+	fun `commits are reworded, squashed and dropped by hash`() =
+		runTest {
+			git.commit("base", "base" to "1")
+			val (one, two, _, four) = fourCommits()
+
+			integration.reword(four.hash, "last")
+			integration.reword(two.hash, "TWO")
+			assertThat(git.subjects()).containsExactly("last", "three", "TWO", "one", "base").inOrder()
+
+			val hashes =
+				git.repo.history
+					.commitsBetween(null, "HEAD")
+					.associate { it.subject to it.hash }
+			integration.squash(setOf(hashes.getValue("last"), one.hash), "ends")
+			assertThat(git.subjects()).containsExactly("three", "TWO", "ends", "base").inOrder()
+
+			integration.dropCommits(setOf(git.repo.history.commit("HEAD").hash))
+			assertThat(git.subjects()).containsExactly("TWO", "ends", "base").inOrder()
+			assertThat(git.file("three").exists()).isFalse()
+		}
+
+	@Test
+	fun `the history cannot be edited from the first commit or over a merge`() =
+		runTest {
+			val first = git.commit("base", "a" to "1")
+			git.repo.branches.create("feature")
+			val feature = git.commit("feature", "b" to "1")
+			git.repo.branches.checkout("main")
+			val main = git.commit("main", "a" to "2")
+			integration.merge("feature")
+
+			for (hash in listOf(first.hash, main.hash, feature.hash)) {
+				assertThat(runCatching { integration.rebaseSteps(hash) }.exceptionOrNull()).isInstanceOf(GitException.CannotEditHistory::class.java)
+			}
+		}
+
+	@Test
+	fun `cherry-picking and reverting`() =
+		runTest {
+			git.commit("base", "a" to "1\n")
+			git.repo.branches.create("feature")
+			val picked = git.commit("picked", "b" to "1")
+			git.repo.branches.checkout("main")
+
+			assertThat(integration.cherryPick(listOf(picked.hash))).isEqualTo(GitResult.Done)
+			assertThat(git.subjects()).containsExactly("picked", "base").inOrder()
+			assertThat(integration.revert(listOf("HEAD"))).isEqualTo(GitResult.Done)
+			assertThat(git.file("b").exists()).isFalse()
+			assertThat(git.subjects().first()).isEqualTo("Revert \"picked\"")
+		}
+
+	@Test
+	fun `a cherry-pick with conflicts goes on with the author of the commit`() =
+		runTest {
+			git.commit("base", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.write("a", "2\n")
+			val author = GitAuthor("Somebody", "somebody@example.com")
+			val picked = git.repo.workTree.commit(CommitRequest("picked", listOf("a"), author = author))
+			git.repo.branches.checkout("main")
+			git.commit("main", "a" to "3\n")
+
+			assertThat(integration.cherryPick(listOf(picked.hash))).isEqualTo(GitResult.Conflicts(listOf("a")))
+			assertThat(git.repo.workTree.state()).isEqualTo(GitOperationState.CHERRY_PICKING)
+			git.repo.workTree.resolve("a", "4\n")
+			integration.continueOperation()
+
+			val last = git.repo.history.commit("HEAD")
+			assertThat(GitAuthor(last.authorName, last.authorEmail)).isEqualTo(author)
+			assertThat(git.subjects()).containsExactly("picked", "main", "base").inOrder()
+			assertThat(git.repo.workTree.state()).isEqualTo(GitOperationState.NONE)
+		}
+
+	@Test
+	fun `picking several commits goes on with the others after a conflict`() =
+		runTest {
+			git.commit("base", "a" to "1\n")
+			git.repo.branches.create("feature")
+			val picked = listOf(git.commit("one", "a" to "2\n"), git.commit("two", "b" to "1"), git.commit("three", "c" to "1"))
+			git.repo.branches.checkout("main")
+			git.commit("main", "a" to "3\n")
+
+			assertThat(integration.cherryPick(picked.map { it.hash })).isEqualTo(GitResult.Conflicts(listOf("a")))
+			git.repo.workTree.resolve("a", "4\n")
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.Done)
+			assertThat(git.subjects()).containsExactly("three", "two", "one", "main", "base").inOrder()
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.UpToDate)
+		}
+
+	@Test
+	fun `aborting a cherry-pick forgets the commits after it`() =
+		runTest {
+			git.commit("base", "a" to "1\n")
+			git.repo.branches.create("feature")
+			val picked = listOf(git.commit("one", "a" to "2\n"), git.commit("two", "b" to "1"))
+			git.repo.branches.checkout("main")
+			git.commit("main", "a" to "3\n")
+			integration.cherryPick(picked.map { it.hash })
+
+			integration.abort()
+
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.UpToDate)
+			assertThat(git.subjects()).containsExactly("main", "base").inOrder()
+			assertThat(git.file("a").readText()).isEqualTo("3\n")
+		}
+
+	@Test
+	fun `resetting softly keeps the changes`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			git.commit("second", "a" to "2")
+			integration.reset(first.hash, ResetMode.SOFT)
+			assertThat(git.subjects()).containsExactly("first")
+			assertThat(git.file("a").readText()).isEqualTo("2")
+			integration.reset(first.hash, ResetMode.HARD)
+			assertThat(git.file("a").readText()).isEqualTo("1")
+		}
+
+	@Test
+	fun `a checkout over local changes is refused, smart or forced`() =
+		runTest {
+			git.commit("base", "a" to "1\n", "b" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("feature", "a" to "1\n2\n3\n4\n5\n")
+			git.repo.branches.checkout("main")
+			git.write("a", "0\n1\n")
+
+			val branches = git.repo.branches
+			assertThat(branches.checkout("feature")).isEqualTo(GitResult.LocalChanges(listOf("a")))
+			assertThat(branches.current()!!.name).isEqualTo("main")
+
+			val smart = branches.checkout("feature", CheckoutMode.SMART)
+			assertThat(branches.current()!!.name).isEqualTo("feature")
+			if (smart is GitResult.StashNotRestored) assertThat(git.repo.stashes.list()).hasSize(1)
+
+			git.repo.workTree.discardAll()
+			git.write("a", "x\n")
+			assertThat(branches.checkout("main", CheckoutMode.FORCE)).isEqualTo(GitResult.Done)
+			assertThat(git.file("a").readText()).isEqualTo("1\n")
+		}
+
+	@Test
+	fun `branches are created, renamed and deleted`() =
+		runTest {
+			git.commit("base", "a" to "1")
+			val branches = git.repo.branches
+			branches.create("one", checkout = false)
+			branches.create("two")
+			git.commit("two", "a" to "2")
+			branches.checkout("main")
+			branches.rename("one", "uno")
+
+			assertThat(branches.list().map { it.name }).containsExactly("main", "two", "uno")
+			assertThat(branches.recent()).containsExactly("two")
+			assertThat(branches.isMerged("uno")).isTrue()
+			assertThat(branches.isMerged("two")).isFalse()
+			branches.delete("two")
+			assertThat(branches.list().map { it.name }).containsExactly("main", "uno")
+		}
+
+	@Test
+	fun `a tag or a commit is checked out without a branch`() =
+		runTest {
+			val first = git.commit("base", "a" to "1")
+			git.commit("second", "a" to "2")
+			git.repo.branches.createTag("v1", first.hash, "Version 1", GitTestRepository.AUTHOR)
+			assertThat(
+				git.repo.branches
+					.tags()
+					.single(),
+			).isEqualTo(
+				GitTag("v1", first.hash, "Version 1"),
+			)
+
+			git.repo.branches.checkout("v1")
+			assertThat(git.repo.branches.current()).isNull()
+			assertThat(git.file("a").readText()).isEqualTo("1")
+		}
+
+	@Test
+	fun `stashes are listed, compared, restored and dropped`() =
+		runTest {
+			git.commit("base", "a" to "1")
+			assertThat(git.repo.stashes.create("nothing")).isFalse()
+			git.write("a", "22")
+			assertThat(git.repo.stashes.create("it's {mine}")).isTrue()
+			assertThat(git.file("a").readText()).isEqualTo("1")
+
+			val stash =
+				git.repo.stashes
+					.list()
+					.single()
+			assertThat(stash.message).isEqualTo("On main: it's {mine}")
+			assertThat(
+				git.repo.stashes
+					.changes(stash)
+					.map { it.path },
+			).containsExactly("a")
+
+			assertThat(git.repo.stashes.apply(git.repo.stashes.list().first().hash, drop = true)).isEqualTo(GitResult.Done)
+			assertThat(git.file("a").readText()).isEqualTo("22")
+			assertThat(git.repo.stashes.list()).isEmpty()
+			assertThat(git.repo.history.content("a", GitVersion.WorkTree)!!.decodeToString()).isEqualTo("22")
+		}
+
+	@Test
+	fun `a branch is merged even if a tag has its name`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			git.repo.branches.createTag("feature", "HEAD")
+			git.repo.branches.create("feature")
+			git.commit("second", "new" to "1")
+			git.repo.branches.checkout("main")
+
+			assertThat(git.repo.integration.merge("feature")).isEqualTo(GitResult.Done)
+
+			assertThat(git.file("new").exists()).isTrue()
+		}
+
+	/** Runs [block] as after the app was closed and opened again. */
+	private suspend fun reopened(block: suspend (GitRepository) -> Unit) = JGitRepository(git.dir).use { block(it) }
+
+	/** On `main`, with three commits of `feature` of which only the first conflicts. */
+	private suspend fun commitsToPick(): List<String> {
+		git.commit("base", "a" to "1\n")
+		git.repo.branches.create("feature")
+		val picked = listOf(git.commit("one", "a" to "22\n"), git.commit("two", "b" to "1"), git.commit("three", "c" to "1"))
+		git.repo.branches.checkout("main")
+		git.commit("main", "a" to "333\n")
+		return picked.map { it.hash }
+	}
+
+	@Test
+	fun `the commits that wait are known after a restart`() =
+		runTest {
+			assertThat(integration.cherryPick(commitsToPick())).isEqualTo(GitResult.Conflicts(listOf("a")))
+			git.repo.workTree.resolve("a", "4444\n")
+
+			reopened { assertThat(it.integration.continueOperation()).isEqualTo(GitResult.Done) }
+
+			assertThat(git.subjects()).containsExactly("three", "two", "one", "main", "base").inOrder()
+		}
+
+	@Test
+	fun `another operation is refused while one is not finished, and takes nothing from it`() =
+		runTest {
+			integration.cherryPick(commitsToPick())
+
+			val attempts =
+				listOf<suspend () -> Any>(
+					{ integration.merge("nowhere") },
+					{ integration.merge("feature") },
+					{ integration.rebase("feature") },
+					{ integration.cherryPick(listOf("feature")) },
+					{ integration.revert(listOf("HEAD")) },
+					{ integration.reword("HEAD", "other") },
+				)
+			for (attempt in attempts) {
+				assertThat(runCatching { attempt() }.exceptionOrNull()).isInstanceOf(GitException.OperationUnfinished::class.java)
+			}
+
+			git.repo.workTree.resolve("a", "4444\n")
+			integration.continueOperation()
+			assertThat(git.subjects()).containsExactly("three", "two", "one", "main", "base").inOrder()
+		}
+
+	@Test
+	fun `what waits is forgotten if the operation ended in another way`() =
+		runTest {
+			val picked = commitsToPick()
+			integration.cherryPick(picked)
+			integration.reset("HEAD", ResetMode.HARD)
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.UpToDate)
+
+			integration.cherryPick(picked)
+			// As in the terminal
+			Git.open(git.dir).use { it.reset().setMode(ResetCommand.ResetType.HARD).call() }
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.UpToDate)
+			assertThat(git.subjects()).containsExactly("main", "base").inOrder()
+		}
+
+	@Test
+	fun `nothing goes on after a commit that cannot be reverted`() =
+		runTest {
+			git.commit("base", "a" to "1")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "b" to "1")
+			git.repo.branches.checkout("main")
+			val ours = git.commit("ours", "c" to "1").hash
+			git.merge("feature")
+
+			assertThat(runCatching { integration.revert(listOf("HEAD", ours)) }.isFailure).isTrue()
+
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.UpToDate)
+			assertThat(git.file("c").exists()).isTrue()
+		}
+
+	@Test
+	fun `commits can be named by where they are`() =
+		runTest {
+			git.commit("base", "a" to "1")
+			git.commit("one", "b" to "1")
+			val two = git.commit("two", "c" to "1").hash
+			git.commit("three", "d" to "1")
+
+			integration.reword("HEAD~2", "first")
+			assertThat(git.subjects()).containsExactly("three", "two", "first", "base").inOrder()
+			integration.squash(setOf("HEAD", "HEAD~1"), "both")
+			assertThat(git.subjects()).containsExactly("both", "first", "base").inOrder()
+			integration.revert(listOf("HEAD", "HEAD~1"))
+			assertThat(listOf("b", "c", "d").none { git.file(it).exists() }).isTrue()
+			integration.dropCommits(setOf("HEAD"))
+			assertThat(git.subjects()).hasSize(4)
+			assertThat(runCatching { integration.dropCommits(setOf(two)) }.isFailure).isTrue()
+		}
+
+	@Test
+	fun `a file that is not tracked is not overwritten by dropping the commit that deleted it`() =
+		runTest {
+			git.commit("base", "a" to "1", "b" to "1")
+			val dropped = git.commit("deleted", "a" to null, "b" to "22").hash
+			git.write("a", "mine")
+
+			assertThat(integration.dropCommits(setOf(dropped))).isEqualTo(GitResult.LocalChanges(listOf("a")))
+			assertThat(git.file("a").readText()).isEqualTo("mine")
+			assertThat(git.file("b").readText()).isEqualTo("22")
+			assertThat(git.subjects()).containsExactly("deleted", "base").inOrder()
+
+			git.file("a").delete()
+			assertThat(integration.dropCommits(setOf(dropped))).isEqualTo(GitResult.Done)
+			assertThat(git.file("a").readText()).isEqualTo("1")
+			assertThat(git.paths()).isEmpty()
+		}
+
+	@Test
+	fun `a rebase that stopped keeps its messages and the local changes, also after a restart`() =
+		runTest {
+			git.commit("base", "a" to "1")
+			val first = git.commit("one", "b" to "1").hash
+			git.commit("two", "c" to "1")
+			git.write("a", "local")
+			val steps = integration.rebaseSteps(first)
+
+			val stopped =
+				integration.rebaseInteractively(
+					listOf(steps[0].copy(action = RebaseAction.EDIT), steps[1].copy(action = RebaseAction.REWORD, message = "2nd\n\nwith a body")),
+				)
+			assertThat(stopped).isEqualTo(GitResult.StoppedForEdit)
+			assertThat(runCatching { integration.rebase("main") }.exceptionOrNull()).isInstanceOf(GitException.OperationUnfinished::class.java)
+			reopened { assertThat(it.integration.continueOperation()).isEqualTo(GitResult.Done) }
+
+			assertThat(git.subjects()).containsExactly("2nd", "one", "base").inOrder()
+			assertThat(git.repo.history.commit("HEAD").message).isEqualTo("2nd\n\nwith a body")
+			assertThat(git.file("a").readText()).isEqualTo("local")
+		}
+
+	@Test
+	fun `a skipped commit takes its message with it`() =
+		runTest {
+			git.commit("base", "a" to "1\n")
+			val dropped = git.commit("dropped", "a" to "22\n").hash
+			git.commit("one", "a" to "333\n")
+			git.commit("two", "b" to "1")
+			val steps = integration.rebaseSteps(dropped)
+
+			val stopped =
+				integration.rebaseInteractively(
+					listOf(
+						steps[0].copy(action = RebaseAction.DROP),
+						steps[1].copy(action = RebaseAction.REWORD, message = "new one"),
+						steps[2].copy(action = RebaseAction.REWORD, message = "new two"),
+					),
+				)
+			assertThat(stopped).isEqualTo(GitResult.Conflicts(listOf("a")))
+			assertThat(integration.skip()).isEqualTo(GitResult.Done)
+
+			assertThat(git.subjects()).containsExactly("new two", "base").inOrder()
+		}
+
+	@Test
+	fun `aborting a merge leaves what the user staged meanwhile`() =
+		runTest {
+			git.commit("base", "a" to "1\n", "kept" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to "22\n", "new" to "1")
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a" to "333\n")
+			assertThat(integration.merge("feature")).isEqualTo(GitResult.Conflicts(listOf("a")))
+			git.write("mine", "mine")
+			git.write("kept", "changed\n")
+			git.repo.workTree.add(listOf("mine", "kept"))
+
+			integration.abort()
+
+			assertThat(git.file("a").readText()).isEqualTo("333\n")
+			assertThat(git.file("new").exists()).isFalse()
+			assertThat(listOf("mine", "kept").map { git.staged(it) }).containsExactly("mine", "changed\n").inOrder()
+		}
+
+	@Test
+	fun `operations make commits without a wanted signature only if that is allowed`() =
+		runTest {
+			val picked = commitsToPick()
+			git.file(".git/config").appendText("[commit]\n\tgpgsign = true\n")
+
+			assertThat(runCatching { integration.cherryPick(picked.drop(1)) }.exceptionOrNull()).isInstanceOf(GitException.SignatureWanted::class.java)
+			assertThat(git.subjects()).containsExactly("main", "base").inOrder()
+
+			integration.allowUnsigned = true
+			assertThat(integration.cherryPick(picked.drop(1))).isEqualTo(GitResult.Done)
+		}
+
+	@Test
+	fun `aborting nothing leaves the stash of an operation that ended elsewhere`() =
+		runTest {
+			git.commit("base", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to "22\n")
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a" to "333\n", "b" to "1\n")
+			git.write("b", "local\n")
+			assertThat(integration.rebase("feature")).isEqualTo(GitResult.Conflicts(listOf("a")))
+			assertThat(runCatching { git.repo.branches.checkout("feature", CheckoutMode.SMART) }.exceptionOrNull())
+				.isInstanceOf(GitException.OperationUnfinished::class.java)
+			// As in the terminal
+			Git.open(git.dir).use { it.rebase().setOperation(RebaseCommand.Operation.ABORT).call() }
+
+			assertThat(integration.abort()).isEqualTo(GitResult.UpToDate)
+
+			assertThat(git.file("b").readText()).isEqualTo("1\n")
+			assertThat(git.repo.stashes.unrestored()?.hash).isEqualTo(git.repo.stashes.list().single().hash)
+		}
+}

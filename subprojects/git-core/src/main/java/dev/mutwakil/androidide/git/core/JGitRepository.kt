@@ -63,6 +63,8 @@ class JGitRepository(
 	override val stashes = GitStashes(repository, history)
 	override val branches = GitBranches(repository, stashes)
 	override val workTree = GitWorkTree(repository)
+	override val integration = GitIntegration(repository, stashes)
+	override val remotes = GitRemotes(repository, integration, stashes)
 
 	override val gitDir: File
 		get() = repository.directory ?: File(rootDir, ".git")

@@ -425,13 +425,14 @@ class GitWorkTree internal constructor(
 	}
 }
 
-/** Replaces the last commit with one that has another message, and nothing else changed. */
+/** Replaces the last commit, which must be [expected] if that is given, with one that has another message, and nothing else changed. */
 internal fun replaceHead(
 	repository: Repository,
 	message: String,
 	committer: PersonIdent,
+	expected: ObjectId? = null,
 ): ObjectId {
-	val head = repository.resolve(Constants.HEAD) ?: throw GitException.NothingToCommit()
+	val head = expected ?: repository.resolve(Constants.HEAD) ?: throw GitException.NothingToCommit()
 	val old = RevWalk(repository).use { it.parseCommit(head) }
 	val builder =
 		CommitBuilder().apply {
@@ -450,8 +451,6 @@ internal fun replaceHead(
 	update.setExpectedOldObjectId(head)
 	update.setRefLogMessage("commit (amend): ${message.lineSequence().first()}", false)
 	val result = update.forceUpdate()
-	check(result == RefUpdate.Result.FORCED || result == RefUpdate.Result.NO_CHANGE) {
-		"The branch was not updated: $result"
-	}
+	if (result != RefUpdate.Result.FORCED && result != RefUpdate.Result.NO_CHANGE) throw GitException.HistoryMoved()
 	return id
 }
