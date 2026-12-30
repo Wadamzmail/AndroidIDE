@@ -10,15 +10,24 @@
   ],
   "local.definitions": [
     "definition.var",
-    "definition.field"
+    "definition.field",
+    "definition.member.method",
+    "definition.type"
   ],
   "local.references": [
-    "reference"
+    "reference",
+    "reference.method",
+    "reference.type"
   ],
   "styles": {
     "comment": {
       "fg": "@comment",
       "italic": true
+    },
+    "comment.documentation": {
+      "fg": "@comment",
+      "italic": true,
+      "docTag": "@attribute"
     },
     "keyword": {
       "fg": "@keyword",
@@ -27,7 +36,12 @@
     "string": {
       "fg": "@string",
       "completion": false,
-      "maybeHexColor": true
+      "maybeHexColor": true,
+      "escape": "@kt.string.esc"
+    },
+    "string.escape": {
+      "fg": "@kt.string.esc",
+      "completion": false
     },
     "variable.builtin": {
       "fg": "@keyword",
@@ -43,7 +57,8 @@
     },
     "constant": {
       "fg": "@constant",
-      "bold": true
+      "bold": true,
+      "italic": true
     },
     "number": "@number",
     "variable": "@onSurface",
@@ -52,7 +67,19 @@
     "attribute": "@attribute",
     "function.declaration": "@func.decl",
     "function.invocation": "@func.call",
+    "function.invocation.static": {
+      "fg": "@func.call",
+      "italic": true
+    },
+    "reference.method": {
+      "fg": "@func.call",
+      "italic": true
+    },
     "variable.field": "@field",
+    "variable.field.static": {
+      "fg": "@field",
+      "italic": true
+    },
     "operator": "@operator",
 
     "package.decl": "@java.package",

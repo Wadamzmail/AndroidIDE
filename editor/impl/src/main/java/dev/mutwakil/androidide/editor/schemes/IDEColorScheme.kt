@@ -131,6 +131,8 @@ class LanguageScheme {
  * If it does, that color will be used as the node's background color. The foreground color of the node
  * will be automatically selected based on the HEX color's brightness.
  * @property escape The color of the escape sequences in the highlighted region, or 0 for that of the region.
+ * @property docTag The color of the tags of a documentation comment, or 0 for that of the region.
+ * @property docTagValue The color of the names after those tags, or 0 for that of the region.
  */
 data class StyleDef(
 	var fg: Int = EditorColorScheme.TEXT_NORMAL,
@@ -142,6 +144,8 @@ data class StyleDef(
 	var maybeHexColor: Boolean = false,
 	var underlineSourceLocation: Boolean = false,
 	var escape: Int = 0,
+	var docTag: Int = 0,
+	var docTagValue: Int = 0,
 ) {
 	/**
 	 * Make the style for the style definition.

@@ -197,14 +197,18 @@ class LineSpansGenerator(
 					lastIndex = start
 					var style = 0L
 					if (capture.index in languageSpec.localsReferenceIndices) {
+						val kind = languageSpec.localsKindOf(pattern)
 						val def =
 							scopedVariables.findDefinition(
 								startByte / 2,
 								endByte / 2,
 								text.substring(startByte / 2, endByte / 2),
+								kind,
 							)
 						if (def != null && def.matchedHighlightPattern != -1) {
-							style = theme.resolveStyleForPattern(def.matchedHighlightPattern)
+							// A use can look different from the definition: a call of a static method is italic
+							if (kind != null) style = theme.resolveStyleForPattern(pattern)
+							if (style == 0L) style = theme.resolveStyleForPattern(def.matchedHighlightPattern)
 						}
 						// This reference can not be resolved to its definition
 						// but it can have its own fallback color by other captures
@@ -223,7 +227,7 @@ class LineSpansGenerator(
 					if (pattern in languageSpec.containerIndices) {
 						containers.enter(end, style)
 					} else {
-						list.addAll(createSpans(capture, start, end, style))
+						list.addAll(createSpans(capture, start, end, style, text.substring(startIndex + start, minOf(endIndex, endByte / 2))))
 						lastIndex = end
 					}
 				}
@@ -343,8 +347,9 @@ class LineSpansGenerator(
 		startColumn: Int,
 		endColumn: Int,
 		style: Long,
+		covered: CharSequence,
 	): List<Span> {
-		val spans = spanFactory.createSpans(capture, startColumn, style)
+		val spans = spanFactory.createSpans(capture, startColumn, style, covered)
 		if (spans.size > 1) {
 			var prevCol = spans[0].column
 			if (prevCol > endColumn) {

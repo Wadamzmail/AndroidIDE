@@ -103,6 +103,22 @@ open class TsLanguageSpec(
   val localsMembersScopeIndices = mutableListOf<Int>()
 
   /**
+   * The kinds of the definitions and references that only go with each other: the last word of their
+   * names, by capture index. For example, `reference.method` only finds a `definition.member.method`,
+   * and a plain `reference` finds neither, so a method and a variable can have the same name.
+   */
+  private val localsKinds = mutableMapOf<Int, String>()
+
+  /**
+   * Indices of the definitions, named `definition.member.*`, that are in the scope of the members
+   * around them and not in the innermost one, which is that of their own declaration.
+   */
+  val localsMemberDefinitionIndices = mutableListOf<Int>()
+
+  /** The kind of the definition or reference [captureIndex], or null if it has none. */
+  fun localsKindOf(captureIndex: Int): String? = localsKinds[captureIndex]
+
+  /**
    * Indices of variable definition-value patterns. Currently unused in analysis.
    */
   val localsDefinitionValueIndices = mutableListOf<Int>()
@@ -186,6 +202,14 @@ open class TsLanguageSpec(
       } else if (name.startsWith("_")) {
         helperIndices.add(i)
       }
+    }
+    val kinds = LocalsKinds.of(
+      localsDefinitionIndices.associateWith(tsQuery::getCaptureNameForId),
+      localsReferenceIndices.associateWith(tsQuery::getCaptureNameForId)
+    )
+    localsKinds.putAll(kinds)
+    localsDefinitionIndices.filterTo(localsMemberDefinitionIndices) {
+      ".member." in tsQuery.getCaptureNameForId(it)
     }
     for (i in 0 until tsQuery.patternCount) {
       if (tsQuery.getStartByteForPattern(i) < highlightScmOffset) {
