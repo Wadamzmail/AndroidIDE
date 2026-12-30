@@ -50,6 +50,12 @@ object IDEColorSchemeProvider {
   private const val SCHEME_IS_DARK = "scheme.isDark"
   private const val SCHEME_FILE = "scheme.file"
 
+  /**
+   * Held to load a scheme and keep it, and to replace the schemes, so that a scheme whose load began
+   * before a [reload] is not kept after it.
+   */
+  private val lock = Any()
+
   private var isDefaultSchemeLoaded = false
   private var isCurrentSchemeLoaded = false
 
@@ -59,11 +65,14 @@ object IDEColorSchemeProvider {
    * This property must not be accessed from the main thread as we may need to perform
    * I/O operations if the scheme isn't loaded yet.
    */
+  @Volatile
   private var defaultScheme: IDEColorScheme? = null
     get() {
-      return field ?: getColorScheme(EditorPreferences.DEFAULT_COLOR_SCHEME).also { scheme ->
-        field = scheme
-        isDefaultSchemeLoaded = scheme != null
+      return field ?: synchronized(lock) {
+        field ?: getColorScheme(EditorPreferences.DEFAULT_COLOR_SCHEME).also { scheme ->
+          field = scheme
+          isDefaultSchemeLoaded = scheme != null
+        }
       }
     }
 
@@ -73,11 +82,14 @@ object IDEColorSchemeProvider {
    * This property must not be accessed from the main thread as we may need to perform
    * I/O operations if the scheme isn't loaded yet.
    */
+  @Volatile
   private var currentScheme: IDEColorScheme? = null
     get() {
-      return field ?: getColorScheme(EditorPreferences.colorScheme).also { scheme ->
-        field = scheme
-        isCurrentSchemeLoaded = scheme != null
+      return field ?: synchronized(lock) {
+        field ?: getColorScheme(EditorPreferences.colorScheme).also { scheme ->
+          field = scheme
+          isCurrentSchemeLoaded = scheme != null
+        }
       }
     }
 
@@ -112,9 +124,11 @@ object IDEColorSchemeProvider {
   @JvmStatic
   @WorkerThread
   fun init() {
-    schemes.putAll(readSchemes())
-    schemes.values.forEach {
-      it.darkVariant = schemes["${it.key}-dark"]
+    synchronized(lock) {
+      schemes.putAll(readSchemes())
+      schemes.values.forEach {
+        it.darkVariant = schemes["${it.key}-dark"]
+      }
     }
   }
 
@@ -288,12 +302,14 @@ object IDEColorSchemeProvider {
    * Destroy the loaded color schemes.
    */
   fun destroy() {
-    this.schemes.clear()
-    this.currentScheme = null
-    this.isCurrentSchemeLoaded = false
+    synchronized(lock) {
+      this.schemes.clear()
+      this.currentScheme = null
+      this.isCurrentSchemeLoaded = false
 
-    this.defaultScheme = null
-    this.isDefaultSchemeLoaded = false
+      this.defaultScheme = null
+      this.isDefaultSchemeLoaded = false
+    }
   }
 
   /**
@@ -309,8 +325,10 @@ object IDEColorSchemeProvider {
 
   @WorkerThread
   fun reload() {
-    destroy()
-    init()
+    synchronized(lock) {
+      destroy()
+      init()
+    }
     // notify editors
     EventBus.getDefault().post(ColorSchemeInvalidatedEvent())
   }
