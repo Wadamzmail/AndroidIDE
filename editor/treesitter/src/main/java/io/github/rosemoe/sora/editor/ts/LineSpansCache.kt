@@ -69,6 +69,9 @@ internal class LineSpansCache(
 	/** Which owner this is. The lines keep this and not the owner, which has the whole text of the file. */
 	private var generation = 0
 
+	/** The lines whose spans changed since they were drawn. */
+	private val changedLines = mutableSetOf<Int>()
+
 	/** Whether the lines moved with an edit that the analyzer has not been told of yet. */
 	private var isEditing = false
 
@@ -111,9 +114,18 @@ internal class LineSpansCache(
 		by: Any,
 	): Boolean {
 		if (by !== owner) return false
-		lines.put(line, Line(spans, generation))
+		// After an edit most lines get the spans that they had
+		if (lines.put(line, Line(spans, generation))?.spans != spans) changedLines.add(line)
 		return true
 	}
+
+	@get:Synchronized
+	val hasChangedLines: Boolean
+		get() = changedLines.isNotEmpty()
+
+	/** The changed lines, which count as drawn from now on. */
+	@Synchronized
+	fun takeChangedLines(): ChangedLines = ChangedLines(changedLines.toSet()).also { changedLines.clear() }
 
 	@Synchronized
 	fun adjustOnInsert(
@@ -161,6 +173,8 @@ internal class LineSpansCache(
 		val snapshot = lines.snapshot()
 		lines.evictAll()
 		for ((line, value) in snapshot) action(line, value)
+		// Which of the lines these are now is not worth finding out
+		if (changedLines.isNotEmpty()) changedLines.addAll(lines.snapshot().keys)
 	}
 
 	companion object {

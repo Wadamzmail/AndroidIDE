@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import io.github.rosemoe.sora.lang.styling.Span
 import io.github.rosemoe.sora.lang.styling.SpanFactory
 import io.github.rosemoe.sora.text.CharPosition
-import io.github.rosemoe.sora.text.Content
 import io.mockk.mockk
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +18,7 @@ class LineSpansCacheTest {
 		LineSpansGenerator(
 			tree = mockk(relaxed = true),
 			lineCount = 4,
-			text = Content("val one\nval two\nval three\nval four"),
+			text = TextLines("val one\nval two\nval three\nval four"),
 			theme = mockk(relaxed = true),
 			languageSpec = mockk(relaxed = true),
 			scopedVariables = mockk(relaxed = true),

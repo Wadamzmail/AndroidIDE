@@ -51,6 +51,7 @@ import dev.mutwakil.androidide.syntax.decoration.EditorDecorationRegistry
 import dev.mutwakil.androidide.treesitter.api.TreeSitterQueryCapture
 import dev.mutwakil.androidide.treesitter.api.safeExecQueryCursor
 import io.github.rosemoe.sora.editor.ts.spans.TsSpanFactory
+import io.github.rosemoe.sora.lang.analysis.StyleUpdateRange
 import io.github.rosemoe.sora.lang.styling.Span
 import io.github.rosemoe.sora.lang.styling.SpanFactory
 import io.github.rosemoe.sora.lang.styling.Spans
@@ -58,7 +59,6 @@ import io.github.rosemoe.sora.lang.styling.TextStyle
 import io.github.rosemoe.sora.lang.styling.span.SpanConstColorResolver
 import io.github.rosemoe.sora.lang.styling.span.SpanExtAttrs
 import io.github.rosemoe.sora.text.CharPosition
-import io.github.rosemoe.sora.text.Content
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -67,7 +67,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import java.util.concurrent.Executor
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -81,32 +84,44 @@ import java.util.concurrent.atomic.AtomicInteger
 class LineSpansGenerator internal constructor(
 	internal var tree: TSTree,
 	internal var lineCount: Int,
-	private val text: Content,
+	private val text: TextLines,
 	internal var theme: TsTheme,
 	private val languageSpec: TsLanguageSpec,
 	var scopedVariables: TsScopedVariables,
 	private val spanFactory: TsSpanFactory,
-	private val requestRedraw: () -> Unit,
+	private val requestRedraw: (StyleUpdateRange) -> Unit,
 	private val cache: LineSpansCache = LineSpansCache(),
+	private val executor: Executor = newExecutor(),
 ) : Spans {
 	companion object {
 		const val TAG = "LineSpansGenerator"
+
+		/** How many lines are analyzed at once. */
+		private const val CHUNK_LINES = 32
 
 		/**
 		 * Delay in milliseconds to batch UI redraws, preventing frame drops
 		 * when rapidly calculating multiple lines.
 		 */
 		const val REDRAW_DEBOUNCE_DELAY_MS = 32L
+
+		/** One thread, which ends by itself when it has had nothing to do. */
+		internal fun newExecutor(): Executor =
+			ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, LinkedBlockingQueue()) { Thread(it, "TreeSitterWorker") }
+				.apply { allowCoreThreadTimeOut(true) }
 	}
 
-	private val calculatingLines = ConcurrentHashMap.newKeySet<Int>()
+	/** A capture with the place of its node, as each question to the node is a native call. */
+	private class PlacedCapture(
+		val capture: TSQueryCapture,
+		val startByte: Int,
+		val endByte: Int,
+	)
 
-	private val tsExecutor =
-		Executors.newSingleThreadExecutor { r ->
-			Thread(r, "TreeSitterWorker")
-		}
-	private val tsDispatcher = tsExecutor.asCoroutineDispatcher()
-	private val scope = CoroutineScope(SupervisorJob() + tsDispatcher)
+	/** The chunks, of [CHUNK_LINES] lines each, that are waiting or being analyzed. */
+	private val calculatingChunks = ConcurrentHashMap.newKeySet<Int>()
+
+	private val scope = CoroutineScope(SupervisorJob() + executor.asCoroutineDispatcher())
 
 	/**
 	 * Tracks content changes so the worker can instantly abort
@@ -127,7 +142,7 @@ class LineSpansGenerator internal constructor(
 		// Spans that are ready by now must not replace those that move along with the edit
 		cache.release(this)
 		scope.launch {
-			calculatingLines.clear()
+			calculatingChunks.clear()
 		}
 	}
 
@@ -137,108 +152,160 @@ class LineSpansGenerator internal constructor(
 	 */
 	fun destroy() {
 		scope.cancel()
-		calculatingLines.clear()
+		calculatingChunks.clear()
 
 		mainHandler.removeCallbacksAndMessages(null)
 
-		tsExecutor.execute { runCatching { tree.close() } }
-		tsExecutor.shutdown()
+		executor.execute { runCatching { tree.close() } }
 	}
 
 	fun captureRegion(
 		startIndex: Int,
 		endIndex: Int,
-	): MutableList<Span> {
-		val list = mutableListOf<Span>()
+	): MutableList<Span> = captureRegions(listOf(startIndex to endIndex)).single()
 
-		if (!tree.canAccess() || isStale) {
-			list.add(emptySpan(0))
-			return list
+	/**
+	 * The spans of each of the [regions], which are in order. Asking the tree once for many lines is several
+	 * times faster than asking for each, because every query begins at the root of the tree.
+	 */
+	private fun captureRegions(regions: List<Pair<Int, Int>>): List<MutableList<Span>> {
+		if (!tree.canAccess() || isStale) return regions.map { mutableListOf(emptySpan(0)) }
+
+		val captures = mutableListOf<PlacedCapture>()
+		query(regions.first().first, regions.last().second) { capture ->
+			if (languageSpec.isStyled(capture.index)) {
+				captures.add(PlacedCapture(capture, capture.node.startByte, capture.node.endByte))
+				true
+			} else {
+				false
+			}
+		}
+		captures.sortBy { it.startByte }
+
+		// The captures of each region, in their order
+		val ofRegions = List(regions.size) { mutableListOf<PlacedCapture>() }
+		var first = 0
+		for (capture in captures) {
+			while (first < regions.size && regions[first].second <= capture.startByte / 2) first++
+			var region = first
+			while (region < regions.size && regions[region].first < capture.endByte / 2) ofRegions[region++].add(capture)
 		}
 
-		val captures = mutableListOf<TSQueryCapture>()
+		val spans = regions.mapIndexed { i, (start, end) -> spansOf(ofRegions[i], start, end) }
+		for (placed in captures) (placed.capture as? TreeSitterQueryCapture?)?.recycle()
+		return spans
+	}
 
+	/** Gives all captures from [startIndex] to [endIndex] to [use], which tells whether it keeps the capture. */
+	private inline fun query(
+		startIndex: Int,
+		endIndex: Int,
+		crossinline use: (TSQueryCapture) -> Boolean,
+	) {
+		// An end of 0 would be no end
+		if (endIndex == 0) return
 		TSQueryCursor.create().use { cursor ->
 			cursor.setByteRange(startIndex * 2, endIndex * 2)
-
 			cursor.safeExecQueryCursor(
 				query = languageSpec.tsQuery,
 				tree = tree,
 				recycleNodeAfterUse = true,
+				matchCondition = { !isStale },
 				debugLogging = false,
-				debugName = "LineSpansGenerator.captureRegion()",
+				debugName = "LineSpansGenerator.query()",
 			) { match ->
 				if (languageSpec.queryPredicator.doPredicate(languageSpec.predicates, text, match)) {
-					captures.addAll(match.captures)
-				}
-			}
-
-			captures.sortBy { it.node.startByte }
-			var lastIndex = 0
-			val containers = ContainerStyles(theme.normalTextStyle)
-
-			for (capture in captures) {
-				val startByte = capture.node.startByte
-				val endByte = capture.node.endByte
-				val start = (startByte / 2 - startIndex).coerceAtLeast(0)
-				val pattern = capture.index
-				// Do not add span for overlapping regions and out-of-bounds regions
-				if (start >= lastIndex && endByte / 2 >= startIndex && startByte / 2 < endIndex &&
-					(
-						pattern !in languageSpec.localsScopeIndices && pattern !in languageSpec.localsDefinitionIndices &&
-							pattern !in languageSpec.localsDefinitionValueIndices &&
-							pattern !in languageSpec.localsMembersScopeIndices &&
-							pattern !in languageSpec.helperIndices
-					)
-				) {
-					containers.forEachPart(lastIndex, start) { column, partStyle -> list.add(SpanFactory.obtain(column, partStyle)) }
-					lastIndex = start
-					var style = 0L
-					if (capture.index in languageSpec.localsReferenceIndices) {
-						val kind = languageSpec.localsKindOf(pattern)
-						val def =
-							scopedVariables.findDefinition(
-								startByte / 2,
-								endByte / 2,
-								text.substring(startByte / 2, endByte / 2),
-								kind,
-							)
-						if (def != null && def.matchedHighlightPattern != -1) {
-							// A use can look different from the definition: a call of a static method is italic
-							if (kind != null) style = theme.resolveStyleForPattern(pattern)
-							if (style == 0L) style = theme.resolveStyleForPattern(def.matchedHighlightPattern)
-						}
-						// This reference can not be resolved to its definition
-						// but it can have its own fallback color by other captures
-						// so continue to next capture
-						if (style == 0L) {
-							continue
-						}
-					}
-					if (style == 0L) {
-						style = theme.resolveStyleForPattern(capture.index)
-					}
-					if (style == 0L) {
-						style = theme.normalTextStyle
-					}
-					val end = (endByte / 2 - startIndex).coerceAtMost(endIndex)
-					if (pattern in languageSpec.containerIndices) {
-						containers.enter(end, style)
-					} else {
-						list.addAll(createSpans(capture, start, end, style, text.substring(startIndex + start, minOf(endIndex, endByte / 2))))
-						lastIndex = end
+					for (capture in match.captures) {
+						if (!use(capture)) (capture as? TreeSitterQueryCapture?)?.recycle()
 					}
 				}
-
-				(capture as? TreeSitterQueryCapture?)?.recycle()
 			}
+		}
+	}
 
-			val length = endIndex - startIndex
-			containers.forEachPart(lastIndex, length) { column, partStyle -> list.add(SpanFactory.obtain(column, partStyle)) }
-			lastIndex = maxOf(lastIndex, length)
-			if (lastIndex != endIndex) {
-				list.add(emptySpan(lastIndex))
+	/** The first capture that gives the [definition] a style after the one that found it, or -1. */
+	private fun findHighlight(definition: TsScopedVariables.ScopedVariable): Int {
+		val start = definition.startIndex
+		val end = start + definition.name.length
+		var found = -1
+		var isAfter = false
+		query(start, end) { capture ->
+			if (found == -1 && capture.node.startByte / 2 == start && capture.node.endByte / 2 == end) {
+				val index = capture.index
+				if (index in languageSpec.localsDefinitionIndices) {
+					isAfter = index == definition.definitionPattern
+				} else if (isAfter && languageSpec.isStyled(index) && index !in languageSpec.localsReferenceIndices) {
+					found = index
+				}
 			}
+			false
+		}
+		return found
+	}
+
+	private fun spansOf(
+		captures: List<PlacedCapture>,
+		startIndex: Int,
+		endIndex: Int,
+	): MutableList<Span> {
+		val list = mutableListOf<Span>()
+		var lastIndex = 0
+		val containers = ContainerStyles(theme.normalTextStyle)
+
+		for (placed in captures) {
+			val capture = placed.capture
+			val startByte = placed.startByte
+			val endByte = placed.endByte
+			val start = (startByte / 2 - startIndex).coerceAtLeast(0)
+			val pattern = capture.index
+			// Do not add span for overlapping regions and out-of-bounds regions
+			if (start >= lastIndex) {
+				containers.forEachPart(lastIndex, start) { column, partStyle -> list.add(SpanFactory.obtain(column, partStyle)) }
+				lastIndex = start
+				var style = 0L
+				if (capture.index in languageSpec.localsReferenceIndices) {
+					val kind = languageSpec.localsKindOf(pattern)
+					val def =
+						scopedVariables.findDefinition(
+							startByte / 2,
+							endByte / 2,
+							text.substring(startByte / 2, endByte / 2),
+							kind,
+						)
+					val highlight = def?.highlightPattern(::findHighlight) ?: -1
+					if (highlight != -1) {
+						// A use can look different from the definition: a call of a static method is italic
+						if (kind != null) style = theme.resolveStyleForPattern(pattern)
+						if (style == 0L) style = theme.resolveStyleForPattern(highlight)
+					}
+					// This reference can not be resolved to its definition
+					// but it can have its own fallback color by other captures
+					// so continue to next capture
+					if (style == 0L) {
+						continue
+					}
+				}
+				if (style == 0L) {
+					style = theme.resolveStyleForPattern(capture.index)
+				}
+				if (style == 0L) {
+					style = theme.normalTextStyle
+				}
+				val end = (endByte / 2 - startIndex).coerceAtMost(endIndex)
+				if (pattern in languageSpec.containerIndices) {
+					containers.enter(end, style)
+				} else {
+					list.addAll(createSpans(capture, start, end, style, text.substring(startIndex + start, minOf(endIndex, endByte / 2))))
+					lastIndex = end
+				}
+			}
+		}
+
+		val length = endIndex - startIndex
+		containers.forEachPart(lastIndex, length) { column, partStyle -> list.add(SpanFactory.obtain(column, partStyle)) }
+		lastIndex = maxOf(lastIndex, length)
+		if (lastIndex != endIndex) {
+			list.add(emptySpan(lastIndex))
 		}
 		if (list.isEmpty()) {
 			list.add(emptySpan(0))
@@ -416,32 +483,34 @@ class LineSpansGenerator internal constructor(
 				if (shown?.isCurrent == true) return shown.spans
 
 				// The text changed since the tree was made, so the generator that is made for the change does this
-				if (isStale || !calculatingLines.add(line)) return shown?.spans ?: mutableListOf(emptySpan(0))
-
-				val requestedVersion = contentVersion.get()
-
-				scope.launch {
-					try {
-						if (requestedVersion != contentVersion.get() || line >= text.lineCount) return@launch
-
-						val start = text.indexer.getCharPosition(line, 0).index
-						val end = start + text.getColumnCount(line)
-
-						val resultSpans = captureRegion(start, end)
-
-						if (requestedVersion == contentVersion.get() && cache.put(line, resultSpans, by = this@LineSpansGenerator)) {
-							scheduleRefresh()
-						}
-					} catch (e: Exception) {
-						Log.e(TAG, "Error processing spans for line $line", e)
-						e.printStackTrace()
-					} finally {
-						calculatingLines.remove(line)
-					}
-				}
+				if (!isStale) analyzeChunk(line / CHUNK_LINES)
 				return shown?.spans ?: mutableListOf(emptySpan(0))
 			}
 		}
+
+	/** Makes the spans of the lines around the one that is asked for as well, which are likely needed next. */
+	private fun analyzeChunk(chunk: Int) {
+		if (!calculatingChunks.add(chunk)) return
+		val requestedVersion = contentVersion.get()
+
+		scope.launch {
+			try {
+				val first = chunk * CHUNK_LINES
+				val lines = (first until minOf(first + CHUNK_LINES, text.lineCount)).filter { cache[it]?.isCurrent != true }
+				if (lines.isEmpty() || requestedVersion != contentVersion.get()) return@launch
+
+				val spans = captureRegions(lines.map { text.startOf(it) to text.endOf(it) })
+				for ((i, line) in lines.withIndex()) {
+					if (requestedVersion != contentVersion.get() || !cache.put(line, spans[i], by = this@LineSpansGenerator)) break
+				}
+				if (cache.hasChangedLines) scheduleRefresh()
+			} catch (e: Exception) {
+				Log.e(TAG, "Error processing spans for lines of chunk $chunk", e)
+			} finally {
+				calculatingChunks.remove(chunk)
+			}
+		}
+	}
 
 	/**
 	 * Groups redraw requests together to avoid overloading the UI thread.
@@ -451,8 +520,7 @@ class LineSpansGenerator internal constructor(
 
 		mainHandler.postDelayed({
 			isRefreshScheduled.set(false)
-			requestRedraw()
-			Log.d(TAG, "Refreshing UI with newly processed lines")
+			if (cache.hasChangedLines) requestRedraw(cache.takeChangedLines())
 		}, REDRAW_DEBOUNCE_DELAY_MS)
 	}
 

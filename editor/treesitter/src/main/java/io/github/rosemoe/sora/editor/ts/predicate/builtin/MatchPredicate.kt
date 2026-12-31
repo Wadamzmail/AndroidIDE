@@ -31,14 +31,12 @@ import io.github.rosemoe.sora.editor.ts.predicate.PredicateResult
 import io.github.rosemoe.sora.editor.ts.predicate.TsClientPredicateStep
 import io.github.rosemoe.sora.editor.ts.predicate.TsPredicate
 import io.github.rosemoe.sora.editor.ts.predicate.TsSyntheticCaptureContainer
-import java.util.concurrent.ConcurrentHashMap
+import io.github.rosemoe.sora.editor.ts.predicate.prepared
 import java.util.regex.PatternSyntaxException
 
 object MatchPredicate : TsPredicate {
 
   private val PARAMETERS = arrayOf(Type.String, Type.Capture, Type.String, Type.Done)
-
-  private val cache = ConcurrentHashMap<String, Regex>()
 
   override fun doPredicate(
     tsQuery: TSQuery,
@@ -50,15 +48,11 @@ object MatchPredicate : TsPredicate {
     if (!parametersMatch(predicateSteps, PARAMETERS) || predicateSteps[0].content != "match?") {
       return PredicateResult.UNHANDLED
     }
-    val captured = getCaptureContent(tsQuery, match, predicateSteps[1].content, text)
+    val captured = getCaptureContent(tsQuery, match, predicateSteps[1], text)
     try {
-      var regex = cache[predicateSteps[2].content]
-      if (regex == null) {
-        regex = Regex(predicateSteps[2].content)
-        cache[predicateSteps[2].content] = regex
-      }
+      val matcher = predicateSteps.prepared { TextMatcher.of(it[2].content) }
       for (str in captured) {
-        if (regex.find(str) == null) {
+        if (!matcher.matches(str)) {
           return PredicateResult.REJECT
         }
       }

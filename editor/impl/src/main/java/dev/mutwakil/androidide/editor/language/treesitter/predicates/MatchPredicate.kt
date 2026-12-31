@@ -24,9 +24,10 @@ import io.github.rosemoe.sora.editor.ts.predicate.PredicateResult
 import io.github.rosemoe.sora.editor.ts.predicate.TsClientPredicateStep
 import io.github.rosemoe.sora.editor.ts.predicate.TsPredicate
 import io.github.rosemoe.sora.editor.ts.predicate.TsSyntheticCaptureContainer
+import io.github.rosemoe.sora.editor.ts.predicate.prepared
+import io.github.rosemoe.sora.editor.ts.predicate.builtin.TextMatcher
 import io.github.rosemoe.sora.editor.ts.predicate.builtin.getCaptureContent
 import io.github.rosemoe.sora.editor.ts.predicate.builtin.parametersMatch
-import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.PatternSyntaxException
 
 /**
@@ -48,8 +49,6 @@ object MatchPredicate : TreeSitterPredicate() {
       TSQueryPredicateStep.Type.Done
     )
 
-  private val cache = ConcurrentHashMap<String, Regex>()
-
   override fun doPredicateInternal(
     tsQuery: TSQuery,
     text: CharSequence,
@@ -57,15 +56,11 @@ object MatchPredicate : TreeSitterPredicate() {
     predicateSteps: List<TsClientPredicateStep>,
     syntheticCaptures: TsSyntheticCaptureContainer
   ): PredicateResult {
-    val captured = getCaptureContent(tsQuery, match, predicateSteps[1].content, text)
+    val captured = getCaptureContent(tsQuery, match, predicateSteps[1], text)
     try {
-      var regex = cache[predicateSteps[2].content]
-      if (regex == null) {
-        regex = Regex(predicateSteps[2].content)
-        cache[predicateSteps[2].content] = regex
-      }
+      val matcher = predicateSteps.prepared { TextMatcher.of(it[2].content) }
       for (str in captured) {
-        if (regex.find(str) == null) {
+        if (!matcher.matches(str)) {
           return PredicateResult.REJECT
         }
       }

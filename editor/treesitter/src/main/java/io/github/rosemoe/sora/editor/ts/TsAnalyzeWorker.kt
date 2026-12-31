@@ -33,7 +33,6 @@ import io.github.rosemoe.sora.lang.styling.CodeBlock
 import io.github.rosemoe.sora.lang.styling.Styles
 import io.github.rosemoe.sora.lang.styling.line.LineBackground
 import io.github.rosemoe.sora.lang.styling.line.LineGutterBackground
-import io.github.rosemoe.sora.text.Content
 import io.github.rosemoe.sora.text.ContentReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -235,7 +234,10 @@ class TsAnalyzeWorker(
 
     try {
       when (message) {
-        is Init -> doInit(message)
+        is Init -> {
+          doInit(message)
+          languageSpec.prepareLocals()
+        }
         is Mod -> doMod(message)
       }
     } catch (err: Throwable) {
@@ -302,6 +304,7 @@ class TsAnalyzeWorker(
 
   /** Shared by the spans of all edits. See [LineSpansCache]. */
   private val lineSpansCache = LineSpansCache()
+  private val lineSpansExecutor = LineSpansGenerator.newExecutor()
 
   private fun updateStyles() {
     // The analyzer stopped, or there is a newer edit, whose own update replaces this one.
@@ -311,7 +314,8 @@ class TsAnalyzeWorker(
     }
 
     val tree = tree!!
-    val scopedVariables = TsScopedVariables(tree, text, languageSpec, isOutdated)
+    val lines = TextLines(text.toString())
+    val scopedVariables = TsScopedVariables(tree, lines, languageSpec, isOutdated)
     if (isOutdated()) {
       return
     }
@@ -322,16 +326,16 @@ class TsAnalyzeWorker(
       LineSpansGenerator(
         tree.copy(),
         reference.lineCount,
-        Content(text.toString(), false),
+        lines,
         theme,
         languageSpec,
         scopedVariables,
         spanFactory,
-        requestRedraw = { stylesReceiver?.setStyles(analyzer, styles) },
+        requestRedraw = { lines -> stylesReceiver?.updateStyles(analyzer, styles, lines) },
         cache = lineSpansCache,
+        executor = lineSpansExecutor,
       )
     val newBrackets = TsBracketPairs(tree.copy(), languageSpec)
-    val newBlocks = collectCodeBlocks()
 
     synchronized(this) {
       if (isDestroyed) {
@@ -348,19 +352,31 @@ class TsAnalyzeWorker(
       styles.spans = newSpans
       analyzer.currentBracketPairs = newBrackets
 
-      if (newBlocks != null) {
-        styles.blocks = newBlocks
-        styles.finishBuilding()
-      }
-
-      stylesReceiver?.setStyles(analyzer, styles)
+      // This draws no line again whose spans did not change. The editor reads the spans of all the visible
+      // lines after it though, to measure them, and that has the new ones made.
+      stylesReceiver?.updateStyles(analyzer, styles, lineSpansCache.takeChangedLines())
       stylesReceiver?.updateBracketProvider(analyzer, newBrackets)
 
       oldBrackets?.let { Handler(Looper.getMainLooper()).post { it.close() } }
     }
+
+    // The colors do not wait for these, which can take as long as all before
+    updateCodeBlocks(lines, isOutdated)
   }
 
-  private fun collectCodeBlocks(): MutableList<CodeBlock>? {
+  private fun updateCodeBlocks(text: CharSequence, isOutdated: () -> Boolean) {
+    if (isOutdated()) return
+    val newBlocks = collectCodeBlocks(text, isOutdated) ?: return
+
+    synchronized(this) {
+      if (isOutdated()) return
+      styles.blocks = newBlocks
+      styles.finishBuilding()
+      stylesReceiver?.updateStyles(analyzer, styles, lineSpansCache.takeChangedLines())
+    }
+  }
+
+  private fun collectCodeBlocks(text: CharSequence, isOutdated: () -> Boolean): MutableList<CodeBlock>? {
     if (languageSpec.blocksQuery.patternCount == 0 ||
       !languageSpec.blocksQuery.canAccess() ||
       tree?.canAccess() != true
@@ -375,7 +391,7 @@ class TsAnalyzeWorker(
         query = languageSpec.blocksQuery,
         tree = tree,
         recycleNodeAfterUse = true,
-        matchCondition = { !isDestroyed },
+        matchCondition = { !isOutdated() },
         onClosedOrEdited = { blocks.clear() },
         debugName = "TsAnalyzeManager.updateCodeBlocks()",
       ) { match ->

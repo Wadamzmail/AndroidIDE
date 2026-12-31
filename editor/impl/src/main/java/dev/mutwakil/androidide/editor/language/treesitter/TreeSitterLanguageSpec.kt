@@ -22,6 +22,7 @@ import com.itsaky.androidide.treesitter.TSQuery
 import com.itsaky.androidide.treesitter.TSQueryError
 import io.github.rosemoe.sora.editor.ts.TsLanguageSpec
 import java.io.Closeable
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Extension of [TsLanguageSpec] for AndroidIDE.
@@ -50,7 +51,14 @@ class TreeSitterLanguageSpec
     indentsQuery?.validateOrThrow(name = "indents")
   }
 
+  private val users = AtomicInteger(1)
+
+  /** Lets one more user have this spec, unless it is closed. Each of them has to [close] it once. */
+  internal fun share(): Boolean = users.getAndUpdate { if (it == 0) 0 else it + 1 } > 0
+
+  /** Ends the use of the one that calls it. The last one frees the native objects. */
   override fun close() {
+    if (users.decrementAndGet() != 0) return
     indentsQuery?.close()
     if (spec.language.isExternal) {
       spec.language.close()

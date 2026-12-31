@@ -58,7 +58,7 @@ object EqualPredicate : TreeSitterPredicate() {
     predicateSteps: List<TsClientPredicateStep>,
     syntheticCaptures: TsSyntheticCaptureContainer
   ): PredicateResult {
-    val first = getCaptureContent(tsQuery, match, predicateSteps[1].content, text)
+    val first = getCaptureContent(tsQuery, match, predicateSteps[1], text)
     val second =
       predicateSteps[2].let {
         check(
@@ -69,7 +69,7 @@ object EqualPredicate : TreeSitterPredicate() {
         }
 
         if (it.predicateType == TSQueryPredicateStep.Type.Capture) {
-          getCaptureContent(tsQuery, match, it.content, text)
+          getCaptureContent(tsQuery, match, it, text)
         } else {
           it.content
         }
