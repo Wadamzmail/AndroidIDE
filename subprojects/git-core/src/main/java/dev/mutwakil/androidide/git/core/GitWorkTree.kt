@@ -26,8 +26,10 @@ import org.eclipse.jgit.patch.Patch
 import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
 
 /** The files on disk: committing them, taking changes back, and conflicts in them. */
 class GitWorkTree internal constructor(
@@ -221,15 +223,38 @@ class GitWorkTree internal constructor(
 			val headers = check(patch)
 			val paths = headers.flatMapTo(LinkedHashSet()) { pathsOf(it) }
 			val before = paths.associateWith { contentOf(fileAt(it)) }
+			// On the disk as well, for if the app is stopped or the storage is full in the middle of this
+			val backup = Files.createTempDirectory(repository.directory.toPath(), "patch-backup").toFile()
 			try {
+				for (path in before.filterValues { it != null }.keys) copy(fileAt(path), File(backup, path))
 				withCopyOfIndex { it.apply().setPatch(patch.inputStream()).call() }
 				if (canHaveLinks()) {
 					headers.filter { it.changeType != ChangeType.DELETE && it.newMode == FileMode.SYMLINK }.forEach { makeLink(fileAt(it.newPath)) }
 				}
 			} catch (e: Throwable) {
-				restore(before.mapKeys { fileAt(it.key) }, e)
+				if (!restore(before, backup, e)) {
+					e.addSuppressed(IOException("The files that could not be restored are in $backup"))
+					throw e
+				}
+				deleteTree(backup)
 				throw e
 			}
+			deleteTree(backup)
+		}
+	}
+
+	private fun copy(
+		from: File,
+		to: File,
+	) {
+		to.parentFile?.mkdirs()
+		Files.copy(from.toPath(), to.toPath(), StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS)
+	}
+
+	/** Deletes links and not what they lead to, which `deleteRecursively` does not. */
+	private fun deleteTree(directory: File) {
+		runCatching {
+			Files.walk(directory.toPath()).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
 		}
 	}
 
@@ -250,28 +275,30 @@ class GitWorkTree internal constructor(
 		}
 	}
 
-	/** Gives files back what [contentOf] gave for them. What fails is added to [reason], and the others are still restored. */
+	/**
+	 * Gives the files back what they were [before], from the [backup]. What fails is added to [reason], and the
+	 * others are still restored. Returns whether every file that was there is back.
+	 */
 	private fun restore(
-		files: Map<File, Content?>,
+		before: Map<String, Content?>,
+		backup: File,
 		reason: Throwable,
-	) {
-		fun attempt(action: () -> Unit) = runCatching(action).onFailure(reason::addSuppressed)
+	): Boolean {
+		fun attempt(action: () -> Unit) = runCatching(action).onFailure(reason::addSuppressed).isSuccess
 
-		val changed = files.filter { (file, content) -> contentOf(file) != content }
+		val changed = before.filter { (path, content) -> contentOf(fileAt(path)) != content }
 		// First what is in directories that are to be files again
-		for (file in changed.keys.sortedByDescending { it.path.length }) attempt { deleteWithEmptyParents(file) }
-		for ((file, content) in changed) {
-			if (content == null) continue
-			attempt {
-				file.parentFile?.mkdirs()
-				if (content.isLink) {
-					repository.fs.createSymLink(file, content.bytes.decodeToString())
-				} else {
-					file.writeBytes(content.bytes)
-					file.setExecutable(content.isExecutable)
+		val added = changed.filterValues { it == null }.keys
+		for (path in added.sortedByDescending { it.length }) attempt { deleteWithEmptyParents(fileAt(path)) }
+		return (changed.keys - added)
+			.map { path ->
+				attempt {
+					val file = fileAt(path)
+					file.parentFile?.mkdirs()
+					// This needs no space, and the file on disk is never half written
+					Files.move(File(backup, path).toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
 				}
-			}
-		}
+			}.all { it }
 	}
 
 	private fun pathsOf(header: FileHeader): Set<String> = setOf(header.oldPath, header.newPath) - DiffEntry.DEV_NULL

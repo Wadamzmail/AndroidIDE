@@ -517,6 +517,54 @@ class GitWorkTreeTest {
 		}
 
 	@Test
+	fun `a refused patch gives back links and files that can be run`() =
+		runTest {
+			val outside = git.newDirectory("outside")
+			val precious = File(outside, "precious").apply { writeText("1") }
+			git.commit("first", "run" to "1\n", "link" to "1\n", "dir/file" to "1\n", "z" to "1\n")
+			git.write("run", "mine\n")
+			git.write("dir/file", "mine\n")
+			git.file("run").setExecutable(true)
+			git.file("link").delete()
+			Files.createSymbolicLink(git.file("link").toPath(), outside.toPath())
+
+			fun deletion(
+				path: String,
+				line: String,
+			) = "diff --git a/$path b/$path\ndeleted file mode 100644\n--- a/$path\n+++ /dev/null\n@@ -1 +0,0 @@\n-$line\n"
+			val link = deletion("link", outside.path) + "\\ No newline at end of file\n"
+			val patch =
+				deletion("run", "mine") + deletion("dir/file", "mine") + link +
+					"diff --git a/z b/z\n--- a/z\n+++ b/z\n@@ -1 +1 @@\n-other\n+new\n"
+
+			val failure = runCatching { git.repo.workTree.applyPatch(patch.toByteArray()) }.exceptionOrNull()
+
+			assertThat(failure!!.suppressed).isEmpty()
+			assertThat(git.file("run").readText()).isEqualTo("mine\n")
+			assertThat(git.file("run").canExecute()).isTrue()
+			assertThat(git.file("dir/file").readText()).isEqualTo("mine\n")
+			assertThat(Files.readSymbolicLink(git.file("link").toPath())).isEqualTo(outside.toPath())
+			assertThat(precious.readText()).isEqualTo("1")
+			assertThat(git.file(".git").list().orEmpty().filter { "patch" in it }).isEmpty()
+
+			git.repo.workTree.applyPatch(link.toByteArray())
+			assertThat(git.file("link").exists()).isFalse()
+			assertThat(precious.readText()).isEqualTo("1")
+		}
+
+	@Test
+	fun `a patch does not replace a file that it wants to add`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.write("new", "mine\n")
+			val patch = "diff --git a/new b/new\nnew file mode 100644\n--- /dev/null\n+++ b/new\n@@ -0,0 +1 @@\n+theirs\n"
+
+			assertThat(runCatching { git.repo.workTree.applyPatch(patch.toByteArray()) }.isFailure).isTrue()
+
+			assertThat(git.file("new").readText()).isEqualTo("mine\n")
+		}
+
+	@Test
 	fun `a cherry-pick is not committed with more than the chosen files`() =
 		runTest {
 			git.commit("first", "a" to "1", "b" to "1")
