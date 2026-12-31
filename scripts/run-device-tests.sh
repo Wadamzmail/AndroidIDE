@@ -24,6 +24,8 @@ fi
 
 # The tests expect the colors of the dark theme
 adb shell cmd uimode night yes
+# The launcher of a slow emulator may not respond, and that dialog would cover the app
+adb shell settings put global hide_error_dialogs 1
 # Animations make screens slow to settle
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
 	adb shell settings put global "$scale" 0
