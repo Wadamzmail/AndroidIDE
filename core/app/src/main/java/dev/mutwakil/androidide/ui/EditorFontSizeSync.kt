@@ -24,33 +24,41 @@ internal class EditorFontSizeSync(
 	private val handler = Handler(Looper.getMainLooper())
 	private var isPending = false
 	private var isApplying = false
+
+	/** Which of the changes in all editors was the last one here. */
+	private var change = 0
 	private val saveTask = Runnable { flush() }
 
 	init {
 		editor.subscribeEvent(TextSizeChangeEvent::class.java) { _, _ ->
 			if (isApplying) return@subscribeEvent
 			isPending = true
+			change = ++lastChange
 			handler.removeCallbacks(saveTask)
 			handler.postDelayed(saveTask, SAVE_DELAY_MS)
 		}
 	}
 
-	/** Saves a changed text size now. */
+	/** Saves a changed text size now, unless another editor has a newer one, saved or not. */
 	fun flush() {
 		handler.removeCallbacks(saveTask)
 		if (!isPending) return
 		isPending = false
+		if (change != lastChange) return
 
 		val size = pxToSp(editor.textSizePx)
 		if (size in sizes && !isSame(size, saved())) save(size)
 	}
 
 	/**
-	 * Uses the saved [size], unless the editor has it already, as the one that the pinch was in does. A
-	 * size that this editor is yet to save is the newer one, and stays.
+	 * Uses the saved [size], unless the editor has it already, as the one that the pinch was in does. If
+	 * the last change of all was here and is yet to be saved, it is newer, and stays.
 	 */
 	fun apply(size: Float) {
-		if (isPending || isSame(size, pxToSp(editor.textSizePx))) return
+		if (isPending && change == lastChange) return
+		isPending = false
+		handler.removeCallbacks(saveTask)
+		if (isSame(size, pxToSp(editor.textSizePx))) return
 		isApplying = true
 		editor.setTextSize(size)
 		isApplying = false
@@ -73,5 +81,8 @@ internal class EditorFontSizeSync(
 
 	companion object {
 		const val SAVE_DELAY_MS = 300L
+
+		/** Counts the changes in all editors. Only used on the main thread. */
+		private var lastChange = 0
 	}
 }

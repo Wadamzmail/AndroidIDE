@@ -103,11 +103,7 @@ open class TsAnalyzeManager(
         start.toTSPoint(),
         end.toTSPoint(),
       )!!
-    (styles.spans as LineSpansGenerator?)?.apply {
-      lineCount = reference!!.lineCount
-      markStale()
-    }
-    _analyzeWorker?.onMod(
+    _analyzeWorker?.onEdit(
       Mod(
         TextMod(
           start.index,
@@ -134,11 +130,7 @@ open class TsAnalyzeManager(
         end.toTSPoint(),
         start.toTSPoint(),
       )!!
-    (styles.spans as LineSpansGenerator?)?.apply {
-      lineCount = reference!!.lineCount
-      markStale()
-    }
-    _analyzeWorker?.onMod(
+    _analyzeWorker?.onEdit(
       Mod(
         TextMod(
           start.index,

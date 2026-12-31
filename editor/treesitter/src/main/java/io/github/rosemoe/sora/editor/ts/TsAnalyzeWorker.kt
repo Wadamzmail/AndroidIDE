@@ -92,7 +92,19 @@ class TsAnalyzeWorker(
     messageChannel.offer(init)
   }
 
-  internal fun onMod(mod: Mod) {
+  /** Takes an edit, whose lines the spans were told before. */
+  internal fun onEdit(mod: Mod) = synchronized(this) {
+    // [updateStyles] looks for edits and replaces the spans under this lock too. So either it finds this
+    // edit, or the spans that it made for the text before are marked here.
+    (styles.spans as? LineSpansGenerator)?.apply {
+      lineCount = reference.lineCount
+      markStale()
+    }
+    lineSpansCache.finishEdit()
+    onMod(mod)
+  }
+
+  private fun onMod(mod: Mod) {
     if (isDestroyed) {
       log.warn("Received Mod after TsAnalyzeWorker has been destroyed. Ignoring...")
       return

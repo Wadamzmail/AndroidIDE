@@ -71,6 +71,36 @@ class EditorFontSizeSyncTest {
 	}
 
 	@Test
+	fun `an older pinch does not undo a newer one of an editor that closed`() {
+		val other = CodeEditor(RuntimeEnvironment.getApplication()).apply { setTextSize(14f) }
+		val otherSync = EditorFontSizeSync(other, 6f..32f, saved = { saves.lastOrNull() ?: 14f }) {
+			saves += it
+			sync.apply(it)
+		}
+		editor.setTextSize(20f)
+		other.setTextSize(22f)
+		otherSync.flush()
+		other.release()
+
+		pass(EditorFontSizeSync.SAVE_DELAY_MS)
+		assertThat(saves.single()).isWithin(0.01f).of(22f)
+		assertThat(editor.textSizePx).isEqualTo(other.textSizePx)
+	}
+
+	@Test
+	fun `an older pinch is not saved while a newer one waits`() {
+		val other = CodeEditor(RuntimeEnvironment.getApplication()).apply { setTextSize(14f) }
+		EditorFontSizeSync(other, 6f..32f, saved = { saves.lastOrNull() ?: 14f }, save = { saves += it })
+		editor.setTextSize(20f)
+		pass(100)
+		other.setTextSize(22f)
+
+		pass(EditorFontSizeSync.SAVE_DELAY_MS)
+		assertThat(saves.single()).isWithin(0.01f).of(22f)
+		other.release()
+	}
+
+	@Test
 	fun `sizes saved in quick succession are all used and not saved again`() {
 		sync.apply(16f)
 		val before = editor.textSizePx

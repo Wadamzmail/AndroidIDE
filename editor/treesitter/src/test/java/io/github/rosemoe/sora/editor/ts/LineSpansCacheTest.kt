@@ -42,6 +42,7 @@ class LineSpansCacheTest {
 		old.adjustOnInsert(CharPosition(1, 0, 8), CharPosition(1, 1, 9))
 		assertThat(old.shown(1)).containsExactly(0 to 7L, 4 to 8L).inOrder()
 
+		cache.finishEdit()
 		val new = generator().also { it.show() }
 		old.destroy()
 
@@ -78,6 +79,21 @@ class LineSpansCacheTest {
 		assertThat(cache.put(1, spans(0 to 7L, 3 to 8L), by = generator)).isFalse()
 		assertThat(generator.shown(1)).containsExactly(0 to 7L, 4 to 8L).inOrder()
 		generator.destroy()
+	}
+
+	/** The editor asks for spans between moving the lines and telling the analyzer, which can end just then. */
+	@Test
+	fun `an analysis that ends in the middle of an edit adds no lines`() {
+		cache.takeOver(this)
+		cache.put(1, spans(0 to 7L, 3 to 8L), by = this)
+		cache.adjustOnInsert(CharPosition(1, 0, 8), CharPosition(1, 1, 9))
+
+		val before = Any().also { cache.takeOver(it) }
+		assertThat(cache.put(1, spans(0 to 7L, 3 to 8L), by = before)).isFalse()
+
+		cache.finishEdit()
+		val after = Any().also { cache.takeOver(it) }
+		assertThat(cache.put(1, spans(0 to 7L, 4 to 8L), by = after)).isTrue()
 	}
 
 	/** An owner has the whole text of the file, and each edit makes another one. */

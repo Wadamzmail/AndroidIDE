@@ -69,11 +69,23 @@ internal class LineSpansCache(
 	/** Which owner this is. The lines keep this and not the owner, which has the whole text of the file. */
 	private var generation = 0
 
-	/** From now on only [newOwner] can add lines. Those of the owner before it stay, but are not current. */
+	/** Whether the lines moved with an edit that the analyzer has not been told of yet. */
+	private var isEditing = false
+
+	/**
+	 * From now on only [newOwner] can add lines. Those of the owner before it stay, but are not current. In
+	 * the middle of an edit, it cannot add any either, as it knows only the text before that.
+	 */
 	@Synchronized
 	fun takeOver(newOwner: Any) {
-		owner = newOwner
+		owner = newOwner.takeUnless { isEditing }
 		generation++
+	}
+
+	/** The analyzer was told of the edit that the lines moved with. */
+	@Synchronized
+	fun finishEdit() {
+		isEditing = false
 	}
 
 	/** The text is not the one that [oldOwner] knows any more, so its spans would have the wrong places. */
@@ -102,6 +114,7 @@ internal class LineSpansCache(
 		start: CharPosition,
 		end: CharPosition,
 	) {
+		isEditing = true
 		val lineDiff = end.line - start.line
 		if (lineDiff == 0) {
 			replace(start.line) { spansAfterInsert(it, start.column, end.column) }
@@ -119,6 +132,7 @@ internal class LineSpansCache(
 		start: CharPosition,
 		end: CharPosition,
 	) {
+		isEditing = true
 		val lineDiff = end.line - start.line
 		if (lineDiff == 0) {
 			replace(start.line) { spansAfterDelete(it, start.column, end.column) }
