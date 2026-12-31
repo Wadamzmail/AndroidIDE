@@ -4,6 +4,9 @@
 #
 # Usage: scripts/run-device-tests.sh APP_APK TEST_APK OUTPUT_DIR
 #
+# Use a device that is only for tests: this replaces the app, changes settings and clears the log, and undoes
+# none of it.
+#
 # An x86_64 emulator needs a system image that translates arm64: "Google APIs" of Android 11 or later.
 
 set -euo pipefail
@@ -59,7 +62,11 @@ for attempt in 1 2 3; do
 	echo "::warning::The device took too long to load the app (attempt $attempt)"
 done
 
+rm -rf "$out/screenshots"
 adb pull "/sdcard/Android/data/$package/files/screenshots" "$out/" || true
+for file in logcat.txt screenshots/app.png screenshots/kotlin.png screenshots/java.png; do
+	[[ -s "$out/$file" ]] || echo "::warning::The results have no $file"
+done
 
 if [[ $status -ne 0 ]] || ! grep -q '^OK (' "$out/result.txt"; then
 	echo "::error::The device tests failed"

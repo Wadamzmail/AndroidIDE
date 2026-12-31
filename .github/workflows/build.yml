@@ -205,9 +205,28 @@ jobs:
     # The APKs that it tests are the ones from there, signed with the same key
     needs: [ build_apk ]
     timeout-minutes: 40
+    permissions:
+      contents: read
+    # The tests get APKs that are already signed, so the secrets of the workflow are not for them
+    env:
+      GH_TOKEN: ''
+      IDE_SIGNING_ALIAS: ''
+      IDE_SIGNING_AUTH_PASS: ''
+      IDE_SIGNING_AUTH_USER: ''
+      IDE_SIGNING_KEY_PASS: ''
+      IDE_SIGNING_STORE_PASS: ''
+      IDE_SIGNING_URL: ''
+      IDE_SIGNING_KEY_BIN: ''
+      ORG_GRADLE_PROJECT_mavenCentralUsername: ''
+      ORG_GRADLE_PROJECT_mavenCentralPassword: ''
+      ORG_GRADLE_PROJECT_signingInMemoryKey: ''
+      ORG_GRADLE_PROJECT_signingInMemoryKeyId: ''
+      ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ''
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Download arm64-v8a APK
         uses: actions/download-artifact@v5
         with:
