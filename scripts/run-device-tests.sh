@@ -39,7 +39,7 @@ adb install -r -g "$tests"
 for _ in {1..30}; do
 	load=$(adb shell cat /proc/loadavg | cut -d ' ' -f 1)
 	echo "Load of the device: $load"
-	if awk -v load="$load" 'BEGIN { exit !(load < 3) }'; then break; fi
+	if awk -v device_load="$load" 'BEGIN { exit !(device_load < 3) }'; then break; fi
 	sleep 10
 done
 
