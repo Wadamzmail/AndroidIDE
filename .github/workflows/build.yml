@@ -234,7 +234,7 @@ jobs:
           ram-size: 4096M
           disk-size: 8G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
-          script: ./scripts/run-device-tests.sh apks/app/*.apk apks/tests/*.apk device-tests
+          script: bash scripts/run-device-tests.sh apks/app/*.apk apks/tests/*.apk device-tests
       - name: Upload test results
         if: ${{ always() }}
         uses: actions/upload-artifact@v5
