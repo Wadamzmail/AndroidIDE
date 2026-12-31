@@ -33,9 +33,10 @@ adb install -r -g --abi arm64-v8a "$app"
 adb install -r -g "$tests"
 adb logcat -c || true
 
-# "am instrument" succeeds even if tests fail, so its output tells
+# "am instrument" succeeds even if tests fail, so its output tells. Without the package it looks for tests in
+# every class of the libraries.
 status=0
-timeout 900 adb shell am instrument -w "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/result.txt" || status=$?
+timeout 900 adb shell am instrument -w -e package "$package" "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/result.txt" || status=$?
 
 adb logcat -d > "$out/logcat.txt" || true
 adb pull "/sdcard/Android/data/$package/files/screenshots" "$out/" || true

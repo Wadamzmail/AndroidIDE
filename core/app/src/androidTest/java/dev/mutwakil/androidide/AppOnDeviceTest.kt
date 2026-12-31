@@ -10,8 +10,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.itsaky.androidide.treesitter.TreeSitter
 import dev.mutwakil.androidide.activities.MainActivity
 import dev.mutwakil.androidide.activities.OnboardingActivity
+import dev.mutwakil.androidide.editor.language.treesitter.JavaLanguage
+import dev.mutwakil.androidide.editor.language.treesitter.KotlinLanguage
+import dev.mutwakil.androidide.editor.language.treesitter.TSLanguageRegistry
 import dev.mutwakil.androidide.editor.ui.IDEEditor
 import dev.mutwakil.androidide.testing.android.getActivityInStage
 import dev.mutwakil.androidide.testing.android.launchAndroidIDE
@@ -80,11 +84,19 @@ class AppOnDeviceTest {
 		screenshot("java")
 	}
 
+	/** The project screen does this before it opens files. */
+	private fun registerLanguages() {
+		TreeSitter.loadLibrary()
+		TSLanguageRegistry.instance.registerIfNeeded(JavaLanguage.TS_TYPE, JavaLanguage.FACTORY)
+		TSLanguageRegistry.instance.registerIfNeeded(KotlinLanguage.TS_TYPE_KT, KotlinLanguage.FACTORY)
+	}
+
 	/** Shows an editor over the current screen, as the project screen needs the build tools installed. */
 	private fun openEditor(
 		name: String,
 		text: String,
 	): IDEEditor {
+		registerLanguages()
 		val file = File(activity.cacheDir, name).apply { writeText(text) }
 		return onMain {
 			IDEEditor(activity).also { editor ->
