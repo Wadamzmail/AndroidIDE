@@ -7,7 +7,10 @@ import dev.mutwakil.androidide.git.core.models.CommitRequest
 import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitVersion
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.dircache.DirCacheEntry
 import org.eclipse.jgit.lib.FileMode
@@ -596,5 +599,99 @@ class GitWorkTreeTest {
 			}
 
 			assertThat(outside.readText()).isEqualTo("1")
+		}
+
+	@Test
+	fun `rolling back does not delete new files that are where the old one was`() =
+		runTest {
+			git.commit("first", "a" to "1", "dir/b" to "1")
+			git.file("a").delete()
+			git.write("a/new", "mine")
+			git.write("a/staged", "mine")
+			git.file("dir").deleteRecursively()
+			git.write("dir", "mine")
+			git.repo.workTree.add(listOf("a/staged"))
+			val changes = listOf(FileChange("a", ChangeType.DELETED), FileChange("a/staged", ChangeType.ADDED))
+
+			for (deleteAdded in listOf(false, true)) {
+				val failure = runCatching { git.repo.workTree.rollback(changes, deleteAdded) }.exceptionOrNull() as GitException.FilesInTheWay
+				assertThat(failure.paths).containsExactlyElementsIn(listOf("a/new") + if (deleteAdded) emptyList() else listOf("a/staged"))
+			}
+			val above = runCatching { git.repo.workTree.rollback(listOf(FileChange("dir/b", ChangeType.DELETED))) }.exceptionOrNull()
+			assertThat((above as GitException.FilesInTheWay).paths).containsExactly("dir")
+			for (path in listOf("a", "dir/b")) {
+				assertThat(runCatching { git.repo.workTree.restoreVersion(path, "HEAD") }.exceptionOrNull()).isInstanceOf(GitException.FilesInTheWay::class.java)
+			}
+			assertThat(listOf("a/new", "a/staged", "dir").map { git.file(it).readText() }.distinct()).containsExactly("mine")
+			assertThat(git.staged("a/staged")).isEqualTo("mine")
+
+			git.file("a/new").delete()
+			git.repo.workTree.rollback(changes, deleteAdded = true)
+			assertThat(git.file("a").readText()).isEqualTo("1")
+		}
+
+	@Test
+	fun `modes that the config does not trust are no changes`() =
+		runTest {
+			git.commit("first", "run" to "1\n", "plain" to "1\n")
+			git.file("run").setExecutable(true)
+			Files.createSymbolicLink(git.file("link").toPath(), File("plain").toPath())
+			git.repo.workTree.commit(CommitRequest("second", listOf("run", "link")))
+			val config = git.file(".git/config")
+			val before = config.readText()
+			val head = GitVersion.Commit("HEAD")
+
+			git.file("run").setExecutable(false)
+			git.file("plain").setExecutable(true)
+			git.file("link").delete()
+			git.write("link", "plain")
+			assertThat(git.repo.history.changes(head, GitVersion.WorkTree).map { it.path }.toSet()).containsExactly("run", "plain", "link")
+
+			config.writeText(before + "[core]\n\tfilemode = false\n\tsymlinks = false\n")
+			JGitRepository(git.dir).use { repo ->
+				assertThat(repo.history.changes(head, GitVersion.WorkTree)).isEmpty()
+				assertThat(repo.history.patch(head, GitVersion.WorkTree)).isEmpty()
+
+				git.write("run", "2\n")
+				val patch = repo.history.patch(head, GitVersion.WorkTree).decodeToString()
+				assertThat(patch).contains("100755")
+				assertThat(patch).doesNotContain("100644")
+			}
+		}
+
+	@Test
+	fun `a patch waits for an operation that has changes stashed`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.write("a", "2\n")
+			val patch = git.repo.history.patch(GitVersion.Commit("HEAD"), GitVersion.WorkTree)
+			git.repo.workTree.discardAll()
+
+			JGitRepository(git.dir).use { other ->
+				git.repo.stashes.around {
+					val applied = withContext(Dispatchers.Default) { withTimeoutOrNull(300) { other.workTree.applyPatch(patch) } }
+					assertThat(applied).isNull()
+					GitResult.Done
+				}
+				assertThat(git.file("a").readText()).isEqualTo("1\n")
+				other.workTree.applyPatch(patch)
+			}
+			assertThat(git.file("a").readText()).isEqualTo("2\n")
+		}
+
+	@Test
+	fun `a tag without the signature that the git config asks for has to be allowed`() =
+		runTest {
+			git.file(".git/config").appendText("[tag]\n\tgpgsign = true\n")
+			git.commit("first", "a" to "1")
+
+			val failure = runCatching { git.repo.branches.createTag("v1", "HEAD", "message") }.exceptionOrNull()
+			assertThat(failure).isInstanceOf(GitException.SignatureWanted::class.java)
+			assertThat(git.repo.branches.tags()).isEmpty()
+
+			// Such a tag cannot have one
+			git.repo.branches.createTag("light", "HEAD")
+			git.repo.branches.createTag("v1", "HEAD", "message", allowUnsigned = true)
+			assertThat(git.repo.branches.tags().map { it.name }).containsExactly("light", "v1")
 		}
 }

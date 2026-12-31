@@ -202,7 +202,7 @@ class GitStashesTest {
 
 			JGitRepository(git.dir).use { reopened ->
 				assertThat(reopened.stashes.unrestored()?.hash).isEqualTo(failure.hash)
-				reopened.stashes.forgetUnrestored()
+				reopened.stashes.forgetUnrestored(failure.hash)
 				assertThat(reopened.stashes.unrestored()).isNull()
 				assertThat(reopened.stashes.list().map { it.hash }).containsExactly(failure.hash)
 			}
@@ -219,7 +219,9 @@ class GitStashesTest {
 			JGitRepository(git.dir).use { other ->
 				git.repo.stashes.around {
 					val stash = other.stashes.list().first()
-					assertThat(runCatching { other.stashes.drop(stash.hash) }.exceptionOrNull()).isInstanceOf(GitException.OperationUnfinished::class.java)
+					for (delete in listOf(suspend { other.stashes.drop(stash.hash) }, suspend { other.stashes.apply(stash.hash, drop = true).let {} })) {
+						assertThat(runCatching { delete() }.exceptionOrNull()).isInstanceOf(GitException.OperationUnfinished::class.java)
+					}
 					other.stashes.clear()
 					assertThat(other.stashes.list().map { it.hash }).containsExactly(stash.hash)
 					assertThat(other.stashes.unrestored()).isNull()
@@ -229,5 +231,112 @@ class GitStashesTest {
 
 			assertThat(git.file("a").readText()).isEqualTo("local\n")
 			assertThat(git.repo.stashes.list()).isEmpty()
+		}
+
+	@Test
+	fun `a stash does not replace files that are where it needs directories, or the other way round`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.write("dir/new", "stashed\n")
+			git.write("file", "stashed\n")
+			git.write("added/new", "stashed\n")
+			git.repo.workTree.add(listOf("added/new"))
+			git.repo.stashes.create(includeUntracked = true)
+			// JGit leaves the empty directories
+			for (name in listOf("dir", "added")) git.file(name).deleteRecursively()
+			git.write("dir", "mine\n")
+			git.write("added", "mine\n")
+			git.write("file/new", "mine\n")
+
+			val result = git.repo.stashes.apply(git.repo.stashes.list().single().hash, drop = true) as GitResult.LocalChanges
+
+			assertThat(result.paths).containsExactly("dir", "added", "file/new")
+			assertThat(listOf("dir", "added", "file/new").map { git.file(it).readText() }.distinct()).containsExactly("mine\n")
+			assertThat(git.repo.stashes.list()).hasSize(1)
+		}
+
+	@Test
+	fun `a stash can make a directory of a file, and a file of a directory`() =
+		runTest {
+			git.commit("first", "a" to "1\n", "dir/b" to "1\n")
+			git.file("a").delete()
+			git.write("a/new", "2\n")
+			git.file("dir").deleteRecursively()
+			git.write("dir", "2\n")
+			git.repo.workTree.add(listOf("a", "a/new", "dir/b", "dir"))
+			git.repo.stashes.create()
+			assertThat(git.file("a").readText()).isEqualTo("1\n")
+
+			assertThat(git.repo.stashes.apply(git.repo.stashes.list().single().hash, drop = true)).isEqualTo(GitResult.Done)
+
+			assertThat(listOf("a/new", "dir").map { git.file(it).readText() }).containsExactly("2\n", "2\n")
+		}
+
+	@Test
+	fun `a conflict that was resolved by an empty file stays so if the stash is applied again`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.write("a", "stashed\n")
+			git.repo.stashes.create()
+			git.commit("second", "a" to "other\n")
+			val hash = git.repo.stashes.list().single().hash
+			assertThat(git.repo.stashes.apply(hash)).isEqualTo(GitResult.Conflicts(listOf("a")))
+			git.write("a", "")
+
+			assertThat(runCatching { git.repo.stashes.apply(hash) }.exceptionOrNull()).isInstanceOf(GitException.UnresolvedConflicts::class.java)
+
+			assertThat(git.file("a").readText()).isEmpty()
+		}
+
+	@Test
+	fun `changes that a checkout could not restore are known after a restart, with what was staged`() =
+		runTest {
+			git.commit("first", "a" to "1\n", "b" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("second", "a" to "other\n")
+			val hashes = mutableListOf<String>()
+			repeat(2) {
+				git.repo.branches.checkout("main")
+				git.write("a", "local $it\n")
+				git.write("b", "staged\n")
+				git.repo.workTree.add(listOf("b"))
+				git.write("b", "on disk\n")
+				hashes += (git.repo.branches.checkout("feature", CheckoutMode.SMART) as GitResult.StashNotRestored).hash
+				git.repo.workTree.discardAll()
+			}
+
+			JGitRepository(git.dir).use { reopened ->
+				assertThat(reopened.stashes.unrestored()?.hash).isEqualTo(hashes[1])
+				reopened.stashes.forgetUnrestored(hashes[1])
+				assertThat(reopened.stashes.unrestored()?.hash).isEqualTo(hashes[0])
+				reopened.branches.checkout("main")
+
+				assertThat(reopened.stashes.apply(hashes[0], drop = true)).isEqualTo(GitResult.Done)
+
+				assertThat(git.file("b").readText()).isEqualTo("on disk\n")
+				assertThat(git.staged("b")).isEqualTo("staged\n")
+				assertThat(reopened.stashes.unrestored()).isNull()
+				assertThat(reopened.stashes.list().map { it.hash }).containsExactly(hashes[1])
+			}
+		}
+
+	@Test
+	fun `a stash of an operation stays if what was staged conflicts, and gives back the files`() =
+		runTest {
+			git.commit("first", "a" to "1\n", "b" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("second", "a" to "2\n")
+			git.repo.branches.checkout("main")
+			git.write("a", "3\n")
+			git.repo.workTree.add(listOf("a"))
+			git.write("a", "2\n")
+			git.write("b", "local\n")
+
+			val result = git.repo.branches.checkout("feature", CheckoutMode.SMART) as GitResult.StashNotRestored
+			assertThat(git.paths()).isEmpty()
+
+			assertThat(git.repo.stashes.apply(result.hash, drop = true)).isInstanceOf(GitResult.StashNotRestored::class.java)
+			assertThat(git.file("b").readText()).isEqualTo("local\n")
+			assertThat(git.repo.stashes.list().map { it.hash }).containsExactly(result.hash)
 		}
 }

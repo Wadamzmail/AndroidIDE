@@ -331,15 +331,15 @@ class GitBranches internal constructor(
 		revision: String,
 		message: String? = null,
 		author: GitAuthor? = null,
+		allowUnsigned: Boolean = false,
 	) {
 		io {
+			val isAnnotated = !message.isNullOrBlank()
+			if (isAnnotated && !allowUnsigned && GitSystemConfig.asksForSignedTags(repository)) throw GitException.SignatureWanted()
 			val command = git.tag().setName(name)
 			RevWalk(repository).use { command.setObjectId(it.parseCommit(resolveCommit(revision))) }
-			if (message.isNullOrBlank()) {
-				command.setAnnotated(false)
-			} else {
-				command.setAnnotated(true).setMessage(message).setTagger(identityOf(author))
-			}
+			command.setAnnotated(isAnnotated)
+			if (isAnnotated) command.setMessage(message).setTagger(identityOf(author))
 			command.call()
 		}
 	}

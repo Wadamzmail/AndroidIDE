@@ -11,6 +11,7 @@ import org.eclipse.jgit.dircache.DirCacheEntry
 import org.eclipse.jgit.dircache.DirCacheIterator
 import org.eclipse.jgit.errors.LockFailedException
 import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.FileMode
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.Ref
@@ -24,6 +25,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.Path
 
 /**
  * A group of operations on one repository. JGit blocks, so every public function goes through [io] and
@@ -100,6 +102,7 @@ abstract class GitComponent internal constructor(
 		if (paths.isEmpty()) return
 		val head = repository.resolve(Constants.HEAD)
 		val (inHead, added) = paths.distinct().partition { head != null && existsIn(head, it) }
+		checkNothingInTheWay(inHead.filterNot { modeIn(head, it) == FileMode.GITLINK }, if (deleteAdded) added.toSet() else emptySet())
 
 		if (head != null) {
 			git.reset().setRef(Constants.HEAD).also { command -> paths.forEach(command::addPath) }.call()
@@ -130,10 +133,51 @@ abstract class GitComponent internal constructor(
 	protected fun existsIn(
 		commit: ObjectId,
 		path: String,
-	): Boolean =
+	): Boolean = modeIn(commit, path) != null
+
+	protected fun modeIn(
+		commit: ObjectId,
+		path: String,
+	): FileMode? =
 		RevWalk(repository).use { walk ->
-			TreeWalk.forPath(repository, path, walk.parseCommit(commit).tree)?.use { true } ?: false
+			TreeWalk.forPath(repository, path, walk.parseCommit(commit).tree)?.use { it.getFileMode(0) }
 		}
+
+	/** Refuses to write files at [paths] if JGit would delete others for that. */
+	protected fun checkNothingInTheWay(
+		paths: Collection<String>,
+		removable: Set<String> = emptySet(),
+	) {
+		val inTheWay = paths.flatMapTo(LinkedHashSet()) { inTheWayOf(it, removable) }
+		if (inTheWay.isNotEmpty()) throw GitException.FilesInTheWay(inTheWay.toList())
+	}
+
+	/**
+	 * The files that would be lost if one is written at [path]: one where a directory has to be, and those in a
+	 * directory where the file has to be. Those that are [removable] do not count, and neither does one at [path].
+	 */
+	protected fun inTheWayOf(
+		path: String,
+		removable: Set<String>,
+	): List<String> {
+		val above = generateSequence(path.substringBeforeLast('/', "")) { it.substringBeforeLast('/', "") }.takeWhile { it.isNotEmpty() }
+		val notDirectory = above.firstOrNull { fileAt(it).toPath().let { file -> isThere(file) && !isDirectory(file) } }
+		if (notDirectory != null) return listOf(notDirectory) - removable
+		val file = fileAt(path).toPath()
+		if (!isDirectory(file)) return emptyList()
+		return Files.walk(file).use { files ->
+			files
+				.filter { !isDirectory(it) }
+				.map { it.toFile().toRelativeString(rootDir).replace(File.separatorChar, '/') }
+				.filter { it !in removable }
+				.toList()
+		}
+	}
+
+	/** Whether there is anything at [file], also a link that leads nowhere. */
+	protected fun isThere(file: Path): Boolean = Files.exists(file, LinkOption.NOFOLLOW_LINKS)
+
+	private fun isDirectory(file: Path): Boolean = Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)
 
 	/**
 	 * Deletes [file], and the directories that have nothing else in them, as git does. Of a symbolic link only
@@ -174,15 +218,16 @@ abstract class GitComponent internal constructor(
 
 	/**
 	 * Puts our version of conflicting files that are not text on the disk, or theirs if we deleted the file, as
-	 * git does. JGit leaves an empty file there.
+	 * git does. JGit leaves an empty file there. The files that were in conflict [before] can be empty on purpose.
 	 */
-	protected fun restoreBinaryConflicts() {
+	protected fun restoreBinaryConflicts(before: Collection<String> = emptyList()) {
 		val index = repository.readDirCache()
 		val versions =
 			(0 until index.entryCount)
 				.map(index::getEntry)
 				.filter { it.stage >= DirCacheEntry.STAGE_2 }
 				.groupBy { it.pathString }
+				.minus(before.toSet())
 		for ((path, entries) in versions) {
 			val file = fileAt(path)
 			val isEmptyFile = Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) && file.length() == 0L

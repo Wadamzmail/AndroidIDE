@@ -27,6 +27,11 @@ sealed class GitException(
 		val paths: List<String>,
 	) : GitException("Unresolved conflicts: ${paths.joinToString()}")
 
+	/** Files on disk that git does not have would be lost, as another file has to be in their place. */
+	class FilesInTheWay(
+		val paths: List<String>,
+	) : GitException("In the way: ${paths.joinToString()}")
+
 	/** A merge, rebase, cherry-pick or revert has to be finished or aborted first. */
 	class OperationUnfinished : GitException("Another operation is not finished")
 
@@ -35,8 +40,8 @@ sealed class GitException(
 		val paths: List<String>,
 	) : GitException("Also staged: ${paths.joinToString()}")
 
-	/** The git config wants commits to be signed, and nothing here can sign. */
-	class SignatureWanted : GitException("The git config asks for signed commits")
+	/** The git config wants commits or tags to be signed, and nothing here can sign. */
+	class SignatureWanted : GitException("The git config asks for signatures")
 
 	/** An operation failed, and the changes that were stashed for it are still in the stash [hash], with the message [stash]. */
 	class StashLeft(

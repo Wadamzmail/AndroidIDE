@@ -19,6 +19,8 @@ import org.eclipse.jgit.dircache.DirCache
 import org.eclipse.jgit.dircache.DirCacheEntry
 import org.eclipse.jgit.dircache.DirCacheIterator
 import org.eclipse.jgit.errors.MissingObjectException
+import org.eclipse.jgit.lib.Config
+import org.eclipse.jgit.lib.ConfigConstants
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.FileMode
 import org.eclipse.jgit.lib.ObjectId
@@ -423,6 +425,7 @@ class GitHistory internal constructor(
 		/** A file staged after this can have been changed again within the time that its file system tells apart. */
 		private val certainUntil: Instant
 		private val converted: ConvertedFiles
+		private val modes: ConfiguredModes
 		private var convertedPath: String? = null
 		private var convertedId = ByteArray(0)
 
@@ -430,12 +433,36 @@ class GitHistory internal constructor(
 			certainUntil = Instant.ofEpochMilli(this@GitHistory.repository.indexFile.lastModified()).minusSeconds(2)
 			index = this@GitHistory.repository.readDirCache()
 			converted = ConvertedFiles(index)
+			modes = ConfiguredModes(this@GitHistory.repository.config)
+			useConfiguredMode()
 		}
 
 		private constructor(parent: WorkTreeIterator, directory: File) : super(parent, directory, parent.fs) {
 			index = parent.index
 			converted = parent.converted
 			certainUntil = parent.certainUntil
+			modes = parent.modes
+			useConfiguredMode()
+		}
+
+		override fun next(delta: Int) {
+			super.next(delta)
+			useConfiguredMode()
+		}
+
+		override fun back(delta: Int) {
+			super.back(delta)
+			useConfiguredMode()
+		}
+
+		override fun reset() {
+			super.reset()
+			useConfiguredMode()
+		}
+
+		/** What is only different on this file system is no change. */
+		private fun useConfiguredMode() {
+			if (!eof()) mode = modes.of(FileMode.fromBits(mode)) { index.getEntry(entryPathString)?.fileMode }.bits
 		}
 
 		override fun enterSubtree(): AbstractTreeIterator = WorkTreeIterator(this, entryFile)
@@ -485,6 +512,30 @@ class GitHistory internal constructor(
 			(if (isConverted) converted.open(entryPathString) { file -> file.openEntryStream().use { it.readBytes() } } else null)
 				?.inputStream()
 				?: super.openEntryStream()
+	}
+
+	/** Which modes of files the config lets git trust, as a file system can be without them. */
+	private class ConfiguredModes(
+		config: Config,
+	) {
+		private val hasExecutables = config.getBoolean(ConfigConstants.CONFIG_CORE_SECTION, ConfigConstants.CONFIG_KEY_FILEMODE, true)
+		private val hasLinks = config.getBoolean(ConfigConstants.CONFIG_CORE_SECTION, ConfigConstants.CONFIG_KEY_SYMLINKS, true)
+
+		/** The mode that git takes for a file that is [onDisk], where [inIndex] is null for one that is not tracked. */
+		fun of(
+			onDisk: FileMode,
+			inIndex: () -> FileMode?,
+		): FileMode {
+			val isFile = onDisk == FileMode.REGULAR_FILE || onDisk == FileMode.EXECUTABLE_FILE
+			if (!isFile || (hasExecutables && hasLinks)) return onDisk
+			val known = inIndex()
+			return when {
+				!hasLinks && known == FileMode.SYMLINK -> known
+				hasExecutables -> onDisk
+				known == FileMode.EXECUTABLE_FILE -> known
+				else -> FileMode.REGULAR_FILE
+			}
+		}
 	}
 
 	/** The files on disk as git would commit them: with their line ends, and with the targets of symbolic links. */

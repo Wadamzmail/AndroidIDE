@@ -5,6 +5,7 @@ import dev.mutwakil.androidide.git.core.models.CommitRequest
 import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitCommit
 import dev.mutwakil.androidide.git.core.models.GitOperationState
+import kotlinx.coroutines.sync.withLock
 import org.eclipse.jgit.api.CheckoutCommand
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.ResetCommand.ResetType
@@ -168,6 +169,7 @@ class GitWorkTree internal constructor(
 					.mapTo(HashSet()) { it.pathString }
 			val (kept, deleted) = paths.partition { it in present }
 			if (kept.isNotEmpty()) {
+				checkNothingInTheWay(kept.filterNot { path -> index.getEntry(path)?.fileMode == FileMode.GITLINK })
 				val from = if (side == ConflictSide.OURS) CheckoutCommand.Stage.OURS else CheckoutCommand.Stage.THEIRS
 				git.checkout().setStage(from).addPaths(kept).call()
 			}
@@ -205,6 +207,7 @@ class GitWorkTree internal constructor(
 		io {
 			val commit = resolveCommit(revision)
 			if (existsIn(commit, path)) {
+				if (modeIn(commit, path) != FileMode.GITLINK) checkNothingInTheWay(listOf(path))
 				git
 					.checkout()
 					.setStartPoint(commit.name)
@@ -220,27 +223,32 @@ class GitWorkTree internal constructor(
 	/** Applies a patch to the files on disk, whole or not at all. What is staged stays as it is. */
 	suspend fun applyPatch(patch: ByteArray) {
 		io {
-			val headers = check(patch)
-			val paths = headers.flatMapTo(LinkedHashSet()) { pathsOf(it) }
-			val before = paths.associateWith { contentOf(fileAt(it)) }
-			// On the disk as well, for if the app is stopped or the storage is full in the middle of this
-			val backup = Files.createTempDirectory(repository.directory.toPath(), "patch-backup").toFile()
-			try {
-				for (path in before.filterValues { it != null }.keys) copy(fileAt(path), File(backup, path))
-				withCopyOfIndex { it.apply().setPatch(patch.inputStream()).call() }
-				if (canHaveLinks()) {
-					headers.filter { it.changeType != ChangeType.DELETE && it.newMode == FileMode.SYMLINK }.forEach { makeLink(fileAt(it.newPath)) }
-				}
-			} catch (e: Throwable) {
-				if (!restore(before, backup, e)) {
-					e.addSuppressed(IOException("The files that could not be restored are in $backup"))
-					throw e
-				}
-				deleteTree(backup)
+			// If two overlap, the one that fails would take the other back
+			RepositoryLocks.of(repository).operations.withLock { applyNow(patch) }
+		}
+	}
+
+	private fun applyNow(patch: ByteArray) {
+		val headers = check(patch)
+		val paths = headers.flatMapTo(LinkedHashSet()) { pathsOf(it) }
+		val before = paths.associateWith { contentOf(fileAt(it)) }
+		// On the disk as well, for if the app is stopped or the storage is full in the middle of this
+		val backup = Files.createTempDirectory(repository.directory.toPath(), "patch-backup").toFile()
+		try {
+			for (path in before.filterValues { it != null }.keys) copy(fileAt(path), File(backup, path))
+			withCopyOfIndex { it.apply().setPatch(patch.inputStream()).call() }
+			if (canHaveLinks()) {
+				headers.filter { it.changeType != ChangeType.DELETE && it.newMode == FileMode.SYMLINK }.forEach { makeLink(fileAt(it.newPath)) }
+			}
+		} catch (e: Throwable) {
+			if (!restore(before, backup, e)) {
+				e.addSuppressed(IOException("The files that could not be restored are in $backup"))
 				throw e
 			}
 			deleteTree(backup)
+			throw e
 		}
+		deleteTree(backup)
 	}
 
 	private fun copy(
@@ -286,7 +294,11 @@ class GitWorkTree internal constructor(
 	): Boolean {
 		fun attempt(action: () -> Unit) = runCatching(action).onFailure(reason::addSuppressed).isSuccess
 
-		val changed = before.filter { (path, content) -> contentOf(fileAt(path)) != content }
+		val changed =
+			before.filter { (path, content) ->
+				// One that cannot be read is restored too
+				runCatching { contentOf(fileAt(path)) != content }.onFailure(reason::addSuppressed).getOrDefault(true)
+			}
 		// First what is in directories that are to be files again
 		val added = changed.filterValues { it == null }.keys
 		for (path in added.sortedByDescending { it.length }) attempt { deleteWithEmptyParents(fileAt(path)) }

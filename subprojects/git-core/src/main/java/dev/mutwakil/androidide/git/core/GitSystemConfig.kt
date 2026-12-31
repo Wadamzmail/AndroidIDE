@@ -23,8 +23,17 @@ object GitSystemConfig {
 	internal fun unsigned(): ThreadContextElement<Boolean> = isUnsigned.asContextElement(true)
 
 	/** Whether commits in [repository] should be signed, as the user or the repository wants it. */
-	internal fun asksForSignature(repository: Repository): Boolean =
-		DefaultTypedConfigGetter().getBoolean(repository.config, "commit", null, "gpgsign", false)
+	internal fun asksForSignature(repository: Repository): Boolean = isSet(repository, "commit", "gpgsign")
+
+	/** The same for tags with a message. */
+	internal fun asksForSignedTags(repository: Repository): Boolean =
+		isSet(repository, "tag", "gpgsign") || isSet(repository, "tag", "forceSignAnnotated")
+
+	private fun isSet(
+		repository: Repository,
+		section: String,
+		name: String,
+	): Boolean = DefaultTypedConfigGetter().getBoolean(repository.config, section, null, name, false)
 
 	init {
 		Config.setTypedConfigGetter(UnsignedConfigGetter)

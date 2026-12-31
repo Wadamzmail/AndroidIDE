@@ -6,16 +6,18 @@ import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitStash
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.eclipse.jgit.api.errors.StashApplyFailureException
+import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.FileMode
 import org.eclipse.jgit.lib.Repository
+import org.eclipse.jgit.merge.MergeStrategy
+import org.eclipse.jgit.merge.ThreeWayMerger
 import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.treewalk.TreeWalk
+import org.eclipse.jgit.treewalk.filter.TreeFilter
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.LinkOption
-import java.util.concurrent.ConcurrentHashMap
 
 /** Changes that are put aside. */
 class GitStashes internal constructor(
@@ -25,28 +27,51 @@ class GitStashes internal constructor(
 	private companion object {
 		const val OPERATION_MESSAGE = "Uncommitted changes before an operation"
 		const val PENDING_FILE = "ANDROIDIDE_AUTOSTASH"
-
-		/** By the directory of the repository, as it can be open more than once. */
-		val LOCKS = ConcurrentHashMap<File, Locks>()
+		const val LEFT = "left "
 	}
 
-	/** The hash of the stash that an operation will restore when it is over. The app can be closed meanwhile. */
-	private var pending: String?
-		get() = pendingFile.takeIf { it.exists() }?.readText()?.trim()
-		set(value) = if (value == null) pendingFile.delete().let {} else pendingFile.writeText(value)
+	private val locks = RepositoryLocks.of(repository)
+
+	/**
+	 * A stash that was made for an operation. The app can be closed before it is restored, so they are kept in a
+	 * file, the last one at the end. To be used under the lock of the stashes.
+	 *
+	 * @property isLeft Whether the operation is over, and could not restore it
+	 */
+	private data class OperationStash(
+		val hash: String,
+		val isLeft: Boolean,
+	)
+
+	private var operationStashes: List<OperationStash>
+		get() =
+			if (!pendingFile.exists()) {
+				emptyList()
+			} else {
+				pendingFile.readLines().filter { it.isNotBlank() }.map { OperationStash(it.removePrefix(LEFT).trim(), it.startsWith(LEFT)) }
+			}
+		set(value) =
+			if (value.isEmpty()) {
+				Files.deleteIfExists(pendingFile.toPath()).let {}
+			} else {
+				pendingFile.writeText(value.joinToString("") { (if (it.isLeft) LEFT else "") + it.hash + "\n" })
+			}
+
+	/** The hash of the stash that an operation will restore when it is over. */
+	private val pending: String?
+		get() = operationStashes.lastOrNull { !it.isLeft }?.hash
 
 	private val pendingFile: File
 		get() = File(repository.directory, PENDING_FILE)
 
-	private class Locks {
-		/** Held from finding a stash to dropping it, as another one in between would change the numbers. */
-		val stashes = Any()
-
-		/** Held during operations that check something out, until the changes stashed for them are restored. */
-		val operations = Mutex()
+	private fun forget(hash: String) {
+		operationStashes = operationStashes.filter { it.hash != hash }
 	}
 
-	private val locks = LOCKS.getOrPut(repository.directory.canonicalFile) { Locks() }
+	/** The operation of the [pending] stash is over. */
+	private fun leavePending() {
+		operationStashes = operationStashes.map { it.copy(isLeft = true) }
+	}
 
 	/** Runs [block] while no other operation checks something out, or has changes stashed that it will restore. */
 	internal suspend fun <T> alone(block: suspend () -> T): T = locks.operations.withLock { block() }
@@ -84,7 +109,9 @@ class GitStashes internal constructor(
 
 	/**
 	 * Restores the changes of the stash [hash], and deletes it if [drop] and nothing conflicts. The result has the
-	 * conflicts, or is [GitResult.LocalChanges] if nothing was restored.
+	 * conflicts, or is [GitResult.LocalChanges] if nothing was restored. What was staged is only staged again for
+	 * a stash that an operation made, as the user did not choose to put that aside. If it cannot be, the stash
+	 * stays, and the result is [GitResult.StashNotRestored] although the files are restored.
 	 */
 	suspend fun apply(
 		hash: String,
@@ -92,28 +119,103 @@ class GitStashes internal constructor(
 	): GitResult =
 		io {
 			synchronized(locks.stashes) {
-				val inTheWay = untrackedIn(hash).filter { Files.exists(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) }
+				if (drop && hash == reserved()) throw GitException.OperationUnfinished()
+				val unresolved = conflictingPaths()
+				if (unresolved.isNotEmpty()) throw GitException.UnresolvedConflicts(unresolved)
+				val inTheWay = inTheWayOf(filesOf(hash))
 				if (inTheWay.isNotEmpty()) return@io GitResult.LocalChanges(inTheWay)
-				if (!restore(hash, withIndex = false)) {
+				val hadStaged = isOfOperation(hash)
+				val withIndex = hadStaged && canStageAgain(hash)
+				if (!restore(hash, withIndex)) {
 					val conflicts = conflictingPaths()
 					return@io if (conflicts.isEmpty()) GitResult.LocalChanges(emptyList()) else GitResult.Conflicts(conflicts)
 				}
+				if (hadStaged && !withIndex) return@io GitResult.StashNotRestored(hash, OPERATION_MESSAGE, GitResult.Done)
 				if (drop) dropNow(hash)
 			}
 			GitResult.Done
 		}
 
-	/** The files of a stash that were not tracked. JGit only finds that it cannot restore them after it restored the others. */
-	private fun untrackedIn(hash: String): List<String> =
+	private fun isOfOperation(hash: String): Boolean =
+		RevWalk(repository).use { it.parseCommit(resolveCommit(hash)).shortMessage.endsWith(": $OPERATION_MESSAGE") }
+
+	/**
+	 * Whether what was staged can be staged again on the last commit. JGit only finds that it cannot after it
+	 * wrote the files.
+	 */
+	private fun canStageAgain(hash: String): Boolean =
 		RevWalk(repository).use { walk ->
 			val stash = walk.parseCommit(resolveCommit(hash))
-			if (stash.parentCount < 3) return emptyList()
+			val merger = MergeStrategy.RECURSIVE.newMerger(repository, true) as ThreeWayMerger
+			merger.setBase(stash.getParent(0))
+			merger.merge(resolveCommit(Constants.HEAD), stash.getParent(1))
+		}
+
+	/** The files that a stash has another version of than the commit that it was made on. */
+	private class StashedFiles(
+		val written: Set<String>,
+		val deleted: Set<String>,
+		/** They were not tracked. JGit writes them after the others, whatever is there. */
+		val untracked: Set<String>,
+	)
+
+	private fun filesOf(hash: String): StashedFiles =
+		RevWalk(repository).use { walk ->
+			val stash = walk.parseCommit(resolveCommit(hash))
+			val written = LinkedHashSet<String>()
+			val deleted = HashSet<String>()
 			TreeWalk(repository).use { files ->
 				files.isRecursive = true
-				files.addTree(walk.parseCommit(stash.getParent(2)).tree)
-				generateSequence { if (files.next()) files.pathString else null }.toList()
+				files.filter = TreeFilter.ANY_DIFF
+				files.addTree(walk.parseCommit(stash.getParent(0)).tree)
+				files.addTree(stash.tree)
+				while (files.next()) {
+					when (files.getFileMode(1)) {
+						FileMode.MISSING -> deleted += files.pathString
+						FileMode.GITLINK -> {}
+						else -> written += files.pathString
+					}
+				}
 			}
+			val untracked = LinkedHashSet<String>()
+			if (stash.parentCount > 2) {
+				TreeWalk(repository).use { files ->
+					files.isRecursive = true
+					files.addTree(walk.parseCommit(stash.getParent(2)).tree)
+					while (files.next()) untracked += files.pathString
+				}
+			}
+			StashedFiles(written, deleted, untracked)
 		}
+
+	/**
+	 * The files on disk that git does not have, and that would be lost to those of a stash. JGit deletes some of
+	 * them, and only finds that it cannot replace others after it restored a part.
+	 */
+	private fun inTheWayOf(files: StashedFiles): List<String> {
+		val index = repository.readDirCache()
+		val removable = files.deleted.filterTo(HashSet()) { index.getEntry(it) != null }
+		return (files.written + files.untracked)
+			.flatMap { path ->
+				val isReplaced = (path in files.untracked || index.getEntry(path) == null) && isThere(fileAt(path).toPath())
+				inTheWayOf(path, removable).ifEmpty { if (isReplaced && removable.none { it.startsWith("$path/") }) listOf(path) else emptyList() }
+			}.distinct()
+	}
+
+	/** JGit leaves out a file that takes the place of a directory. */
+	private fun writeMissing(
+		hash: String,
+		files: StashedFiles,
+	) {
+		val missing = files.written.filterNot { isThere(fileAt(it).toPath()) }
+		if (missing.isEmpty()) return
+		git
+			.checkout()
+			.setStartPoint(resolveCommit(hash).name)
+			.addPaths(missing)
+			.call()
+		check(missing.all { isThere(fileAt(it).toPath()) }) { "Not restored: ${missing.joinToString()}" }
+	}
 
 	/** Restores the files, and also what was staged of them if [withIndex]. */
 	private fun restore(
@@ -121,40 +223,55 @@ class GitStashes internal constructor(
 		withIndex: Boolean,
 	): Boolean {
 		val staged = stagedPaths()
+		val unresolved = conflictingPaths()
 		return try {
 			git
 				.stashApply()
 				.setStashRef(hash)
 				.setRestoreIndex(withIndex)
 				.call()
+			writeMissing(hash, filesOf(hash))
 			// JGit leaves the restored changes staged, and a merge is refused while anything is
 			if (!withIndex) unstage(stagedPaths() - staged)
 			true
 		} catch (_: StashApplyFailureException) {
-			restoreBinaryConflicts()
+			restoreBinaryConflicts(before = unresolved)
 			false
 		}
 	}
 
 	suspend fun drop(hash: String) {
 		io {
-			if (hash == reserved()) throw GitException.OperationUnfinished()
-			synchronized(locks.stashes) { dropNow(hash) }
+			synchronized(locks.stashes) {
+				if (hash == reserved()) throw GitException.OperationUnfinished()
+				dropNow(hash)
+			}
 		}
 	}
 
 	/** The stash that an operation will still restore, if one is not over. */
 	private fun reserved(): String? = pending?.takeIf { locks.operations.isLocked || operationState() != GitOperationState.NONE }
 
-	/** The changes that were stashed for an operation which ended without restoring them, as when the app was closed. */
+	/**
+	 * The changes that were stashed for an operation which ended without restoring them, as when the app was
+	 * closed, or when they conflicted. If there are more, these are the last ones.
+	 */
 	suspend fun unrestored(): GitStash? {
-		val hash = io { if (reserved() == null) pending else null } ?: return null
-		return list().firstOrNull { it.hash == hash }
+		val hashes =
+			io {
+				synchronized(locks.stashes) {
+					val reserved = reserved()
+					operationStashes.map { it.hash }.filter { it != reserved }
+				}
+			}
+		if (hashes.isEmpty()) return null
+		val stashes = list().associateBy { it.hash }
+		return hashes.asReversed().firstNotNullOfOrNull { stashes[it] }
 	}
 
-	/** Makes the [unrestored] stash one like the others, once the user knows of it. */
-	suspend fun forgetUnrestored() {
-		io { if (reserved() == null) pending = null }
+	/** Makes the [unrestored] stash [hash] one like the others, once the user knows of it. */
+	suspend fun forgetUnrestored(hash: String) {
+		io { synchronized(locks.stashes) { if (hash != reserved()) forget(hash) } }
 	}
 
 	/** JGit only takes the number of a stash, and that changes with every other one that is made or dropped. */
@@ -162,15 +279,17 @@ class GitStashes internal constructor(
 		val index = git.stashList().call().indexOfFirst { it.name == hash }
 		if (index == -1) throw GitException.UnknownRevision(hash)
 		git.stashDrop().setStashRef(index).call()
+		forget(hash)
 	}
 
 	/** Deletes all stashes, but not one that an operation will still restore. */
 	suspend fun clear() {
 		io {
-			val reserved = reserved()
 			synchronized(locks.stashes) {
+				val reserved = reserved()
 				if (reserved == null) {
 					git.stashDrop().setAll(true).call()
+					operationStashes = emptyList()
 				} else {
 					git.stashList().call().map { it.name }.filter { it != reserved }.forEach(::dropNow)
 				}
@@ -194,23 +313,23 @@ class GitStashes internal constructor(
 	private suspend fun stashAround(block: suspend () -> GitResult): GitResult {
 		if (operationState() != GitOperationState.NONE) throw GitException.OperationUnfinished()
 		val hasChanges = hasLocalChanges()
-		// One that is left is from an operation that ended elsewhere, as in the terminal. It stays in the stash.
-		pending = null
-		// Nothing is stashed if only a submodule has another commit checked out
-		val stashed = (if (hasChanges) stash(OPERATION_MESSAGE, includeUntracked = false) else null) ?: return block()
-		// If the app is closed before it is restored, it is known what the stash is for
-		pending = stashed
+		// If the app is closed before the stash is restored, it is known what it is for
+		val stashed =
+			synchronized(locks.stashes) {
+				// One that is left is from an operation that ended elsewhere, as in the terminal
+				leavePending()
+				// Nothing is stashed if only a submodule has another commit checked out
+				val hash = if (hasChanges) stash(OPERATION_MESSAGE, includeUntracked = false) else null
+				if (hash != null) operationStashes += OperationStash(hash, isLeft = false)
+				hash
+			} ?: return block()
 
 		val result =
 			try {
 				block()
 			} catch (e: Throwable) {
 				if (!repository.repositoryState.canCheckout()) throw e
-				if (restoreAndDrop(stashed)) {
-					pending = null
-				} else if (e !is CancellationException) {
-					throw GitException.StashLeft(stashed, OPERATION_MESSAGE, e)
-				}
+				if (!restoreAndDrop(stashed) && e !is CancellationException) throw GitException.StashLeft(stashed, OPERATION_MESSAGE, e)
 				throw e
 			}
 		return when (result) {
@@ -221,21 +340,21 @@ class GitStashes internal constructor(
 
 	/** Restores what [around] stashed, once the operation that stopped is over with [result]. */
 	internal fun restorePending(result: GitResult): GitResult {
-		val stashed = pending ?: return result
+		val stashed = synchronized(locks.stashes) { pending } ?: return result
 		return if (result == GitResult.Done || result == GitResult.UpToDate) restorePending(result, stashed) else result
 	}
 
 	private fun restorePending(
 		result: GitResult,
 		stashed: String,
-	): GitResult {
-		pending = null
-		return if (restoreAndDrop(stashed)) result else GitResult.StashNotRestored(stashed, OPERATION_MESSAGE, result)
-	}
+	): GitResult = if (restoreAndDrop(stashed)) result else GitResult.StashNotRestored(stashed, OPERATION_MESSAGE, result)
 
+	/** Returns false if the stash is left, which [unrestored] tells of from then on. */
 	private fun restoreAndDrop(hash: String): Boolean =
 		synchronized(locks.stashes) {
-			if (git.stashList().call().none { it.name == hash } || !restore(hash, withIndex = true)) return false
+			leavePending()
+			if (git.stashList().call().none { it.name == hash } || inTheWayOf(filesOf(hash)).isNotEmpty()) return false
+			if (!canStageAgain(hash) || !restore(hash, withIndex = true)) return false
 			dropNow(hash)
 			true
 		}
