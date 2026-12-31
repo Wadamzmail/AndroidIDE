@@ -19,6 +19,7 @@ import dev.mutwakil.androidide.editor.language.treesitter.TSLanguageRegistry
 import dev.mutwakil.androidide.editor.ui.IDEEditor
 import dev.mutwakil.androidide.testing.android.getActivityInStage
 import dev.mutwakil.androidide.testing.android.launchAndroidIDE
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,7 @@ import java.io.File
 class AppOnDeviceTest {
 	private val instrumentation = InstrumentationRegistry.getInstrumentation()
 	private lateinit var activity: Activity
+	private val openEditors = mutableListOf<IDEEditor>()
 
 	@Before
 	fun launch() {
@@ -41,6 +43,9 @@ class AppOnDeviceTest {
 				getActivityInStage<Activity>(Stage.RESUMED)?.takeIf { it is OnboardingActivity || it is MainActivity }
 			}
 	}
+
+	@After
+	fun closeEditors() = onMain { openEditors.forEach { it.release() } }
 
 	@Test
 	fun appStarts() {
@@ -102,7 +107,11 @@ class AppOnDeviceTest {
 			IDEEditor(activity).also { editor ->
 				activity.setContentView(FrameLayout(activity).apply { addView(editor, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT) })
 				editor.setText(text)
+				// The app installs its color schemes while the first test begins, and tells the editors that have
+				// a file to read them again.
+				editor.setFile(file)
 				editor.setupLanguage(file)
+				openEditors += editor
 			}
 		}
 	}
