@@ -28,5 +28,7 @@ import com.itsaky.androidide.treesitter.TSQueryPredicateStep
 
 data class TsClientPredicateStep(
   val predicateType: TSQueryPredicateStep.Type,
-  val content: String
+  val content: String,
+  /** The index of the capture that a step of the type `Capture` names, or -1 */
+  val captureId: Int = -1
 )

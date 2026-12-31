@@ -34,6 +34,7 @@ import io.github.rosemoe.sora.lang.analysis.AnalyzeManager
 import io.github.rosemoe.sora.text.ContentReference
 import io.github.rosemoe.sora.widget.SymbolPairMatch
 import org.slf4j.LoggerFactory
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Tree Sitter language implementation.
@@ -54,6 +55,7 @@ private val analyzer by lazy { TreeSitterAnalyzeManager(languageSpec.spec, tsThe
 private val newlineHandlersLazy by lazy { createNewlineHandlers() }
 
 private var languageScheme: LanguageScheme? = null
+private val isDestroyed = AtomicBoolean()
 
 private val indentProvider: TreeSitterIndentProvider
 	get() {
@@ -155,6 +157,8 @@ override fun getIndentAdvance(
 }
 
 override fun destroy() {
+	// The spec can be shared, so this must give up only its own use of it
+	if (!isDestroyed.compareAndSet(false, true)) return
 	this.languageSpec.close()
 	this.languageScheme = null
 }

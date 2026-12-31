@@ -34,6 +34,9 @@ abstract class TreeSitterPredicate : TsPredicate {
   /** The name of the predicate that will be used to match. */
   abstract val name: String
 
+  /** The [name] as queries have it. */
+  private val queryName by lazy { "${name}?" }
+
   /**
    * Whether the implmentation can handle the given predicate steps.
    *
@@ -70,7 +73,7 @@ abstract class TreeSitterPredicate : TsPredicate {
 
     if (
       predicateSteps.isEmpty() ||
-      predicateSteps[0].content != "${name}?" ||
+      predicateSteps[0].content != queryName ||
       !canHandle(predicateSteps)
     ) {
       return PredicateResult.UNHANDLED

@@ -64,7 +64,7 @@ object SetCapturePredicate : TsPredicate {
           )
         )
       } else if (parametersMatch(predicateSteps, PARAMETERS_2)) {
-        val captureTexts = getCaptureContent(tsQuery, match, predicateSteps[2].content, text)
+        val captureTexts = getCaptureContent(tsQuery, match, predicateSteps[2], text)
         if (captureTexts.size == 1) {
           syntheticCaptures.addSyntheticCapture(
             TsSyntheticCapture(

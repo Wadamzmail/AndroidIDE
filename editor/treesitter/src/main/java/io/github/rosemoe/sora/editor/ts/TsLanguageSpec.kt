@@ -24,6 +24,8 @@
 
 package io.github.rosemoe.sora.editor.ts
 
+import androidx.collection.IntSet
+import androidx.collection.MutableIntSet
 import com.itsaky.androidide.treesitter.TSLanguage
 import com.itsaky.androidide.treesitter.TSQuery
 import com.itsaky.androidide.treesitter.TSQueryError
@@ -31,6 +33,9 @@ import io.github.rosemoe.sora.editor.ts.predicate.Predicator
 import io.github.rosemoe.sora.editor.ts.predicate.TsPredicate
 import io.github.rosemoe.sora.editor.ts.predicate.builtin.MatchPredicate
 import java.io.Closeable
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Language specification for tree-sitter highlighter. This specification covers language code
@@ -76,6 +81,9 @@ open class TsLanguageSpec(
    */
   val tsQuery = TSQuery.create(language, querySource)
 
+  private val localsSource = localsScmSource
+  private val preparedLocals = AtomicReference<LocalsQuery?>()
+
   /**
    * The first index of highlighting pattern
    */
@@ -84,23 +92,27 @@ open class TsLanguageSpec(
   /**
    * Indices of variable definition patterns
    */
-  val localsDefinitionIndices = mutableListOf<Int>()
+  val localsDefinitionIndices: IntSet get() = _localsDefinitionIndices
+  private val _localsDefinitionIndices = MutableIntSet()
 
   /**
    * Indices of variable reference patterns
    */
-  val localsReferenceIndices = mutableListOf<Int>()
+  val localsReferenceIndices: IntSet get() = _localsReferenceIndices
+  private val _localsReferenceIndices = MutableIntSet()
 
   /**
    * Indices of variable scope patterns
    */
-  val localsScopeIndices = mutableListOf<Int>()
+  val localsScopeIndices: IntSet get() = _localsScopeIndices
+  private val _localsScopeIndices = MutableIntSet()
 
   /**
    * Indices of weak variable scope patterns
    * @see [LocalsCaptureSpec.isMembersScopeCapture] for more information
    */
-  val localsMembersScopeIndices = mutableListOf<Int>()
+  val localsMembersScopeIndices: IntSet get() = _localsMembersScopeIndices
+  private val _localsMembersScopeIndices = MutableIntSet()
 
   /**
    * The kinds of the definitions and references that only go with each other: the last word of their
@@ -113,13 +125,15 @@ open class TsLanguageSpec(
    * Indices of the definitions, named `definition.member.*`, that are in the scope of the members
    * around them and not in the innermost one, which is that of their own declaration.
    */
-  val localsMemberDefinitionIndices = mutableListOf<Int>()
+  val localsMemberDefinitionIndices: IntSet get() = _localsMemberDefinitionIndices
+  private val _localsMemberDefinitionIndices = MutableIntSet()
 
   /**
    * Indices of the definitions, named `definition.list.*`, that are visible from the start of the list
    * they are in, as the type parameters of a declaration are. The list is two nodes above the name.
    */
-  val localsListDefinitionIndices = mutableListOf<Int>()
+  val localsListDefinitionIndices: IntSet get() = _localsListDefinitionIndices
+  private val _localsListDefinitionIndices = MutableIntSet()
 
   /** The kind of the definition or reference [captureIndex], or null if it has none. */
   fun localsKindOf(captureIndex: Int): String? = localsKinds[captureIndex]
@@ -127,18 +141,27 @@ open class TsLanguageSpec(
   /**
    * Indices of variable definition-value patterns. Currently unused in analysis.
    */
-  val localsDefinitionValueIndices = mutableListOf<Int>()
+  val localsDefinitionValueIndices: IntSet get() = _localsDefinitionValueIndices
+  private val _localsDefinitionValueIndices = MutableIntSet()
 
   /**
    * Indices of captures whose names end with `.container`. The captures inside such a node are
    * styled too, as in a string with templates, and the rest of its text as the container.
    */
-  val containerIndices = mutableListOf<Int>()
+  val containerIndices: IntSet get() = _containerIndices
+  private val _containerIndices = MutableIntSet()
 
   /**
    * Indices of captures whose names start with `_`, which are for predicates only
    */
-  val helperIndices = mutableListOf<Int>()
+  val helperIndices: IntSet get() = _helperIndices
+  private val _helperIndices = MutableIntSet()
+
+  /** Whether the capture [captureIndex] gives text a style: it is neither for locals only nor for predicates only. */
+  internal fun isStyled(captureIndex: Int): Boolean =
+    captureIndex !in localsScopeIndices && captureIndex !in localsMembersScopeIndices &&
+        captureIndex !in localsDefinitionIndices && captureIndex !in localsDefinitionValueIndices &&
+        captureIndex !in helperIndices
 
   val blocksQuery = if (codeBlocksScmSource.isBlank()) {
     TSQuery.EMPTY
@@ -185,8 +208,37 @@ open class TsLanguageSpec(
   /**
    * Close flag
    */
-  var closed = false
-    private set
+  val closed: Boolean get() = isClosed.get()
+  private val isClosed = AtomicBoolean()
+
+  /** The owner, until it [closes][close] this, and each one that still runs the queries in the background. */
+  private val users = AtomicInteger(1)
+
+  /** Called once nothing uses the queries and the [language] any more, on any thread. */
+  @Volatile
+  var onFreed: () -> Unit = {}
+
+  private val allLocals = LocalsQuery(tsQuery, queryPredicator, null)
+
+  /**
+   * What finds the locals: the patterns for them alone once those are [prepared][prepareLocals], or all.
+   * It is null if the language has no locals.
+   */
+  internal val localsQuery: LocalsQuery?
+    get() = if (localsDefinitionIndices.isEmpty()) null else preparedLocals.get() ?: allLocals
+
+  /**
+   * Creates a query of the patterns for locals alone. The locals are looked for in the whole text after each
+   * edit, and in some languages it takes many times longer to run all the patterns. It is slow to create a
+   * query, so this is for a background thread, once there is something to show. That has to [acquire] this.
+   */
+  internal fun prepareLocals() = synchronized(preparedLocals) {
+    if (closed || localsDefinitionIndices.isEmpty() || preparedLocals.get() != null) return@synchronized
+    val query = TSQuery.create(language, localsSource)
+    val indicesByName = (0 until tsQuery.captureCount).associateBy(tsQuery::getCaptureNameForId)
+    val indices = IntArray(query.captureCount) { indicesByName.getValue(query.getCaptureNameForId(it)) }
+    preparedLocals.set(LocalsQuery(query, Predicator(query), indices))
+  }
 
   init {
     var highlightOffset = 0
@@ -194,31 +246,27 @@ open class TsLanguageSpec(
       // Only locals in localsScm are taken down
       val name = tsQuery.getCaptureNameForId(i)
       if (localsCaptureSpec.isDefinitionCapture(name)) {
-        localsDefinitionIndices.add(i)
+        _localsDefinitionIndices.add(i)
       } else if (localsCaptureSpec.isReferenceCapture(name)) {
-        localsReferenceIndices.add(i)
+        _localsReferenceIndices.add(i)
       } else if (localsCaptureSpec.isScopeCapture(name)) {
-        localsScopeIndices.add(i)
+        _localsScopeIndices.add(i)
       } else if (localsCaptureSpec.isDefinitionValueCapture(name)) {
-        localsDefinitionValueIndices.add(i)
+        _localsDefinitionValueIndices.add(i)
       } else if (localsCaptureSpec.isMembersScopeCapture(name)) {
-        localsMembersScopeIndices.add(i)
+        _localsMembersScopeIndices.add(i)
       } else if (name.endsWith(".container")) {
-        containerIndices.add(i)
+        _containerIndices.add(i)
       } else if (name.startsWith("_")) {
-        helperIndices.add(i)
+        _helperIndices.add(i)
       }
     }
-    val kinds = LocalsKinds.of(
-      localsDefinitionIndices.associateWith(tsQuery::getCaptureNameForId),
-      localsReferenceIndices.associateWith(tsQuery::getCaptureNameForId)
-    )
-    localsKinds.putAll(kinds)
-    localsDefinitionIndices.filterTo(localsMemberDefinitionIndices) {
-      ".member." in tsQuery.getCaptureNameForId(it)
-    }
-    localsDefinitionIndices.filterTo(localsListDefinitionIndices) {
-      ".list." in tsQuery.getCaptureNameForId(it)
+    val names = (0 until tsQuery.captureCount).associateWith(tsQuery::getCaptureNameForId)
+    val definitions = names.filterKeys { it in localsDefinitionIndices }
+    localsKinds.putAll(LocalsKinds.of(definitions, names.filterKeys { it in localsReferenceIndices }))
+    for ((i, name) in definitions) {
+      if (".member." in name) _localsMemberDefinitionIndices.add(i)
+      if (".list." in name) _localsListDefinitionIndices.add(i)
     }
     for (i in 0 until tsQuery.patternCount) {
       if (tsQuery.getStartByteForPattern(i) < highlightScmOffset) {
@@ -228,11 +276,29 @@ open class TsLanguageSpec(
     highlightPatternOffset = highlightOffset
   }
 
+  /** Keeps the native objects until [release], even if this is closed meanwhile. Returns false if they are freed. */
+  internal fun acquire(): Boolean = users.getAndUpdate { if (it == 0) 0 else it + 1 } > 0
+
+  internal fun release() {
+    if (users.decrementAndGet() == 0) free()
+  }
+
+  /** Lets nobody new use this. The native objects are freed once the last one that uses them is done. */
   override fun close() {
+    if (isClosed.compareAndSet(false, true)) release()
+  }
+
+  private fun free() {
+    preparedLocals.getAndSet(null)?.query?.close()
     tsQuery.close()
     blocksQuery.close()
     bracketsQuery.close()
-    closed = true
+    onFreed()
+  }
+
+  /** @param indices the index that each capture of the [query] has in the query of all patterns, if they differ */
+  internal class LocalsQuery(val query: TSQuery, val predicator: Predicator, private val indices: IntArray?) {
+    fun indexInAll(index: Int): Int = indices?.get(index) ?: index
   }
 
 }

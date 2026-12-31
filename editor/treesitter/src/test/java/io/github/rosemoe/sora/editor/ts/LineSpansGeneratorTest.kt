@@ -2,7 +2,6 @@ package io.github.rosemoe.sora.editor.ts
 
 import com.google.common.truth.Truth.assertThat
 import io.github.rosemoe.sora.text.CharPosition
-import io.github.rosemoe.sora.text.Content
 import io.mockk.mockk
 import org.junit.After
 import org.junit.Test
@@ -15,7 +14,7 @@ class LineSpansGeneratorTest {
 		LineSpansGenerator(
 			tree = mockk(relaxed = true),
 			lineCount = 2,
-			text = Content("one\ntwo"),
+			text = TextLines("one\ntwo"),
 			theme = mockk(relaxed = true),
 			languageSpec = mockk(relaxed = true),
 			scopedVariables = mockk(relaxed = true),

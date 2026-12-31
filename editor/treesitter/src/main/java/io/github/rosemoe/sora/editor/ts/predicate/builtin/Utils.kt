@@ -29,7 +29,6 @@ import com.itsaky.androidide.treesitter.TSQueryMatch
 import com.itsaky.androidide.treesitter.TSQueryPredicateStep.Type
 import com.itsaky.androidide.treesitter.string.UTF16String
 import io.github.rosemoe.sora.editor.ts.predicate.TsClientPredicateStep
-import io.github.rosemoe.sora.text.Content
 
 fun parametersMatch(
   predicate: List<TsClientPredicateStep>,
@@ -46,16 +45,26 @@ fun parametersMatch(
   return false
 }
 
+/** The texts of the captures in the [match] that a [step] of a predicate names. */
 fun getCaptureContent(
   tsQuery: TSQuery,
   match: TSQueryMatch,
-  captureName: String,
+  step: TsClientPredicateStep,
   text: CharSequence
-) = match.captures.filter { tsQuery.getCaptureNameForId(it.index) == captureName }
-  .map { capture ->
-    when (text) {
-      is UTF16String -> text.substringBytes(capture.node.startByte, capture.node.endByte)
-      is Content -> text.substring(capture.node.startByte shr 1, capture.node.endByte shr 1)
-      else -> text.substring(capture.node.startByte shr 1, capture.node.endByte shr 1)
+): List<String> {
+  var contents: MutableList<String>? = null
+  for (capture in match.captures) {
+    // To ask the query for a name makes a new string each time
+    val isNamed =
+      if (step.captureId >= 0) capture.index == step.captureId
+      else tsQuery.getCaptureNameForId(capture.index) == step.content
+    if (!isNamed) continue
+    val node = capture.node
+    val content = when (text) {
+      is UTF16String -> text.substringBytes(node.startByte, node.endByte)
+      else -> text.substring(node.startByte shr 1, node.endByte shr 1)
     }
+    (contents ?: ArrayList<String>(1).also { contents = it }).add(content)
   }
+  return contents ?: emptyList()
+}

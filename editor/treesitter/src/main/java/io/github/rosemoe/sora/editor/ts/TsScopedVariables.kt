@@ -24,21 +24,20 @@
 
 package io.github.rosemoe.sora.editor.ts
 
-import com.itsaky.androidide.treesitter.TSNode
-import com.itsaky.androidide.treesitter.TSQueryCapture
 import com.itsaky.androidide.treesitter.TSQueryCursor
 import com.itsaky.androidide.treesitter.TSTree
 import dev.mutwakil.androidide.treesitter.api.TreeSitterNode
 import dev.mutwakil.androidide.treesitter.api.TreeSitterQueryCapture
 import dev.mutwakil.androidide.treesitter.api.safeExecQueryCursor
-import com.itsaky.androidide.treesitter.string.UTF16String
 import java.util.Stack
 
-private typealias TSNodeIndices = Pair<Int, Int>
-
-private fun TSNode.indices(): TSNodeIndices {
-  return startByte to endByte
-}
+/** What is needed of a capture. Each question to its node is a native call, and sorting would ask many. */
+private class Capture(
+  val pattern: Int,
+  val startIndex: Int,
+  val endIndex: Int,
+  val listStartIndex: Int
+)
 
 /**
  * Class for storing tree-sitter variables. This class tracks the positions and scopes
@@ -53,7 +52,7 @@ private fun TSNode.indices(): TSNodeIndices {
  */
 class TsScopedVariables(
   tree: TSTree,
-  text: UTF16String,
+  text: CharSequence,
   val spec: TsLanguageSpec,
   isCancelled: () -> Boolean = { false },
 ) {
@@ -70,12 +69,13 @@ class TsScopedVariables(
       Scope(0, 0)
     }
 
-    if (needsWalk && spec.localsDefinitionIndices.isNotEmpty()) {
+    val locals = if (needsWalk) spec.localsQuery else null
+    if (locals != null) {
       TSQueryCursor.create().use { cursor ->
 
-        val captures = mutableListOf<TSQueryCapture>()
+        val captures = mutableListOf<Capture>()
         cursor.safeExecQueryCursor(
-          query = spec.tsQuery,
+          query = locals.query,
           tree = tree,
           recycleNodeAfterUse = true,
           matchCondition = { !isCancelled() },
@@ -83,28 +83,37 @@ class TsScopedVariables(
           debugName = "TsScopedVariables.init()"
         ) { match ->
 
-          if (spec.queryPredicator.doPredicate(spec.predicates, text, match)) {
-            captures.addAll(match.captures)
+          if (locals.predicator.doPredicate(spec.predicates, text, match)) {
+            for (capture in match.captures) {
+              val pattern = locals.indexInAll(capture.index)
+              if (pattern in spec.localsScopeIndices || pattern in spec.localsMembersScopeIndices || pattern in spec.localsDefinitionIndices) {
+                val node = capture.node
+                captures.add(
+                  Capture(
+                    pattern,
+                    node.startByte / 2,
+                    node.endByte / 2,
+                    if (pattern in spec.localsListDefinitionIndices) node.parent.parent.startByte / 2 else -1
+                  )
+                )
+              }
+              (capture as? TreeSitterQueryCapture?)?.recycle()
+            }
           }
         }
 
-        captures.sortBy { it.node.startByte }
+        captures.sortBy { it.startIndex }
         val scopeStack = Stack<Scope>()
-
-        // TSNode instance will be recycled after every iteration
-        // so we store the start and end bytes only
-        var lastAddedVariableNodeIndices: TSNodeIndices? = null
-        var lastAddedVariable: ScopedVariable? = null
 
         scopeStack.push(rootScope)
         for (capture in captures) {
           if (isCancelled()) break
-          val startIndex = capture.node.startByte / 2
-          val endIndex = capture.node.endByte / 2
+          val startIndex = capture.startIndex
+          val endIndex = capture.endIndex
           while (scopeStack.size > 1 && startIndex >= scopeStack.peek().endIndex) {
             scopeStack.pop()
           }
-          val pattern = capture.index
+          val pattern = capture.pattern
           if (pattern in spec.localsScopeIndices) {
             val newScope = Scope(startIndex, endIndex)
             scopeStack.peek().childScopes.add(newScope)
@@ -117,31 +126,19 @@ class TsScopedVariables(
             val scope = if (pattern in spec.localsMemberDefinitionIndices) {
               scopeStack.lastOrNull { it.forMembers } ?: rootScope
             } else scopeStack.peek()
-            val name = text.substringChars(startIndex, endIndex)
-            val scopedVar = ScopedVariable(
+            val name = text.substring(startIndex, endIndex)
+            scope.variables.add(ScopedVariable(
               name,
               when {
                 scope.forMembers -> scope.startIndex
-                pattern in spec.localsListDefinitionIndices -> capture.node.parent.parent.startByte / 2
+                pattern in spec.localsListDefinitionIndices -> capture.listStartIndex
                 else -> startIndex
               },
               scope.endIndex,
+              startIndex,
+              pattern,
               kind = spec.localsKindOf(pattern)
-            )
-            scope.variables.add(scopedVar)
-            lastAddedVariableNodeIndices = capture.node.indices()
-            lastAddedVariable = scopedVar
-          } else if (pattern !in spec.localsDefinitionValueIndices && pattern !in spec.localsReferenceIndices && lastAddedVariableNodeIndices != null) {
-            val variable = lastAddedVariable
-            if (variable != null && lastAddedVariableNodeIndices.first / 2 == startIndex && lastAddedVariableNodeIndices.second / 2 == endIndex && variable.matchedHighlightPattern == -1) {
-              variable.matchedHighlightPattern = pattern
-            }
-          }
-
-          (capture as? TreeSitterQueryCapture?)?.apply {
-            if (!isRecycled) {
-              recycle()
-            }
+            ))
           }
         }
       }
@@ -156,15 +153,53 @@ class TsScopedVariables(
     val forMembers: Boolean = false,
     val variables: MutableList<ScopedVariable> = mutableListOf(),
     val childScopes: MutableList<Scope> = mutableListOf()
-  )
+  ) {
 
+    /** The child that has all of the range. The children are in order, and none is in another. */
+    internal fun childAt(startIndex: Int, endIndex: Int): Scope? {
+      var low = 0
+      var high = childScopes.size - 1
+      while (low <= high) {
+        val middle = (low + high) ushr 1
+        val scope = childScopes[middle]
+        when {
+          scope.endIndex < endIndex -> low = middle + 1
+          scope.startIndex > startIndex -> high = middle - 1
+          else -> return scope
+        }
+      }
+      return null
+    }
+  }
+
+  /**
+   * @property startIndex where the [name] is in its definition
+   * @property definitionPattern the capture that found the definition
+   */
   data class ScopedVariable(
-    var name: String,
-    var scopeStartIndex: Int,
-    var scopeEndIndex: Int,
-    var matchedHighlightPattern: Int = -1,
+    val name: String,
+    val scopeStartIndex: Int,
+    val scopeEndIndex: Int,
+    val startIndex: Int,
+    val definitionPattern: Int,
     val kind: String? = null
-  )
+  ) {
+    private var highlightPattern = UNKNOWN
+
+    /**
+     * The first capture that gives the definition a style, or -1. Only few definitions are asked for it,
+     * those of the names on the lines that are shown, so [find] looks for it the first time.
+     */
+    @Synchronized
+    fun highlightPattern(find: (ScopedVariable) -> Int): Int {
+      if (highlightPattern == UNKNOWN) highlightPattern = find(this)
+      return highlightPattern
+    }
+
+    private companion object {
+      const val UNKNOWN = -2
+    }
+  }
 
   /** The innermost definition of [name] of the [kind] of the reference to it, if it has one. */
   fun findDefinition(startIndex: Int, endIndex: Int, name: String, kind: String? = null): ScopedVariable? {
@@ -180,8 +215,7 @@ class TsScopedVariables(
           // Do not break here: name can be shadowed in some languages
         }
       }
-      currentScope =
-        currentScope.childScopes.firstOrNull { scope -> scope.startIndex <= startIndex && scope.endIndex >= endIndex }
+      currentScope = currentScope.childAt(startIndex, endIndex)
     }
     return definition
   }

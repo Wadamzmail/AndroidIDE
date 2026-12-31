@@ -36,13 +36,13 @@ import com.itsaky.androidide.treesitter.TSQueryPredicateStep
 class Predicator(private val query: TSQuery) {
 
   /**
-   * Predicates for patterns
+   * The predicates of each pattern, each with the 'Done' step that ends it
    */
-  private val patternPredicates = mutableListOf<List<TsClientPredicateStep>>()
+  private val patternPredicates = mutableListOf<List<TsPredicateSteps>>()
 
   init {
     for (i in 0 until query.patternCount) {
-      patternPredicates.add(query.getPredicatesForPattern(i).map {
+      patternPredicates.add(split(query.getPredicatesForPattern(i).map {
         when (it.type) {
           TSQueryPredicateStep.Type.String -> TsClientPredicateStep(
             it.type,
@@ -51,13 +51,26 @@ class Predicator(private val query: TSQuery) {
 
           TSQueryPredicateStep.Type.Capture -> TsClientPredicateStep(
             it.type,
-            query.getCaptureNameForId(it.valueId)
+            query.getCaptureNameForId(it.valueId),
+            it.valueId
           )
 
           else -> TsClientPredicateStep(it.type, "")
         }
-      })
+      }))
     }
+  }
+
+  private fun split(steps: List<TsClientPredicateStep>): List<TsPredicateSteps> {
+    val predicates = mutableListOf<TsPredicateSteps>()
+    var start = 0
+    for (i in steps.indices) {
+      if (steps[i].predicateType == TSQueryPredicateStep.Type.Done) {
+        predicates.add(TsPredicateSteps(steps.subList(start, i + 1).toList()))
+        start = i + 1
+      }
+    }
+    return predicates
   }
 
   fun doPredicate(
@@ -66,26 +79,14 @@ class Predicator(private val query: TSQuery) {
     match: TSQueryMatch,
     syntheticCaptureContainer: TsSyntheticCaptureContainer = TsSyntheticCaptureContainer.EMPTY_IMMUTABLE_CONTAINER
   ): Boolean {
-    val description = patternPredicates[match.patternIndex]
-    var tail = 0
-    for (i in description.indices) {
-      if (description[i].predicateType == TSQueryPredicateStep.Type.Done) {
-        // Avoid allocating sublist if possible
-        val subPredicateStep =
-          if (tail == 0 && i + 1 == description.size) description else description.subList(
-            tail,
-            i + 1
-          )
-        for (j in predicates.indices) {
-          val predicate = predicates[j]
-          when (predicate.doPredicate(query, text, match, subPredicateStep,
-            syntheticCaptureContainer)) {
-            PredicateResult.ACCEPT -> break
-            PredicateResult.REJECT -> return false
-            else -> {}
-          }
+    val ofPattern = patternPredicates[match.patternIndex]
+    for (i in ofPattern.indices) {
+      for (j in predicates.indices) {
+        when (predicates[j].doPredicate(query, text, match, ofPattern[i], syntheticCaptureContainer)) {
+          PredicateResult.ACCEPT -> break
+          PredicateResult.REJECT -> return false
+          else -> {}
         }
-        tail = i + 1
       }
     }
 

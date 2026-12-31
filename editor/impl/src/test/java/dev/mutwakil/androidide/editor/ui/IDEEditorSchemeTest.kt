@@ -4,6 +4,8 @@ import android.app.Activity
 import android.os.Looper
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.app.BaseApplication
+import dev.mutwakil.androidide.editor.language.treesitter.TreeSitterLanguage
+import dev.mutwakil.androidide.editor.language.treesitter.TreeSitterLanguageProvider
 import dev.mutwakil.androidide.editor.schemes.IDEColorScheme
 import dev.mutwakil.androidide.editor.schemes.IDEColorSchemeProvider
 import dev.mutwakil.androidide.preferences.internal.EditorPreferences
@@ -13,8 +15,10 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
+import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import io.mockk.verify
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -83,6 +87,29 @@ class IDEEditorSchemeTest {
 			assertThat(editor.colorScheme).isSameInstanceAs(new)
 		} finally {
 			unmockkObject(IDEColorSchemeProvider)
+			editor.release()
+			controller.destroy()
+		}
+	}
+
+	@Test
+	fun `a language whose editor closes before the scheme is read is destroyed`() {
+		mockkObject(IDEColorSchemeProvider, TreeSitterLanguageProvider)
+		val language = mockk<TreeSitterLanguage>(relaxed = true)
+		every { IDEColorSchemeProvider.readSchemeAsync(any(), any(), any(), any(), any()) } just Runs
+		every { TreeSitterLanguageProvider.hasTsLanguage(any()) } returns true
+		every { TreeSitterLanguageProvider.forFile(any(), any()) } returns language
+		val controller = Robolectric.buildActivity(Activity::class.java).setup()
+		val editor = IDEEditor(controller.get())
+		try {
+			editor.setupLanguage(folder.newFile("Sample.kt"))
+			verify(timeout = 5_000) { IDEColorSchemeProvider.readSchemeAsync(any(), any(), "kt", any(), any()) }
+			verify(exactly = 0) { language.destroy() }
+
+			editor.release()
+			verify(timeout = 5_000) { language.destroy() }
+		} finally {
+			unmockkObject(IDEColorSchemeProvider, TreeSitterLanguageProvider)
 			editor.release()
 			controller.destroy()
 		}

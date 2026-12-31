@@ -104,6 +104,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -962,10 +963,13 @@ open class IDEEditor @JvmOverloads constructor(
 		createLanguage(file) { language ->
 			val extension = file.extension
 			if (language is TreeSitterLanguage) {
+				// If the editor is released before the scheme is read, nothing below runs
+				val onReleased = editorScope.coroutineContext.job.invokeOnCompletion { language.destroy() }
 				IDEColorSchemeProvider.readSchemeAsync(
 					context = context, coroutineScope = editorScope,
 					type = extension
 				) { scheme ->
+					onReleased.dispose()
 					if (request == languageRequest.get()) {
 						applyTreeSitterLang(language, extension, scheme)
 					} else {
@@ -1006,6 +1010,7 @@ open class IDEEditor @JvmOverloads constructor(
 		scheme: SchemeAndroidIDE?
 	) {
 		if (isReleased) {
+			language.destroy()
 			return
 		}
 		var finalScheme = if (scheme != null) {

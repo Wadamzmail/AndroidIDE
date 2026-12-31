@@ -30,13 +30,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CancellationException
-import java.util.concurrent.LinkedBlockingQueue
 
 /**
  * Dispatches events for the editor.
@@ -48,7 +47,7 @@ class EditorEventDispatcher(
 ) {
 
   /** Events, and the markers of [awaitDispatched] between them. */
-  private val eventQueue = LinkedBlockingQueue<Any>()
+  private val eventQueue = Channel<Any>(Channel.UNLIMITED)
   private var eventDispatcherJob: Job? = null
 
   companion object {
@@ -71,7 +70,7 @@ class EditorEventDispatcher(
   }
 
   fun dispatch(event: DocumentEvent) {
-    check(eventQueue.offer(event)) {
+    check(eventQueue.trySend(event).isSuccess) {
       "Failed to dispatch event: $event"
     }
   }
@@ -80,14 +79,14 @@ class EditorEventDispatcher(
   suspend fun awaitDispatched() {
     val job = eventDispatcherJob ?: return
     val marker = CompletableDeferred<Unit>(parent = job)
-    eventQueue.offer(marker)
+    eventQueue.trySend(marker)
     marker.await()
   }
 
   private suspend fun dispatchNextEvent() {
-    val event = withContext(Dispatchers.IO) {
-      eventQueue.take()
-    }
+    // This must not block a thread. One would stay blocked after the editor is closed, and those of the
+    // dispatcher are limited.
+    val event = eventQueue.receive()
 
     if (event is CompletableDeferred<*>) {
       @Suppress("UNCHECKED_CAST")

@@ -30,6 +30,7 @@ import io.github.rosemoe.sora.editor.ts.LocalsCaptureSpec
 import io.github.rosemoe.sora.editor.ts.TsLanguageSpec
 import org.slf4j.LoggerFactory
 import java.io.FileNotFoundException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Provides language spec instances for tree sitter languages.
@@ -40,6 +41,19 @@ object LanguageSpecProvider {
 	private const val BASE_SPEC_PATH = "editor/treesitter"
 	private val log = LoggerFactory.getLogger(LanguageSpecProvider::class.java)
 
+	private class SharedSpec(
+		val spec: TreeSitterLanguageSpec,
+		val lang: TSLanguage,
+		val localsCaptureSpec: LocalsCaptureSpec,
+	)
+
+	/** The last spec of each of the app's own languages, by type. */
+	private val sharedSpecs = ConcurrentHashMap<String, SharedSpec>()
+
+	/**
+	 * The spec of one of the app's own languages. To create its queries takes hundreds of milliseconds for
+	 * some languages, so the files of a type share them. Whoever gets the spec has to close it.
+	 */
 	@JvmStatic
 	@JvmOverloads
 	fun getLanguageSpec(
@@ -47,7 +61,23 @@ object LanguageSpecProvider {
 		type: String,
 		lang: TSLanguage,
 		localsCaptureSpec: LocalsCaptureSpec = LocalsCaptureSpec.DEFAULT,
-	): TreeSitterLanguageSpec = getLanguageSpec(context.assets, "${BASE_SPEC_PATH}/$type", lang, localsCaptureSpec)
+	): TreeSitterLanguageSpec {
+		// Whoever needs the same type meanwhile waits here, and then uses it too
+		val shared =
+			sharedSpecs.compute(type) { _, last ->
+				if (last != null && last.lang === lang && last.localsCaptureSpec == localsCaptureSpec && last.spec.share()) {
+					return@compute last
+				}
+				// The color scheme changed. If this fails, the map keeps the last one, which must stay open then.
+				val spec = getLanguageSpec(context.assets, "${BASE_SPEC_PATH}/$type", lang, localsCaptureSpec)
+				// One use is the caller's, and the other is this map's
+				spec.share()
+				// The files that still use the last one keep it open
+				last?.spec?.close()
+				SharedSpec(spec, lang, localsCaptureSpec)
+			}
+		return shared!!.spec
+	}
 
 	/** Loads the queries in [queriesDir] of [assets], which may be a plugin's assets. */
 	@JvmStatic
@@ -75,10 +105,15 @@ object LanguageSpecProvider {
 						AnyOfPredicate,
 					),
 			)
-		return TreeSitterLanguageSpec(
-			spec = editorLangSpec,
-			indentsQueryScm = readScheme(assets, queriesDir, "indents"),
-		)
+		try {
+			return TreeSitterLanguageSpec(
+				spec = editorLangSpec,
+				indentsQueryScm = readScheme(assets, queriesDir, "indents"),
+			)
+		} catch (e: Throwable) {
+			editorLangSpec.close()
+			throw e
+		}
 	}
 
 	private fun readScheme(

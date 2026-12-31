@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import io.github.rosemoe.sora.lang.styling.Span
 import io.github.rosemoe.sora.lang.styling.SpanFactory
 import io.github.rosemoe.sora.text.CharPosition
-import io.github.rosemoe.sora.text.Content
 import io.mockk.mockk
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +18,7 @@ class LineSpansCacheTest {
 		LineSpansGenerator(
 			tree = mockk(relaxed = true),
 			lineCount = 4,
-			text = Content("val one\nval two\nval three\nval four"),
+			text = TextLines("val one\nval two\nval three\nval four"),
 			theme = mockk(relaxed = true),
 			languageSpec = mockk(relaxed = true),
 			scopedVariables = mockk(relaxed = true),
@@ -104,6 +103,21 @@ class LineSpansCacheTest {
 		val line = LineSpansCache::class.java.declaredClasses.single { it.simpleName == "Line" }
 
 		assertThat(line.declaredFields.map { it.type }).containsExactly(List::class.java, Int::class.javaPrimitiveType)
+	}
+
+	/** An update of the editor waits for the main thread, which can be in the middle of an edit. */
+	@Test
+	fun `a line that moves before the editor takes the update is drawn in its new place`() {
+		cache.takeOver(this)
+		for (line in 0..3) cache.put(line, spans(0 to 1L), by = this)
+		cache.takeChangedLines()
+		cache.put(2, spans(0 to 9L), by = this)
+		val update = ChangedLines(cache)
+
+		cache.adjustOnInsert(CharPosition(0, 0, 0), CharPosition(1, 0, 1))
+
+		assertThat(update.isInRange(3)).isTrue()
+		assertThat(cache.hasChangedLines).isFalse()
 	}
 
 	@Test

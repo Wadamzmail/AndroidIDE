@@ -39,27 +39,19 @@ object LocalCaptureSpecProvider {
           )
           return LocalsCaptureSpec.DEFAULT
         }
-    return object : LocalsCaptureSpec() {
+    return SchemeLocalsCaptureSpec(lang)
+  }
 
-      override fun isDefinitionCapture(captureName: String): Boolean {
-        return lang.isLocalDef(captureName)
-      }
+  /** Two of them for the same [lang] are equal, so that a language spec can be used again. */
+  private data class SchemeLocalsCaptureSpec(private val lang: LanguageScheme) : LocalsCaptureSpec() {
+    override fun isDefinitionCapture(captureName: String) = lang.isLocalDef(captureName)
 
-      override fun isDefinitionValueCapture(captureName: String): Boolean {
-        return lang.isLocalDefVal(captureName)
-      }
+    override fun isDefinitionValueCapture(captureName: String) = lang.isLocalDefVal(captureName)
 
-      override fun isReferenceCapture(captureName: String): Boolean {
-        return lang.isLocalRef(captureName)
-      }
+    override fun isReferenceCapture(captureName: String) = lang.isLocalRef(captureName)
 
-      override fun isScopeCapture(captureName: String): Boolean {
-        return lang.isLocalScope(captureName)
-      }
+    override fun isScopeCapture(captureName: String) = lang.isLocalScope(captureName)
 
-      override fun isMembersScopeCapture(captureName: String): Boolean {
-        return lang.isMembersScope(captureName)
-      }
-    }
+    override fun isMembersScopeCapture(captureName: String) = lang.isMembersScope(captureName)
   }
 }
