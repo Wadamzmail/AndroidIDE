@@ -31,14 +31,32 @@ done
 
 adb install -r -g --abi arm64-v8a "$app"
 adb install -r -g "$tests"
-adb logcat -c || true
+
+# A device that has just started is busy for a while. Android stops an app that takes more than 10 seconds to
+# load, so this waits until the load of the last minute is low.
+for _ in {1..30}; do
+	load=$(adb shell cat /proc/loadavg | cut -d ' ' -f 1)
+	echo "Load of the device: $load"
+	if awk -v load="$load" 'BEGIN { exit !(load < 3) }'; then break; fi
+	sleep 10
+done
 
 # "am instrument" succeeds even if tests fail, so its output tells. Without the package it looks for tests in
 # every class of the libraries.
-status=0
-timeout 900 adb shell am instrument -w -e package "$package" "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/result.txt" || status=$?
+for attempt in 1 2 3; do
+	status=0
+	adb logcat -c || true
+	timeout 900 adb shell am instrument -w -e package "$package" "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/result.txt" || status=$?
+	adb logcat -d > "$out/logcat.txt" || true
 
-adb logcat -d > "$out/logcat.txt" || true
+	# Only if no test has run yet: the device was too slow to load the app. Any other failure counts.
+	if grep -q "TestRunner: run started" "$out/logcat.txt" ||
+		! grep -q "$package.*timeout publishing content providers" "$out/logcat.txt"; then
+		break
+	fi
+	echo "::warning::The device took too long to load the app (attempt $attempt)"
+done
+
 adb pull "/sdcard/Android/data/$package/files/screenshots" "$out/" || true
 
 if [[ $status -ne 0 ]] || ! grep -q '^OK (' "$out/result.txt"; then
