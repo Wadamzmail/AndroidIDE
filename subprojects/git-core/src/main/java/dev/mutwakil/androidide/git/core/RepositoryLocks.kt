@@ -12,7 +12,7 @@ internal class RepositoryLocks private constructor() {
 
 	/**
 	 * Held during operations that check something out, until the changes stashed for them are restored, and while
-	 * a patch is applied, as that can put the files back.
+	 * a patch is applied, as that can put the files back. So whatever else changes files on disk holds it too.
 	 */
 	val operations = Mutex()
 

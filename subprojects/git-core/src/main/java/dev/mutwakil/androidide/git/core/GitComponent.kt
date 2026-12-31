@@ -37,6 +37,9 @@ abstract class GitComponent internal constructor(
 ) {
 	protected val git = Git(repository)
 
+	/** To be held by what changes files on disk. See [RepositoryLocks.operations]. */
+	internal val operations = RepositoryLocks.of(repository).operations
+
 	protected val rootDir: File
 		get() = repository.workTree
 
@@ -103,7 +106,9 @@ abstract class GitComponent internal constructor(
 		if (paths.isEmpty()) return
 		val head = repository.resolve(Constants.HEAD)
 		val (inHead, added) = paths.distinct().partition { head != null && existsIn(head, it) }
-		checkNothingInTheWay(inHead.filterNot { modeIn(head, it) == FileMode.GITLINK }, if (deleteAdded) added.toSet() else emptySet())
+		// JGit takes a submodule for a file when it checks out a path. Git leaves its directory alone too
+		val (submodules, files) = inHead.partition { modeIn(head, it) == FileMode.GITLINK }
+		checkNothingInTheWay(files, if (deleteAdded) added.toSet() else emptySet())
 
 		if (head != null) {
 			git.reset().setRef(Constants.HEAD).also { command -> paths.forEach(command::addPath) }.call()
@@ -112,7 +117,8 @@ abstract class GitComponent internal constructor(
 		}
 		// Before the others come back, as both can be the same file where the case of names does not matter
 		if (deleteAdded) added.forEach { deleteWithEmptyParents(fileAt(it)) }
-		if (inHead.isNotEmpty()) git.checkout().addPaths(inHead).call()
+		if (files.isNotEmpty()) git.checkout().addPaths(files).call()
+		for (path in submodules) fileAt(path).mkdirs()
 	}
 
 	/** Takes changes of files that the last commit has out of the index, and leaves the disk alone. */

@@ -725,4 +725,69 @@ class GitWorkTreeTest {
 			git.repo.workTree.resolveWith(listOf("sub"), GitWorkTree.ConflictSide.THEIRS)
 			assertThat(git.file("sub").readText()).isEqualTo("file\n")
 		}
+
+	/** Commits a submodule with two commits, of which the second is checked out. Returns their hashes. */
+	private suspend fun commitSubmodule(): List<String> =
+		Git.init().setDirectory(git.file("sub")).call().use { sub ->
+			fun commit(message: String) = sub.commit().setMessage(message).setAuthor("T", "t@t").setCommitter("T", "t@t").setAllowEmpty(true).call().name
+			val first = commit("one")
+			git.repo.workTree.commit(CommitRequest("submodule", listOf("sub"), author = GitTestRepository.AUTHOR))
+			git.write("sub/new", "mine\n")
+			listOf(first, commit("two"))
+		}
+
+	private fun submoduleInIndex(): String =
+		Git.open(git.dir).use {
+			val entry = it.repository.readDirCache().getEntry("sub")
+			assertThat(entry.stage to entry.fileMode).isEqualTo(0 to FileMode.GITLINK)
+			entry.objectId.name
+		}
+
+	@Test
+	fun `rolling back a submodule with files leaves its directory alone`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			val (first, second) = commitSubmodule()
+			git.write("a", "2")
+			git.repo.workTree.add(listOf("sub"))
+			assertThat(submoduleInIndex()).isEqualTo(second)
+
+			git.repo.workTree.rollback(listOf(FileChange("sub", ChangeType.MODIFIED), FileChange("a", ChangeType.MODIFIED)))
+
+			assertThat(git.file("a").readText()).isEqualTo("1")
+			assertThat(submoduleInIndex()).isEqualTo(first)
+			assertThat(git.file("sub/new").readText()).isEqualTo("mine\n")
+			val failure = runCatching { git.repo.workTree.restoreVersion("sub", "HEAD") }.exceptionOrNull()
+			assertThat(failure).isInstanceOf(GitException.IsSubmodule::class.java)
+			assertThat(git.file("sub/new").exists()).isTrue()
+		}
+
+	@Test
+	fun `taking the submodule of a conflict stages the commit of that side`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			val hashes = commitSubmodule()
+			Git.open(git.dir).use {
+				it.repository.lockDirCache().apply {
+					val builder = builder()
+					builder.add(getEntry("a"))
+					for ((i, stage) in listOf(DirCacheEntry.STAGE_2, DirCacheEntry.STAGE_3).withIndex()) {
+						builder.add(
+							DirCacheEntry("sub", stage).apply {
+								fileMode = FileMode.GITLINK
+								setObjectId(ObjectId.fromString(hashes[i]))
+							},
+						)
+					}
+					builder.commit()
+				}
+			}
+
+			git.repo.workTree.resolveWith(listOf("sub"), GitWorkTree.ConflictSide.OURS)
+
+			// The other one is checked out in the directory
+			assertThat(submoduleInIndex()).isEqualTo(hashes[0])
+			assertThat(git.staged("a")).isEqualTo("1")
+			assertThat(git.file("sub/new").readText()).isEqualTo("mine\n")
+		}
 }

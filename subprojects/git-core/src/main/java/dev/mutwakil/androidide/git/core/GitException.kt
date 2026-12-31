@@ -32,6 +32,11 @@ sealed class GitException(
 		val paths: List<String>,
 	) : GitException("In the way: ${paths.joinToString()}")
 
+	/** Only the commit of a submodule is in this repository, and not its files. */
+	class IsSubmodule(
+		val path: String,
+	) : GitException("$path is a submodule")
+
 	/** A merge, rebase, cherry-pick or revert has to be finished or aborted first. */
 	class OperationUnfinished : GitException("Another operation is not finished")
 

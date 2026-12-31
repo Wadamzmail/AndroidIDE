@@ -110,15 +110,19 @@ class GitWorkTree internal constructor(
 		deleteAdded: Boolean = false,
 	) {
 		io {
-			val tracked = changes.filter { it.type != FileChangeType.UNTRACKED }
-			restoreToHead(tracked.flatMap { listOfNotNull(it.path, it.oldPath) }, deleteAdded)
+			operations.withLock {
+				val tracked = changes.filter { it.type != FileChangeType.UNTRACKED }
+				restoreToHead(tracked.flatMap { listOfNotNull(it.path, it.oldPath) }, deleteAdded)
+			}
 		}
 	}
 
 	/** Deletes files from the disk. */
 	suspend fun delete(paths: Collection<String>) {
 		io {
-			for (path in paths) deleteFile(fileAt(path))
+			operations.withLock {
+				for (path in paths) deleteFile(fileAt(path))
+			}
 		}
 	}
 
@@ -130,14 +134,16 @@ class GitWorkTree internal constructor(
 	/** Adds [paths] to the `.gitignore` of the repository, unless they are in it. */
 	suspend fun ignore(paths: Collection<String>) {
 		io {
-			val file = File(rootDir, Constants.DOT_GIT_IGNORE)
-			checkIsOwnFile(file)
-			val content = if (file.exists()) file.readText() else ""
-			val present = content.lineSequence().mapTo(HashSet()) { it.removeSuffix("\r").replace(TRAILING_SPACES, "") }
-			val added = paths.map { "/" + escapeIgnorePattern(it) }.filter { it !in present }
-			if (added.isEmpty()) return@io
-			val separator = if (content.isEmpty() || content.endsWith("\n")) "" else "\n"
-			file.appendText(separator + added.joinToString("\n", postfix = "\n"))
+			operations.withLock {
+				val file = File(rootDir, Constants.DOT_GIT_IGNORE)
+				checkIsOwnFile(file)
+				val content = if (file.exists()) file.readText() else ""
+				val present = content.lineSequence().mapTo(HashSet()) { it.removeSuffix("\r").replace(TRAILING_SPACES, "") }
+				val added = paths.map { "/" + escapeIgnorePattern(it) }.filter { it !in present }
+				if (added.isEmpty()) return@io
+				val separator = if (content.isEmpty() || content.endsWith("\n")) "" else "\n"
+				file.appendText(separator + added.joinToString("\n", postfix = "\n"))
+			}
 		}
 	}
 
@@ -157,26 +163,56 @@ class GitWorkTree internal constructor(
 		side: ConflictSide,
 	) {
 		io {
-			val others = paths - conflictingPaths().toSet()
-			require(others.isEmpty()) { "Not in conflict: ${others.joinToString()}" }
-			val stage = if (side == ConflictSide.OURS) DirCacheEntry.STAGE_2 else DirCacheEntry.STAGE_3
-			val index = repository.readDirCache()
-			val chosen =
-				(0 until index.entryCount)
-					.map(index::getEntry)
-					.filter { it.stage == stage }
-					.associateBy { it.pathString }
-			val (kept, deleted) = paths.partition { it in chosen }
-			if (kept.isNotEmpty()) {
-				checkNothingInTheWay(kept.filterNot { chosen[it]?.fileMode == FileMode.GITLINK })
-				val from = if (side == ConflictSide.OURS) CheckoutCommand.Stage.OURS else CheckoutCommand.Stage.THEIRS
-				git.checkout().setStage(from).addPaths(kept).call()
+			operations.withLock {
+				val others = paths - conflictingPaths().toSet()
+				require(others.isEmpty()) { "Not in conflict: ${others.joinToString()}" }
+				val stage = if (side == ConflictSide.OURS) DirCacheEntry.STAGE_2 else DirCacheEntry.STAGE_3
+				val index = repository.readDirCache()
+				val chosen =
+					(0 until index.entryCount)
+						.map(index::getEntry)
+						.filter { it.stage == stage }
+						.associateBy { it.pathString }
+				val (kept, deleted) = paths.partition { it in chosen }
+				val (submodules, files) = kept.partition { chosen.getValue(it).fileMode == FileMode.GITLINK }
+				if (files.isNotEmpty()) {
+					checkNothingInTheWay(files)
+					val from = if (side == ConflictSide.OURS) CheckoutCommand.Stage.OURS else CheckoutCommand.Stage.THEIRS
+					git.checkout().setStage(from).addPaths(files).call()
+				}
+				// The chosen side deleted the file
+				deleted.forEach { deleteWithEmptyParents(fileAt(it)) }
+				// The directory of a submodule stays, so that staging it would keep it
+				if (deleted.isNotEmpty()) git.rm().setCached(true).also { command -> deleted.forEach(command::addFilepattern) }.call()
+				stage(files)
+				if (submodules.isNotEmpty()) takeSubmodules(submodules.associateWith { chosen.getValue(it).objectId })
 			}
-			// The chosen side deleted the file
-			deleted.forEach { deleteWithEmptyParents(fileAt(it)) }
-			// The directory of a submodule stays, so that staging it would keep it
-			if (deleted.isNotEmpty()) git.rm().setCached(true).also { command -> deleted.forEach(command::addFilepattern) }.call()
-			stage(kept)
+		}
+	}
+
+	/** Gives submodules a commit in the index. Their directories stay as they are, as git leaves them too. */
+	private fun takeSubmodules(commits: Map<String, ObjectId>) {
+		for (path in commits.keys) {
+			val file = fileAt(path)
+			// The file of the other side
+			if (!Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)) deleteFile(file)
+			file.mkdirs()
+		}
+		val index = repository.lockDirCache()
+		try {
+			val builder = index.builder()
+			for (i in 0 until index.entryCount) index.getEntry(i).takeIf { it.pathString !in commits }?.let(builder::add)
+			for ((path, commit) in commits) {
+				builder.add(
+					DirCacheEntry(path).apply {
+						fileMode = FileMode.GITLINK
+						setObjectId(commit)
+					},
+				)
+			}
+			check(builder.commit()) { "The index was not written" }
+		} finally {
+			index.unlock()
 		}
 	}
 
@@ -191,10 +227,12 @@ class GitWorkTree internal constructor(
 		text: String,
 	) {
 		io {
-			val file = fileAt(path)
-			checkIsOwnFile(file)
-			file.writeText(text)
-			stage(listOf(path))
+			operations.withLock {
+				val file = fileAt(path)
+				checkIsOwnFile(file)
+				file.writeText(text)
+				stage(listOf(path))
+			}
 		}
 	}
 
@@ -204,17 +242,20 @@ class GitWorkTree internal constructor(
 		revision: String,
 	) {
 		io {
-			val commit = resolveCommit(revision)
-			if (existsIn(commit, path)) {
-				if (modeIn(commit, path) != FileMode.GITLINK) checkNothingInTheWay(listOf(path))
-				git
-					.checkout()
-					.setStartPoint(commit.name)
-					.addPath(path)
-					.call()
-				resetInIndex(path)
-			} else {
-				deleteWithEmptyParents(fileAt(path))
+			operations.withLock {
+				val commit = resolveCommit(revision)
+				if (existsIn(commit, path)) {
+					if (modeIn(commit, path) == FileMode.GITLINK) throw GitException.IsSubmodule(path)
+					checkNothingInTheWay(listOf(path))
+					git
+						.checkout()
+						.setStartPoint(commit.name)
+						.addPath(path)
+						.call()
+					resetInIndex(path)
+				} else {
+					deleteWithEmptyParents(fileAt(path))
+				}
 			}
 		}
 	}
@@ -223,7 +264,7 @@ class GitWorkTree internal constructor(
 	suspend fun applyPatch(patch: ByteArray) {
 		io {
 			// If two overlap, the one that fails would take the other back
-			RepositoryLocks.of(repository).operations.withLock { applyNow(patch) }
+			operations.withLock { applyNow(patch) }
 		}
 	}
 
@@ -368,7 +409,7 @@ class GitWorkTree internal constructor(
 
 	/** Takes everything back to the last commit. */
 	suspend fun discardAll() {
-		io { git.reset().setMode(ResetType.HARD).call() }
+		io { operations.withLock { git.reset().setMode(ResetType.HARD).call() } }
 	}
 
 	enum class ConflictSide { OURS, THEIRS }

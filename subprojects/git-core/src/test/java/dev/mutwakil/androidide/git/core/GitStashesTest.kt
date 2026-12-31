@@ -220,7 +220,7 @@ class GitStashesTest {
 			JGitRepository(git.dir).use { other ->
 				git.repo.stashes.around {
 					val stash = other.stashes.list().first()
-					for (delete in listOf(suspend { other.stashes.drop(stash.hash) }, suspend { other.stashes.apply(stash.hash, drop = true).let {} })) {
+					for (delete in listOf(suspend { other.stashes.drop(stash.hash) }, suspend { other.stashes.apply(stash.hash).let {} }, suspend { other.stashes.create().let {} })) {
 						assertThat(runCatching { delete() }.exceptionOrNull()).isInstanceOf(GitException.OperationUnfinished::class.java)
 					}
 					other.stashes.clear()
@@ -361,19 +361,36 @@ class GitStashesTest {
 	@Test
 	fun `a stash is known if the app was closed before its hash was written`() =
 		runTest {
-			git.commit("first", "a" to "1\n")
+			val message = "Uncommitted changes before an operation"
 			val pending = git.file(".git/ANDROIDIDE_AUTOSTASH")
-			pending.writeText("left unknown\n")
+
+			suspend fun stash(
+				text: String,
+				message: String,
+			): String {
+				git.write("a", text)
+				git.repo.stashes.create(message)
+				return git.repo.stashes
+					.list()
+					.first()
+					.hash
+			}
+			git.commit("first", "a" to "1\n")
+			pending.writeText("left after:\n")
 			assertThat(git.repo.stashes.unrestored()).isNull()
 			assertThat(pending.exists()).isFalse()
 
-			git.write("a", "mine\n")
-			git.repo.stashes.create("Uncommitted changes before an operation")
-			pending.writeText("left unknown\n")
+			// Closed before the stash was made: the older one is not taken for it
+			val older = stash("older\n", message)
+			pending.writeText("left after:$older\n")
+			assertThat(git.repo.stashes.unrestored()).isNull()
 
-			val stash = git.repo.stashes.list().single()
-			assertThat(git.repo.stashes.unrestored()?.hash).isEqualTo(stash.hash)
-			git.repo.stashes.forgetUnrestored(stash.hash)
+			// Closed after it, and the user made another one since
+			val lost = stash("lost\n", message)
+			stash("mine\n", "mine")
+			pending.writeText("left after:$older\n")
+			assertThat(git.repo.stashes.unrestored()?.hash).isEqualTo(lost)
+			git.repo.stashes.forgetUnrestored(lost)
 			assertThat(git.repo.stashes.unrestored()).isNull()
 		}
 

@@ -29,8 +29,8 @@ class GitStashes internal constructor(
 		const val PENDING_FILE = "ANDROIDIDE_AUTOSTASH"
 		const val LEFT = "left "
 
-		/** In place of the hash while the stash is made, as the app can be closed right after that. */
-		const val UNKNOWN = "unknown"
+		/** In place of the hash while the stash is made, before the one that was the last. The app can be closed right after that. */
+		const val UNKNOWN = "after:"
 	}
 
 	private val locks = RepositoryLocks.of(repository)
@@ -79,20 +79,21 @@ class GitStashes internal constructor(
 
 	/** Finds the stash that was made when the app was closed before its hash was written, if it was made. */
 	private fun findUnknown() {
-		val known = operationStashes.map { it.hash }
-		if (UNKNOWN !in known) return
+		val (unknown, known) = operationStashes.partition { it.hash.startsWith(UNKNOWN) }
+		if (unknown.isEmpty()) return
+		// The newest first
+		val stashes = git.stashList().call().map { it.name }
 		val found =
-			git
-				.stashList()
-				.call()
-				.firstOrNull()
-				?.name
-				?.takeIf { it !in known && isOfOperation(it) }
-		operationStashes = operationStashes.filter { it.hash != UNKNOWN } + listOfNotNull(found?.let { OperationStash(it, isLeft = true) })
+			unknown.mapNotNull { stash ->
+				val last = stash.hash.removePrefix(UNKNOWN)
+				val made = if (last.isEmpty()) stashes else stashes.takeWhile { it != last }
+				made.lastOrNull { hash -> known.none { it.hash == hash } && isOfOperation(hash) }
+			}
+		operationStashes = known + found.map { OperationStash(it, isLeft = true) }
 	}
 
 	/** Runs [block] while no other operation checks something out, or has changes stashed that it will restore. */
-	internal suspend fun <T> alone(block: suspend () -> T): T = locks.operations.withLock { block() }
+	internal suspend fun <T> alone(block: suspend () -> T): T = operations.withLock { block() }
 
 	suspend fun list(): List<GitStash> =
 		io {
@@ -105,7 +106,7 @@ class GitStashes internal constructor(
 	suspend fun create(
 		message: String? = null,
 		includeUntracked: Boolean = false,
-	): Boolean = io { stash(message, includeUntracked) != null }
+	): Boolean = io { exclusively { stash(message, includeUntracked) != null } }
 
 	/** Returns the hash of the new stash, or null if there was nothing to put aside. */
 	private fun stash(
@@ -136,23 +137,40 @@ class GitStashes internal constructor(
 		drop: Boolean = false,
 	): GitResult =
 		io {
-			synchronized(locks.stashes) {
-				if (drop && hash == reserved()) throw GitException.OperationUnfinished()
-				val unresolved = conflictingPaths()
-				if (unresolved.isNotEmpty()) throw GitException.UnresolvedConflicts(unresolved)
-				val inTheWay = inTheWayOf(filesOf(hash))
-				if (inTheWay.isNotEmpty()) return@io GitResult.LocalChanges(inTheWay)
-				val hadStaged = isOfOperation(hash)
-				val withIndex = hadStaged && canStageAgain(hash)
-				if (!restore(hash, withIndex)) {
-					val conflicts = conflictingPaths()
-					return@io if (conflicts.isEmpty()) GitResult.LocalChanges(emptyList()) else GitResult.Conflicts(conflicts)
-				}
-				if (hadStaged && !withIndex) return@io GitResult.StashNotRestored(hash, OPERATION_MESSAGE, GitResult.Done)
-				if (drop) dropNow(hash)
-			}
-			GitResult.Done
+			exclusively { applyNow(hash, drop) }
 		}
+
+	/** Refuses to run [block] during an operation, or while a patch is applied, which would take back what it does. */
+	private inline fun <T> exclusively(block: () -> T): T {
+		if (!operations.tryLock()) throw GitException.OperationUnfinished()
+		try {
+			return block()
+		} finally {
+			operations.unlock()
+		}
+	}
+
+	private fun applyNow(
+		hash: String,
+		drop: Boolean,
+	): GitResult {
+		synchronized(locks.stashes) {
+			if (drop && hash == reserved(isLocked = false)) throw GitException.OperationUnfinished()
+			val unresolved = conflictingPaths()
+			if (unresolved.isNotEmpty()) throw GitException.UnresolvedConflicts(unresolved)
+			val inTheWay = inTheWayOf(filesOf(hash))
+			if (inTheWay.isNotEmpty()) return GitResult.LocalChanges(inTheWay)
+			val hadStaged = isOfOperation(hash)
+			val withIndex = hadStaged && canStageAgain(hash)
+			if (!restore(hash, withIndex)) {
+				val conflicts = conflictingPaths()
+				return if (conflicts.isEmpty()) GitResult.LocalChanges(emptyList()) else GitResult.Conflicts(conflicts)
+			}
+			if (hadStaged && !withIndex) return GitResult.StashNotRestored(hash, OPERATION_MESSAGE, GitResult.Done)
+			if (drop) dropNow(hash)
+		}
+		return GitResult.Done
+	}
 
 	private fun isOfOperation(hash: String): Boolean =
 		RevWalk(repository).use { it.parseCommit(resolveCommit(hash)).shortMessage.endsWith(": $OPERATION_MESSAGE") }
@@ -272,7 +290,8 @@ class GitStashes internal constructor(
 	}
 
 	/** The stash that an operation will still restore, if one is not over. */
-	private fun reserved(): String? = pending?.takeIf { locks.operations.isLocked || operationState() != GitOperationState.NONE }
+	private fun reserved(isLocked: Boolean = operations.isLocked): String? =
+		pending?.takeIf { isLocked || operationState() != GitOperationState.NONE }
 
 	/**
 	 * The changes that were stashed for an operation which ended without restoring them, as when the app was
@@ -344,7 +363,8 @@ class GitStashes internal constructor(
 				// Nothing is stashed if only a submodule has another commit checked out
 				if (!hasChanges) return@synchronized null
 				val before = operationStashes
-				operationStashes = before + OperationStash(UNKNOWN, isLeft = true)
+				val last = git.stashList().call().firstOrNull()?.name
+				operationStashes = before + OperationStash(UNKNOWN + last.orEmpty(), isLeft = true)
 				var hash: String? = null
 				try {
 					hash = stash(OPERATION_MESSAGE, includeUntracked = false)
