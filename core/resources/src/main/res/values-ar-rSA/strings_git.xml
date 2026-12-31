@@ -89,10 +89,12 @@
 	<string name="git_error_nothing_to_commit">لا يوجد ما يُودع</string>
 	<string name="git_error_ssh">هذا المستودع البعيد يستخدم SSH، وهو متاح في الطرفية فقط:\n%1$s\nغيّره إلى رابط https:// من نافذة المستودعات البعيدة لاستخدامه هنا.</string>
 	<string name="git_error_stash_conflicts">التغييرات المحفوظة تتعارض مع الملفات الحالية. ما زالت محفوظة في Stash.</string>
+	<string name="git_error_files_in_the_way">هذه الملفات ليست في git وستضيع. انقلها أو احذفها أولًا:\n\n%1$s\n\nلم يتغير شيء.</string>
+	<string name="git_error_stash_staged">استُعيدت الملفات. ما كان منها في الـ index يتعارض مع آخر commit، لذلك بقي Stash باسم \"%1$s\".</string>
 	<string name="git_error_stash_refused">لم تُستعد التغييرات المحفوظة لأنها في ملفات فيها تغييرات أخرى الآن. اعمل commit لها أو تراجع عنها أولًا. لم يتغير شيء.</string>
 	<string name="git_error_unfinished">توجد عملية merge أو rebase أو cherry-pick أو revert لم تنتهِ. أكملها أو ألغها أولًا.</string>
-	<string name="git_error_signature_wanted">إعدادات git تطلب توقيع كل commit، والتوقيع متاح في الطرفية فقط.</string>
-	<string name="git_unsigned_message">إعدادات git تطلب توقيع كل commit، والتوقيع متاح في الطرفية فقط. هل تريد المتابعة بدون توقيع حتى يُغلق المشروع؟</string>
+	<string name="git_error_signature_wanted">إعدادات git تطلب التوقيع، والتوقيع متاح في الطرفية فقط.</string>
+	<string name="git_unsigned_message">إعدادات git تطلب التوقيع، والتوقيع متاح في الطرفية فقط. هل تريد المتابعة بدون توقيع حتى يُغلق المشروع؟</string>
 	<string name="git_error_other_host">المستودع البعيد %1$s يطلب تسجيل الدخول. هو على خادم مختلف عن مستودعك البعيد الأساسي، لذلك لم يُرسل إليه الـ token.</string>
 	<string name="git_error_stash_left">%1$s\n\nتغييراتك المحلية ما زالت في Stash باسم \"%2$s\".</string>
 	<string name="git_stash_unrestored">توقفت عملية قبل استعادة تغييراتك المحلية. هي محفوظة في Stash باسم \"%1$s\". هل تريد استعادتها الآن؟</string>

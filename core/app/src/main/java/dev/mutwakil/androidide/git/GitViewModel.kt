@@ -186,7 +186,7 @@ class GitViewModel(
 	private suspend fun offerUnrestored(repo: GitRepository) {
 		val stash =
 			try {
-				repo.stashes.unrestored()?.also { repo.stashes.forgetUnrestored() }
+				repo.stashes.unrestored()?.also { repo.stashes.forgetUnrestored(it.hash) }
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: Exception) {
@@ -431,6 +431,7 @@ class GitViewModel(
 			is GitException.NoRemote -> UiText(R.string.git_error_no_remote)
 			is GitException.SignatureWanted -> UiText(R.string.git_error_signature_wanted)
 			is GitException.StashLeft -> UiText(R.string.git_error_stash_left, reasonOf(error), error.stash)
+			is GitException.FilesInTheWay -> UiText(R.string.git_error_files_in_the_way, error.paths.joinToString("\n"))
 			is GitException.MoreIsStaged -> UiText(R.string.git_error_more_is_staged, error.paths.joinToString("\n"))
 			is GitException.OperationUnfinished -> UiText(R.string.git_error_unfinished)
 			is GitException.OtherHost -> UiText(R.string.git_error_other_host, error.remote)
@@ -845,7 +846,7 @@ class GitViewModel(
 		message: String,
 	) {
 		run(UiText(R.string.git_new_tag), "git tag $name ${revision.take(8)}") {
-			branches.createTag(name, revision, message, author())
+			branches.createTag(name, revision, message, author(), integration.allowUnsigned)
 			tell(R.string.git_tag_created, name)
 		}
 	}
@@ -1028,10 +1029,20 @@ class GitViewModel(
 	) {
 		val title = UiText(if (drop) R.string.git_stash_pop else R.string.git_stash_apply)
 		run(title, "git stash ${if (drop) "pop" else "apply"} stash@{${stash.index}}", changesFiles = true) {
-			when (stashes.apply(stash.hash, drop)) {
+			when (val result = stashes.apply(stash.hash, drop)) {
 				GitResult.Done -> tell(R.string.git_stash_applied)
 				is GitResult.Conflicts -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_conflicts)))
-				else -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_refused)))
+				is GitResult.StashNotRestored -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_staged, result.message)))
+				else -> {
+					val inTheWay = (result as? GitResult.LocalChanges)?.paths.orEmpty()
+					val reason =
+						if (inTheWay.isEmpty()) {
+							UiText(R.string.git_error_stash_refused)
+						} else {
+							UiText(R.string.git_error_files_in_the_way, inTheWay.joinToString("\n"))
+						}
+					open(GitDialog.Failure(title, reason))
+				}
 			}
 		}
 	}
