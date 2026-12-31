@@ -92,7 +92,19 @@ class TsAnalyzeWorker(
     messageChannel.offer(init)
   }
 
-  internal fun onMod(mod: Mod) {
+  /** Takes an edit, whose lines the spans were told before. */
+  internal fun onEdit(mod: Mod) = synchronized(this) {
+    // [updateStyles] looks for edits and replaces the spans under this lock too. So either it finds this
+    // edit, or the spans that it made for the text before are marked here.
+    (styles.spans as? LineSpansGenerator)?.apply {
+      lineCount = reference.lineCount
+      markStale()
+    }
+    lineSpansCache.finishEdit()
+    onMod(mod)
+  }
+
+  private fun onMod(mod: Mod) {
     if (isDestroyed) {
       log.warn("Received Mod after TsAnalyzeWorker has been destroyed. Ignoring...")
       return
@@ -288,6 +300,9 @@ class TsAnalyzeWorker(
     updateStyles()
   }
 
+  /** Shared by the spans of all edits. See [LineSpansCache]. */
+  private val lineSpansCache = LineSpansCache()
+
   private fun updateStyles() {
     // The analyzer stopped, or there is a newer edit, whose own update replaces this one.
     val isOutdated = { isDestroyed || messageChannel.isNotEmpty() }
@@ -313,6 +328,7 @@ class TsAnalyzeWorker(
         scopedVariables,
         spanFactory,
         requestRedraw = { stylesReceiver?.setStyles(analyzer, styles) },
+        cache = lineSpansCache,
       )
     val newBrackets = TsBracketPairs(tree.copy(), languageSpec)
     val newBlocks = collectCodeBlocks()
@@ -326,6 +342,9 @@ class TsAnalyzeWorker(
 
       val oldBrackets = analyzer.currentBracketPairs
       (styles.spans as? LineSpansGenerator?)?.destroy()
+      newSpans.show()
+      // An edit that came meanwhile told only the old spans, and these are of the text before it
+      if (messageChannel.isNotEmpty()) newSpans.markStale()
       styles.spans = newSpans
       analyzer.currentBracketPairs = newBrackets
 

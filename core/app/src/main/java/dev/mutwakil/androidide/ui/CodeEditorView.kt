@@ -23,7 +23,6 @@ import io.github.rosemoe.sora.lang.EmptyLanguage
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.util.TypedValue.COMPLEX_UNIT_SP
@@ -72,8 +71,6 @@ import org.greenrobot.eventbus.ThreadMode
 import org.slf4j.LoggerFactory
 import java.io.Closeable
 import java.io.File
-import io.github.rosemoe.sora.event.TextSizeChangeEvent
-import kotlin.math.abs
 
 private const val MIN_FONT_SIZE = EditorPreferences.FONT_SIZE_MIN
 private const val DEFAULT_FONT_SIZE = EditorPreferences.FONT_SIZE_DEFAULT
@@ -98,6 +95,8 @@ private var _binding: LayoutCodeEditorBinding? = null
 private var _searchLayout: EditorSearchLayout? = null
 
 private var openedFile: File = file
+
+private val fontSizeSync: EditorFontSizeSync
 
 private val codeEditorScope = CoroutineScope(
 	Dispatchers.Default + CoroutineName("CodeEditorView"))
@@ -157,24 +156,13 @@ init {
 	val minSizePx = TypedValue.applyDimension(COMPLEX_UNIT_SP, MIN_FONT_SIZE, displayMetrics)
 	val maxSizePx = TypedValue.applyDimension(COMPLEX_UNIT_SP, MAX_FONT_SIZE, displayMetrics)
 	setScaleTextSizes(minSizePx, maxSizePx)
-
-	subscribeEvent(TextSizeChangeEvent::class.java) { event, _ ->
-		val metrics = context.resources.displayMetrics
-		val newFontSize = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-			TypedValue.deriveDimension(COMPLEX_UNIT_SP, event.newTextSize, metrics)
-		} else {
-			@Suppress("DEPRECATION")
-			event.newTextSize / metrics.scaledDensity
-		}
-
-		val currentFontSize = EditorPreferences.fontSize
-		val diff = abs(newFontSize - currentFontSize)
-		if (newFontSize in MIN_FONT_SIZE..MAX_FONT_SIZE && diff > 0.01f) {
-			EditorPreferences.fontSize = newFontSize
-		}
 	}
 
-	}
+	fontSizeSync = EditorFontSizeSync(
+		editor = binding.editor,
+		sizes = MIN_FONT_SIZE..MAX_FONT_SIZE,
+		save = { EditorPreferences.fontSize = it },
+	)
 
 	_searchLayout = EditorSearchLayout(context, binding.editor).apply {
 			onSearchModeChanged = { isActive ->
@@ -412,7 +400,7 @@ private fun createLanguageServer(file: File): ILanguageServer? {
 
 private fun configureEditorIfNeeded() {
 	onCustomFontPrefChanged()
-	onFontSizePrefChanged()
+	fontSizeSync.apply(validFontSize())
 	onFontLigaturesPrefChanged()
 	onPrintingFlagsPrefChanged()
 	onInputTypePrefChanged()
@@ -463,13 +451,13 @@ private fun onFontLigaturesPrefChanged() {
 	binding.editor.isLigatureEnabled = enabled
 }
 
-private fun onFontSizePrefChanged() {
+private fun validFontSize(): Float {
 		var textSize = EditorPreferences.fontSize
 		if (textSize < MIN_FONT_SIZE || textSize > MAX_FONT_SIZE) {
 			textSize = DEFAULT_FONT_SIZE
 			EditorPreferences.fontSize = textSize
 		}
-		binding.editor.setTextSize(textSize)
+		return textSize
 	}
 
 private fun onUseIcuPrefChanged() {
@@ -527,7 +515,7 @@ fun onPreferenceChanged(event: PreferenceChangeEvent) {
 
 	BaseApplication.baseInstance.prefManager
 	when (event.key) {
-	EditorPreferences.FONT_SIZE -> onFontSizePrefChanged()
+	EditorPreferences.FONT_SIZE -> fontSizeSync.onSaved(validFontSize())
 	EditorPreferences.FONT_LIGATURES -> onFontLigaturesPrefChanged()
 
 	EditorPreferences.FLAG_LINE_BREAK,
@@ -583,6 +571,7 @@ override fun close() {
 fun release() {
 	codeEditorScope.cancelIfActive("Cancellation was requested")
 	if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this)
+	fontSizeSync.flush()
 	_binding?.editor?.release()
 	readWriteContext.use { }
 }
