@@ -331,9 +331,9 @@ class TsAnalyzeWorker(
       val oldBrackets = analyzer.currentBracketPairs
       (styles.spans as? LineSpansGenerator?)?.destroy()
       newSpans.show()
-      styles.spans = newSpans
       // An edit that came meanwhile told only the old spans, and these are of the text before it
       if (messageChannel.isNotEmpty()) newSpans.markStale()
+      styles.spans = newSpans
       analyzer.currentBracketPairs = newBrackets
 
       if (newBlocks != null) {

@@ -23,10 +23,12 @@ internal class EditorFontSizeSync(
 ) {
 	private val handler = Handler(Looper.getMainLooper())
 	private var isPending = false
+	private var isApplying = false
 	private val saveTask = Runnable { flush() }
 
 	init {
 		editor.subscribeEvent(TextSizeChangeEvent::class.java) { _, _ ->
+			if (isApplying) return@subscribeEvent
 			isPending = true
 			handler.removeCallbacks(saveTask)
 			handler.postDelayed(saveTask, SAVE_DELAY_MS)
@@ -43,9 +45,15 @@ internal class EditorFontSizeSync(
 		if (size in sizes && !isSame(size, saved())) save(size)
 	}
 
-	/** Uses the saved [size], unless the editor has it already, as the one that the pinch was in does. */
+	/**
+	 * Uses the saved [size], unless the editor has it already, as the one that the pinch was in does. A
+	 * size that this editor is yet to save is the newer one, and stays.
+	 */
 	fun apply(size: Float) {
-		if (!isSame(size, pxToSp(editor.textSizePx))) editor.setTextSize(size)
+		if (isPending || isSame(size, pxToSp(editor.textSizePx))) return
+		isApplying = true
+		editor.setTextSize(size)
+		isApplying = false
 	}
 
 	private fun isSame(

@@ -67,6 +67,19 @@ class LineSpansCacheTest {
 		assertThat(cache[1]!!.isCurrent).isTrue()
 	}
 
+	/** An analysis can end just when the text is edited. Its spans are of the text before that. */
+	@Test
+	fun `spans of the text before an edit do not replace those that moved with it`() {
+		val generator = generator().also { it.show() }
+		cache.put(1, spans(0 to 7L, 3 to 8L), by = generator)
+
+		generator.adjustOnInsert(CharPosition(1, 0, 8), CharPosition(1, 1, 9))
+
+		assertThat(cache.put(1, spans(0 to 7L, 3 to 8L), by = generator)).isFalse()
+		assertThat(generator.shown(1)).containsExactly(0 to 7L, 4 to 8L).inOrder()
+		generator.destroy()
+	}
+
 	/** An owner has the whole text of the file, and each edit makes another one. */
 	@Test
 	fun `what is kept of a line has no reference to the owner that made it`() {

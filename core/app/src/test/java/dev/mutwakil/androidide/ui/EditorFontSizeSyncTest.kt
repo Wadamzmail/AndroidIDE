@@ -62,6 +62,26 @@ class EditorFontSizeSyncTest {
 	}
 
 	@Test
+	fun `a size saved by another editor does not undo a newer pinch`() {
+		editor.setTextSize(20f)
+		sync.apply(16f)
+
+		pass(EditorFontSizeSync.SAVE_DELAY_MS)
+		assertThat(saves.single()).isWithin(0.01f).of(20f)
+	}
+
+	@Test
+	fun `sizes saved in quick succession are all used and not saved again`() {
+		sync.apply(16f)
+		val before = editor.textSizePx
+		sync.apply(18f)
+		assertThat(editor.textSizePx).isGreaterThan(before)
+
+		pass(EditorFontSizeSync.SAVE_DELAY_MS)
+		assertThat(saves).isEmpty()
+	}
+
+	@Test
 	fun `a size out of range is not saved`() {
 		editor.setTextSize(50f)
 		pass(EditorFontSizeSync.SAVE_DELAY_MS)

@@ -76,6 +76,12 @@ internal class LineSpansCache(
 		generation++
 	}
 
+	/** The text is not the one that [oldOwner] knows any more, so its spans would have the wrong places. */
+	@Synchronized
+	fun release(oldOwner: Any) {
+		if (oldOwner === owner) owner = null
+	}
+
 	@Synchronized
 	operator fun get(line: Int): Entry? = lines.get(line)?.let { Entry(it.spans, it.generation == generation) }
 

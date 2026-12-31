@@ -124,6 +124,8 @@ class LineSpansGenerator internal constructor(
 
 	fun markStale() {
 		contentVersion.incrementAndGet()
+		// Spans that are ready by now must not replace those that move along with the edit
+		cache.release(this)
 		scope.launch {
 			calculatingLines.clear()
 		}
