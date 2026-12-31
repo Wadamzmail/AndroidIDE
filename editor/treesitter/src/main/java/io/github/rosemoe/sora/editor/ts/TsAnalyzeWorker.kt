@@ -27,6 +27,7 @@ import com.itsaky.androidide.treesitter.string.UTF16String
 import dev.mutwakil.androidide.treesitter.api.TreeSitterInputEdit
 import dev.mutwakil.androidide.treesitter.api.TreeSitterQueryCapture
 import dev.mutwakil.androidide.treesitter.api.safeExecQueryCursor
+import io.github.rosemoe.sora.editor.ts.predicate.builtin.MatchResults
 import io.github.rosemoe.sora.editor.ts.spans.TsSpanFactory
 import io.github.rosemoe.sora.lang.analysis.StyleReceiver
 import io.github.rosemoe.sora.lang.styling.CodeBlock
@@ -315,6 +316,7 @@ class TsAnalyzeWorker(
   /** Shared by the spans of all edits. See [LineSpansCache]. */
   private val lineSpansCache = LineSpansCache()
   private val lineSpansExecutor = LineSpansGenerator.newExecutor()
+  private val matchResults = MatchResults()
 
   private fun updateStyles() {
     // The analyzer stopped, or there is a newer edit, whose own update replaces this one.
@@ -324,7 +326,7 @@ class TsAnalyzeWorker(
     }
 
     val tree = tree!!
-    val lines = TextLines(text.toString())
+    val lines = TextLines(text.toString(), matchResults)
     val scopedVariables = TsScopedVariables(tree, lines, languageSpec, isOutdated)
     if (isOutdated()) {
       return

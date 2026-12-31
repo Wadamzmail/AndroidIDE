@@ -25,7 +25,7 @@ import io.github.rosemoe.sora.editor.ts.predicate.TsClientPredicateStep
 import io.github.rosemoe.sora.editor.ts.predicate.TsPredicate
 import io.github.rosemoe.sora.editor.ts.predicate.TsSyntheticCaptureContainer
 import io.github.rosemoe.sora.editor.ts.predicate.prepared
-import io.github.rosemoe.sora.editor.ts.predicate.builtin.TextMatcher
+import io.github.rosemoe.sora.editor.ts.predicate.builtin.MatchResults
 import io.github.rosemoe.sora.editor.ts.predicate.builtin.getCaptureContent
 import io.github.rosemoe.sora.editor.ts.predicate.builtin.parametersMatch
 import java.util.regex.PatternSyntaxException
@@ -58,9 +58,9 @@ object MatchPredicate : TreeSitterPredicate() {
   ): PredicateResult {
     val captured = getCaptureContent(tsQuery, match, predicateSteps[1], text)
     try {
-      val matcher = predicateSteps.prepared { TextMatcher.of(it[2].content) }
+      val regex = predicateSteps.prepared { MatchResults.regexOf(it[2].content) }
       for (str in captured) {
-        if (!matcher.matches(str)) {
+        if (!MatchResults.isFound(regex, str, text)) {
           return PredicateResult.REJECT
         }
       }

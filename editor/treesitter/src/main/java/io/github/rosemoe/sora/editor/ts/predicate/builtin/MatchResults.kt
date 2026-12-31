@@ -43,28 +43,45 @@ package io.github.rosemoe.sora.editor.ts.predicate.builtin
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Tells whether a regular expression is found in a text, and remembers it. The same names come again and
- * again in a file, and in each analysis of it.
+ * Which texts of a document the regular expressions of the queries are found in. The same names come again and
+ * again in a file, and in each analysis of it. A document has its own, so its texts are not kept after it closes.
  */
-class TextMatcher(
-	pattern: String,
-) {
-	private val regex = Regex(pattern)
-	private val results = ConcurrentHashMap<String, Boolean>()
+class MatchResults {
+	private val ofRegexes = ConcurrentHashMap<Regex, ConcurrentHashMap<String, Boolean>>()
 
-	fun matches(text: String): Boolean {
+	fun isFound(
+		regex: Regex,
+		text: String,
+	): Boolean {
 		if (text.length > MAX_LENGTH) return regex.containsMatchIn(text)
+		val results = ofRegexes.getOrPut(regex) { ConcurrentHashMap() }
 		results[text]?.let { return it }
 		if (results.size >= MAX_RESULTS) results.clear()
 		return regex.containsMatchIn(text).also { results[text] = it }
 	}
 
+	/** The text of a document that remembers its results. */
+	interface Owner : CharSequence {
+		val matchResults: MatchResults
+	}
+
 	companion object {
 		private const val MAX_LENGTH = 64
 		private const val MAX_RESULTS = 4096
-		private val matchers = ConcurrentHashMap<String, TextMatcher>()
+		private val regexes = ConcurrentHashMap<String, Regex>()
 
-		/** @throws java.util.regex.PatternSyntaxException if the [pattern] is not valid */
-		fun of(pattern: String): TextMatcher = matchers[pattern] ?: TextMatcher(pattern).also { matchers[pattern] = it }
+		/**
+		 * The regular expression of a query. It is the same one for the same [pattern].
+		 *
+		 * @throws java.util.regex.PatternSyntaxException if the [pattern] is not valid
+		 */
+		fun regexOf(pattern: String): Regex = regexes.getOrPut(pattern) { Regex(pattern) }
+
+		/** Whether the [regex] is found in [captured], a part of the [document]. */
+		fun isFound(
+			regex: Regex,
+			captured: String,
+			document: CharSequence,
+		): Boolean = (document as? Owner)?.matchResults?.isFound(regex, captured) ?: regex.containsMatchIn(captured)
 	}
 }

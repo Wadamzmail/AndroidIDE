@@ -68,11 +68,12 @@ object LanguageSpecProvider {
 				if (last != null && last.lang === lang && last.localsCaptureSpec == localsCaptureSpec && last.spec.share()) {
 					return@compute last
 				}
-				// The color scheme changed. The files that still use the last one keep it open.
-				last?.spec?.close()
+				// The color scheme changed. If this fails, the map keeps the last one, which must stay open then.
 				val spec = getLanguageSpec(context.assets, "${BASE_SPEC_PATH}/$type", lang, localsCaptureSpec)
 				// One use is the caller's, and the other is this map's
 				spec.share()
+				// The files that still use the last one keep it open
+				last?.spec?.close()
 				SharedSpec(spec, lang, localsCaptureSpec)
 			}
 		return shared!!.spec
@@ -104,10 +105,15 @@ object LanguageSpecProvider {
 						AnyOfPredicate,
 					),
 			)
-		return TreeSitterLanguageSpec(
-			spec = editorLangSpec,
-			indentsQueryScm = readScheme(assets, queriesDir, "indents"),
-		)
+		try {
+			return TreeSitterLanguageSpec(
+				spec = editorLangSpec,
+				indentsQueryScm = readScheme(assets, queriesDir, "indents"),
+			)
+		} catch (e: Throwable) {
+			editorLangSpec.close()
+			throw e
+		}
 	}
 
 	private fun readScheme(

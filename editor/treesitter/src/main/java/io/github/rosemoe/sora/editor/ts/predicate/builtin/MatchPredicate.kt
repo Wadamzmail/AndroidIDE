@@ -50,9 +50,9 @@ object MatchPredicate : TsPredicate {
     }
     val captured = getCaptureContent(tsQuery, match, predicateSteps[1], text)
     try {
-      val matcher = predicateSteps.prepared { TextMatcher.of(it[2].content) }
+      val regex = predicateSteps.prepared { MatchResults.regexOf(it[2].content) }
       for (str in captured) {
-        if (!matcher.matches(str)) {
+        if (!MatchResults.isFound(regex, str, text)) {
           return PredicateResult.REJECT
         }
       }

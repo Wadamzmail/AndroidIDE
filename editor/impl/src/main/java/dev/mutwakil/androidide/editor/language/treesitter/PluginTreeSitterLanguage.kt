@@ -54,9 +54,10 @@ class PluginTreeSitterLanguage(
 						grammar,
 						newLocalCaptureSpec(langType),
 					)
-				} catch (e: IllegalArgumentException) {
+				} catch (e: Throwable) {
 					PluginGrammars.release(grammar)
 					PluginGrammars.free(grammar)
+					if (e !is IllegalArgumentException) throw e
 					throw GrammarLoadException("Invalid tree-sitter queries for $grammarName in $queriesDir", e)
 				}
 			spec.spec.onFreed = { PluginGrammars.free(grammar) }

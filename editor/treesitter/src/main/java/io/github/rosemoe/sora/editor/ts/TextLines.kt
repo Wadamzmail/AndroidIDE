@@ -40,13 +40,17 @@
 
 package io.github.rosemoe.sora.editor.ts
 
+import io.github.rosemoe.sora.editor.ts.predicate.builtin.MatchResults
+
 /**
  * The text of one analysis, which never changes, with the places of its lines. The analysis takes many short
  * parts of the text, which is far cheaper from a string than from the editor's own text.
  */
 internal class TextLines(
 	private val text: String,
-) : CharSequence by text {
+	override val matchResults: MatchResults = MatchResults(),
+) : CharSequence by text,
+	MatchResults.Owner {
 	/** Where each line starts. A line ends with `\n`, `\r\n` or `\r`, as in the editor. */
 	private val starts: IntArray
 
