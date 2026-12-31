@@ -27,6 +27,8 @@
     "func.decl": "#00627a",
     "func.call": "#080808",
     "java.package": "#080808",
+    "java.doc.tag": "#3d3d3d",
+    "java.doc.tag.value": "#3d3d3d",
     "kt.doc": "#727272",
     "kt.func.static": "#00627a",
     "kt.func.composable": "#008500",

@@ -2,7 +2,15 @@
 ; SCOPES
 ; declarations
 (program) @scope
+(class_declaration) @scope ; whole declaration because of its type parameters
+(interface_declaration) @scope
 (class_declaration
+  body: (_) @scope.members)
+(interface_declaration
+  body: (_) @scope.members)
+(object_creation_expression ; anonymous class
+  (class_body) @scope.members)
+(enum_constant
   body: (_) @scope.members)
 (record_declaration
   body: (_) @scope.members)
@@ -94,6 +102,79 @@
 (field_declaration
   declarator: (variable_declarator
                 name: (identifier) @definition.field))
+(constant_declaration ; field of an interface
+  declarator: (variable_declarator
+                name: (identifier) @definition.field))
+(enum_constant
+  name: (identifier) @definition.field)
+
+; A definition whose last word is also that of a reference is only for those references. One of a
+; `member` is in the scope of the members around it, not in the scope of its own declaration.
+
+(method_declaration
+  (modifiers "static")
+  name: (identifier) @definition.member.method)
+((single_static_import
+  member: (identifier) @definition.member.method)
+ (#match? @definition.member.method "^[a-z]"))
+
+(type_parameters ; each is visible in the bounds of those before it, but not in annotations
+  (type_parameter
+    (type_identifier) @definition.list.type))
 
 ; REFERENCES
+
+(type_identifier) @reference.type
+
+; Names after a dot or before the arguments of a call are not those of variables. The first pattern
+; to match a name decides its color, so these are before the one for the other names.
+
+; Type.method()
+((method_invocation
+  object: [
+    (identifier) @_type
+    (field_access
+      field: (identifier) @_type)
+  ]
+  name: (identifier) @function.invocation.static)
+ (#match? @_type "^([A-Z]|[A-Z][A-Z\\d_$]*[a-z].*|UUID|URI|URL|JSON)$"))
+(method_invocation
+  !object
+  name: (identifier) @reference.method)
+(method_invocation
+  name: (identifier) @function.invocation)
+(method_reference
+  "::"
+  (identifier) @function.invocation)
+
+; Type.field
+((field_access
+  object: [
+    (identifier) @_type
+    (field_access
+      field: (identifier) @_type)
+  ]
+  field: (identifier) @variable.field.static)
+ (#match? @_type "^[A-Z][A-Z\\d_$]*[a-z]")
+ (#match? @variable.field.static "^[a-z]"))
+; R.id.name
+((field_access
+  object: (field_access
+            object: [
+              (identifier) @_r
+              (field_access
+                field: (identifier) @_r)
+            ])
+  field: (identifier) @variable.field.static)
+ (#match? @_r "^R$"))
+; R.id
+((field_access
+  object: [
+    (identifier) @_r
+    (field_access
+      field: (identifier) @_r)
+  ]
+  field: (identifier) @type)
+ (#match? @_r "^R$"))
+
 (identifier) @reference

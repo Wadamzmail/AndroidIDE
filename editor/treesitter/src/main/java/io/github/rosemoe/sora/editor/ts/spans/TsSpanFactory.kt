@@ -40,7 +40,8 @@ interface TsSpanFactory : AutoCloseable {
    * @param capture The query capture. More information about the node can be found using the [TSQueryCapture.node] object.
    * @param column The start column index for the span.
    * @param spanStyle The style for the spans.
+   * @param text The text to create the spans for: the part of the node that is on the line, from [column].
    * @return The [Span] objects.
    */
-  fun createSpans(capture: TSQueryCapture, column: Int, spanStyle: Long): List<Span>
+  fun createSpans(capture: TSQueryCapture, column: Int, spanStyle: Long, text: CharSequence): List<Span>
 }

@@ -94,6 +94,7 @@ class TsScopedVariables(
         // TSNode instance will be recycled after every iteration
         // so we store the start and end bytes only
         var lastAddedVariableNodeIndices: TSNodeIndices? = null
+        var lastAddedVariable: ScopedVariable? = null
 
         scopeStack.push(rootScope)
         for (capture in captures) {
@@ -113,22 +114,27 @@ class TsScopedVariables(
             scopeStack.peek().childScopes.add(newScope)
             scopeStack.push(newScope)
           } else if (pattern in spec.localsDefinitionIndices) {
-            val scope = scopeStack.peek()
+            val scope = if (pattern in spec.localsMemberDefinitionIndices) {
+              scopeStack.lastOrNull { it.forMembers } ?: rootScope
+            } else scopeStack.peek()
             val name = text.substringChars(startIndex, endIndex)
             val scopedVar = ScopedVariable(
               name,
-              if (scope.forMembers) scope.startIndex else startIndex,
-              scope.endIndex
+              when {
+                scope.forMembers -> scope.startIndex
+                pattern in spec.localsListDefinitionIndices -> capture.node.parent.parent.startByte / 2
+                else -> startIndex
+              },
+              scope.endIndex,
+              kind = spec.localsKindOf(pattern)
             )
             scope.variables.add(scopedVar)
             lastAddedVariableNodeIndices = capture.node.indices()
+            lastAddedVariable = scopedVar
           } else if (pattern !in spec.localsDefinitionValueIndices && pattern !in spec.localsReferenceIndices && lastAddedVariableNodeIndices != null) {
-            val topVariables = scopeStack.peek().variables
-            if (topVariables.isNotEmpty()) {
-              val topVariable = topVariables.last()
-              if (lastAddedVariableNodeIndices.first / 2 == startIndex && lastAddedVariableNodeIndices.second / 2 == endIndex && topVariable.matchedHighlightPattern == -1) {
-                topVariable.matchedHighlightPattern = pattern
-              }
+            val variable = lastAddedVariable
+            if (variable != null && lastAddedVariableNodeIndices.first / 2 == startIndex && lastAddedVariableNodeIndices.second / 2 == endIndex && variable.matchedHighlightPattern == -1) {
+              variable.matchedHighlightPattern = pattern
             }
           }
 
@@ -156,10 +162,12 @@ class TsScopedVariables(
     var name: String,
     var scopeStartIndex: Int,
     var scopeEndIndex: Int,
-    var matchedHighlightPattern: Int = -1
+    var matchedHighlightPattern: Int = -1,
+    val kind: String? = null
   )
 
-  fun findDefinition(startIndex: Int, endIndex: Int, name: String): ScopedVariable? {
+  /** The innermost definition of [name] of the [kind] of the reference to it, if it has one. */
+  fun findDefinition(startIndex: Int, endIndex: Int, name: String, kind: String? = null): ScopedVariable? {
     var definition: ScopedVariable? = null
     var currentScope: Scope? = rootScope
     while (currentScope != null) {
@@ -167,7 +175,7 @@ class TsScopedVariables(
         if (variable.scopeStartIndex > startIndex) {
           break
         }
-        if (variable.scopeStartIndex <= startIndex && variable.scopeEndIndex >= endIndex && variable.name == name) {
+        if (variable.scopeStartIndex <= startIndex && variable.scopeEndIndex >= endIndex && variable.name == name && variable.kind == kind) {
           definition = variable
           // Do not break here: name can be shadowed in some languages
         }

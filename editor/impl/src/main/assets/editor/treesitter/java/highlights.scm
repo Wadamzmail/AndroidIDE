@@ -16,8 +16,15 @@
 (single_static_import
   (scoped_identifier
     scope: (_) @import.package
-    name: (_) @import.type)
-  (identifier) @import.member .)
+    name: (_) @import.type))
+((single_static_import
+  member: (identifier) @constant)
+ (#match? @constant "^_*[A-Z][A-Z\\d_]+$"))
+((single_static_import
+  member: (identifier) @import.type)
+ (#match? @import.type "^[A-Z]"))
+(single_static_import
+  member: (identifier) @function.invocation.static)
 
 ; import static package.name.Type.*
 (static_import_on_demand
@@ -30,12 +37,21 @@
 
 (method_declaration
   name: (identifier) @function.declaration)
-(method_invocation
-  name: (identifier) @function.invocation)
 (super) @function.builtin
+(field_declaration
+  (modifiers "static")
+  declarator: (variable_declarator
+                name: (identifier) @variable.field.static))
 (field_declaration
   declarator: (variable_declarator
                 name: (identifier) @variable.field))
+(constant_declaration
+  declarator: (variable_declarator
+                name: (identifier) @variable.field.static))
+(enum_constant
+  name: (identifier) @constant)
+(annotation_type_element_declaration
+  name: (identifier) @function.declaration)
 (record_declaration
   parameters: (formal_parameters
                 (formal_parameter
@@ -66,6 +82,8 @@
 ((type_identifier) @type.builtin
  (#match? @type.builtin "^var$"))
 
+(type_parameter
+  (type_identifier) @type.parameter)
 (type_identifier) @type
 
 (interface_declaration
@@ -81,6 +99,10 @@
 (record_pattern
   (identifier) @type)
 
+; Outer.Inner, android.R and Build.VERSION
+((field_access
+  field: (identifier) @type)
+ (#match? @type "^([A-Z]|[A-Z][A-Z\\d_$]*[a-z].*|VERSION|VERSION_CODES)$"))
 ((field_access
   object: (identifier) @type)
  (#match? @type "^[A-Z]"))
@@ -89,15 +111,15 @@
  (#match? @type "^[A-Z]"))
 ((method_invocation
   object: (identifier) @type)
- (#match? @type "^[A-Z]"))
+ (#match? @type "^([A-Z]|[A-Z][A-Z\\d_$]*[a-z].*|UUID|URI|URL|JSON)$"))
 ((method_reference
   . (identifier) @type)
  (#match? @type "^[A-Z]"))
 
 (constructor_declaration
-  name: (identifier) @type)
+  name: (identifier) @type.constructor)
 (compact_constructor_declaration
-  name: (identifier) @type)
+  name: (identifier) @type.constructor)
 
 [
   (boolean_type)
@@ -109,13 +131,20 @@
 
 ; Variables
 
-(field_access
-  field: (_) @variable.field)
+; A constant by name only
+((local_variable_declaration
+  declarator: (variable_declarator
+                name: (identifier) @variable))
+ (#match? @variable "^_*[A-Z][A-Z\\d_]+$"))
 
 ((identifier) @constant
  (#match? @constant "^_*[A-Z][A-Z\\d_]+$"))
 
-; (identifier) @variable
+((field_access
+  field: (identifier) @constant)
+ (#match? @constant "^_*[A-Z][A-Z\\d_]+$"))
+(field_access
+  field: (identifier) @variable.field)
 
 (this) @variable.builtin
 
@@ -131,17 +160,12 @@
 
 (character_literal) @string
 
-; A string with embedded expressions is colored in parts, to leave the expressions their own colors
-((string_literal) @string
- (#match? @string "^(?![\\s\\S]*\\\\\\{)"))
-(string_literal
-  [
-    "\""
-    "\"\"\""
-    (string_fragment)
-    (multiline_string_fragment)
-    (escape_sequence)
-  ] @string)
+(string_literal) @string.container
+[
+  (string_fragment)
+  (multiline_string_fragment)
+] @string
+(escape_sequence) @string.escape
 (string_interpolation
   [
     "\\{"
@@ -154,6 +178,8 @@
   (null_literal)
 ] @constant.builtin
 
+((block_comment) @comment.documentation
+ (#match? @comment.documentation "^/[*][*][^/]"))
 [
   (line_comment)
   (block_comment)

@@ -104,15 +104,62 @@ public class ToolsManager {
         }
 
         final File schemeDir = new File(dir, asset);
-        if (schemeDir.exists()) {
-          schemeDir.delete();
+        final var staged = new File(dir.getParentFile(), "schemes-staged/" + asset);
+        FilesKt.deleteRecursively(staged);
+        if (ResourceUtils.copyFileFromAssets(defPath + "/" + asset, staged.getAbsolutePath())) {
+          installScheme(staged, schemeDir);
         }
-
-        ResourceUtils.copyFileFromAssets(defPath + "/" + asset, schemeDir.getAbsolutePath());
       }
     } catch (IOException e) {
       LOG.error("Failed to extract color schemes", e);
     }
+  }
+
+  /**
+   * Puts the color scheme <code>staged</code> in place of <code>schemeDir</code>. The one that was there may
+   * have been edited, so it is moved to <code>schemes-backup/name-version</code>, next to the directory of
+   * the schemes. Directories are only moved, so there is never a part of a scheme in either place.
+   *
+   * @return Whether the scheme was replaced. If not, that is tried again at the next start.
+   */
+  @VisibleForTesting
+  static boolean installScheme(final File staged, final File schemeDir) {
+    final var parent = schemeDir.getParentFile();
+    File backup = null;
+    if (schemeDir.exists()) {
+      final var backups = new File(parent.getParentFile(), "schemes-backup");
+      final var name = schemeDir.getName() + "-" + versionOf(schemeDir);
+      backup = new File(backups, name);
+      for (int i = 2; backup.exists(); i++) {
+        backup = new File(backups, name + "-" + i);
+      }
+
+      backups.mkdirs();
+      if (!schemeDir.renameTo(backup)) {
+        LOG.warn("Failed to back up color scheme '{}' to '{}'", schemeDir, backup);
+        return false;
+      }
+    }
+
+    parent.mkdirs();
+    if (!staged.renameTo(schemeDir)) {
+      LOG.warn("Failed to move color scheme '{}' to '{}'", staged, schemeDir);
+      if (backup != null && !backup.renameTo(schemeDir)) {
+        LOG.error("Failed to restore color scheme '{}' from '{}'", schemeDir, backup);
+      }
+      return false;
+    }
+    return true;
+  }
+
+  private static String versionOf(final File schemeDir) {
+    final var props = new Properties();
+    try (final var reader = new FileReader(new File(schemeDir, "scheme.prop"))) {
+      props.load(reader);
+    } catch (IOException | IllegalArgumentException e) {
+      LOG.warn("Failed to read the version of color scheme '{}'", schemeDir, e);
+    }
+    return props.getProperty("scheme.version", "0");
   }
 
   private static boolean shouldExtractScheme(final BaseApplication app, final File dir,

@@ -20,6 +20,7 @@ package dev.mutwakil.androidide.editor.language.treesitter
 import android.graphics.Color
 import androidx.core.graphics.ColorUtils
 import dev.mutwakil.androidide.editor.schemes.LanguageScheme
+import dev.mutwakil.androidide.editor.schemes.StyleDef
 import com.itsaky.androidide.treesitter.TSQuery
 import com.itsaky.androidide.treesitter.TSQueryCapture
 import dev.mutwakil.androidide.utils.StackFrameLocator
@@ -33,7 +34,6 @@ import io.github.rosemoe.sora.lang.styling.color.EditorColor
 import io.github.rosemoe.sora.lang.styling.color.ResolvableColor
 import io.github.rosemoe.sora.lang.styling.span.SpanConstColorResolver
 import io.github.rosemoe.sora.lang.styling.span.SpanExtAttrs
-import io.github.rosemoe.sora.text.ContentReference
 import org.slf4j.LoggerFactory
 
 /**
@@ -42,7 +42,6 @@ import org.slf4j.LoggerFactory
  * @author Akash Yadav
  */
 class TreeSitterSpanFactory(
-	private var content: ContentReference?,
 	private var query: TSQuery?,
 	private var styles: Styles?,
 	private var langScheme: LanguageScheme?,
@@ -55,22 +54,38 @@ class TreeSitterSpanFactory(
 
 		private val ESCAPE_REGEX = """\\(?:u[0-9a-fA-F]{4}|.)""".toRegex()
 
-		/** The parts of [text] in order, all of it, each with whether it is an escape sequence. */
-		internal fun splitEscapes(text: CharSequence): List<Pair<IntRange, Boolean>> {
-			val parts = mutableListOf<Pair<IntRange, Boolean>>()
-			var next = 0
-			for (escape in ESCAPE_REGEX.findAll(text)) {
-				if (escape.range.first > next) parts += (next until escape.range.first) to false
-				parts += escape.range to true
-				next = escape.range.last + 1
+		/** A tag at the start of a line of a documentation comment, with the name after it if it takes one. */
+		private val DOC_TAG_REGEX =
+			"""^[\s/*]*(@\w+)(?:(?<=@param|@throws|@exception|@see)\s+(<[\w$]+>|[\w.$#]+))?""".toRegex()
+
+		/** An inline tag of a documentation comment, as `{@link Name}`. */
+		private val DOC_INLINE_TAG_REGEX =
+			"""\{(@\w+)(?:(?<=@link|@linkplain|@value)\s+([\w.$#]+))?""".toRegex()
+
+		/**
+		 * The parts of [text] that have a color of their own, in order, with those colors: escape sequences, the
+		 * tags of a documentation comment, and the names after those. A color of 0 leaves them as the text around.
+		 */
+		internal fun coloredParts(
+			text: CharSequence,
+			escape: Int = 0,
+			docTag: Int = 0,
+			docTagValue: Int = 0,
+		): List<Pair<IntRange, Int>> {
+			val parts = mutableListOf<Pair<IntRange, Int>>()
+			if (escape != 0) ESCAPE_REGEX.findAll(text).mapTo(parts) { it.range to escape }
+			if (docTag != 0 || docTagValue != 0) {
+				val tags = listOfNotNull(DOC_TAG_REGEX.find(text)) + DOC_INLINE_TAG_REGEX.findAll(text)
+				for (tag in tags) {
+					if (docTag != 0) parts += tag.groups[1]!!.range to docTag
+					tag.groups[2]?.takeIf { docTagValue != 0 }?.let { parts += it.range to docTagValue }
+				}
 			}
-			if (next < text.length) parts += (next until text.length) to false
-			return parts
+			return parts.sortedBy { it.first.first }
 		}
 	}
 
 	override fun close() {
-		content = null
 		query = null
 		styles = null
 		langScheme = null
@@ -80,32 +95,17 @@ class TreeSitterSpanFactory(
 		capture: TSQueryCapture,
 		column: Int,
 		spanStyle: Long,
+		text: CharSequence,
 	): List<Span> {
-		val content = this.content?.reference ?: return super.createSpans(capture, column, spanStyle)
-		val query = this.query ?: return super.createSpans(capture, column, spanStyle)
-		val langScheme = this.langScheme ?: return super.createSpans(capture, column, spanStyle)
+		val plain = super.createSpans(capture, column, spanStyle, text)
+		if (text.isEmpty()) return plain
+		val name = query?.getCaptureNameForId(capture.index) ?: return plain
+		val styleDef = langScheme?.getStyles()?.get(name) ?: return plain
 
-		val captureName = query.getCaptureNameForId(capture.index)
-		val styleDef = langScheme.getStyles()[captureName]
-		if (styleDef == null || (!styleDef.maybeHexColor && !styleDef.underlineSourceLocation && styleDef.escape == 0)) {
-			return super.createSpans(capture, column, spanStyle)
-		}
-
-		val (start, end) =
-			content.indexer.run {
-				getCharPosition(capture.node.startByte / 2) to getCharPosition(capture.node.endByte / 2)
-			}
-
-		if (start.line != end.line || start.column != column) {
-			// A HEX color or an escape sequence can only be on a single line
-			return super.createSpans(capture, column, spanStyle)
-		}
-
-		val text = content.subContent(start.line, start.column, end.line, end.column)
 		if (styleDef.underlineSourceLocation) {
 			val range =
 				StackFrameLocator.sourceLocationRange(text.toString())
-					?: return super.createSpans(capture, column, spanStyle)
+					?: return plain
 			return underlinedSpans(column, spanStyle, range, text.lastIndex, EditorColor(styleDef.fg))
 		}
 
@@ -114,7 +114,7 @@ class TreeSitterSpanFactory(
 		var s = -1
 		var e = -1
 		results.forEach { result ->
-			if (e != -1 && e < result.range.first) {
+			if (e != -1 && e + 1 < result.range.first) {
 				// there is some interval between previous color span
 				// and this color span
 				// fill the gap
@@ -154,11 +154,7 @@ class TreeSitterSpanFactory(
 		}
 
 		if (spans.isEmpty()) {
-			if (styleDef.escape == 0) return super.createSpans(capture, column, spanStyle)
-			val escapeStyle = styleDef.makeStyle(styleDef.escape)
-			return splitEscapes(text)
-				.map { (range, isEscape) -> SpanFactory.obtain(column + range.first, if (isEscape) escapeStyle else spanStyle) }
-				.ifEmpty { super.createSpans(capture, column, spanStyle) }
+			return partSpans(name, styleDef, column, spanStyle, text).ifEmpty { plain }
 		}
 
 		// make sure that the default style is used for unmatched regions
@@ -170,6 +166,33 @@ class TreeSitterSpanFactory(
 			spans.add(SpanFactory.obtain(column + e + 1, spanStyle))
 		}
 
+		return spans
+	}
+
+	/** Spans for all of [text], or none if no part of it has a color of its own. */
+	private fun partSpans(
+		name: String,
+		styleDef: StyleDef,
+		column: Int,
+		spanStyle: Long,
+		text: CharSequence,
+	): List<Span> {
+		val spans = mutableListOf<Span>()
+		var end = 0
+		val styles = langScheme?.getStyles().orEmpty()
+		val parts =
+			coloredParts(
+				text,
+				escape = styleDef.escape,
+				docTag = styles["$name.tag"]?.fg ?: 0,
+				docTagValue = styles["$name.tag.value"]?.fg ?: 0,
+			)
+		for ((range, color) in parts) {
+			if (range.first > end) spans.add(SpanFactory.obtain(column + end, spanStyle))
+			spans.add(SpanFactory.obtain(column + range.first, styleDef.makeStyle(color)))
+			end = range.last + 1
+		}
+		if (spans.isNotEmpty() && end < text.length) spans.add(SpanFactory.obtain(column + end, spanStyle))
 		return spans
 	}
 

@@ -50,6 +50,6 @@ class TreeSitterAnalyzeManager(
   }
 
   private fun resetSpanFactory(styles: Styles, langScheme: LanguageScheme?) {
-    spanFactory = TreeSitterSpanFactory(reference, languageSpec.tsQuery, styles, langScheme)
+    spanFactory = TreeSitterSpanFactory(languageSpec.tsQuery, styles, langScheme)
   }
 }

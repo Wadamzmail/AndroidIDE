@@ -35,7 +35,7 @@ import io.github.rosemoe.sora.lang.styling.SpanFactory
  */
 open class DefaultSpanFactory : TsSpanFactory {
 
-  override fun createSpans(capture: TSQueryCapture, column: Int, spanStyle: Long): List<Span> {
+  override fun createSpans(capture: TSQueryCapture, column: Int, spanStyle: Long, text: CharSequence): List<Span> {
     return listOf(SpanFactory.obtain(column, spanStyle))
   }
 
