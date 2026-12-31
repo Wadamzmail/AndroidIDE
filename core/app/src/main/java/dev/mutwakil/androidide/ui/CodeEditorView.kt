@@ -400,7 +400,7 @@ private fun createLanguageServer(file: File): ILanguageServer? {
 
 private fun configureEditorIfNeeded() {
 	onCustomFontPrefChanged()
-	onFontSizePrefChanged()
+	fontSizeSync.apply(validFontSize())
 	onFontLigaturesPrefChanged()
 	onPrintingFlagsPrefChanged()
 	onInputTypePrefChanged()
@@ -451,13 +451,13 @@ private fun onFontLigaturesPrefChanged() {
 	binding.editor.isLigatureEnabled = enabled
 }
 
-private fun onFontSizePrefChanged() {
+private fun validFontSize(): Float {
 		var textSize = EditorPreferences.fontSize
 		if (textSize < MIN_FONT_SIZE || textSize > MAX_FONT_SIZE) {
 			textSize = DEFAULT_FONT_SIZE
 			EditorPreferences.fontSize = textSize
 		}
-		fontSizeSync.apply(textSize)
+		return textSize
 	}
 
 private fun onUseIcuPrefChanged() {
@@ -515,7 +515,7 @@ fun onPreferenceChanged(event: PreferenceChangeEvent) {
 
 	BaseApplication.baseInstance.prefManager
 	when (event.key) {
-	EditorPreferences.FONT_SIZE -> onFontSizePrefChanged()
+	EditorPreferences.FONT_SIZE -> fontSizeSync.onSaved(validFontSize())
 	EditorPreferences.FONT_LIGATURES -> onFontLigaturesPrefChanged()
 
 	EditorPreferences.FLAG_LINE_BREAK,

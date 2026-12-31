@@ -31,7 +31,7 @@ class EditorFontSizeSyncTest {
 
 	private fun save(size: Float) {
 		saves += size
-		syncs.forEach { it.apply(size) }
+		syncs.forEach { it.onSaved(size) }
 	}
 
 	private val editor = openEditor()
@@ -140,6 +140,17 @@ class EditorFontSizeSyncTest {
 		pass(EditorFontSizeSync.SAVE_DELAY_MS)
 		assertThat(saves).containsExactly(17f)
 		assertAllHave(17f)
+	}
+
+	@Test
+	fun `a file that opens during a pinch does not lose it`() {
+		editor.setTextSize(20f)
+		openEditor()
+		syncs.last().apply(14f)
+
+		pass(EditorFontSizeSync.SAVE_DELAY_MS)
+		assertThat(saves).hasSize(1)
+		assertAllHave(20f)
 	}
 
 	@Test

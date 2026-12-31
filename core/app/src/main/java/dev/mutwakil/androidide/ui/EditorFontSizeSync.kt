@@ -46,8 +46,13 @@ internal class EditorFontSizeSync(
 	}
 
 	/** Uses the [size] that was just saved. A pinch that still waits is older than that. */
-	fun apply(size: Float) {
+	fun onSaved(size: Float) {
 		waiting = null
+		apply(size)
+	}
+
+	/** Uses the saved [size], in an editor that opens. A pinch that still waits is newer than that. */
+	fun apply(size: Float) {
 		if (abs(size - pxToSp(editor.textSizePx)) <= 0.01f) return
 		isApplying = true
 		editor.setTextSize(size)
