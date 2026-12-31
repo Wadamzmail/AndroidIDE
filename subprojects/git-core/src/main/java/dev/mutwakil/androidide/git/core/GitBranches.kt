@@ -3,7 +3,6 @@ package dev.mutwakil.androidide.git.core
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitBranch
-import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitTag
 import kotlinx.coroutines.ensureActive
@@ -26,7 +25,6 @@ class GitBranches internal constructor(
 	private val stashes: GitStashes,
 ) : GitComponent(repository) {
 	companion object {
-		private val CARRIED_ALONG = setOf(GitOperationState.MERGING, GitOperationState.CHERRY_PICKING, GitOperationState.REVERTING)
 		private val CHECKOUT_REFLOG = Regex("checkout: moving from (\\S+) to (\\S+)")
 	}
 

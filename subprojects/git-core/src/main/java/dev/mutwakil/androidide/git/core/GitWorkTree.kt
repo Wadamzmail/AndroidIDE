@@ -43,34 +43,39 @@ class GitWorkTree internal constructor(
 	 */
 	suspend fun commit(request: CommitRequest): GitCommit =
 		io {
-			if (!request.allowUnsigned && GitSystemConfig.asksForSignature(repository)) throw GitException.SignatureWanted()
-			val conflicts = conflictingPaths()
-			if (conflicts.isNotEmpty()) throw GitException.UnresolvedConflicts(conflicts)
+			// Not with what a patch wrote that is taken back
+			operations.withLock {
+				if (!request.allowUnsigned && GitSystemConfig.asksForSignature(repository)) throw GitException.SignatureWanted()
+				val conflicts = conflictingPaths()
+				if (conflicts.isNotEmpty()) throw GitException.UnresolvedConflicts(conflicts)
 
-			val state = operationState()
-			val paths = request.paths.distinct()
-			if (state != GitOperationState.NONE) {
-				val others = stagedPaths() - paths.toSet()
-				if (others.isNotEmpty()) throw GitException.MoreIsStaged(others.toList())
-			}
-			stage(paths)
-
-			val committer = identityOf(request.author)
-			val command = git.commit().setMessage(request.message).setCommitter(committer)
-			if (!request.amend) command.setAuthor(authorOfPickedCommit() ?: committer)
-			command.setAmend(request.amend)
-			command.setInsertChangeId(false)
-			if (request.signOff) command.setMessage(withSignOff(request.message, committer))
-
-			if (state == GitOperationState.NONE) {
-				if (paths.isEmpty()) {
-					if (!request.amend) throw GitException.NothingToCommit()
-					return@io rewordHead(if (request.signOff) withSignOff(request.message, committer) else request.message, committer)
+				val state = operationState()
+				val paths = request.paths.distinct()
+				if (state != GitOperationState.NONE) {
+					val others = stagedPaths() - paths.toSet()
+					if (others.isNotEmpty()) throw GitException.MoreIsStaged(others.toList())
 				}
-				paths.forEach(command::setOnly)
+				// The commit would not come after the last one, or the changes would go into that
+				if (request.amend && state in CARRIED_ALONG) throw GitException.OperationUnfinished()
+				stage(paths)
+
+				val committer = identityOf(request.author)
+				val command = git.commit().setMessage(request.message).setCommitter(committer)
+				if (!request.amend) command.setAuthor(authorOfPickedCommit() ?: committer)
+				command.setAmend(request.amend)
+				command.setInsertChangeId(false)
+				if (request.signOff) command.setMessage(withSignOff(request.message, committer))
+
+				if (state == GitOperationState.NONE) {
+					if (paths.isEmpty()) {
+						if (!request.amend) throw GitException.NothingToCommit()
+						return@io rewordHead(if (request.signOff) withSignOff(request.message, committer) else request.message, committer)
+					}
+					paths.forEach(command::setOnly)
+				}
+				command.setAllowEmpty(state != GitOperationState.NONE || request.amend)
+				command.call().toGitCommit(false)
 			}
-			command.setAllowEmpty(state != GitOperationState.NONE || request.amend)
-			command.call().toGitCommit(false)
 		}
 
 	private fun authorOfPickedCommit(): PersonIdent? {
@@ -128,7 +133,7 @@ class GitWorkTree internal constructor(
 
 	/** Adds files that are not tracked to the index, so that they show as new. */
 	suspend fun add(paths: List<String>) {
-		io { stage(paths) }
+		io { operations.withLock { stage(paths) } }
 	}
 
 	/** Adds [paths] to the `.gitignore` of the repository, unless they are in it. */
@@ -175,8 +180,8 @@ class GitWorkTree internal constructor(
 						.associateBy { it.pathString }
 				val (kept, deleted) = paths.partition { it in chosen }
 				val (submodules, files) = kept.partition { chosen.getValue(it).fileMode == FileMode.GITLINK }
+				checkNothingInTheWay(files, submodules = submodules)
 				if (files.isNotEmpty()) {
-					checkNothingInTheWay(files)
 					val from = if (side == ConflictSide.OURS) CheckoutCommand.Stage.OURS else CheckoutCommand.Stage.THEIRS
 					git.checkout().setStage(from).addPaths(files).call()
 				}
@@ -218,7 +223,7 @@ class GitWorkTree internal constructor(
 
 	/** Marks files as resolved, as they are on disk. */
 	suspend fun markResolved(paths: Collection<String>) {
-		io { stage(paths.toList()) }
+		io { operations.withLock { stage(paths.toList()) } }
 	}
 
 	/** Writes the merged text of a conflicting file, and marks it resolved. */

@@ -28,6 +28,9 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 
+/** The next commit finishes these, wherever it is made. */
+internal val CARRIED_ALONG = setOf(GitOperationState.MERGING, GitOperationState.CHERRY_PICKING, GitOperationState.REVERTING)
+
 /**
  * A group of operations on one repository. JGit blocks, so every public function goes through [io] and
  * can be called from the main thread.
@@ -108,7 +111,7 @@ abstract class GitComponent internal constructor(
 		val (inHead, added) = paths.distinct().partition { head != null && existsIn(head, it) }
 		// JGit takes a submodule for a file when it checks out a path. Git leaves its directory alone too
 		val (submodules, files) = inHead.partition { modeIn(head, it) == FileMode.GITLINK }
-		checkNothingInTheWay(files, if (deleteAdded) added.toSet() else emptySet())
+		checkNothingInTheWay(files, if (deleteAdded) added.toSet() else emptySet(), submodules)
 
 		if (head != null) {
 			git.reset().setRef(Constants.HEAD).also { command -> paths.forEach(command::addPath) }.call()
@@ -150,12 +153,14 @@ abstract class GitComponent internal constructor(
 			TreeWalk.forPath(repository, path, walk.parseCommit(commit).tree)?.use { it.getFileMode(0) }
 		}
 
-	/** Refuses to write files at [paths] if JGit would delete others for that. */
+	/** Refuses to write files at [paths] and directories of [submodules] if others would be deleted for that. */
 	protected fun checkNothingInTheWay(
 		paths: Collection<String>,
 		removable: Set<String> = emptySet(),
+		submodules: Collection<String> = emptyList(),
 	) {
 		val inTheWay = paths.flatMapTo(LinkedHashSet()) { inTheWayOf(it, removable) }
+		submodules.mapNotNullTo(inTheWay) { aboveInTheWayOf(it)?.takeIf { above -> above !in removable } }
 		if (inTheWay.isNotEmpty()) throw GitException.FilesInTheWay(inTheWay.toList())
 	}
 
@@ -167,9 +172,7 @@ abstract class GitComponent internal constructor(
 		path: String,
 		removable: Set<String>,
 	): List<String> {
-		val above = generateSequence(path.substringBeforeLast('/', "")) { it.substringBeforeLast('/', "") }.takeWhile { it.isNotEmpty() }
-		val notDirectory = above.firstOrNull { fileAt(it).toPath().let { file -> isThere(file) && !isDirectory(file) } }
-		if (notDirectory != null) return listOf(notDirectory) - removable
+		aboveInTheWayOf(path)?.let { return listOf(it) - removable }
 		val file = fileAt(path).toPath()
 		if (!isDirectory(file)) return emptyList()
 		return Files.walk(file).use { files ->
@@ -180,6 +183,12 @@ abstract class GitComponent internal constructor(
 				.toList()
 		}
 	}
+
+	/** What is above [path] and is no directory of the work tree, as a file or a link. */
+	private fun aboveInTheWayOf(path: String): String? =
+		generateSequence(path.substringBeforeLast('/', "")) { it.substringBeforeLast('/', "") }
+			.takeWhile { it.isNotEmpty() }
+			.firstOrNull { fileAt(it).toPath().let { file -> isThere(file) && !isDirectory(file) } }
 
 	/** Whether there is anything at [file], also a link that leads nowhere. */
 	protected fun isThere(file: Path): Boolean = Files.exists(file, LinkOption.NOFOLLOW_LINKS)

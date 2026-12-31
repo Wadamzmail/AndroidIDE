@@ -106,7 +106,14 @@ class GitStashes internal constructor(
 	suspend fun create(
 		message: String? = null,
 		includeUntracked: Boolean = false,
-	): Boolean = io { exclusively { stash(message, includeUntracked) != null } }
+	): Boolean =
+		io {
+			exclusively {
+				// JGit would forget it
+				if (operationState() in CARRIED_ALONG) throw GitException.OperationUnfinished()
+				stash(message, includeUntracked) != null
+			}
+		}
 
 	/** Returns the hash of the new stash, or null if there was nothing to put aside. */
 	private fun stash(

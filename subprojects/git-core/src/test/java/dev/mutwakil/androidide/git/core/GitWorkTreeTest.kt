@@ -5,6 +5,7 @@ import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.CommitRequest
 import dev.mutwakil.androidide.git.core.models.FileChange
+import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import kotlinx.coroutines.Dispatchers
@@ -789,5 +790,68 @@ class GitWorkTreeTest {
 			assertThat(submoduleInIndex()).isEqualTo(hashes[0])
 			assertThat(git.staged("a")).isEqualTo("1")
 			assertThat(git.file("sub/new").readText()).isEqualTo("mine\n")
+		}
+
+	@Test
+	fun `a merge that is resolved is neither amended nor stashed`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to "2\n")
+			git.repo.branches.checkout("main")
+			val ours = git.commit("ours", "a" to "3\n").hash
+			git.merge("feature")
+			git.repo.workTree.resolve("a", "4\n")
+
+			for (action in listOf(
+				suspend { git.repo.workTree.commit(CommitRequest("amended", listOf("a"), amend = true)).let {} },
+				suspend { git.repo.workTree.commit(CommitRequest("reworded", emptyList(), amend = true)).let {} },
+				suspend { git.repo.stashes.create().let {} },
+			)) {
+				assertThat(runCatching { action() }.exceptionOrNull()).isNotNull()
+				assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
+				assertThat(git.staged("a")).isEqualTo("4\n")
+				assertThat(git.repo.history.commit("HEAD").hash).isEqualTo(ours)
+			}
+
+			val merged = git.repo.workTree.commit(CommitRequest("merged", listOf("a")))
+			assertThat(merged.parentHashes).hasSize(2)
+			assertThat(merged.parentHashes.first()).isEqualTo(ours)
+		}
+
+	@Test
+	fun `a commit waits for a patch or a checkout`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.write("b", "2\n")
+
+			JGitRepository(git.dir).use { other ->
+				git.repo.stashes.around {
+					for (action in listOf(suspend { other.workTree.commit(CommitRequest("second", listOf("b"))).let {} }, suspend { other.workTree.add(listOf("b")) })) {
+						assertThat(withContext(Dispatchers.Default) { withTimeoutOrNull(200) { action() } }).isNull()
+					}
+					GitResult.Done
+				}
+			}
+
+			assertThat(git.subjects()).containsExactly("first")
+			assertThat(git.staged("b")).isNull()
+		}
+
+	@Test
+	fun `the directory of a submodule is not made through a link that leads out`() =
+		runTest {
+			Git.init().setDirectory(git.file("dir/sub")).call().use { sub ->
+				sub.commit().setMessage("one").setAuthor("T", "t@t").setCommitter("T", "t@t").setAllowEmpty(true).call()
+			}
+			git.repo.workTree.commit(CommitRequest("submodule", listOf("dir/sub"), author = GitTestRepository.AUTHOR))
+			val outside = git.newDirectory("outside")
+			git.file("dir").deleteRecursively()
+			Files.createSymbolicLink(git.file("dir").toPath(), outside.toPath())
+
+			val failure = runCatching { git.repo.workTree.rollback(listOf(FileChange("dir/sub", ChangeType.DELETED))) }.exceptionOrNull()
+
+			assertThat((failure as GitException.FilesInTheWay).paths).containsExactly("dir")
+			assertThat(outside.list()).isEmpty()
 		}
 }
