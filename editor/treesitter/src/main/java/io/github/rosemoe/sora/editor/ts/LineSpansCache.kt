@@ -60,20 +60,24 @@ internal class LineSpansCache(
 
 	private class Line(
 		val spans: MutableList<Span>,
-		val owner: Any,
+		val generation: Int,
 	)
 
 	private val lines = LruCache<Int, Line>(maxLines)
 	private var owner: Any? = null
 
+	/** Which owner this is. The lines keep this and not the owner, which has the whole text of the file. */
+	private var generation = 0
+
 	/** From now on only [newOwner] can add lines. Those of the owner before it stay, but are not current. */
 	@Synchronized
 	fun takeOver(newOwner: Any) {
 		owner = newOwner
+		generation++
 	}
 
 	@Synchronized
-	operator fun get(line: Int): Entry? = lines.get(line)?.let { Entry(it.spans, it.owner === owner) }
+	operator fun get(line: Int): Entry? = lines.get(line)?.let { Entry(it.spans, it.generation == generation) }
 
 	/** Returns whether the spans were added, which those of a former owner are not. */
 	@Synchronized
@@ -83,7 +87,7 @@ internal class LineSpansCache(
 		by: Any,
 	): Boolean {
 		if (by !== owner) return false
-		lines.put(line, Line(spans, by))
+		lines.put(line, Line(spans, generation))
 		return true
 	}
 
@@ -99,7 +103,7 @@ internal class LineSpansCache(
 		}
 		rebuild { line, value ->
 			if (line <= start.line) lines.put(line, value)
-			if (line == start.line) lines.put(line + lineDiff, Line(value.spans.mapTo(ArrayList()) { it.copy() }, value.owner))
+			if (line == start.line) lines.put(line + lineDiff, Line(value.spans.mapTo(ArrayList()) { it.copy() }, value.generation))
 			if (line > start.line) lines.put(line + lineDiff, value)
 		}
 	}
@@ -124,7 +128,7 @@ internal class LineSpansCache(
 		line: Int,
 		change: (List<Span>) -> MutableList<Span>,
 	) {
-		lines.get(line)?.let { lines.put(line, Line(change(it.spans), it.owner)) }
+		lines.get(line)?.let { lines.put(line, Line(change(it.spans), it.generation)) }
 	}
 
 	private inline fun rebuild(action: (line: Int, value: Line) -> Unit) {

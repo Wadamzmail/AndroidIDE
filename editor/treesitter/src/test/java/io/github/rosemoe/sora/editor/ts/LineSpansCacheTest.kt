@@ -9,6 +9,7 @@ import io.mockk.mockk
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.lang.ref.WeakReference
 
 @RunWith(RobolectricTestRunner::class)
 class LineSpansCacheTest {
@@ -66,6 +67,25 @@ class LineSpansCacheTest {
 		assertThat(cache[0]!!.spans.single().style).isEqualTo(1L)
 		assertThat(cache[1]!!.isCurrent).isTrue()
 	}
+
+	/** An owner has the whole text of the file, and each edit makes another one. */
+	@Test(timeout = 30_000)
+	fun `a line does not keep the owner that made it`() {
+		val old = WeakReference(own(line = 0))
+		cache.takeOver(this)
+
+		while (old.get() != null) {
+			System.gc()
+			Thread.sleep(10)
+		}
+		assertThat(cache[0]!!.isCurrent).isFalse()
+	}
+
+	private fun own(line: Int) =
+		Any().also {
+			cache.takeOver(it)
+			cache.put(line, spans(0 to 1L), by = it)
+		}
 
 	@Test
 	fun `the lines after added or removed ones move`() {
