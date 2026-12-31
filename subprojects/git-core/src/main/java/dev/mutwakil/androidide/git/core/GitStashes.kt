@@ -28,6 +28,9 @@ class GitStashes internal constructor(
 		const val OPERATION_MESSAGE = "Uncommitted changes before an operation"
 		const val PENDING_FILE = "ANDROIDIDE_AUTOSTASH"
 		const val LEFT = "left "
+
+		/** In place of the hash while the stash is made, as the app can be closed right after that. */
+		const val UNKNOWN = "unknown"
 	}
 
 	private val locks = RepositoryLocks.of(repository)
@@ -70,7 +73,22 @@ class GitStashes internal constructor(
 
 	/** The operation of the [pending] stash is over. */
 	private fun leavePending() {
+		findUnknown()
 		operationStashes = operationStashes.map { it.copy(isLeft = true) }
+	}
+
+	/** Finds the stash that was made when the app was closed before its hash was written, if it was made. */
+	private fun findUnknown() {
+		val known = operationStashes.map { it.hash }
+		if (UNKNOWN !in known) return
+		val found =
+			git
+				.stashList()
+				.call()
+				.firstOrNull()
+				?.name
+				?.takeIf { it !in known && isOfOperation(it) }
+		operationStashes = operationStashes.filter { it.hash != UNKNOWN } + listOfNotNull(found?.let { OperationStash(it, isLeft = true) })
 	}
 
 	/** Runs [block] while no other operation checks something out, or has changes stashed that it will restore. */
@@ -209,11 +227,15 @@ class GitStashes internal constructor(
 	) {
 		val missing = files.written.filterNot { isThere(fileAt(it).toPath()) }
 		if (missing.isEmpty()) return
-		git
-			.checkout()
-			.setStartPoint(resolveCommit(hash).name)
-			.addPaths(missing)
-			.call()
+		val commit = resolveCommit(hash).name
+		// Another version of them can be staged
+		withCopyOfIndex { copy ->
+			copy
+				.checkout()
+				.setStartPoint(commit)
+				.addPaths(missing)
+				.call()
+		}
 		check(missing.all { isThere(fileAt(it).toPath()) }) { "Not restored: ${missing.joinToString()}" }
 	}
 
@@ -260,6 +282,7 @@ class GitStashes internal constructor(
 		val hashes =
 			io {
 				synchronized(locks.stashes) {
+					findUnknown()
 					val reserved = reserved()
 					operationStashes.map { it.hash }.filter { it != reserved }
 				}
@@ -319,8 +342,15 @@ class GitStashes internal constructor(
 				// One that is left is from an operation that ended elsewhere, as in the terminal
 				leavePending()
 				// Nothing is stashed if only a submodule has another commit checked out
-				val hash = if (hasChanges) stash(OPERATION_MESSAGE, includeUntracked = false) else null
-				if (hash != null) operationStashes += OperationStash(hash, isLeft = false)
+				if (!hasChanges) return@synchronized null
+				val before = operationStashes
+				operationStashes = before + OperationStash(UNKNOWN, isLeft = true)
+				var hash: String? = null
+				try {
+					hash = stash(OPERATION_MESSAGE, includeUntracked = false)
+				} finally {
+					operationStashes = before + listOfNotNull(hash?.let { OperationStash(it, isLeft = false) })
+				}
 				hash
 			} ?: return block()
 

@@ -476,7 +476,7 @@ class GitWorkTreeTest {
 				assertThat(runCatching { git.repo.workTree.applyPatch(bytes.toByteArray()) }.isFailure).isTrue()
 				assertThat(listOf("a", "b", "blocked").map { git.file(it).readText() }).containsExactly("1\n", "mine\n", "1\n").inOrder()
 				assertThat(git.file("dir").exists()).isFalse()
-				assertThat(git.file(".git").list().orEmpty().filter { "patch" in it || it.endsWith(".lock") }).isEmpty()
+				assertThat(git.file(".git").list().orEmpty().filter { "patch" in it || "copied" in it || it.endsWith(".lock") }).isEmpty()
 			}
 
 			git.write("b", "1\n")
@@ -548,7 +548,7 @@ class GitWorkTreeTest {
 			assertThat(git.file("dir/file").readText()).isEqualTo("mine\n")
 			assertThat(Files.readSymbolicLink(git.file("link").toPath())).isEqualTo(outside.toPath())
 			assertThat(precious.readText()).isEqualTo("1")
-			assertThat(git.file(".git").list().orEmpty().filter { "patch" in it }).isEmpty()
+			assertThat(git.file(".git").list().orEmpty().filter { "patch" in it || "copied" in it }).isEmpty()
 
 			git.repo.workTree.applyPatch(link.toByteArray())
 			assertThat(git.file("link").exists()).isFalse()
@@ -693,5 +693,36 @@ class GitWorkTreeTest {
 			git.repo.branches.createTag("light", "HEAD")
 			git.repo.branches.createTag("v1", "HEAD", "message", allowUnsigned = true)
 			assertThat(git.repo.branches.tags().map { it.name }).containsExactly("light", "v1")
+		}
+
+	@Test
+	fun `taking the file of a conflict with a submodule does not delete what is in the submodule`() =
+		runTest {
+			git.commit("first", "a" to "file\n")
+			git.write("sub/new", "mine\n")
+			Git.open(git.dir).use {
+				val file = it.repository.resolve("HEAD:a")
+				it.repository.lockDirCache().apply {
+					val builder = builder()
+					for ((stage, mode) in listOf(DirCacheEntry.STAGE_2 to FileMode.GITLINK, DirCacheEntry.STAGE_3 to FileMode.REGULAR_FILE)) {
+						builder.add(
+							DirCacheEntry("sub", stage).apply {
+								fileMode = mode
+								setObjectId(file)
+							},
+						)
+					}
+					builder.commit()
+				}
+			}
+
+			val failure = runCatching { git.repo.workTree.resolveWith(listOf("sub"), GitWorkTree.ConflictSide.THEIRS) }.exceptionOrNull()
+
+			assertThat((failure as GitException.FilesInTheWay).paths).containsExactly("sub/new")
+			assertThat(git.file("sub/new").readText()).isEqualTo("mine\n")
+
+			git.file("sub").deleteRecursively()
+			git.repo.workTree.resolveWith(listOf("sub"), GitWorkTree.ConflictSide.THEIRS)
+			assertThat(git.file("sub").readText()).isEqualTo("file\n")
 		}
 }

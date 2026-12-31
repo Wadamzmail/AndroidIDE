@@ -25,7 +25,6 @@ import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.patch.FileHeader
 import org.eclipse.jgit.patch.Patch
 import org.eclipse.jgit.revwalk.RevWalk
-import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -162,14 +161,14 @@ class GitWorkTree internal constructor(
 			require(others.isEmpty()) { "Not in conflict: ${others.joinToString()}" }
 			val stage = if (side == ConflictSide.OURS) DirCacheEntry.STAGE_2 else DirCacheEntry.STAGE_3
 			val index = repository.readDirCache()
-			val present =
+			val chosen =
 				(0 until index.entryCount)
 					.map(index::getEntry)
 					.filter { it.stage == stage }
-					.mapTo(HashSet()) { it.pathString }
-			val (kept, deleted) = paths.partition { it in present }
+					.associateBy { it.pathString }
+			val (kept, deleted) = paths.partition { it in chosen }
 			if (kept.isNotEmpty()) {
-				checkNothingInTheWay(kept.filterNot { path -> index.getEntry(path)?.fileMode == FileMode.GITLINK })
+				checkNothingInTheWay(kept.filterNot { chosen[it]?.fileMode == FileMode.GITLINK })
 				val from = if (side == ConflictSide.OURS) CheckoutCommand.Stage.OURS else CheckoutCommand.Stage.THEIRS
 				git.checkout().setStage(from).addPaths(kept).call()
 			}
@@ -263,23 +262,6 @@ class GitWorkTree internal constructor(
 	private fun deleteTree(directory: File) {
 		runCatching {
 			Files.walk(directory.toPath()).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
-		}
-	}
-
-	/** JGit stages what it applies, and leaves the index locked if a file cannot be written. */
-	private fun withCopyOfIndex(block: (Git) -> Unit) {
-		val index = File.createTempFile("patch-index", null, repository.directory)
-		try {
-			if (repository.indexFile.exists()) repository.indexFile.copyTo(index, overwrite = true) else index.delete()
-			FileRepositoryBuilder()
-				.setGitDir(repository.directory)
-				.setWorkTree(rootDir)
-				.setIndexFile(index)
-				.build()
-				.use { block(Git(it)) }
-		} finally {
-			index.delete()
-			File(index.path + Constants.LOCK_SUFFIX).delete()
 		}
 	}
 

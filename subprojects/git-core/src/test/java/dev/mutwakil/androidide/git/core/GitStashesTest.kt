@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.CommitRequest
+import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import kotlinx.coroutines.test.runTest
@@ -338,5 +339,58 @@ class GitStashesTest {
 			assertThat(git.repo.stashes.apply(result.hash, drop = true)).isInstanceOf(GitResult.StashNotRestored::class.java)
 			assertThat(git.file("b").readText()).isEqualTo("local\n")
 			assertThat(git.repo.stashes.list().map { it.hash }).containsExactly(result.hash)
+		}
+
+	@Test
+	fun `a file that replaced a directory comes back with what was staged of it`() =
+		runTest {
+			git.commit("first", "a" to "1\n", "dir/b" to "1\n")
+			git.repo.branches.create("feature", checkout = false)
+			git.file("dir").deleteRecursively()
+			git.write("dir", "staged\n")
+			git.repo.workTree.add(listOf("dir/b", "dir"))
+			git.write("dir", "on disk\n")
+
+			assertThat(git.repo.branches.checkout("feature", CheckoutMode.SMART)).isEqualTo(GitResult.Done)
+
+			assertThat(git.file("dir").readText()).isEqualTo("on disk\n")
+			assertThat(git.staged("dir")).isEqualTo("staged\n")
+			assertThat(git.repo.stashes.list()).isEmpty()
+		}
+
+	@Test
+	fun `a stash is known if the app was closed before its hash was written`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			val pending = git.file(".git/ANDROIDIDE_AUTOSTASH")
+			pending.writeText("left unknown\n")
+			assertThat(git.repo.stashes.unrestored()).isNull()
+			assertThat(pending.exists()).isFalse()
+
+			git.write("a", "mine\n")
+			git.repo.stashes.create("Uncommitted changes before an operation")
+			pending.writeText("left unknown\n")
+
+			val stash = git.repo.stashes.list().single()
+			assertThat(git.repo.stashes.unrestored()?.hash).isEqualTo(stash.hash)
+			git.repo.stashes.forgetUnrestored(stash.hash)
+			assertThat(git.repo.stashes.unrestored()).isNull()
+		}
+
+	@Test
+	fun `a merge whose conflicts are resolved is not offered to be aborted by the old tab`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to "2\n")
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a" to "3\n")
+			git.merge("feature")
+			assertThat(git.repo.getStatus().isMerging).isTrue()
+
+			git.repo.workTree.resolve("a", "4\n")
+
+			assertThat(git.repo.getStatus().isMerging).isFalse()
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
 		}
 }

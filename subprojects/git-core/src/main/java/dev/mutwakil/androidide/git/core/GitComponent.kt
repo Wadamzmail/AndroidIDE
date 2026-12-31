@@ -18,6 +18,7 @@ import org.eclipse.jgit.lib.Ref
 import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.lib.RepositoryState
 import org.eclipse.jgit.revwalk.RevWalk
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import org.eclipse.jgit.treewalk.EmptyTreeIterator
 import org.eclipse.jgit.treewalk.TreeWalk
 import org.eclipse.jgit.treewalk.filter.TreeFilter
@@ -206,6 +207,23 @@ abstract class GitComponent internal constructor(
 		} catch (_: IOException) {
 			throw GitException.CannotDelete(file)
 		}
+
+	/** Runs what JGit also stages without that. It leaves the index locked if a file cannot be written. */
+	protected fun withCopyOfIndex(block: (Git) -> Unit) {
+		val index = File.createTempFile("copied-index", null, repository.directory)
+		try {
+			if (repository.indexFile.exists()) repository.indexFile.copyTo(index, overwrite = true) else index.delete()
+			FileRepositoryBuilder()
+				.setGitDir(repository.directory)
+				.setWorkTree(rootDir)
+				.setIndexFile(index)
+				.build()
+				.use { block(Git(it)) }
+		} finally {
+			index.delete()
+			File(index.path + Constants.LOCK_SUFFIX).delete()
+		}
+	}
 
 	protected fun conflictingPaths(): List<String> {
 		val index = repository.readDirCache()
