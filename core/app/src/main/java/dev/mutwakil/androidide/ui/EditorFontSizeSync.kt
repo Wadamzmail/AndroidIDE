@@ -13,61 +13,46 @@ import kotlin.math.abs
  * Keeps the font size preference and the text size of [editor] the same, both in sp.
  *
  * A pinch changes the text size many times a second. Each save makes every open editor lay out its whole
- * text, which flickers, so the size is saved once the pinch rests.
+ * text, which flickers, so the size is saved once the pinch rests. Until then it is the only one that
+ * waits, in all editors: a pinch in another editor takes its place, and a size saved meanwhile replaces it.
  */
 internal class EditorFontSizeSync(
 	private val editor: CodeEditor,
 	private val sizes: ClosedFloatingPointRange<Float>,
-	private val saved: () -> Float,
 	private val save: (Float) -> Unit,
 ) {
 	private val handler = Handler(Looper.getMainLooper())
-	private var isPending = false
-	private var isApplying = false
-
-	/** Which of the changes in all editors was the last one here. */
-	private var change = 0
 	private val saveTask = Runnable { flush() }
+	private var isApplying = false
 
 	init {
 		editor.subscribeEvent(TextSizeChangeEvent::class.java) { _, _ ->
 			if (isApplying) return@subscribeEvent
-			isPending = true
-			change = ++lastChange
+			waiting = this
 			handler.removeCallbacks(saveTask)
 			handler.postDelayed(saveTask, SAVE_DELAY_MS)
 		}
 	}
 
-	/** Saves a changed text size now, unless another editor has a newer one, saved or not. */
+	/** Saves the size of a pinch now, if one here waits for that. */
 	fun flush() {
 		handler.removeCallbacks(saveTask)
-		if (!isPending) return
-		isPending = false
-		if (change != lastChange) return
+		if (waiting !== this) return
+		waiting = null
 
+		// Even if it is the saved one, as an editor whose pinch this one replaced has another
 		val size = pxToSp(editor.textSizePx)
-		if (size in sizes && !isSame(size, saved())) save(size)
+		if (size in sizes) save(size)
 	}
 
-	/**
-	 * Uses the saved [size], unless the editor has it already, as the one that the pinch was in does. If
-	 * the last change of all was here and is yet to be saved, it is newer, and stays.
-	 */
+	/** Uses the [size] that was just saved. A pinch that still waits is older than that. */
 	fun apply(size: Float) {
-		if (isPending && change == lastChange) return
-		isPending = false
-		handler.removeCallbacks(saveTask)
-		if (isSame(size, pxToSp(editor.textSizePx))) return
+		waiting = null
+		if (abs(size - pxToSp(editor.textSizePx)) <= 0.01f) return
 		isApplying = true
 		editor.setTextSize(size)
 		isApplying = false
 	}
-
-	private fun isSame(
-		a: Float,
-		b: Float,
-	) = abs(a - b) <= 0.01f
 
 	private fun pxToSp(px: Float): Float {
 		val metrics = editor.resources.displayMetrics
@@ -82,7 +67,7 @@ internal class EditorFontSizeSync(
 	companion object {
 		const val SAVE_DELAY_MS = 300L
 
-		/** Counts the changes in all editors. Only used on the main thread. */
-		private var lastChange = 0
+		/** The one whose size waits to be saved. Only used on the main thread. */
+		private var waiting: EditorFontSizeSync? = null
 	}
 }

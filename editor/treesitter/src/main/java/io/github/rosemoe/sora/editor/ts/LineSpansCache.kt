@@ -82,6 +82,12 @@ internal class LineSpansCache(
 		generation++
 	}
 
+	/** No spans that are made by now know the text after the edit, whoever makes them. */
+	private fun startEdit() {
+		isEditing = true
+		owner = null
+	}
+
 	/** The analyzer was told of the edit that the lines moved with. */
 	@Synchronized
 	fun finishEdit() {
@@ -114,7 +120,7 @@ internal class LineSpansCache(
 		start: CharPosition,
 		end: CharPosition,
 	) {
-		isEditing = true
+		startEdit()
 		val lineDiff = end.line - start.line
 		if (lineDiff == 0) {
 			replace(start.line) { spansAfterInsert(it, start.column, end.column) }
@@ -132,7 +138,7 @@ internal class LineSpansCache(
 		start: CharPosition,
 		end: CharPosition,
 	) {
-		isEditing = true
+		startEdit()
 		val lineDiff = end.line - start.line
 		if (lineDiff == 0) {
 			replace(start.line) { spansAfterDelete(it, start.column, end.column) }

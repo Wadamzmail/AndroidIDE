@@ -161,7 +161,6 @@ init {
 	fontSizeSync = EditorFontSizeSync(
 		editor = binding.editor,
 		sizes = MIN_FONT_SIZE..MAX_FONT_SIZE,
-		saved = { EditorPreferences.fontSize },
 		save = { EditorPreferences.fontSize = it },
 	)
 

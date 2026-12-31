@@ -88,6 +88,8 @@ class LineSpansCacheTest {
 		cache.put(1, spans(0 to 7L, 3 to 8L), by = this)
 		cache.adjustOnInsert(CharPosition(1, 0, 8), CharPosition(1, 1, 9))
 
+		assertThat(cache.put(1, spans(0 to 7L, 3 to 8L), by = this)).isFalse()
+
 		val before = Any().also { cache.takeOver(it) }
 		assertThat(cache.put(1, spans(0 to 7L, 3 to 8L), by = before)).isFalse()
 
