@@ -60,9 +60,7 @@ class TreeSitterLanguageSpec
   override fun close() {
     if (users.decrementAndGet() != 0) return
     indentsQuery?.close()
-    if (spec.language.isExternal) {
-      spec.language.close()
-    }
+    // The language of a plugin is not closed here, as other files can use it. See [PluginGrammars].
     spec.close()
   }
 }

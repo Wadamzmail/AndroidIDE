@@ -125,7 +125,7 @@ internal class LineSpansCache(
 
 	/** The changed lines, which count as drawn from now on. */
 	@Synchronized
-	fun takeChangedLines(): ChangedLines = ChangedLines(changedLines.toSet()).also { changedLines.clear() }
+	fun takeChangedLines(): Set<Int> = changedLines.toSet().also { changedLines.clear() }
 
 	@Synchronized
 	fun adjustOnInsert(

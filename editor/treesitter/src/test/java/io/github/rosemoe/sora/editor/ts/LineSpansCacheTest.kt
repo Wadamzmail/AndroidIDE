@@ -105,6 +105,21 @@ class LineSpansCacheTest {
 		assertThat(line.declaredFields.map { it.type }).containsExactly(List::class.java, Int::class.javaPrimitiveType)
 	}
 
+	/** An update of the editor waits for the main thread, which can be in the middle of an edit. */
+	@Test
+	fun `a line that moves before the editor takes the update is drawn in its new place`() {
+		cache.takeOver(this)
+		for (line in 0..3) cache.put(line, spans(0 to 1L), by = this)
+		cache.takeChangedLines()
+		cache.put(2, spans(0 to 9L), by = this)
+		val update = ChangedLines(cache)
+
+		cache.adjustOnInsert(CharPosition(0, 0, 0), CharPosition(1, 0, 1))
+
+		assertThat(update.isInRange(3)).isTrue()
+		assertThat(cache.hasChangedLines).isFalse()
+	}
+
 	@Test
 	fun `the lines after added or removed ones move`() {
 		cache.takeOver(this)

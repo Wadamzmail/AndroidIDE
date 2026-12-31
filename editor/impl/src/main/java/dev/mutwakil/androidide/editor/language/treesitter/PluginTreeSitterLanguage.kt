@@ -56,8 +56,10 @@ class PluginTreeSitterLanguage(
 					)
 				} catch (e: IllegalArgumentException) {
 					PluginGrammars.release(grammar)
+					PluginGrammars.free(grammar)
 					throw GrammarLoadException("Invalid tree-sitter queries for $grammarName in $queriesDir", e)
 				}
+			spec.spec.onFreed = { PluginGrammars.free(grammar) }
 			return PluginTreeSitterLanguage(langType, spec, grammar, languageServerId)
 		}
 	}
@@ -69,7 +71,13 @@ class PluginTreeSitterLanguage(
 }
 
 object PluginGrammars {
+	private const val FREE_TIMEOUT_MS = 5_000L
+
+	/** How many open files use each grammar. */
 	private val users = IdentityHashMap<TSLanguage, Int>()
+
+	/** The same with the closed files whose last work in the background has not ended yet. */
+	private val holders = IdentityHashMap<TSLanguage, Int>()
 	private val libraries = IdentityHashMap<TSLanguage, String>()
 	private val retired = mutableSetOf<String>()
 
@@ -97,7 +105,8 @@ object PluginGrammars {
 				throw PluginTreeSitterLanguage.GrammarLoadException("Invalid tree-sitter grammar name '$name'", e)
 			} ?: throw PluginTreeSitterLanguage.GrammarLoadException("Unable to load tree_sitter_$name from $path")
 		libraries[grammar] = path
-		users[grammar] = (users[grammar] ?: 0) + 1
+		users.merge(grammar, 1, Int::plus)
+		holders.merge(grammar, 1, Int::plus)
 		return grammar
 	}
 
@@ -117,23 +126,41 @@ object PluginGrammars {
 				"tree_sitter_$name from $owner is still open in an editor; $path cannot be loaded until it is closed",
 			)
 		}
-		closeGrammar(cached)
+		if (!waitUntilFree(cached)) {
+			throw PluginTreeSitterLanguage.GrammarLoadException("tree_sitter_$name from $owner is still in use")
+		}
+		// The last one that used it closes it if it is retired
+		if (cached in libraries) closeGrammar(cached)
 	}
 
+	/** Files are opened in the background, so this does not block the main thread. */
+	private fun waitUntilFree(grammar: TSLanguage): Boolean {
+		val end = System.nanoTime() + FREE_TIMEOUT_MS * 1_000_000
+		while (grammar in holders) {
+			val left = (end - System.nanoTime()) / 1_000_000
+			if (left <= 0) return false
+			(this as Object).wait(left)
+		}
+		return true
+	}
+
+	/** A file that used the [grammar] was closed. */
 	@Synchronized
 	fun release(grammar: TSLanguage) {
-		val remaining = (users[grammar] ?: return) - 1
-		if (remaining > 0) {
-			users[grammar] = remaining
-			return
-		}
-		users.remove(grammar)
-		if (grammar.name in retired) closeGrammar(grammar)
+		users.computeIfPresent(grammar) { _, count -> (count - 1).takeIf { it > 0 } }
+	}
+
+	/** Nothing of a file that used the [grammar] runs any more. */
+	@Synchronized
+	fun free(grammar: TSLanguage) {
+		if (holders.computeIfPresent(grammar) { _, count -> (count - 1).takeIf { it > 0 } } != null) return
+		if (grammar.name in retired && grammar in libraries) closeGrammar(grammar)
+		(this as Object).notifyAll()
 	}
 
 	@Synchronized
 	fun retire(name: String) {
-		if (users.keys.any { it.name == name }) {
+		if (holders.keys.any { it.name == name }) {
 			retired += name
 			return
 		}

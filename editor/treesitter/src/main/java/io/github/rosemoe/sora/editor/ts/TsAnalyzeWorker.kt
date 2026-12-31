@@ -44,6 +44,7 @@ import kotlinx.coroutines.newSingleThreadContext
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CancellationException
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * @author Akash Yadav
@@ -73,6 +74,10 @@ class TsAnalyzeWorker(
 
   @Volatile
   private var isDestroyed = false
+  private val isReleased = AtomicBoolean()
+
+  /** The parser and the queries can be in the middle of their work when the editor closes the spec. */
+  private val hasSpec = languageSpec.acquire()
 
   val document = TsTextDocument(languageSpec.language)
 
@@ -152,8 +157,13 @@ class TsAnalyzeWorker(
   }
 
   private fun releaseResources() {
-    document.close()
-    analyzerContext.close()
+    if (!isReleased.compareAndSet(false, true)) return
+    try {
+      document.close()
+    } finally {
+      if (hasSpec) languageSpec.release()
+      analyzerContext.close()
+    }
   }
 
   fun addBreakpoint(line: Int) = toggleBreakpoint(line = line, addOnly = true)
@@ -354,7 +364,7 @@ class TsAnalyzeWorker(
 
       // This draws no line again whose spans did not change. The editor reads the spans of all the visible
       // lines after it though, to measure them, and that has the new ones made.
-      stylesReceiver?.updateStyles(analyzer, styles, lineSpansCache.takeChangedLines())
+      stylesReceiver?.updateStyles(analyzer, styles, ChangedLines(lineSpansCache))
       stylesReceiver?.updateBracketProvider(analyzer, newBrackets)
 
       oldBrackets?.let { Handler(Looper.getMainLooper()).post { it.close() } }
@@ -372,7 +382,7 @@ class TsAnalyzeWorker(
       if (isOutdated()) return
       styles.blocks = newBlocks
       styles.finishBuilding()
-      stylesReceiver?.updateStyles(analyzer, styles, lineSpansCache.takeChangedLines())
+      stylesReceiver?.updateStyles(analyzer, styles, ChangedLines(lineSpansCache))
     }
   }
 

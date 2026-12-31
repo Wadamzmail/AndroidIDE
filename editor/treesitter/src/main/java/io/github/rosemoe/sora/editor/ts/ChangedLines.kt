@@ -42,10 +42,15 @@ package io.github.rosemoe.sora.editor.ts
 
 import io.github.rosemoe.sora.lang.analysis.StyleUpdateRange
 
-/** Tells the editor to draw only these [lines] again. */
+/**
+ * Tells the editor to draw only the changed lines of the [cache] again. It takes them when the editor asks, on
+ * the main thread, as an edit before that still moves them.
+ */
 internal class ChangedLines(
-	private val lines: Set<Int>,
+	private val cache: LineSpansCache,
 ) : StyleUpdateRange {
+	private val lines by lazy { cache.takeChangedLines() }
+
 	override fun isInRange(line: Int) = line in lines
 
 	override fun lineIndexIterator(maxLineIndex: Int): IntIterator =

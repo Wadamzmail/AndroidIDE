@@ -131,6 +131,10 @@ class LineSpansGenerator internal constructor(
 	private val mainHandler = Handler(Looper.getMainLooper())
 	private var isRefreshScheduled = AtomicBoolean(false)
 
+	/** A query can be running when the editor closes the spec. */
+	private val hasSpec = languageSpec.acquire()
+	private val isDestroyed = AtomicBoolean()
+
 	private val isStale: Boolean
 		get() = contentVersion.get() > 0
 
@@ -156,7 +160,11 @@ class LineSpansGenerator internal constructor(
 
 		mainHandler.removeCallbacksAndMessages(null)
 
-		executor.execute { runCatching { tree.close() } }
+		if (!isDestroyed.compareAndSet(false, true)) return
+		executor.execute {
+			runCatching { tree.close() }
+			if (hasSpec) languageSpec.release()
+		}
 	}
 
 	fun captureRegion(
@@ -520,7 +528,7 @@ class LineSpansGenerator internal constructor(
 
 		mainHandler.postDelayed({
 			isRefreshScheduled.set(false)
-			if (cache.hasChangedLines) requestRedraw(cache.takeChangedLines())
+			if (cache.hasChangedLines) requestRedraw(ChangedLines(cache))
 		}, REDRAW_DEBOUNCE_DELAY_MS)
 	}
 

@@ -33,6 +33,8 @@ import io.github.rosemoe.sora.editor.ts.predicate.Predicator
 import io.github.rosemoe.sora.editor.ts.predicate.TsPredicate
 import io.github.rosemoe.sora.editor.ts.predicate.builtin.MatchPredicate
 import java.io.Closeable
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -206,9 +208,15 @@ open class TsLanguageSpec(
   /**
    * Close flag
    */
+  val closed: Boolean get() = isClosed.get()
+  private val isClosed = AtomicBoolean()
+
+  /** The owner, until it [closes][close] this, and each one that still runs the queries in the background. */
+  private val users = AtomicInteger(1)
+
+  /** Called once nothing uses the queries and the [language] any more, on any thread. */
   @Volatile
-  var closed = false
-    private set
+  var onFreed: () -> Unit = {}
 
   private val allLocals = LocalsQuery(tsQuery, queryPredicator, null)
 
@@ -222,7 +230,7 @@ open class TsLanguageSpec(
   /**
    * Creates a query of the patterns for locals alone. The locals are looked for in the whole text after each
    * edit, and in some languages it takes many times longer to run all the patterns. It is slow to create a
-   * query, so this is for a background thread, once there is something to show.
+   * query, so this is for a background thread, once there is something to show. That has to [acquire] this.
    */
   internal fun prepareLocals() = synchronized(preparedLocals) {
     if (closed || localsDefinitionIndices.isEmpty() || preparedLocals.get() != null) return@synchronized
@@ -230,8 +238,6 @@ open class TsLanguageSpec(
     val indicesByName = (0 until tsQuery.captureCount).associateBy(tsQuery::getCaptureNameForId)
     val indices = IntArray(query.captureCount) { indicesByName.getValue(query.getCaptureNameForId(it)) }
     preparedLocals.set(LocalsQuery(query, Predicator(query), indices))
-    // [close] does not wait for this
-    if (closed) preparedLocals.getAndSet(null)?.query?.close()
   }
 
   init {
@@ -270,12 +276,24 @@ open class TsLanguageSpec(
     highlightPatternOffset = highlightOffset
   }
 
+  /** Keeps the native objects until [release], even if this is closed meanwhile. Returns false if they are freed. */
+  internal fun acquire(): Boolean = users.getAndUpdate { if (it == 0) 0 else it + 1 } > 0
+
+  internal fun release() {
+    if (users.decrementAndGet() == 0) free()
+  }
+
+  /** Lets nobody new use this. The native objects are freed once the last one that uses them is done. */
   override fun close() {
-    closed = true
+    if (isClosed.compareAndSet(false, true)) release()
+  }
+
+  private fun free() {
     preparedLocals.getAndSet(null)?.query?.close()
     tsQuery.close()
     blocksQuery.close()
     bracketsQuery.close()
+    onFreed()
   }
 
   /** @param indices the index that each capture of the [query] has in the query of all patterns, if they differ */
