@@ -97,7 +97,12 @@ object PluginGrammars {
 			)
 		}
 		val path = library.absolutePath
-		TSLanguageCache.get(name)?.let { cached -> evictUnlessReusable(cached, name, path) }
+		// Another file can load a grammar of this name while this one waits, so look again after that
+		while (true) {
+			val cached = TSLanguageCache.get(name) ?: break
+			if (isReusable(cached, name, path)) break
+			evict(cached, name)
+		}
 		val grammar =
 			try {
 				TSLanguage.loadLanguage(path, name)
@@ -110,24 +115,32 @@ object PluginGrammars {
 		return grammar
 	}
 
-	private fun evictUnlessReusable(
+	/** Fails if the [cached] grammar can be neither used nor replaced. */
+	private fun isReusable(
 		cached: TSLanguage,
 		name: String,
 		path: String,
-	) {
+	): Boolean {
 		val owner =
 			libraries[cached]
 				?: throw PluginTreeSitterLanguage.GrammarLoadException(
 					"tree_sitter_$name is already loaded by the IDE; a plugin grammar cannot reuse its name",
 				)
-		if (owner == path && name !in retired) return
+		if (owner == path && name !in retired) return true
 		if (users.containsKey(cached)) {
 			throw PluginTreeSitterLanguage.GrammarLoadException(
 				"tree_sitter_$name from $owner is still open in an editor; $path cannot be loaded until it is closed",
 			)
 		}
+		return false
+	}
+
+	private fun evict(
+		cached: TSLanguage,
+		name: String,
+	) {
 		if (!waitUntilFree(cached)) {
-			throw PluginTreeSitterLanguage.GrammarLoadException("tree_sitter_$name from $owner is still in use")
+			throw PluginTreeSitterLanguage.GrammarLoadException("tree_sitter_$name is still in use by a file that was closed")
 		}
 		// The last one that used it closes it if it is retired
 		if (cached in libraries) closeGrammar(cached)

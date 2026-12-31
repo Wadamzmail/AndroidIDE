@@ -66,15 +66,48 @@ class PluginGrammarsTest {
 		PluginGrammars.release(old)
 		verify(exactly = 0) { old.close() }
 
-		var loaded: TSLanguage? = null
-		val opening = thread { loaded = PluginGrammars.acquire(NEW, NAME) }
-		while (opening.state != Thread.State.TIMED_WAITING) Thread.sleep(1)
+		val opening = Opening(NEW)
 		PluginGrammars.free(old)
-		opening.join()
 
+		assertThat(opening.result().getOrThrow()).isSameInstanceAs(new)
 		verify(exactly = 1) { old.close() }
-		assertThat(loaded).isSameInstanceAs(new)
 		close(new)
+	}
+
+	@Test
+	fun `of two plugins that wait for the same name only one gets it`() {
+		PluginGrammars.acquire(OLD, NAME)
+		PluginGrammars.release(old)
+
+		val openings = listOf(Opening(NEW), Opening(OTHER))
+		PluginGrammars.free(old)
+		val results = openings.map { it.result() }
+
+		assertThat(results.count { it.isSuccess }).isEqualTo(1)
+		assertThat(results.firstNotNullOf { it.exceptionOrNull() })
+			.isInstanceOf(PluginTreeSitterLanguage.GrammarLoadException::class.java)
+		close(new)
+	}
+
+	/** Opens a file whose grammar is in [library] on another thread, which waits for the grammar in use. */
+	private class Opening(
+		library: File,
+	) {
+		private var result: Result<TSLanguage>? = null
+		private val thread = thread { result = runCatching { PluginGrammars.acquire(library, NAME) } }
+
+		init {
+			val end = System.nanoTime() + 3_000_000_000
+			while (thread.state != Thread.State.TIMED_WAITING) {
+				check(thread.isAlive && System.nanoTime() < end) { "It does not wait: $result" }
+				Thread.sleep(1)
+			}
+		}
+
+		fun result(): Result<TSLanguage> {
+			thread.join(10_000)
+			return checkNotNull(result) { "It still waits" }
+		}
 	}
 
 	@Test
@@ -89,5 +122,6 @@ class PluginGrammarsTest {
 		const val NAME = "sample"
 		val OLD = File("/plugins/old/libtree-sitter-sample.so")
 		val NEW = File("/plugins/new/libtree-sitter-sample.so")
+		val OTHER = File("/plugins/other/libtree-sitter-sample.so")
 	}
 }
