@@ -288,6 +288,9 @@ class TsAnalyzeWorker(
     updateStyles()
   }
 
+  /** Shared by the spans of all edits. See [LineSpansCache]. */
+  private val lineSpansCache = LineSpansCache()
+
   private fun updateStyles() {
     // The analyzer stopped, or there is a newer edit, whose own update replaces this one.
     val isOutdated = { isDestroyed || messageChannel.isNotEmpty() }
@@ -313,6 +316,7 @@ class TsAnalyzeWorker(
         scopedVariables,
         spanFactory,
         requestRedraw = { stylesReceiver?.setStyles(analyzer, styles) },
+        cache = lineSpansCache,
       )
     val newBrackets = TsBracketPairs(tree.copy(), languageSpec)
     val newBlocks = collectCodeBlocks()
@@ -326,7 +330,10 @@ class TsAnalyzeWorker(
 
       val oldBrackets = analyzer.currentBracketPairs
       (styles.spans as? LineSpansGenerator?)?.destroy()
+      newSpans.show()
       styles.spans = newSpans
+      // An edit that came meanwhile told only the old spans, and these are of the text before it
+      if (messageChannel.isNotEmpty()) newSpans.markStale()
       analyzer.currentBracketPairs = newBrackets
 
       if (newBlocks != null) {

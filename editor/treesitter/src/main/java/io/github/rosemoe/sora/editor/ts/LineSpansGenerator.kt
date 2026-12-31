@@ -43,7 +43,6 @@ package io.github.rosemoe.sora.editor.ts
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.util.LruCache
 import com.itsaky.androidide.treesitter.TSQueryCapture
 import com.itsaky.androidide.treesitter.TSQueryCursor
 import com.itsaky.androidide.treesitter.TSTree
@@ -79,7 +78,7 @@ import java.util.concurrent.atomic.AtomicInteger
  *
  * @author Rosemoe
  */
-class LineSpansGenerator(
+class LineSpansGenerator internal constructor(
 	internal var tree: TSTree,
 	internal var lineCount: Int,
 	private val text: Content,
@@ -88,9 +87,9 @@ class LineSpansGenerator(
 	var scopedVariables: TsScopedVariables,
 	private val spanFactory: TsSpanFactory,
 	private val requestRedraw: () -> Unit,
+	private val cache: LineSpansCache = LineSpansCache(),
 ) : Spans {
 	companion object {
-		const val CACHE_THRESHOLD = 100
 		const val TAG = "LineSpansGenerator"
 
 		/**
@@ -100,11 +99,6 @@ class LineSpansGenerator(
 		const val REDRAW_DEBOUNCE_DELAY_MS = 32L
 	}
 
-	/**
-	 * Thread-safe cache for calculated line spans.
-	 * Automatically evicts the least recently used lines.
-	 */
-	private val caches = LruCache<Int, MutableList<Span>>(CACHE_THRESHOLD)
 	private val calculatingLines = ConcurrentHashMap.newKeySet<Int>()
 
 	private val tsExecutor =
@@ -125,6 +119,9 @@ class LineSpansGenerator(
 	private val isStale: Boolean
 		get() = contentVersion.get() > 0
 
+	/** Makes this the generator whose spans are shown. The lines keep those they have until it has made new ones. */
+	fun show() = cache.takeOver(this)
+
 	fun markStale() {
 		contentVersion.incrementAndGet()
 		scope.launch {
@@ -138,7 +135,6 @@ class LineSpansGenerator(
 	 */
 	fun destroy() {
 		scope.cancel()
-		caches.evictAll()
 		calculatingLines.clear()
 
 		mainHandler.removeCallbacksAndMessages(null)
@@ -375,51 +371,16 @@ class LineSpansGenerator(
 		start: CharPosition,
 		end: CharPosition,
 	) {
-		val lineDiff = end.line - start.line
-		moveLines(lineDiff)
-
-		if (lineDiff == 0) {
-			caches.get(start.line)?.let { caches.put(start.line, spansAfterInsert(it, start.column, end.column)) }
-			return
-		}
-
-		rebuildCache { line, spans, cache ->
-			when {
-				line < start.line -> {
-					cache.put(line, spans)
-				}
-
-				line == start.line -> {
-					cache.put(line, spans)
-					cache.put(line + lineDiff, spans.mapTo(ArrayList()) { it.copy() })
-				}
-
-				else -> {
-					cache.put(line + lineDiff, spans)
-				}
-			}
-		}
+		moveLines(end.line - start.line)
+		cache.adjustOnInsert(start, end)
 	}
 
 	override fun adjustOnDelete(
 		start: CharPosition,
 		end: CharPosition,
 	) {
-		val lineDiff = end.line - start.line
-		moveLines(-lineDiff)
-
-		if (lineDiff == 0) {
-			caches.get(start.line)?.let { caches.put(start.line, spansAfterDelete(it, start.column, end.column)) }
-			return
-		}
-
-		rebuildCache { line, spans, cache ->
-			when {
-				line < start.line -> cache.put(line, spans)
-				line == start.line -> cache.put(line, spans)
-				line > end.line -> cache.put(line - lineDiff, spans)
-			}
-		}
+		moveLines(start.line - end.line)
+		cache.adjustOnDelete(start, end)
 	}
 
 	/**
@@ -429,20 +390,6 @@ class LineSpansGenerator(
 	private fun moveLines(lineDiff: Int) {
 		lineCount += lineDiff
 		markStale()
-	}
-
-	/**
-	 * Rebuilds the line cache for vertical text shifts (line additions or deletions).
-	 *
-	 * @param action Logic to determine how each cached line is re-inserted.
-	 */
-	private inline fun rebuildCache(action: (line: Int, spans: MutableList<Span>, cache: LruCache<Int, MutableList<Span>>) -> Unit) {
-		val snapshot = caches.snapshot()
-		caches.evictAll()
-
-		for ((line, spans) in snapshot) {
-			action(line, spans, caches)
-		}
 	}
 
 	override fun read() =
@@ -463,9 +410,11 @@ class LineSpansGenerator(
 				// Never empty: the editor draws a line from its first span.
 				if (line !in 0..<lineCount) return mutableListOf(emptySpan(0))
 
-				caches.get(line)?.let { return it }
+				val shown = cache[line]
+				if (shown?.isCurrent == true) return shown.spans
 
-				if (!calculatingLines.add(line)) return mutableListOf(emptySpan(0))
+				// The text changed since the tree was made, so the generator that is made for the change does this
+				if (isStale || !calculatingLines.add(line)) return shown?.spans ?: mutableListOf(emptySpan(0))
 
 				val requestedVersion = contentVersion.get()
 
@@ -478,8 +427,7 @@ class LineSpansGenerator(
 
 						val resultSpans = captureRegion(start, end)
 
-						if (requestedVersion == contentVersion.get()) {
-							caches.put(line, resultSpans)
+						if (requestedVersion == contentVersion.get() && cache.put(line, resultSpans, by = this@LineSpansGenerator)) {
 							scheduleRefresh()
 						}
 					} catch (e: Exception) {
@@ -489,7 +437,7 @@ class LineSpansGenerator(
 						calculatingLines.remove(line)
 					}
 				}
-				return mutableListOf(emptySpan(0))
+				return shown?.spans ?: mutableListOf(emptySpan(0))
 			}
 		}
 

@@ -1,0 +1,70 @@
+package dev.mutwakil.androidide.ui
+
+import android.app.Application
+import android.os.Looper
+import com.google.common.truth.Truth.assertThat
+import io.github.rosemoe.sora.widget.CodeEditor
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
+class EditorFontSizeSyncTest {
+	private val editor = CodeEditor(RuntimeEnvironment.getApplication()).apply { setTextSize(14f) }
+	private val saves = mutableListOf<Float>()
+	private val sync = EditorFontSizeSync(editor, 6f..32f, saved = { saves.lastOrNull() ?: 14f }, save = { saves += it })
+
+	@After
+	fun release() = editor.release()
+
+	private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+	@Test
+	fun `a pinch saves the size once, when it rests`() {
+		for (size in 15..20) {
+			editor.setTextSize(size.toFloat())
+			pass(16)
+		}
+		assertThat(saves).isEmpty()
+
+		pass(EditorFontSizeSync.SAVE_DELAY_MS)
+		assertThat(saves).hasSize(1)
+		assertThat(saves.single()).isWithin(0.01f).of(20f)
+	}
+
+	@Test
+	fun `closing the editor saves the size without waiting`() {
+		editor.setTextSize(20f)
+		sync.flush()
+		assertThat(saves).hasSize(1)
+
+		pass(EditorFontSizeSync.SAVE_DELAY_MS)
+		assertThat(saves).hasSize(1)
+	}
+
+	@Test
+	fun `a size that the editor has makes no new layout`() {
+		val layout = editor.layout
+		sync.apply(14f)
+		assertThat(editor.layout).isSameInstanceAs(layout)
+		pass(EditorFontSizeSync.SAVE_DELAY_MS)
+		assertThat(saves).isEmpty()
+
+		val before = editor.textSizePx
+		sync.apply(18f)
+		assertThat(editor.textSizePx).isGreaterThan(before)
+	}
+
+	@Test
+	fun `a size out of range is not saved`() {
+		editor.setTextSize(50f)
+		pass(EditorFontSizeSync.SAVE_DELAY_MS)
+		assertThat(saves).isEmpty()
+	}
+}
