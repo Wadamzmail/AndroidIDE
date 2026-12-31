@@ -839,19 +839,26 @@ class GitWorkTreeTest {
 		}
 
 	@Test
-	fun `the directory of a submodule is not made through a link that leads out`() =
+	fun `the directory of a submodule is not made through links that lead out`() =
 		runTest {
-			Git.init().setDirectory(git.file("dir/sub")).call().use { sub ->
+			Git.init().setDirectory(git.file("dir/in/sub")).call().use { sub ->
 				sub.commit().setMessage("one").setAuthor("T", "t@t").setCommitter("T", "t@t").setAllowEmpty(true).call()
 			}
-			git.repo.workTree.commit(CommitRequest("submodule", listOf("dir/sub"), author = GitTestRepository.AUTHOR))
+			git.repo.workTree.commit(CommitRequest("submodule", listOf("dir/in/sub"), author = GitTestRepository.AUTHOR))
 			val outside = git.newDirectory("outside")
+			val further = git.newDirectory("further")
 			git.file("dir").deleteRecursively()
 			Files.createSymbolicLink(git.file("dir").toPath(), outside.toPath())
+			// One that is to be deleted does not hide the one above it, behind which nothing is deleted
+			Files.createSymbolicLink(File(outside, "in").toPath(), further.toPath())
+			val changes = listOf(FileChange("dir/in/sub", ChangeType.DELETED), FileChange("dir/in", ChangeType.ADDED))
 
-			val failure = runCatching { git.repo.workTree.rollback(listOf(FileChange("dir/sub", ChangeType.DELETED))) }.exceptionOrNull()
+			for (some in listOf(changes, changes.take(1))) {
+				val failure = runCatching { git.repo.workTree.rollback(some, deleteAdded = true) }.exceptionOrNull()
+				assertThat((failure as GitException.FilesInTheWay).paths).containsExactly("dir")
+			}
 
-			assertThat((failure as GitException.FilesInTheWay).paths).containsExactly("dir")
-			assertThat(outside.list()).isEmpty()
+			assertThat(outside.list()).asList().containsExactly("in")
+			assertThat(further.list()).isEmpty()
 		}
 }

@@ -184,11 +184,11 @@ abstract class GitComponent internal constructor(
 		}
 	}
 
-	/** What is above [path] and is no directory of the work tree, as a file or a link. */
+	/** What is above [path] and is no directory of the work tree, as a file or a link. If it is a link, all below is elsewhere. */
 	private fun aboveInTheWayOf(path: String): String? =
 		generateSequence(path.substringBeforeLast('/', "")) { it.substringBeforeLast('/', "") }
 			.takeWhile { it.isNotEmpty() }
-			.firstOrNull { fileAt(it).toPath().let { file -> isThere(file) && !isDirectory(file) } }
+			.lastOrNull { fileAt(it).toPath().let { file -> isThere(file) && !isDirectory(file) } }
 
 	/** Whether there is anything at [file], also a link that leads nowhere. */
 	protected fun isThere(file: Path): Boolean = Files.exists(file, LinkOption.NOFOLLOW_LINKS)
