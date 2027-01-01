@@ -105,6 +105,9 @@ sealed interface GitDialog {
 	data class Push(
 		val branch: String,
 		val upTo: GitCommit? = null,
+		/** Where to push to, or null for where the branch is pushed to usually. */
+		val remote: String? = null,
+		val remoteBranch: String? = null,
 	) : GitDialog
 
 	data class Reset(

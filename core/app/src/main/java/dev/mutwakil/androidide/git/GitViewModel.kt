@@ -684,8 +684,11 @@ class GitViewModel(
 	/** Amends the last commit instead of adding one. Its message is taken if the user has not typed one. */
 	fun setAmend(amend: Boolean) {
 		_draft.update { it.copy(amend = amend) }
+		val repo = repository ?: return
 		viewModelScope.launch {
 			val last = query { history.commit("HEAD").message }.getOrNull() ?: return@launch
+			// The draft is that of another one by now
+			if (!repo.isOpen()) return@launch
 			_draft.update {
 				when {
 					it.amend != amend -> it
@@ -1040,7 +1043,7 @@ class GitViewModel(
 			return
 		}
 		run(title, "git reset --soft HEAD~1") {
-			integration.reset(parent, ResetMode.SOFT)
+			integration.reset(parent, ResetMode.SOFT, from = commit.hash)
 			if (isOpen()) _draft.update { if (it.message.isBlank()) it.copy(message = commit.message) else it }
 			tell(R.string.git_commit_undone, commit.subject)
 		}
@@ -1164,7 +1167,7 @@ class GitViewModel(
 		}
 	}
 
-	/** Gets the commits that a push was refused for, and pushes again if they do not conflict. */
+	/** Gets the commits that a push was refused for, and shows what there is to push then. */
 	fun updateAndPush(
 		request: PushRequest,
 		rebase: Boolean,
@@ -1180,12 +1183,7 @@ class GitViewModel(
 			val result = remotes.pull(PullRequest(request.remote, request.remoteBranch, rebase), credentials, onProgress)
 			report(title, result, UiText(R.string.git_updated, request.branch))
 			if (result != GitResult.Done && result != GitResult.UpToDate) return@runOnline
-			if (request.upTo == null) {
-				viewModelScope.launch { if (isOpen()) push(request) }
-			} else {
-				// That commit does not have those of the remote, so the user chooses again
-				show(GitDialog.Push(request.branch))
-			}
+			show(GitDialog.Push(request.branch, remote = request.remote, remoteBranch = request.remoteBranch))
 		}
 	}
 

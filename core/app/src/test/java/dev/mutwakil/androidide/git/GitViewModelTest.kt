@@ -448,11 +448,11 @@ class GitViewModelTest {
 		viewModel.checkout("main")
 		waitUntil { viewModel.state.value.headLabel == "main" }
 		viewModel.updateAndPush(refused, rebase = true)
-		assertThat(dialog<GitDialog.Push>()).isEqualTo(GitDialog.Push("main"))
+		assertThat(dialog<GitDialog.Push>()).isEqualTo(GitDialog.Push("main", remote = "origin", remoteBranch = "main"))
 		assertThat(File(dir, "theirs").exists()).isTrue()
 		assertThat(tip(remote)).isNotEqualTo(tip(dir))
 
-		viewModel.updateAndPush(refused.copy(upTo = null), rebase = true)
+		viewModel.push(refused.copy(upTo = null))
 		waitUntil { tip(remote) == tip(dir) }
 	}
 
