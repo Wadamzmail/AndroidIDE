@@ -58,7 +58,7 @@ class PrebuiltLibraries internal constructor(
 			val temp = File.createTempFile("prebuilt-", ".db", tempDir)
 			try {
 				open(library.file).use { input -> temp.outputStream().use { input.copyTo(it) } }
-				index.importSource(identity, identity, temp, onRows)
+				index.importSource(identity, identity, temp, library.rows, onRows)
 			} finally {
 				SQLiteIndex.deleteDatabaseFiles(temp)
 			}

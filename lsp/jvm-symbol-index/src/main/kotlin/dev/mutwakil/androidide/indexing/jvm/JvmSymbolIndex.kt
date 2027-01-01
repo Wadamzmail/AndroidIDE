@@ -163,10 +163,11 @@ open class JvmSymbolIndex(
 		sourceId: String,
 		fingerprint: String,
 		file: File,
+		expectedRows: Int? = null,
 		onRows: ((Int) -> Unit)? = null,
 	): Int {
 		val sqlite = backing as? SQLiteIndex<*> ?: throw UnsupportedOperationException("Only a SQLite index imports")
-		return sqlite.importSource(sourceId, fingerprint, file, onRows)
+		return sqlite.importSource(sourceId, fingerprint, file, expectedRows, onRows)
 	}
 
 	/** See [SQLiteIndex.createTableIndexes]; throws [UnsupportedOperationException] unless the backing index is SQLite. */
@@ -488,8 +489,8 @@ open class JvmSymbolIndex(
 	)
 
 	/**
-	 * Completion candidates of [candidate]'s kind whose name starts with [prefix], ignoring case; in name
-	 * order from a SQLite-backed index, served by its partial (completion, name) index.
+	 * Completion candidates of [candidate]'s kind whose name starts with [prefix], ignoring the case of ASCII
+	 * letters. Their order is not defined: with a [limit] they need not be the first ones by name.
 	 */
 	fun findCompletionCandidatesByPrefix(
 		prefix: String,

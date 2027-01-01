@@ -10,6 +10,7 @@ import dev.mutwakil.androidide.indexing.api.IndexQuery
 import dev.mutwakil.androidide.indexing.api.Indexable
 import dev.mutwakil.androidide.indexing.api.PathLink
 import dev.mutwakil.androidide.indexing.api.indexQuery
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -238,6 +239,43 @@ class SQLiteIndexExportImportTest {
 				phone.insertSource(ID, ID, listOf(Entry("p.Scanned", ID, "Scanned", "p", null, "CLASS", null)).asFlow())
 				assertThat(phone.sourceFingerprint(ID)).isEqualTo(ID)
 				assertThat(rawRows(PHONE, "SELECT _key FROM $TABLE")).containsExactly(listOf("p.Scanned"))
+			}
+		}
+
+	@Test
+	fun `a file that is not whole is not completed`() =
+		runTest {
+			export()
+			open(PHONE).use { phone ->
+				phone.linkPaths(listOf(PathLink(PATH, "s", ID)), 0L)
+				assertThrows(IllegalStateException::class.java) { runBlocking { phone.importSource(ID, ID, file, entries.size + 1) } }
+				assertThat(phone.sourceFingerprint(ID)).isNull()
+
+				assertThat(phone.importSource(ID, ID, file, entries.size)).isEqualTo(entries.size)
+				SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { it.execSQL("UPDATE rows SET f_kind = 99") }
+				assertThrows(NoSuchElementException::class.java) { runBlocking { phone.importSource(ID, ID, file) } }
+				assertThat(phone.sourceFingerprint(ID)).isNull()
+			}
+		}
+
+	@Test
+	fun `an index that is closed during an import cancels it`() =
+		runTest {
+			exportClasses(25)
+			phoneWithBatchesOf10().use { phone ->
+				phone.linkPaths(listOf(PathLink(PATH, "s", ID)), 0L)
+				assertThrows(CancellationException::class.java) { runBlocking { phone.importSource(ID, ID, file) { phone.close() } } }
+			}
+		}
+
+	@Test
+	fun `an index is not exported over itself`() =
+		runTest {
+			open(BUILT).use { built ->
+				built.linkPaths(listOf(PathLink("/built/lib.jar", "s", ID)), 0L)
+				built.insertSource(ID, ID, entries.asFlow())
+				assertThrows(IllegalArgumentException::class.java) { runBlocking { built.exportSource(ID, context.getDatabasePath(BUILT)) } }
+				assertThat(built.get(entries.first().key)).isNotNull()
 			}
 		}
 
