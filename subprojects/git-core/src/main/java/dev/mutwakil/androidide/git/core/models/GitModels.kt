@@ -72,7 +72,14 @@ data class GitStash(
 	val occurrence: Int = 1,
 	/** How many with this [hash] there were. If that is not so any more, [occurrence] can mean another one. */
 	val copies: Int = 1,
-)
+) {
+	/**
+	 * Tells it from the others of a list, and finds it in a later one. If one of its copies was deleted or added
+	 * meanwhile, it finds none, as it is not known which ones are left.
+	 */
+	val key: String
+		get() = "$hash#$occurrence/$copies"
+}
 
 /** Which commits a log shows. The empty values do not restrict it. */
 data class LogQuery(

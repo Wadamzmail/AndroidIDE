@@ -135,7 +135,13 @@ class GitStashesTest {
 
 			assertThat(git.repo.stashes.list().map { it.copies }).containsExactly(2, 1, 2).inOrder()
 
+			val before = git.repo.stashes.list()
+			assertThat(before.map { it.key }.toSet()).hasSize(3)
+
 			git.repo.stashes.drop(one, occurrence = 1, copies = 2)
+			// Neither of the two is taken for the one that is left
+			assertThat(git.repo.stashes.list().map { it.key }).containsNoneOf(before[0].key, before[2].key)
+			assertThat(git.repo.stashes.list()[1].key).isEqualTo(before[1].key)
 			assertThat(git.repo.stashes.list().map { it.hash }).containsExactly(one, two).inOrder()
 			assertThat(runCatching { git.repo.stashes.drop(one, occurrence = 2) }.isFailure).isTrue()
 
