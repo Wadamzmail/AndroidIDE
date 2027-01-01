@@ -517,6 +517,26 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `a choice for the watermark is saved if an equal one before it could not be`() {
+		commit("first", "a" to "1")
+		val lock = File(dir, ".git/config.lock").apply { writeText("") }
+		viewModel.setWatermark(false)
+		shadowOf(Looper.getMainLooper()).idle()
+		// It began, and now fails in the background. The main thread does not know of that yet
+		Thread.sleep(500)
+		viewModel.setWatermark(true)
+		viewModel.setWatermark(false)
+		lock.delete()
+		repeat(100) {
+			shadowOf(Looper.getMainLooper()).idle()
+			Thread.sleep(10)
+		}
+
+		assertThat(viewModel.watermark.value).isFalse()
+		assertThat(runBlocking { viewModel.query { isCommitWatermarkEnabled() }.getOrThrow() }).isFalse()
+	}
+
+	@Test
 	fun `a name that is asked for in one repository commits nothing in the next one`() {
 		var author: GitAuthor? = null
 		viewModel.onCleared()

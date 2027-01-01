@@ -108,6 +108,9 @@ class GitViewModel(
 	private val _watermark = MutableStateFlow(true)
 	private val watermarkWrites = Mutex()
 
+	/** The number of the last choice for the watermark, as two of them can be the same while others were between them. */
+	private var watermarkChoice = 0
+
 	/** Whether commits of this project mention the IDE, as long as the preferences allow it. */
 	val watermark: StateFlow<Boolean> = _watermark.asStateFlow()
 
@@ -654,10 +657,11 @@ class GitViewModel(
 	fun setWatermark(enabled: Boolean) {
 		val repo = repository ?: return
 		_watermark.value = enabled
+		val choice = ++watermarkChoice
 		viewModelScope.launch {
 			watermarkWrites.withLock {
 				// It was changed again, which is written after this, or it is of another repository
-				if (!repo.isOpen() || _watermark.value != enabled) return@launch
+				if (!repo.isOpen() || choice != watermarkChoice) return@launch
 				try {
 					repo.setCommitWatermarkEnabled(enabled)
 				} catch (e: CancellationException) {
@@ -666,7 +670,7 @@ class GitViewModel(
 					log.warn("Failed to save whether commits mention the IDE", e)
 					val saved = runCatching { repo.isCommitWatermarkEnabled() }.getOrDefault(true)
 					if (!repo.isOpen()) return@launch
-					_watermark.compareAndSet(enabled, saved)
+					if (choice == watermarkChoice) _watermark.value = saved
 					tell(R.string.git_watermark_save_failed)
 				}
 			}
