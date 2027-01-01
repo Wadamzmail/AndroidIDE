@@ -161,22 +161,27 @@ class GitBranches internal constructor(
 	) {
 		fun isThere(path: String) = Files.exists(fileAt(path).toPath(), LinkOption.NOFOLLOW_LINKS)
 
-		fun stateOf(path: String) = fileAt(path).run { lastModified() to length() }
+		// By content, as a file can be written twice within the precision of its time
+		fun stateOf(path: String): ObjectId? =
+			fileAt(path).takeIf { it.isFile }?.let { file ->
+				repository.newObjectInserter().use { inserter -> file.inputStream().use { inserter.idFor(Constants.OBJ_BLOB, file.length(), it) } }
+			}
 
 		val backup = Files.createTempDirectory(repository.directory.toPath(), "checkout-backup").toFile()
 		val index = repository.indexFile.takeIf { it.isFile }?.readBytes()
 		val (present, missing) = paths.partition(::isThere)
 		val kept = present.filterNot { Files.isDirectory(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) }
-		var discarded = emptyMap<String, Pair<Long, Long>>()
+		var discarded = emptyMap<String, ObjectId?>()
 		try {
 			kept.forEach { copy(fileAt(it), File(backup, it)) }
+			if (index != null) File(backup, ".git-index").writeBytes(index)
 			restoreToHead(paths, deleteAdded = true)
 			discarded = paths.associateWith(::stateOf)
 			action()
 		} catch (e: Throwable) {
 			fun attempt(action: () -> Unit) = runCatching(action).onFailure(e::addSuppressed).isSuccess
 
-			fun isUntouched(path: String) = discarded[path].let { it == null || it == stateOf(path) }
+			fun isUntouched(path: String) = path !in discarded || discarded[path] == stateOf(path)
 
 			val isRestored =
 				kept.map { path ->
@@ -188,8 +193,8 @@ class GitBranches internal constructor(
 						})
 				}
 			missing.filter(::isUntouched).forEach { attempt { deleteWithEmptyParents(fileAt(it)) } }
-			if (index != null) attempt { writeIndex(index) }
-			if (false in isRestored) throw IOException("Some files could not be restored. They are in $backup", e)
+			val isIndexRestored = index == null || attempt { writeIndex(index) }
+			if (false in isRestored || !isIndexRestored) throw IOException("Not everything could be restored. It is in $backup", e)
 			deleteTree(backup)
 			throw e
 		}

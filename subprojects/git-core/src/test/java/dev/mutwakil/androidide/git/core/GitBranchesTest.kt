@@ -98,6 +98,19 @@ class GitBranchesTest {
 			assertThat(File(backup, "a").readText()).isEqualTo("mine")
 			backup.deleteRecursively()
 
+			// The index cannot be written if another git has it
+			val locked = git.file(".git/index.lock")
+			assertThrows(IOException::class.java) {
+				git.repo.branches.withoutChangesOf(paths) {
+					locked.createNewFile()
+					error("moved")
+				}
+			}
+			locked.delete()
+			val other = git.file(".git").listFiles()!!.single { "backup" in it.name }
+			assertThat(File(other, ".git-index").length()).isGreaterThan(0)
+			other.deleteRecursively()
+
 			git.repo.branches.withoutChangesOf(paths) {}
 			assertThat(git.file("a").readText()).isEqualTo("1")
 			assertThat(git.file(".git").list()!!.filter { "backup" in it }).isEmpty()
