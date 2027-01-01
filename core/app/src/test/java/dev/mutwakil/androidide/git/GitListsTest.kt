@@ -89,6 +89,11 @@ class GitListsTest {
 		val plan = RebasePlan(listOf(step("a"), step("b"), step("c", RebaseAction.FIXUP), step("d", RebaseAction.DROP), step("e", RebaseAction.SQUASH)))
 		assertThat(plan.defaultMessage(4)).isEqualTo("b\n\ne")
 		assertThat(plan.defaultMessage(1)).isEqualTo("b")
+
+		val squashes = plan.withAction(2, RebaseAction.SQUASH)
+		assertThat(squashes.defaultMessage(4)).isEqualTo("b\n\nc\n\ne")
+		// What was typed for a squash has the messages before it
+		assertThat(squashes.withMessage(2, squashes.defaultMessage(2)).defaultMessage(4)).isEqualTo("b\n\nc\n\ne")
 	}
 
 	@Test

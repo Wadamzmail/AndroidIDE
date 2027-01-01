@@ -26,6 +26,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -90,6 +91,13 @@ class GitViewModelTest {
 			check(System.nanoTime() < end) { "Timed out in ${viewModel.state.value}, ${viewModel.dialogs.value}, ${viewModel.console.value}" }
 			Thread.sleep(10)
 		}
+	}
+
+	/** Waits for all operations that were launched, also those that have not begun. */
+	private fun waitForAll() {
+		val isDone = AtomicBoolean()
+		runner.afterAll { isDone.set(true) }
+		waitUntil(isDone::get)
 	}
 
 	private fun commit(
@@ -320,7 +328,7 @@ class GitViewModelTest {
 		assertThat(viewModel.dialogs.value).isEmpty()
 		assertThat(viewModel.draft.value).isEqualTo(CommitDraft())
 		confirm.action()
-		waitUntil { runner.running.value == null }
+		waitForAll()
 		assertThat(viewModel.console.value.map { it.text }).doesNotContain("rm a")
 		assertThat(File(other, "a").exists()).isTrue()
 	}
@@ -398,7 +406,7 @@ class GitViewModelTest {
 
 		// Nothing is read from the disk for this one
 		viewModel.createPatch("a", head, head)
-		waitUntil { viewModel.task.value == null }
+		waitForAll()
 		assertThat(viewModel.dialogs.value).isEmpty()
 
 		saved = true
@@ -443,5 +451,40 @@ class GitViewModelTest {
 
 		viewModel.updateAndPush(refused.copy(upTo = null), rebase = true)
 		waitUntil { tip(remote) == tip(dir) }
+	}
+
+	@Test
+	fun `details are only shown of the commit that is selected`() {
+		commit("first", "a" to "1")
+		commit("second", "b" to "1")
+		viewModel.showLog()
+		waitUntil { viewModel.logState.value.entries.size == 2 }
+		val (second, first) = viewModel.logState.value.entries.map { it.commit }
+
+		viewModel.selectCommit(second)
+		viewModel.selectNext(second)
+		repeat(20) {
+			shadowOf(Looper.getMainLooper()).idle()
+			Thread.sleep(10)
+		}
+		assertThat(viewModel.logState.value.selection).containsExactly(second.hash, first.hash)
+		assertThat(viewModel.logState.value.details).isNull()
+
+		viewModel.selectCommit(first)
+		waitUntil { viewModel.logState.value.details?.commit == first }
+	}
+
+	@Test
+	fun `the last choice for the watermark is the one that is saved`() {
+		commit("first", "a" to "1")
+		for (i in 0..20) viewModel.setWatermark(i % 2 == 1)
+		viewModel.setWatermark(false)
+		// Until all are written
+		repeat(150) {
+			shadowOf(Looper.getMainLooper()).idle()
+			Thread.sleep(10)
+		}
+		assertThat(runBlocking { viewModel.query { isCommitWatermarkEnabled() }.getOrThrow() }).isFalse()
+		assertThat(viewModel.watermark.value).isFalse()
 	}
 }

@@ -53,6 +53,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -103,6 +105,7 @@ class GitViewModel(
 	val dialogs: StateFlow<List<GitDialog>> = _dialogs.asStateFlow()
 
 	private val _watermark = MutableStateFlow(true)
+	private val watermarkWrites = Mutex()
 
 	/** Whether commits of this project mention the IDE, as long as the preferences allow it. */
 	val watermark: StateFlow<Boolean> = _watermark.asStateFlow()
@@ -408,7 +411,8 @@ class GitViewModel(
 						val parent = history.parentOf(commit.hash)
 						CommitDetails(commit, parent, history.changes(parent, GitVersion.Commit(commit.hash)))
 					}
-				_log.update { it.copy(details = details.getOrNull()) }
+				// Another one can be selected by now
+				_log.update { if (it.selection.singleOrNull() == commit.hash) it.copy(details = details.getOrNull()) else it }
 			}
 	}
 
@@ -648,8 +652,9 @@ class GitViewModel(
 		val previous = _watermark.value
 		_watermark.value = enabled
 		viewModelScope.launch {
-			query { setCommitWatermarkEnabled(enabled) }.onFailure {
-				_watermark.value = previous
+			// In the order of the changes
+			watermarkWrites.withLock { query { setCommitWatermarkEnabled(enabled) } }.onFailure {
+				_watermark.compareAndSet(enabled, previous)
 				tell(R.string.git_watermark_save_failed)
 			}
 		}

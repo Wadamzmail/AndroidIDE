@@ -50,8 +50,9 @@ class GitTaskRunner(
 
 	private val mutex = Mutex()
 
+	/** The job of the running operation, if it can be cancelled. */
 	@Volatile
-	private var job: Job? = null
+	private var cancellable: Job? = null
 
 	private val _running = MutableStateFlow<GitTask?>(null)
 	val running: StateFlow<GitTask?> = _running.asStateFlow()
@@ -72,7 +73,7 @@ class GitTaskRunner(
 		block: suspend (onProgress: (GitProgress) -> Unit) -> Unit,
 	): Job {
 		return enqueue {
-			job = currentCoroutineContext().job
+			cancellable = currentCoroutineContext().job.takeIf { isCancellable }
 			_running.value = GitTask(title, isCancellable = isCancellable)
 			print(command, ConsoleLine.Kind.COMMAND)
 			try {
@@ -84,7 +85,7 @@ class GitTaskRunner(
 				log.error("Unhandled failure of {}", command, e)
 				print(e.message ?: e.toString(), ConsoleLine.Kind.ERROR)
 			} finally {
-				job = null
+				cancellable = null
 				_running.value = null
 			}
 		}
@@ -106,7 +107,7 @@ class GitTaskRunner(
 
 	/** Stops the running operation, if it can be. */
 	fun cancel() {
-		if (_running.value?.isCancellable == true) job?.cancel()
+		cancellable?.cancel()
 	}
 
 	fun print(

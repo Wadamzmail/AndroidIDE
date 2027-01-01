@@ -47,7 +47,8 @@ data class RebasePlan(
 			val before = steps[i]
 			if (before.action == RebaseAction.DROP) continue
 			if (before.action != RebaseAction.FIXUP) group.add(0, before)
-			if (before.action !in JOINING) break
+			// The message that was given to a squash is that of all before it too
+			if (before.action !in JOINING || (before.action == RebaseAction.SQUASH && before.message != null)) break
 		}
 		return group.joinToString("\n\n") { it.message ?: it.commit.message }
 	}
