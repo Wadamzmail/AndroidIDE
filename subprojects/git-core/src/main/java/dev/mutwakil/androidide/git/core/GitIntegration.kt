@@ -345,12 +345,13 @@ class GitIntegration internal constructor(
 		try {
 			if (file.readText().trim() != from.name) return false
 			lock.write("${to.name}\n".toByteArray())
+			// First, as JGit does it. If it cannot be written, HEAD stays where it is
+			(repository.refDatabase as? RefDirectory)?.let { refs ->
+				ReflogWriter(refs).log(Constants.HEAD, from, to, PersonIdent(repository), message)
+			}
 			if (!lock.commit()) throw IOException("HEAD could not be written")
 		} finally {
 			lock.unlock()
-		}
-		(repository.refDatabase as? RefDirectory)?.let { refs ->
-			ReflogWriter(refs).log(Constants.HEAD, from, to, PersonIdent(repository), message)
 		}
 		repository.fireEvent(RefsChangedEvent())
 		return true

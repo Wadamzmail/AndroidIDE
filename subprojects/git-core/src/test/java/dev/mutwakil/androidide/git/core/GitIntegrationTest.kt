@@ -576,6 +576,27 @@ class GitIntegrationTest {
 		}
 
 	@Test
+	fun `a reset changes nothing if the log of HEAD cannot be written`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			val second = git.commit("second", "a" to "22")
+			git.run("checkout", "-q", "--detach")
+			val head = git.file(".git/HEAD")
+			git.file(".git/logs/HEAD").apply {
+				delete()
+				mkdir()
+			}
+
+			for (mode in ResetMode.entries) {
+				assertWithMessage("$mode").that(runCatching { integration.reset(first.hash, mode) }.isFailure).isTrue()
+				assertWithMessage("$mode").that(head.readText().trim()).isEqualTo(second.hash)
+				assertWithMessage("$mode").that(git.file("a").readText()).isEqualTo("22")
+				assertWithMessage("$mode").that(git.repo.getStatus().run { changes + untracked }).isEmpty()
+				assertWithMessage("$mode").that(git.file(".git/HEAD.lock").exists()).isFalse()
+			}
+		}
+
+	@Test
 	fun `a reset without a branch that fails is moved back`() =
 		runTest {
 			val first = git.commit("first", "a" to "1")
