@@ -171,7 +171,9 @@ object DocComments {
 		private var fence: String? = null
 		private var isAfterBlank = true
 		private var isInIndented = false
-		private var isInList = false
+
+		/** How far the text of each list item around the line is indented, the innermost last. */
+		private val items = ArrayDeque<Int>()
 
 		/** To be asked about each line in turn. The fences belong to their block. */
 		fun isCode(line: String): Boolean {
@@ -185,14 +187,16 @@ object DocComments {
 				isAfterBlank = true
 				return isInIndented
 			}
-			// Below a list item, indentation continues the item.
-			isInIndented = !isInList && (isAfterBlank || isInIndented) && INDENTED.matchesAt(line, 0)
-			if (isInIndented) return true
-			if (LIST_ITEM.matchesAt(line, 0)) {
-				isInList = true
-			} else if (isAfterBlank && !line[0].isWhitespace()) {
-				isInList = false
+			val indentation = columnsOf(line.takeWhile(Char::isWhitespace))
+			val item = LIST_ITEM.matchAt(line, 0)
+			// Without a blank line, text continues the item however it is indented.
+			if (isAfterBlank || isInIndented || item != null) {
+				while (items.isNotEmpty() && indentation < items.last()) items.removeLast()
 			}
+			// The text of a list item is indented too. Only what is further in is code.
+			isInIndented = (isAfterBlank || isInIndented) && indentation >= (items.lastOrNull() ?: 0) + CODE_INDENTATION
+			if (isInIndented) return true
+			if (item != null) items.addLast(columnsOf(item.value))
 			isAfterBlank = false
 			fence = FENCE.matchAt(line, 0)?.groupValues?.get(1)
 			return fence != null
@@ -503,7 +507,10 @@ object DocComments {
 	private val ENTITY = Regex("""&(#\d+|#[xX][0-9a-fA-F]+|[A-Za-z]+);""")
 	private val PRE_START = Regex("""<pre(?:\s[^<>]*)?>""", RegexOption.IGNORE_CASE)
 	private val PRE_END = Regex("""</pre\s*>""", RegexOption.IGNORE_CASE)
-	private val INDENTED = Regex(""" {4}| {0,3}\t""")
+	private const val CODE_INDENTATION = 4
+
+	/** The width of [text], with tabs that end at every fourth column as in Markdown. */
+	private fun columnsOf(text: String): Int = text.fold(0) { width, char -> if (char == '\t') width + 4 - width % 4 else width + 1 }
 	private val LIST_ITEM = Regex("""\s*(?:[-*+]|\d+[.)])\s""")
 
 	// What follows a fence of backticks has none, else the line is inline code.

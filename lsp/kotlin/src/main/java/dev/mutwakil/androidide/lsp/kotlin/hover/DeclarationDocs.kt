@@ -25,8 +25,11 @@ import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaDefinitelyNotNullType
 import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
 import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
+import org.jetbrains.kotlin.analysis.api.types.KaStarTypeProjection
 import org.jetbrains.kotlin.analysis.api.types.KaType
+import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance
 import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
+import org.jetbrains.kotlin.analysis.api.types.KaTypeProjection
 import org.jetbrains.kotlin.com.intellij.lang.java.JavaLanguage
 import org.jetbrains.kotlin.com.intellij.openapi.project.Project
 import org.jetbrains.kotlin.com.intellij.psi.PsiClass
@@ -47,9 +50,11 @@ import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtParameter
+import org.jetbrains.kotlin.psi.KtProjectionKind
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtTypeElement
+import org.jetbrains.kotlin.psi.KtTypeProjection
 import org.jetbrains.kotlin.psi.KtTypeReference
 import org.jetbrains.kotlin.psi.KtUserType
 
@@ -225,7 +230,7 @@ internal class DeclarationDocs(
 	private fun KtCallableDeclaration.writtenTypes(): List<KtTypeReference?> =
 		listOfNotNull(receiverTypeReference) + valueParameters.map { it.typeReference }
 
-	/** Whether [written] can name the class of [type]. Type arguments and nullability are not compared. */
+	/** Whether [written] can name [type]. Nullability is not compared. */
 	internal fun isWrittenAs(
 		type: KaType,
 		written: KtTypeElement?,
@@ -236,23 +241,42 @@ internal class DeclarationDocs(
 			is KtIntersectionType -> isWrittenAs(type, written.getLeftTypeRef()?.typeElement)
 			is KtFunctionType ->
 				type is KaFunctionType &&
-					type.parameterTypes.size + (if (type.hasReceiver) 1 else 0) ==
-					written.parameters.size + (if (written.receiverTypeReference != null) 1 else 0)
+					areWrittenAs(
+						listOfNotNull(type.receiverType) + type.parameterTypes + type.returnType,
+						listOfNotNull(written.receiverTypeReference) + written.parameters.map { it.typeReference } + written.returnTypeReference,
+					)
 
 			is KtUserType -> {
 				val name = generateSequence(written) { it.qualifier }.mapNotNull { it.referencedName }.toList().asReversed().joinToString(".")
 						.unaliasedIn(written.containingKtFile)
-				namesOf(type).any { it == name || it.endsWith(".$name") }
+				namesOf(type).any { (it, arguments) -> (it == name || it.endsWith(".$name")) && hasArguments(arguments, written.typeArguments) }
 			}
 
 			else -> false
 		}
 
-	/** What the source can call [type]: its class, or the type alias it was written with. */
-	private fun namesOf(type: KaType): List<String> =
+	private fun areWrittenAs(
+		types: List<KaType>,
+		written: List<KtTypeReference?>,
+	): Boolean = types.size == written.size && types.indices.all { isWrittenAs(types[it], written[it]?.typeElement) }
+
+	private fun hasArguments(
+		arguments: List<KaTypeProjection>,
+		written: List<KtTypeProjection>,
+	): Boolean =
+		arguments.size == written.size &&
+			arguments.indices.all { index ->
+				when (val argument = arguments[index]) {
+					is KaStarTypeProjection -> written[index].projectionKind == KtProjectionKind.STAR
+					is KaTypeArgumentWithVariance -> isWrittenAs(argument.type, written[index].typeReference?.typeElement)
+				}
+			}
+
+	/** What the source can call [type], with the arguments for it: its class, or the type alias it was written with. */
+	private fun namesOf(type: KaType): List<Pair<String, List<KaTypeProjection>>> =
 		when (type) {
-			is KaTypeParameterType -> listOf(type.name.asString())
-			is KaClassType -> listOfNotNull(type.abbreviation, type).map { it.classId.asSingleFqName().asString() }
+			is KaTypeParameterType -> listOf(type.name.asString() to emptyList())
+			is KaClassType -> listOfNotNull(type.abbreviation, type).map { it.classId.asSingleFqName().asString() to it.typeArguments }
 			is KaDefinitelyNotNullType -> namesOf(type.original)
 			is KaFlexibleType -> namesOf(type.lowerBound)
 			else -> emptyList()

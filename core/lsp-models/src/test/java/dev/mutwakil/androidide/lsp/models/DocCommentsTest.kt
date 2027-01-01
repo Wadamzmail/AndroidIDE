@@ -158,6 +158,16 @@ class DocCommentsTest {
 	}
 
 	@Test
+	fun `indented code in a list item of KDoc stays as written`() {
+		val doc = kdoc("/**\n * - Of [it],\n *\n *         val n = a[index]\n *         @Volatile var x\n *\n *   More of [it]\n *     - Of [it]\n * @return n\n */")
+
+		assertThat(doc.description)
+			.isEqualTo("- Of `it`,\n\n        val n = a[index]\n        @Volatile var x\n\n  More of `it`\n    - Of `it`")
+		assertThat(doc.entriesOf(SectionKind.RETURNS)).containsExactly("n")
+		assertThat(kdoc("- One\n  - Two\n\n- Three\n\nText\n\n    a[i]").description).endsWith("    a[i]")
+	}
+
+	@Test
 	fun `inline code with several backticks is not searched for links`() {
 		assertThat(kdoc("``arr[index]`` and `b[i]` of [arr]").description).isEqualTo("``arr[index]`` and `b[i]` of `arr`")
 	}

@@ -95,7 +95,12 @@ private fun PsiElement.isExactly(declaration: JavaDeclaration): Boolean {
 private fun isSameType(
 	type: String,
 	other: String,
-): Boolean = type == other || type.endsWith(".$other") || other.endsWith(".$type")
+): Boolean {
+	if (type == other) return true
+	val (short, long) = if (type.length < other.length) type to other else other to type
+	// One that starts with a package is resolved
+	return !short.first().isLowerCase() && long.endsWith(".$short")
+}
 
 /** False for what the compiler made for [origin], such as a data class's `copy` for its constructor. */
 private fun JavaDeclaration.isDeclaredAs(origin: KtDeclaration): Boolean {
