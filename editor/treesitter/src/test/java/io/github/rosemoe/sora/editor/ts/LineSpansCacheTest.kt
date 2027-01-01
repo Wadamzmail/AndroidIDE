@@ -25,6 +25,8 @@ class LineSpansCacheTest {
 			spanFactory = mockk(relaxed = true),
 			requestRedraw = {},
 			cache = cache,
+			// Nothing is analyzed, as that could end between two reads
+			executor = {},
 		).also { generators += it }
 
 	private fun spans(vararg styles: Pair<Int, Long>): MutableList<Span> =
