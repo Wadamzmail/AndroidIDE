@@ -21,12 +21,13 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.View.MeasureSpec
-import android.view.ViewTreeObserver
 import android.widget.RelativeLayout
 import androidx.activity.viewModels
 import androidx.annotation.GravityInt
@@ -66,7 +67,6 @@ import dev.mutwakil.androidide.tasks.runOnUiThread
 import dev.mutwakil.androidide.utils.DiagnosticsFormatter
 import dev.mutwakil.androidide.utils.IntentUtils.shareFile
 import dev.mutwakil.androidide.utils.Symbols.forFile
-import dev.mutwakil.androidide.utils.dpToPx
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashSuccess
 import dev.mutwakil.androidide.utils.isSoftInputVisible
@@ -374,6 +374,7 @@ class EditorBottomSheet
 				// close before this view does: showChild has already sized the header with the
 				// keyboard's height in insetBottom, which pushed the status line below the screen.
 				if (insetBottom != insetBottomBefore) {
+					applyBottomPadding()
 					applyCollapsedHeaderHeight()
 					applyCollapsedHeaderChrome()
 				}
@@ -540,42 +541,37 @@ class EditorBottomSheet
 			}
 		}
 
+		/**
+		 * Lets the expanded sheet end right below [view], and follow it: the system bar insets, for one, move
+		 * it after the first layout.
+		 */
 		fun setOffsetAnchor(view: View) {
-			val listener =
-				object : ViewTreeObserver.OnGlobalLayoutListener {
-					override fun onGlobalLayout() {
-						view.viewTreeObserver.removeOnGlobalLayoutListener(this)
-						anchorOffset = view.height + view.context.dpToPx(1f)
-
-						applyPeekHeight()
-						behavior.expandedOffset = anchorOffset
-						behavior.isGestureInsetBottomIgnored = isImeVisible
-
-						binding.root.updatePadding(bottom = anchorOffset + insetBottom)
-						binding.headerContainer.apply {
-							updatePaddingRelative(bottom = insetBottom + chromeAboveHeader)
-							updateLayoutParams<LayoutParams> {
-								height = (collapsedHeight + insetBottom).roundToInt()
-							}
-						}
-					}
-				}
-
-			view.viewTreeObserver.addOnGlobalLayoutListener(listener)
+			val follow = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { updateOffset(view) } }
+			view.addOnLayoutChangeListener(follow)
+			// A view that only moves with its parent is not laid out again itself.
+			(view.parent as? View)?.addOnLayoutChangeListener(follow)
+			updateOffset(view)
 		}
 
-		fun resetOffsetAnchor() {
-			anchorOffset = 0
-			applyPeekHeight()
-			behavior.expandedOffset = 0
-			binding.root.updatePadding(bottom = insetBottom)
-			binding.headerContainer.apply {
-				updatePaddingRelative(bottom = insetBottom + chromeAboveHeader)
-				updateLayoutParams<LayoutParams> {
-					height = (collapsedHeight + insetBottom).roundToInt()
-				}
-			}
+		private fun updateOffset(anchor: View) {
+			val container = parent as? ViewGroup ?: return
+			if (!anchor.isLaidOut) return
+			val bounds = Rect(0, 0, anchor.width, anchor.height)
+			container.offsetDescendantRectToMyCoords(anchor, bounds)
+			if (bounds.bottom == anchorOffset) return
+			anchorOffset = bounds.bottom
+
+			behavior.expandedOffset = anchorOffset
+			applyBottomPadding()
+			applyCollapsedHeaderHeight()
+			applyCollapsedHeaderChrome()
+			updateFabTranslation()
+			// The behavior only looks at the offset when it lays the sheet out.
+			requestLayout()
 		}
+
+		/** The sheet is as high as its parent, so as much of it as it is moved down is below the window. */
+		private fun applyBottomPadding() = binding.root.updatePadding(bottom = anchorOffset + insetBottom)
 
 		/** Shrinks and fades the header as the sheet rises, to nothing at the half-expanded position. */
 		fun onSlide() {
