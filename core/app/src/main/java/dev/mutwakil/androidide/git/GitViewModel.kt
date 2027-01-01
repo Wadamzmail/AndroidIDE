@@ -147,7 +147,7 @@ class GitViewModel(
 		refresh()
 	}
 
-	public override fun onCleared() {
+	override fun onCleared() {
 		super.onCleared()
 		EventBus.getDefault().unregister(this)
 		saveFiles = null
@@ -168,6 +168,7 @@ class GitViewModel(
 		if (current != null && dir != null && isIn(current, dir)) return
 
 		closeRepository()
+		var failure: Exception? = null
 		val opened =
 			try {
 				dir?.let { GitRepositoryManager.openRepository(it) }
@@ -175,17 +176,28 @@ class GitViewModel(
 				throw e
 			} catch (e: Exception) {
 				log.error("Failed to open the repository of {}", dir, e)
+				failure = e
 				null
 			}
 		if (current != null) forgetRepository()
 		repository = opened
 		fingerprint = null
 		if (opened == null) {
-			_state.value = GitUiState(Availability.NO_REPOSITORY)
+			// Only without one the user can create one
+			_state.value = failure?.let { GitUiState(Availability.FAILED, error = it.message ?: it.toString()) } ?: GitUiState(Availability.NO_REPOSITORY)
 			_log.value = LogUiState()
 			return
 		}
-		_watermark.value = runCatching { opened.isCommitWatermarkEnabled() }.getOrDefault(true)
+		_watermark.value =
+			try {
+				opened.isCommitWatermarkEnabled()
+			} catch (e: CancellationException) {
+				// Nothing would close the watcher
+				throw e
+			} catch (e: Exception) {
+				log.warn("Failed to read whether commits get a watermark", e)
+				true
+			}
 		watcher = opened.createWatcher(viewModelScope) { refresh() }.also { it.start() }
 		offerUnrestored(opened)
 	}

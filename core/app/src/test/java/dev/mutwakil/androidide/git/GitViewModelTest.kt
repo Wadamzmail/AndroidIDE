@@ -2,12 +2,17 @@ package dev.mutwakil.androidide.git
 
 import android.app.Application
 import android.os.Looper
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.git.GitUiState.Availability
 import dev.mutwakil.androidide.git.core.GitCredentialsManager
 import dev.mutwakil.androidide.git.core.GitRepository
 import dev.mutwakil.androidide.git.core.GitRepositoryManager
+import dev.mutwakil.androidide.git.core.GitRepositoryWatcher
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitOperationState
@@ -19,7 +24,9 @@ import io.mockk.coEvery
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.eclipse.jgit.api.Git
@@ -37,6 +44,9 @@ import java.io.File
 import java.io.IOException
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -46,6 +56,7 @@ class GitViewModelTest {
 
 	private val runner = GitTaskRunner()
 	private val dir by lazy { temp.newFolder("project") }
+	private var store = ViewModelStore()
 	private lateinit var viewModel: GitViewModel
 	private var project: File? = null
 
@@ -76,17 +87,27 @@ class GitViewModelTest {
 		waitUntil { viewModel.fileOf("a") == File(other, "a") && viewModel.state.value.availability == Availability.READY }
 	}
 
-	private fun newViewModel(author: () -> GitAuthor? = { GitAuthor("Tester", "tester@example.com") }) =
-		GitViewModel(
-			runner = runner,
-			credentials = GitCredentialsManager(RuntimeEnvironment.getApplication()),
-			projectDir = { project ?: dir },
-			isNetworkConnected = { true },
-			author = author,
-		)
+	/** In a store of its own, as the one of an editor. */
+	private fun newViewModel(author: () -> GitAuthor? = { GitAuthor("Tester", "tester@example.com") }): GitViewModel {
+		store = ViewModelStore()
+		val factory =
+			viewModelFactory {
+				initializer {
+					GitViewModel(
+						runner = runner,
+						credentials = GitCredentialsManager(RuntimeEnvironment.getApplication()),
+						projectDir = { project ?: dir },
+						isNetworkConnected = { true },
+						author = author,
+					)
+				}
+			}
+		return ViewModelProvider(store, factory)[GitViewModel::class.java]
+	}
 
+	/** Ends the view model as closing the editor does, with all that runs in its scope. */
 	@After
-	fun clear() = viewModel.onCleared()
+	fun closeEditor() = store.clear()
 
 	private fun write(
 		path: String,
@@ -270,7 +291,7 @@ class GitViewModelTest {
 		viewModel.createBranch("feature", null, checkout = true)
 		waitUntil { viewModel.task.value != null }
 
-		viewModel.onCleared()
+		closeEditor()
 		gate.complete(Unit)
 
 		waitUntil { File(dir, ".git/HEAD").readText().trim() == "ref: refs/heads/feature" }
@@ -278,12 +299,74 @@ class GitViewModelTest {
 
 	@Test
 	fun `a project without a repository can get one`() {
-		viewModel.onCleared()
+		closeEditor()
 		File(dir, ".git").deleteRecursively()
 		viewModel = newViewModel()
 		waitUntil { viewModel.state.value.availability == Availability.NO_REPOSITORY }
 		viewModel.initRepository()
 		waitUntil { viewModel.state.value.availability == Availability.READY }
+	}
+
+	@Test
+	fun `a repository that cannot be opened is not taken for none`() {
+		closeEditor()
+		val config = File(dir, ".git/config")
+		val head = File(dir, ".git/HEAD")
+		for (file in listOf(config, head)) {
+			val content = file.readText()
+			file.writeText("[broken")
+			viewModel = newViewModel()
+			waitUntil { viewModel.state.value.availability !in listOf(Availability.LOADING, Availability.READY) }
+			assertThat(viewModel.state.value.availability).isEqualTo(Availability.FAILED)
+			assertThat(viewModel.state.value.error).isNotEmpty()
+
+			file.writeText(content)
+			viewModel.refresh()
+			waitUntil { viewModel.state.value.availability == Availability.READY }
+			assertThat(viewModel.state.value.error).isNull()
+			closeEditor()
+		}
+	}
+
+	/** Waits when it is asked for the watermark, and counts the watchers. */
+	private class Waiting(
+		repository: GitRepository,
+	) : GitRepository by repository {
+		private val repository = repository
+		val isAsked = CompletableDeferred<Unit>()
+		val watchers = AtomicInteger()
+
+		override suspend fun isCommitWatermarkEnabled(): Boolean {
+			isAsked.complete(Unit)
+			awaitCancellation()
+		}
+
+		override fun createWatcher(
+			scope: CoroutineScope,
+			debounceDelay: Duration,
+			context: CoroutineContext,
+			onGitStateChanged: suspend () -> Unit,
+		): GitRepositoryWatcher {
+			watchers.incrementAndGet()
+			return repository.createWatcher(scope, debounceDelay, context, onGitStateChanged)
+		}
+	}
+
+	@Test
+	fun `nothing is watched if the editor is closed while the repository is opened`() {
+		closeEditor()
+		val waiting = Waiting(runBlocking { GitRepositoryManager.openRepository(dir)!! })
+		mockkObject(GitRepositoryManager)
+		try {
+			coEvery { GitRepositoryManager.openRepository(any()) } returns waiting
+			viewModel = newViewModel()
+			waitUntil { waiting.isAsked.isCompleted }
+			closeEditor()
+			waitForAll()
+			assertThat(waiting.watchers.get()).isEqualTo(0)
+		} finally {
+			unmockkObject(GitRepositoryManager)
+		}
 	}
 
 	@Test
@@ -548,7 +631,7 @@ class GitViewModelTest {
 		mockkObject(GitRepositoryManager)
 		try {
 			coEvery { GitRepositoryManager.openRepository(any()) } returns failing
-			viewModel.onCleared()
+			closeEditor()
 			viewModel = newViewModel()
 			viewModel.refresh()
 			waitUntil { viewModel.state.value.availability == Availability.READY }
@@ -569,7 +652,7 @@ class GitViewModelTest {
 	@Test
 	fun `a name that is asked for in one repository commits nothing in the next one`() {
 		var author: GitAuthor? = null
-		viewModel.onCleared()
+		closeEditor()
 		viewModel = newViewModel { author }
 		write("a", "1")
 		viewModel.refresh()

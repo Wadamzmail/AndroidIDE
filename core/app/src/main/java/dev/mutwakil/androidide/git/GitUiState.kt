@@ -30,7 +30,14 @@ data class GitUiState(
 	/** Why the state could not be read the last time, or null if it was. */
 	val error: String? = null,
 ) {
-	enum class Availability { LOADING, NO_REPOSITORY, READY }
+	enum class Availability {
+		LOADING,
+		NO_REPOSITORY,
+
+		/** There is one, but it cannot be opened. [error] tells why. */
+		FAILED,
+		READY,
+	}
 
 	/** The name of the branch, or the commit that is checked out without one. */
 	val headLabel: String
