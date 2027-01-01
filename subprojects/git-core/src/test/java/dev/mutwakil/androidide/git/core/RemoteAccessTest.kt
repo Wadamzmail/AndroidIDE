@@ -137,6 +137,13 @@ class RemoteAccessTest {
 			}
 			assertThat(git.file(".git/config").readText()).contains("user:token@")
 			assertThat(runCatching { git.repo.remotes.fetch("origin") }.exceptionOrNull()).isInstanceOf(GitException.NotEncrypted::class.java)
+			// A token alone is in place of the user
+			git.file(".git/config").writeText(git.file(".git/config").readText().replace("user:token@", "token@"))
+			for (given in listOf(credentials, null)) {
+				val failure = runCatching { git.repo.remotes.fetch("origin", given) }.exceptionOrNull()
+				assertThat(failure).isInstanceOf(GitException.NotEncrypted::class.java)
+				assertThat((failure as GitException.NotEncrypted).toString()).doesNotContain("token")
+			}
 			assertThat(server.received).isNotEmpty()
 			assertThat(server.received.filterNotNull()).isEmpty()
 		}

@@ -6,12 +6,16 @@ import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.MergeOptions
 import dev.mutwakil.androidide.git.core.models.PullRequest
 import dev.mutwakil.androidide.git.core.models.PushRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.eclipse.jgit.api.Git
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 class GitRemotesTest {
 	@get:Rule
@@ -98,6 +102,90 @@ class GitRemotesTest {
 			remotes.push(PushRequest("origin", "main"))
 
 			JGitRepository(git.dir).use { assertThat(it.branches.current()!!.upstream).isEqualTo("origin/main") }
+		}
+
+	/** Runs [change] while the config cannot be saved, and checks that nothing is shown that is not on disk. */
+	private suspend fun failsToSave(change: suspend () -> Unit) {
+		val before = remotes.list()
+		val lock = git.file(".git/config.lock").apply { createNewFile() }
+		assertThat(runCatching { change() }.isFailure).isTrue()
+		assertThat(lock.delete()).isTrue()
+		assertThat(remotes.list()).isEqualTo(before)
+	}
+
+	@Test
+	fun `a remote that could not be added or removed in the config is shown as it is there`() =
+		runTest {
+			pushedMain()
+			failsToSave { remotes.add("other", bare.toURI().toString()) }
+			failsToSave { remotes.setUrl("origin", "https://example.com/a.git") }
+			failsToSave { git.repo.branches.setUpstream("main", null) }
+			assertThat(git.repo.branches.current()?.upstream).isEqualTo("origin/main")
+			failsToSave { remotes.remove("origin") }
+
+			remotes.remove("origin")
+			assertThat(remotes.list()).isEmpty()
+			assertThat(git.file(".git/config").readText()).doesNotContain("origin")
+		}
+
+	@Test
+	fun `a change of the config that fails takes no other one back`() =
+		runTest {
+			git.commit("base", "a" to "1\n")
+			remotes.add("origin", "https://example.com/a.git")
+			val repository = Git.open(git.dir).repository
+			val isChanged = CountDownLatch(1)
+			val failing =
+				thread {
+					runCatching {
+						repository.changeConfig {
+							setString("remote", "origin", "url", "https://example.com/failed.git")
+							isChanged.countDown()
+							// Long enough for the other one to be done if it did not wait
+							Thread.sleep(300)
+							throw IOException()
+						}
+					}
+				}
+			isChanged.await()
+			repository.changeConfig { setString("remote", "other", "url", "https://example.com/b.git") }
+			failing.join()
+
+			// As after a push, which builds on what is in the memory
+			repository.config.save()
+			assertThat(remotes.list().map { it.fetchUrl }).containsExactly("https://example.com/a.git", "https://example.com/b.git")
+			repository.close()
+		}
+
+	@Test
+	fun `a push that is cancelled from its progress goes to no other place`() =
+		runTest {
+			val second = git.newDirectory("second.git").also { Git.init().setBare(true).setDirectory(it).call().close() }
+			git.commit("first", "a" to "1")
+			remotes.add("origin", bare.toURI().toString())
+			git.file(".git/config").appendText("[remote \"origin\"]\n\tpushurl = ${bare.toURI()}\n\tpushurl = ${second.toURI()}\n")
+
+			val outcome =
+				runCatching {
+					remotes.push(PushRequest("origin", "main")) {
+						// The first place has it
+						if (File(bare, "refs/heads/main").exists()) throw CancellationException()
+					}
+				}
+			assertThat(outcome.exceptionOrNull()).isInstanceOf(CancellationException::class.java)
+		}
+
+	@Test
+	fun `a token in place of the user is in no message`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			git.file(".git/config").appendText("[remote \"origin\"]\n\turl = http://secret@localhost:1/a.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n")
+
+			for (access in listOf<suspend () -> Unit>({ remotes.fetch("origin") }, { remotes.push(PushRequest("origin", "main")) })) {
+				val messages = generateSequence(runCatching { access() }.exceptionOrNull()!!) { it.cause }.map { it.message.orEmpty() }.toList()
+				assertThat(messages.first()).contains("localhost:1/a.git")
+				assertThat(messages.filter { "secret" in it }).isEmpty()
+			}
 		}
 
 	@Test

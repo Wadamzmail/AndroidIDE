@@ -58,12 +58,15 @@ internal class SquashedMerge(
 	) = writeWhole(file, "${head.name}\n${merged.name}\n${lastMove()}\n")
 
 	/**
-	 * To be called when all conflicts of a merge that was live are resolved. With an empty log only the conflicts
-	 * could tell that it is.
+	 * Begins the log of HEAD again if it was emptied during a merge. To be called before conflicts are resolved, as
+	 * without the log only they tell that the merge goes on.
 	 */
-	fun noteResolved() {
-		val lines = readLinesOrNull(file) ?: return
-		if (lines.size == 3 && lastMove().isEmpty()) writeWhole(file, (lines + RESOLVED).joinToString("\n", postfix = "\n"))
+	fun keepLive() {
+		if (!isKnown || lastMove().isNotEmpty()) return
+		val merged = merged() ?: return
+		val head = repository.resolve(Constants.HEAD) ?: return
+		writeFirstMove(head)
+		write(head, merged)
 	}
 
 	/** The last line of the log of HEAD. Git also writes one for a reset to the same commit, which ends the merge. */
@@ -85,7 +88,7 @@ internal class SquashedMerge(
 		if (lines.size < 3 || repository.resolve(Constants.HEAD)?.name != lines[0]) return null
 		val move = lastMove()
 		// The log can be emptied meanwhile, which ends nothing. But a reset can be lost with it, which leaves no conflicts
-		val isLive = if (move.isEmpty()) lines.getOrNull(3) == RESOLVED || repository.readDirCache().hasUnmergedPaths() else move == lines[2]
+		val isLive = if (move.isEmpty()) repository.readDirCache().hasUnmergedPaths() else move == lines[2]
 		return if (isLive && ObjectId.isId(lines[1])) ObjectId.fromString(lines[1]) else null
 	}
 
@@ -94,7 +97,6 @@ internal class SquashedMerge(
 	}
 
 	private companion object {
-		const val RESOLVED = "resolved"
 		const val FIRST_MOVE = "merge --squash: begun"
 		const val MAX_FIRST_MOVE = 4096
 	}

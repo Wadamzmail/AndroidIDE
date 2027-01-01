@@ -362,14 +362,7 @@ class JGitRepository(
 	override suspend fun setCommitWatermarkEnabled(enabled: Boolean) =
 		withContext(Dispatchers.IO) {
 			configMutex.withLock {
-				repository.config.load()
-				repository.config.setBoolean(
-					CONFIG_SECTION_COTG,
-					null,
-					CONFIG_KEY_WATERMARK,
-					enabled,
-				)
-				repository.config.save()
+				repository.changeConfig { setBoolean(CONFIG_SECTION_COTG, null, CONFIG_KEY_WATERMARK, enabled) }
 			}
 		}
 
@@ -526,7 +519,7 @@ class JGitRepository(
 			}
 
 			// Not while another operation merges into the branch
-			stashes.alone { command.call() }
+			stashes.alone { repository.withConfigRestored { command.call() } }
 			Repository.shortenRefName(repository.fullBranch)
 		}
 

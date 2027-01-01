@@ -19,7 +19,6 @@ import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.lib.RefUpdate
 import org.eclipse.jgit.lib.Repository
-import org.eclipse.jgit.lib.StoredConfig
 import org.eclipse.jgit.transport.PushResult
 import org.eclipse.jgit.transport.RefLeaseSpec
 import org.eclipse.jgit.transport.RefSpec
@@ -52,6 +51,7 @@ class GitRemotes internal constructor(
 
 		/** A URL as `git@host:path` has no scheme. */
 		private val SSH_SCHEMES = setOf(null, "ssh", "git+ssh", "ssh+git")
+		private val USER_OF_URL = Regex("(?<=://)[^/@\\s]+@")
 		private val AUTH_ERRORS = listOf("not authorized", "authentication is required", "no credentialsprovider", "not permitted")
 	}
 
@@ -71,11 +71,13 @@ class GitRemotes internal constructor(
 		url: String,
 	) {
 		io {
-			git
-				.remoteAdd()
-				.setName(name)
-				.setUri(URIish(url))
-				.call()
+			repository.withConfigRestored {
+				git
+					.remoteAdd()
+					.setName(name)
+					.setUri(URIish(url))
+					.call()
+			}
 		}
 	}
 
@@ -85,9 +87,7 @@ class GitRemotes internal constructor(
 		url: String,
 	) {
 		io {
-			val config = repository.config
-			config.load()
-			config.saving {
+			repository.changeConfig {
 				setString("remote", name, "url", URIish(url).toString())
 				unset("remote", name, "pushurl")
 			}
@@ -107,10 +107,8 @@ class GitRemotes internal constructor(
 					else -> throw IOException("${ref.name} could not be deleted: $result")
 				}
 			}
-			git.remoteRemove().setRemoteName(name).call()
-			val config = repository.config
-			config.load()
-			config.saving {
+			repository.changeConfig {
+				unsetSection("remote", name)
 				for (branch in getSubsections("branch")) {
 					if (getString("branch", branch, "remote") == name) {
 						unset("branch", branch, "remote")
@@ -269,7 +267,7 @@ class GitRemotes internal constructor(
 			send(job, request.remote, specs, leases, credentials, onProgress) { update ->
 				// Also if only a tag was refused, or another place could not be reached
 				if (update.remoteName == destination && BranchConfig(repository.config, request.branch).trackingBranch == null) {
-					repository.config.saving { track(request.branch, request.remote, request.remoteBranch) }
+					repository.changeConfig { track(request.branch, request.remote, request.remoteBranch) }
 				}
 			}
 		}
@@ -305,11 +303,11 @@ class GitRemotes internal constructor(
 				}
 				results.last().remoteUpdates.filter { it.status in ACCEPTED }.forEach(onAccepted)
 			} catch (e: Exception) {
-				// Stopped by the user
-				if (!job.isActive) throw e
+				// Stopped by the user, or by what shows the progress
+				if (e is CancellationException || !job.isActive) throw e
 				failures += url to
 					when {
-						!isAuthError(e) -> if (e is IOException) TransportException(e.message, e) else e
+						!isAuthError(e) -> withoutUsers(e).let { if (it is IOException) TransportException(it.message, it) else it }
 
 						// A sign-in is only for the first one
 						Origin.of(url) != Origin.of(urls.first()) -> GitException.OtherHost(remote)
@@ -327,9 +325,6 @@ class GitRemotes internal constructor(
 		if (pushed.isEmpty()) throw failure
 		return PushOutcome.Incomplete(pushed, withoutUser(url), failure)
 	}
-
-	/** A token can be in place of the user. */
-	private fun withoutUser(url: URIish): String = url.setUser(null).setPass(null).toString()
 
 	suspend fun pushTag(
 		remote: String,
@@ -394,9 +389,17 @@ class GitRemotes internal constructor(
 				// JGit throws whatever it was doing when the monitor told it to stop
 				ensureActive()
 				if (e is TransportException && isAuthError(e)) throw GitException.AuthenticationRequired(rejected = credentials != null)
-				throw e
+				throw withoutUsers(e)
 			}
 		}
+
+	/** The messages of JGit have the URL without the password, but a token can be in place of the user. */
+	private fun withoutUsers(e: Exception): Exception {
+		// Those of this library have none
+		val message = e.message?.takeIf { e !is GitException } ?: return e
+		val clean = message.replace(USER_OF_URL, "")
+		return if (clean == message) e else TransportException(clean).also { it.stackTrace = e.stackTrace }
+	}
 
 	private fun isAuthError(e: Throwable): Boolean =
 		generateSequence(e) { it.cause }.take(5).any { cause ->
@@ -468,16 +471,4 @@ internal class CoroutineProgressMonitor(
 	override fun isCancelled(): Boolean = !job.isActive
 
 	override fun showDuration(enabled: Boolean) = Unit
-}
-
-/** Changes the config and saves it. If that fails, what is in the memory is as before too, so that a retry saves it. */
-private fun StoredConfig.saving(change: StoredConfig.() -> Unit) {
-	val before = toText()
-	try {
-		change()
-		save()
-	} catch (e: Throwable) {
-		fromText(before)
-		throw e
-	}
 }

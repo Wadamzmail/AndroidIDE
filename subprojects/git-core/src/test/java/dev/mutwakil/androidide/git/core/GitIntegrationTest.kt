@@ -994,6 +994,39 @@ class GitIntegrationTest {
 		}
 
 	@Test
+	fun `a squashed merge goes on when the side that deleted the file is taken with an empty log of HEAD`() =
+		runTest {
+			git.commit("first", "a" to "1\n", "b" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to null, "b" to "2\n")
+			git.repo.branches.checkout("main")
+			val ours = git.commit("ours", "a" to "3\n").hash
+			assertThat(integration.merge("feature", MergeOptions(squash = true))).isInstanceOf(GitResult.Conflicts::class.java)
+			git.run("reflog", "expire", "--expire=now", "--all")
+			git.repo.workTree.resolveWith(listOf("a"), GitWorkTree.ConflictSide.THEIRS)
+
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
+			assertThat(integration.continueOperation("squashed")).isEqualTo(GitResult.Done)
+			assertThat(git.file("a").exists()).isFalse()
+			assertThat(git.repo.history.commit("HEAD^").hash).isEqualTo(ours)
+		}
+
+	@Test
+	fun `a resolved squashed merge that was reset elsewhere stays over when the log is emptied again`() =
+		runTest {
+			squashConflict()
+			git.run("reflog", "expire", "--expire=now", "--all")
+			git.repo.workTree.resolve("a", "merged\n")
+			git.run("reset", "-q", "--hard")
+			git.run("reflog", "expire", "--expire=now", "--all")
+			git.write("a", "later\n")
+			git.run("add", "a")
+
+			assertThat(integration.abort()).isEqualTo(GitResult.UpToDate)
+			assertThat(git.file("a").readText()).isEqualTo("later\n")
+		}
+
+	@Test
 	fun `a squashed merge that was reset elsewhere is over, also if its conflicts were resolved with an empty log`() =
 		runTest {
 			squashConflict()

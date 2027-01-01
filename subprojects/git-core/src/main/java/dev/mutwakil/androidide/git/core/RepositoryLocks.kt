@@ -16,6 +16,9 @@ internal class RepositoryLocks private constructor() {
 	 */
 	val operations = Mutex()
 
+	/** Held from reading the config to saving it, or to taking a change back that could not be saved. */
+	val config = Any()
+
 	companion object {
 		/** By the directory of the repository, as it can be open more than once. */
 		private val LOCKS = ConcurrentHashMap<File, RepositoryLocks>()

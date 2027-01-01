@@ -134,7 +134,7 @@ class GitBranches internal constructor(
 				else -> command.setStartPoint(startPoint)
 			}
 		}
-		command.call()
+		repository.withConfigRestored { command.call() }
 	}
 
 	private fun remoteRefOf(name: String) = Constants.R_REMOTES + name.removePrefix(Constants.R_REMOTES)
@@ -252,11 +252,13 @@ class GitBranches internal constructor(
 		newName: String,
 	) {
 		io {
-			git
-				.branchRename()
-				.setOldName(Constants.R_HEADS + oldName)
-				.setNewName(newName)
-				.call()
+			repository.withConfigRestored {
+				git
+					.branchRename()
+					.setOldName(Constants.R_HEADS + oldName)
+					.setNewName(newName)
+					.call()
+			}
 		}
 	}
 
@@ -280,11 +282,13 @@ class GitBranches internal constructor(
 	}
 
 	private fun deleteBranch(name: String) {
-		git
-			.branchDelete()
-			.setBranchNames(Constants.R_HEADS + name)
-			.setForce(true)
-			.call()
+		repository.withConfigRestored {
+			git
+				.branchDelete()
+				.setBranchNames(Constants.R_HEADS + name)
+				.setForce(true)
+				.call()
+		}
 	}
 
 	/** Makes a local branch track [upstream], as `origin/main`, or nothing if it is null. */
@@ -293,17 +297,16 @@ class GitBranches internal constructor(
 		upstream: String?,
 	) {
 		io {
-			val config = repository.config
-			config.load()
-			if (upstream == null) {
-				config.unset(ConfigConstants.CONFIG_BRANCH_SECTION, name, ConfigConstants.CONFIG_KEY_REMOTE)
-				config.unset(ConfigConstants.CONFIG_BRANCH_SECTION, name, ConfigConstants.CONFIG_KEY_MERGE)
-			} else {
-				val fullName = Constants.R_REMOTES + upstream
-				val remote = repository.getRemoteName(fullName) ?: upstream.substringBefore('/')
-				config.track(name, remote, upstream.removePrefix("$remote/"))
+			repository.changeConfig {
+				if (upstream == null) {
+					unset(ConfigConstants.CONFIG_BRANCH_SECTION, name, ConfigConstants.CONFIG_KEY_REMOTE)
+					unset(ConfigConstants.CONFIG_BRANCH_SECTION, name, ConfigConstants.CONFIG_KEY_MERGE)
+				} else {
+					val fullName = Constants.R_REMOTES + upstream
+					val remote = repository.getRemoteName(fullName) ?: upstream.substringBefore('/')
+					track(name, remote, upstream.removePrefix("$remote/"))
+				}
 			}
-			config.save()
 		}
 	}
 

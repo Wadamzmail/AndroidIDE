@@ -60,7 +60,7 @@ abstract class GitComponent internal constructor(
 	/** What is staged after a squashed merge was taken back is not of it, and nothing waits for a pick that was. */
 	internal fun forgetEnded() {
 		sequence.forgetEnded()
-		if (squashing.isKnown && operationState() == GitOperationState.NONE) squashing.clear()
+		if (squashing.isKnown && operationState() == GitOperationState.NONE) squashing.clear() else squashing.keepLive()
 	}
 
 	protected val rootDir: File

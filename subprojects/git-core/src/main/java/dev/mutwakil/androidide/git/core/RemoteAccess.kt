@@ -15,6 +15,9 @@ import java.net.InetAddress
 import java.net.Proxy
 import java.net.URL
 
+/** A URL to show. A token can be in place of the user. */
+internal fun withoutUser(url: URIish): String = url.setUser(null).setPass(null).toString()
+
 /** Where a user name and a token can go. */
 internal data class Origin(
 	val scheme: String,
@@ -79,12 +82,14 @@ internal class RemoteAccess(
 	}
 
 	/** What to tell instead of that a sign-in is needed, if one does not help. */
-	fun refusalOf(): GitException? = refusal ?: if (origin != null && !origin.isPrivate) GitException.NotEncrypted(uri.toString()) else null
+	fun refusalOf(): GitException? = refusal ?: if (origin != null && !origin.isPrivate) notEncrypted() else null
+
+	private fun notEncrypted() = GitException.NotEncrypted(uri?.let(::withoutUser).orEmpty())
 
 	private fun refusalFor(asking: Origin?): GitException? =
 		when {
 			asking == null || asking != origin -> GitException.OtherHost(remote)
-			!asking.isPrivate -> GitException.NotEncrypted(uri.toString())
+			!asking.isPrivate -> notEncrypted()
 			else -> null
 		}
 
