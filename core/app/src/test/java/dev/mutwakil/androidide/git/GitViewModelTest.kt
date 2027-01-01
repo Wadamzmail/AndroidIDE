@@ -565,6 +565,46 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `patches that no screen takes do not hold up the next operations`() {
+		commit("first", "a" to "1")
+		repeat(70) { viewModel.createPatch("$it", GitVersion.Empty, GitVersion.Commit("HEAD")) }
+		waitForAll()
+		viewModel.createTag("v1", "HEAD", "")
+		waitUntil { viewModel.state.value.tags.size == 1 }
+	}
+
+	@Test
+	fun `the details of another commit are not shown for the selected one`() {
+		commit("first", "a" to "1")
+		commit("second", "b" to "1")
+		viewModel.setLogQuery(LogQuery(refs = listOf("HEAD")))
+		waitUntil { viewModel.logState.value.entries.size == 2 }
+		val (second, first) = viewModel.logState.value.entries.map { it.commit }
+		viewModel.selectCommit(second)
+		waitUntil { viewModel.logState.value.details?.commit == second }
+
+		viewModel.selectCommit(first)
+		assertThat(viewModel.logState.value.details?.commit).isNotEqualTo(second)
+		waitUntil { viewModel.logState.value.details?.commit == first }
+		viewModel.selectCommit(first)
+		assertThat(viewModel.logState.value.details?.commit).isEqualTo(first)
+	}
+
+	@Test
+	fun `an undo only takes back the commit on the branch that was shown`() {
+		commit("first", "a" to "1")
+		commit("second", "a" to "22")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.branches.size == 2 }
+		val second = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+
+		viewModel.checkout("other")
+		viewModel.undoCommit(second)
+		dialog<GitDialog.Failure>()
+		assertThat(runBlocking { viewModel.query { history.commit("HEAD").hash }.getOrThrow() }).isEqualTo(second.hash)
+	}
+
+	@Test
 	fun `a reset only moves the branch that was shown`() {
 		commit("first", "a" to "1")
 		val first = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }

@@ -25,6 +25,7 @@ import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitBranch
 import dev.mutwakil.androidide.git.core.models.GitCommit
+import dev.mutwakil.androidide.git.core.models.GitHead
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitProgress
 import dev.mutwakil.androidide.git.core.models.GitResult
@@ -377,7 +378,8 @@ class GitViewModel(
 					commit.hash in log.selection -> log.selection - commit.hash
 					else -> log.selection + commit.hash
 				}
-			log.copy(selection = selection)
+			// Not those of another commit until its own are read
+			log.copy(selection = selection, details = log.details?.takeIf { it.commit.hash == selection.singleOrNull() })
 		}
 		loadDetails()
 	}
@@ -452,6 +454,7 @@ class GitViewModel(
 			is GitException.NothingToCommit -> UiText(R.string.git_error_nothing_to_commit)
 			is GitException.UnresolvedConflicts -> UiText(R.string.git_error_unresolved_conflicts, error.paths.joinToString("\n"))
 			is GitException.CannotEditHistory -> UiText(R.string.git_error_cannot_edit_history, error.hash.take(8))
+			is GitException.HeadChanged -> UiText(R.string.git_error_reset_outdated)
 			is GitException.HistoryMoved -> UiText(R.string.git_error_history_moved)
 			is GitException.NoRemote -> UiText(R.string.git_error_no_remote)
 			is GitException.SignatureWanted -> UiText(R.string.git_error_signature_wanted)
@@ -1042,8 +1045,9 @@ class GitViewModel(
 			open(GitDialog.Failure(title, UiText(R.string.git_error_cannot_edit_history, commit.shortHash)))
 			return
 		}
+		val expected = GitHead(_state.value.branch?.fullName, commit.hash)
 		run(title, "git reset --soft HEAD~1") {
-			integration.reset(parent, ResetMode.SOFT, from = commit.hash)
+			integration.reset(parent, ResetMode.SOFT, expected)
 			if (isOpen()) _draft.update { if (it.message.isBlank()) it.copy(message = commit.message) else it }
 			tell(R.string.git_commit_undone, commit.subject)
 		}
@@ -1069,14 +1073,8 @@ class GitViewModel(
 		mode: ResetMode,
 	) {
 		val commit = dialog.commit
-		val title = UiText(R.string.git_reset)
-		run(title, "git reset --${mode.name.lowercase()} ${commit.shortHash}", changesFiles = mode == ResetMode.HARD) {
-			val head = if (dialog.head == null) null else history.commit("HEAD").hash
-			if (branches.current()?.fullName != dialog.branch?.fullName || head != dialog.head) {
-				open(GitDialog.Failure(title, UiText(R.string.git_error_reset_outdated)))
-				return@run
-			}
-			integration.reset(commit.hash, mode, from = dialog.head)
+		run(UiText(R.string.git_reset), "git reset --${mode.name.lowercase()} ${commit.shortHash}", changesFiles = mode == ResetMode.HARD) {
+			integration.reset(commit.hash, mode, GitHead(dialog.branch?.fullName, dialog.head))
 			tell(R.string.git_reset_done, commit.shortHash)
 		}
 	}
@@ -1265,7 +1263,9 @@ class GitViewModel(
 		paths: List<String> = emptyList(),
 	) {
 		run(UiText(R.string.git_create_patch), "git diff > $name.patch", readsFiles = GitVersion.WorkTree in listOf(from, to)) {
-			_events.send(GitEvent.SharePatch("$name.patch", history.patch(from, to, paths)))
+			val patch = GitEvent.SharePatch("$name.patch", history.patch(from, to, paths))
+			// It waits for a screen that takes it, and the next operations do not
+			viewModelScope.launch { _events.send(patch) }
 		}
 	}
 
