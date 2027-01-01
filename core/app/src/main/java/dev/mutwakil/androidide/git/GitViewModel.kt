@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.eclipse.jgit.lib.Constants
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -127,8 +128,17 @@ class GitViewModel(
 	val task = runner.running
 	val console = runner.console
 
-	/** Writes what is only in the editor yet to the disk. Returns whether all of it is there. */
+	/**
+	 * Writes what is only in the editor yet to the disk. Returns whether all of it is there. As long as there is a
+	 * project, nothing that needs the files is done without this. What goes on after that has none to save.
+	 */
+	@Volatile
 	var saveFiles: (suspend () -> Boolean)? = null
+
+	@Volatile
+	private var isClosed = false
+
+	private suspend fun areFilesSaved(): Boolean = saveFiles?.invoke() ?: isClosed
 
 	@Volatile
 	private var repository: GitRepository? = null
@@ -152,6 +162,7 @@ class GitViewModel(
 	override fun onCleared() {
 		super.onCleared()
 		EventBus.getDefault().unregister(this)
+		isClosed = true
 		saveFiles = null
 		closeRepository()
 	}
@@ -311,10 +322,18 @@ class GitViewModel(
 			false
 		}
 
-	/** Reads something for a dialog. The caller shows the failure. */
-	suspend fun <T> query(block: suspend GitRepository.() -> T): Result<T> {
+	/**
+	 * Reads something for a dialog. The caller shows the failure.
+	 *
+	 * @param readsFiles Whether open files are to be saved before, as it reads them from the disk.
+	 */
+	suspend fun <T> query(
+		readsFiles: Boolean = false,
+		block: suspend GitRepository.() -> T,
+	): Result<T> {
 		val repo = repository ?: return Result.failure(IllegalStateException("No repository"))
 		return try {
+			if (readsFiles && !areFilesSaved()) throw FilesNotSaved()
 			Result.success(repo.block())
 		} catch (e: CancellationException) {
 			throw e
@@ -323,6 +342,8 @@ class GitViewModel(
 			Result.failure(e)
 		}
 	}
+
+	private class FilesNotSaved : Exception("Open files could not be saved")
 
 	fun fileOf(path: String): File? = repository?.let { File(it.rootDir, path) }
 
@@ -492,6 +513,7 @@ class GitViewModel(
 			is GitException.UnresolvedConflicts -> UiText(R.string.git_error_unresolved_conflicts, error.paths.joinToString("\n"))
 			is GitException.CannotEditHistory -> UiText(R.string.git_error_cannot_edit_history, error.hash.take(8))
 			is GitException.HeadChanged -> UiText(R.string.git_error_reset_outdated)
+			is FilesNotSaved -> UiText(R.string.git_error_files_not_saved)
 			is GitException.FileChanged -> UiText(R.string.git_error_file_changed, error.path)
 			is GitException.HistoryMoved -> UiText(R.string.git_error_history_moved)
 			is GitException.NoRemote -> UiText(R.string.git_error_no_remote)
@@ -536,7 +558,7 @@ class GitViewModel(
 		dialog.loading =
 			viewModelScope.launch {
 				val diff =
-					query {
+					query(readsFiles = GitVersion.WorkTree in listOf(request.from, request.to)) {
 						history.diff(
 							path = change.path,
 							from = if (change.type == ChangeType.ADDED || change.type == ChangeType.UNTRACKED) GitVersion.Empty else request.from,
@@ -580,7 +602,7 @@ class GitViewModel(
 		dialog.state.value = MergeState()
 		viewModelScope.launch {
 			val text =
-				query {
+				query(readsFiles = true) {
 					val bytes = workTree.content(dialog.path)
 					// Text in another encoding would be broken when it is written again
 					bytes?.decodeToString()?.takeIf { it.encodeToByteArray().contentEquals(bytes) }
@@ -641,7 +663,7 @@ class GitViewModel(
 	): Job? {
 		val repo = repository ?: return null
 		return runner.launch(title, command, isCancellable) { onProgress ->
-			if (readsFiles && saveFiles?.invoke() == false) {
+			if (readsFiles && !areFilesSaved()) {
 				open(GitDialog.Failure(title, UiText(R.string.git_error_files_not_saved)))
 				return@launch
 			}
@@ -1043,7 +1065,7 @@ class GitViewModel(
 		val force = if (mode == CheckoutMode.FORCE) "--force " else ""
 		run(title, "git checkout $force$name", changesFiles = true) {
 			val result = branches.checkout(name, mode)
-			val label = branches.current()?.name ?: name
+			val label = branches.current()?.name ?: name.removePrefix(Constants.R_TAGS)
 			report(title, result, UiText(R.string.git_checked_out, label), mode) { checkout(name, it) }
 		}
 	}
@@ -1147,14 +1169,14 @@ class GitViewModel(
 			)
 		runOnBranch(title, (listOf("git merge") + flags + source).joinToString(" ")) {
 			val into = branches.current()?.name ?: "HEAD"
-			report(title, integration.merge(source, options), UiText(R.string.git_merge_success, source, into))
+			report(title, integration.merge(source, options), UiText(R.string.git_merge_success, source.removePrefix(Constants.R_TAGS), into))
 		}
 	}
 
 	fun rebase(onto: String) {
 		val title = UiText(R.string.git_rebase)
 		runOnBranch(title, "git rebase $onto") {
-			report(title, integration.rebase(onto), UiText(R.string.git_rebased, branches.current()?.name ?: "HEAD", onto))
+			report(title, integration.rebase(onto), UiText(R.string.git_rebased, branches.current()?.name ?: "HEAD", onto.removePrefix(Constants.R_TAGS)))
 		}
 	}
 

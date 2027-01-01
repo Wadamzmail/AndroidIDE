@@ -568,22 +568,22 @@ open class EditorHandlerActivity :
 	 * false). A clean buffer may still have undo history after [IDEEditor.markUnmodified] / save; we
 	 * reload anyway so external edits are not ignored. Never replaces buffers with unsaved edits.
 	 *
-	 * @param force If true, reloads even if the buffer is modified or the timestamp hasn't changed.
+	 * @param ignoreTimes Also reloads files whose timestamp is not newer, as after an operation of git.
 	 */
-	fun checkForExternalFileChanges(force: Boolean = false) {
+	fun checkForExternalFileChanges(ignoreTimes: Boolean = false) {
 		val openFiles = editorViewModel.getOpenedFiles()
-		if (openFiles.isEmpty() || (fileTimestamps.isEmpty() && !force)) return
+		if (openFiles.isEmpty() || (fileTimestamps.isEmpty() && !ignoreTimes)) return
 
 		lifecycleScope.launch(Dispatchers.IO) {
 			openFiles.forEach { file ->
 				val lastKnownTimestamp = fileTimestamps[file.absolutePath] ?: 0L
 				val currentTimestamp = file.lastModified()
 
-				if (currentTimestamp > lastKnownTimestamp || force) {
+				if (currentTimestamp > lastKnownTimestamp || ignoreTimes) {
 					val newContent = runCatching { file.readText() }.getOrNull() ?: return@forEach
 					withContext(Dispatchers.Main) {
 						val editorView = getEditorForFile(file) ?: return@withContext
-						if (editorView.isModified && !force) return@withContext
+						if (editorView.isModified) return@withContext
 						val ideEditor = editorView.editor ?: return@withContext
 
 						// Setting the same text again would lose the cursor and the undo history

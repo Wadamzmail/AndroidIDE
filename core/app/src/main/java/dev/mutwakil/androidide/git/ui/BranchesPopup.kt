@@ -33,6 +33,7 @@ import dev.mutwakil.androidide.git.core.models.GitRefKind
 import dev.mutwakil.androidide.git.core.models.GitTag
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.PullRequest
+import org.eclipse.jgit.lib.Constants
 
 /** The branches and tags with what can be done with them, as behind the branch name in Android Studio. */
 @Composable
@@ -263,8 +264,8 @@ private fun TagRow(
 		Menu(menu, { menu = false }) {
 			listOf(
 				MenuItem.Header(tag.name),
-				MenuItem.Action(resources.getString(R.string.git_checkout), enabled = isIdle) { leave { viewModel.checkout(tag.name) } },
-				MenuItem.Action(resources.getString(R.string.git_merge_into_current), GitIcons.Merge, isIdle) { leave { viewModel.merge(tag.name) } },
+				MenuItem.Action(resources.getString(R.string.git_checkout), enabled = isIdle) { leave { viewModel.checkout(Constants.R_TAGS + tag.name) } },
+				MenuItem.Action(resources.getString(R.string.git_merge_into_current), GitIcons.Merge, isIdle) { leave { viewModel.merge(Constants.R_TAGS + tag.name) } },
 				MenuItem.Action(resources.getString(R.string.git_push_tag), GitIcons.Push) { leave { viewModel.pushTag(tag.name) } },
 				MenuItem.Action(resources.getString(R.string.git_delete_dots), GitIcons.Delete) { leave { viewModel.deleteTag(tag.name) } },
 			)

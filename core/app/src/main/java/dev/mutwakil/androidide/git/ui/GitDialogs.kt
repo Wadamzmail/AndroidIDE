@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,7 +28,6 @@ import dev.mutwakil.androidide.git.GitDialog
 import dev.mutwakil.androidide.git.GitUiState
 import dev.mutwakil.androidide.git.GitViewModel
 import dev.mutwakil.androidide.git.core.GitCredentials
-import dev.mutwakil.androidide.git.core.models.GitCommit
 import dev.mutwakil.androidide.git.core.models.GitRemote
 import dev.mutwakil.androidide.git.core.models.MergeOptions
 import dev.mutwakil.androidide.git.core.models.MergeOptions.FastForward
@@ -59,7 +57,7 @@ fun GitDialogContent(
 		GitDialog.CheckoutRevision -> {
 			ChooserDialog(
 				title = stringResource(R.string.git_checkout_revision),
-				values = { state.branches.filterNot { it.isCurrent }.map { it.name } + state.tags.map { it.name } },
+				values = { state.otherRefs },
 				onDismiss = close,
 				allowsOther = true,
 				placeholder = stringResource(R.string.git_revision_hint),
@@ -71,7 +69,7 @@ fun GitDialogContent(
 		is GitDialog.Rebase -> {
 			ChooserDialog(
 				title = stringResource(R.string.git_rebase_onto, state.headLabel),
-				values = { state.branches.filterNot { it.isCurrent }.map { it.name } + state.tags.map { it.name } },
+				values = { state.otherRefs },
 				onDismiss = close,
 				allowsOther = true,
 				placeholder = stringResource(R.string.git_revision_hint),
@@ -270,7 +268,7 @@ private fun MergeDialog(
 	state: GitUiState,
 	onDismiss: () -> Unit,
 ) {
-	val sources = remember(state.branches, state.tags) { state.branches.filterNot { it.isCurrent }.map { it.name } + state.tags.map { it.name } }
+	val sources = remember(state.branches, state.tags) { state.otherRefs }
 	var source by rememberSaveable { mutableStateOf(sources.firstOrNull().orEmpty()) }
 	var fastForward by rememberSaveable { mutableStateOf(FastForward.ALLOWED) }
 	var squash by rememberSaveable { mutableStateOf(false) }
@@ -365,14 +363,6 @@ private fun PushDialog(
 	var force by rememberSaveable { mutableStateOf(false) }
 	var tags by rememberSaveable { mutableStateOf(false) }
 	val isNew = state.branches.none { it.isRemote && it.remoteName == remote && it.localName == target }
-	val commits by produceState<List<GitCommit>?>(null, remote, target, isNew, state.head) {
-		value =
-			viewModel
-				.query {
-					val from = if (isNew) null else "${Constants.R_REMOTES}$remote/$target"
-					history.commitsBetween(from, dialog.upTo?.hash ?: (Constants.R_HEADS + dialog.branch))
-				}.getOrDefault(emptyList())
-	}
 
 	GitDialogFrame(
 		title = stringResource(R.string.git_push_commits),
@@ -397,14 +387,21 @@ private fun PushDialog(
 			TextInput(target, { target = it.replace(' ', '-') }, Modifier.weight(1.4f))
 		}
 		if (isNew) Label(stringResource(R.string.git_new_remote_branch), style = GitTheme.small, color = GitTheme.colors.added)
-		val shown = commits
-		when {
-			shown == null -> ProgressBar(null, Modifier.fillMaxWidth())
-
-			shown.isEmpty() -> Label(stringResource(R.string.git_no_commits_to_push), style = GitTheme.small)
-
-			else -> LazyColumn(Modifier.heightIn(max = 220.dp)) {
-				items(shown, key = { it.hash }) { commit ->
+		Loaded(
+			key = listOf(remote, target, isNew, state.head),
+			viewModel = viewModel,
+			isScreen = false,
+			load = {
+				val from = if (isNew) null else "${Constants.R_REMOTES}$remote/$target"
+				history.commitsBetween(from, dialog.upTo?.hash ?: (Constants.R_HEADS + dialog.branch))
+			},
+		) { commits ->
+			if (commits.isEmpty()) {
+				Label(stringResource(R.string.git_no_commits_to_push), style = GitTheme.small)
+				return@Loaded
+			}
+			LazyColumn(Modifier.heightIn(max = 220.dp)) {
+				items(commits, key = { it.hash }) { commit ->
 					Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
 						Icon(GitIcons.Commit)
 						Label(commit.subject, Modifier.weight(1f).padding(horizontal = 8.dp))
@@ -650,8 +647,8 @@ private fun ApplyPatchDialog(
 		confirm = stringResource(R.string.git_apply),
 		onConfirm = {
 			onDismiss()
-			// A binary patch ends with an empty line
-			viewModel.applyPatch(patch.trimEnd() + if ("\nGIT binary patch" in patch) "\n\n" else "\n")
+			// Spaces at the end are of the last line. A binary patch ends with an empty line
+			viewModel.applyPatch(patch.trimEnd('\n', '\r') + if ("\nGIT binary patch" in patch) "\n\n" else "\n")
 		},
 		canConfirm = patch.isNotBlank(),
 	) {

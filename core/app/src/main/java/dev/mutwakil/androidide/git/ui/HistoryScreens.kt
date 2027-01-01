@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,20 +52,45 @@ import dev.mutwakil.androidide.git.core.models.RebaseStep
 import java.text.DateFormat
 import java.util.Date
 
-/** Shows what [load] gives, or that it is still at work, or why it failed. */
+/**
+ * Shows what [load] gives, or that it is still at work, or why it failed, with a button to try again.
+ *
+ * @param isScreen Whether it has a whole screen, and not a part of a list or of a dialog.
+ * @param readsFiles See [GitViewModel.query].
+ */
 @Composable
-private fun <T : Any> Loaded(
+internal fun <T : Any> Loaded(
 	key: Any,
 	viewModel: GitViewModel,
 	load: suspend GitRepository.() -> T,
+	isScreen: Boolean = true,
+	readsFiles: Boolean = false,
 	content: @Composable (T) -> Unit,
 ) {
-	val result by produceState<Result<T>?>(null, key) { value = viewModel.query(load) }
+	var attempt by remember { mutableIntStateOf(0) }
+	val result by produceState<Result<T>?>(null, key, attempt) { value = viewModel.query(readsFiles, load) }
 	val shown = result
+	val error = shown?.exceptionOrNull()
 	when {
-		shown == null -> ProgressBar(null, Modifier.fillMaxWidth())
-		shown.isFailure -> CenteredText(viewModel.describe(shown.exceptionOrNull()!!).get(LocalContext.current), Modifier.fillMaxSize())
-		else -> content(shown.getOrThrow())
+		shown == null -> {
+			ProgressBar(null, Modifier.fillMaxWidth())
+		}
+
+		error == null -> {
+			content(shown.getOrThrow())
+		}
+
+		else -> {
+			val message = viewModel.describe(error).get(LocalContext.current)
+			if (isScreen) {
+				CenteredText(message, Modifier.fillMaxSize()) { GitButton(stringResource(R.string.retry)) { attempt++ } }
+			} else {
+				Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+					Text(message, style = GitTheme.small, color = GitTheme.colors.error)
+					Link(stringResource(R.string.retry)) { attempt++ }
+				}
+			}
+		}
 	}
 }
 
@@ -136,7 +162,7 @@ fun BlameScreen(
 ) {
 	GitScreen(stringResource(R.string.git_annotate) + ": " + path.substringAfterLast('/'), onDismiss) {
 		var chosen by remember { mutableStateOf<BlameLine?>(null) }
-		Loaded(path, viewModel, { history.blame(path) }) { lines ->
+		Loaded(path, viewModel, { history.blame(path) }, readsFiles = true) { lines ->
 			val times = remember(lines) { lines.filter { it.hash != null }.map { it.timestamp }.distinct().sorted() }
 			val colors = GitTheme.colors
 			val dates = remember { DateFormat.getDateInstance(DateFormat.SHORT) }
@@ -184,7 +210,7 @@ fun CompareScreen(
 ) {
 	val title = dialog.title.get(LocalContext.current)
 	GitScreen(title, onDismiss) {
-		Loaded(dialog, viewModel, { history.changes(dialog.from, dialog.to) }) { changes ->
+		Loaded(dialog, viewModel, { history.changes(dialog.from, dialog.to) }, readsFiles = GitVersion.WorkTree in listOf(dialog.from, dialog.to)) { changes ->
 			if (changes.isEmpty()) {
 				CenteredText(stringResource(R.string.git_same_contents), Modifier.fillMaxSize())
 				return@Loaded

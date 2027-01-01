@@ -60,6 +60,8 @@ import dev.mutwakil.androidide.git.GitViewModel
 import dev.mutwakil.androidide.git.LogUiState
 import dev.mutwakil.androidide.git.UiText
 import dev.mutwakil.androidide.git.core.graph.GraphRow
+import dev.mutwakil.androidide.git.core.models.ChangeType
+import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitCommit
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitRef
@@ -68,6 +70,7 @@ import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.LogEntry
 import dev.mutwakil.androidide.git.core.models.LogQuery
 import kotlinx.coroutines.delay
+import org.eclipse.jgit.lib.Constants
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
@@ -435,9 +438,9 @@ private fun CommittedFileRow(
 			listOf(
 				MenuItem.Action(resources.getString(R.string.git_show_diff), GitIcons.Diff, onClick = onShowDiff),
 				MenuItem.Action(resources.getString(R.string.git_compare_with_local)) {
-					viewModel.open(
-						GitDialog.Diff(DiffRequest(path, listOf(row.change), 0, GitVersion.Commit(commit.hash), GitVersion.WorkTree)),
-					)
+					// Not the change that the commit made, which can have added the file or given it another name
+					val change = FileChange(path, ChangeType.MODIFIED)
+					viewModel.open(GitDialog.Diff(DiffRequest(path, listOf(change), 0, GitVersion.Commit(commit.hash), GitVersion.WorkTree)))
 				},
 				MenuItem.Action(resources.getString(R.string.git_jump_to_source), GitIcons.Edit) {
 					viewModel.fileOf(path)?.let(host::openFile)
@@ -485,7 +488,8 @@ private class LogActions(
 				.orEmpty()
 				.filter { it.kind != GitRefKind.HEAD && it.name != branch }
 				.forEach { ref ->
-					add(MenuItem.Action("${string(R.string.git_checkout)} '${ref.name}'", enabled = isIdle) { viewModel.checkout(ref.name) })
+					val name = if (ref.kind == GitRefKind.TAG) Constants.R_TAGS + ref.name else ref.name
+					add(MenuItem.Action("${string(R.string.git_checkout)} '${ref.name}'", enabled = isIdle) { viewModel.checkout(name) })
 				}
 			add(MenuItem.Action(string(R.string.git_checkout_this_revision), enabled = isIdle && !isHead) { viewModel.checkout(commit.hash) })
 			add(

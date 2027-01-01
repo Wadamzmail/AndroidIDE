@@ -111,7 +111,7 @@ class GitViewModelTest {
 					)
 				}
 			}
-		return ViewModelProvider(store, factory)[GitViewModel::class.java]
+		return ViewModelProvider(store, factory)[GitViewModel::class.java].also { it.saveFiles = { true } }
 	}
 
 	/** Ends the view model as closing the editor does, with all that runs in its scope. */
@@ -1006,7 +1006,7 @@ class GitViewModelTest {
 		waitUntil { viewModel.state.value.status.conflicted.size == 1 }
 
 		// The line ends are those on disk, also if git commits others
-		viewModel.saveFiles = null
+		viewModel.saveFiles = { true }
 		write(".git/info/attributes", "a text eol=crlf\n")
 		write("a", conflicted.replace("\n", "\r\n"))
 		viewModel.loadConflicts(editor)
@@ -1092,7 +1092,7 @@ class GitViewModelTest {
 		assertThat(viewModel.dialogs.value).containsExactly(editor)
 
 		// Another branch with the same commits
-		viewModel.saveFiles = null
+		viewModel.saveFiles = { true }
 		Git.open(dir).use { it.checkout().setCreateBranch(true).setName("other").call() }
 		viewModel.rebaseInteractively(editor)
 		dialog<GitDialog.Failure>()
@@ -1128,5 +1128,86 @@ class GitViewModelTest {
 		viewModel.rebaseInteractively(editor)
 		waitUntil { viewModel.dialogs.value.isEmpty() }
 		assertThat(File(dir, "b").readText()).isEqualTo("1")
+	}
+
+	@Test
+	fun `files are only taken for saved without an editor if the project is closed`() {
+		commit("first", "a" to "1")
+		viewModel.saveFiles = null
+		viewModel.createBranch("feature", null, checkout = true)
+		dialog<GitDialog.Failure>()
+		assertThat(viewModel.state.value.headLabel).isEqualTo("main")
+
+		// Waits behind another operation until then
+		val gate = CompletableDeferred<Unit>()
+		runner.launch(UiText(0), "first") { gate.await() }
+		viewModel.createBranch("feature", null, checkout = true)
+		viewModel.onCleared()
+		gate.complete(Unit)
+		waitUntil { File(dir, ".git/HEAD").readText().trim() == "ref: refs/heads/feature" }
+	}
+
+	@Test
+	fun `a commit is only made on the branch and the commit that were shown`() {
+		commit("first", "a" to "1")
+		write("a", "changed")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("second")
+
+		viewModel.createBranch("feature", null, checkout = true)
+		viewModel.commit(push = false, watermarkText = null)
+		dialog<GitDialog.Failure>()
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		assertThat(viewModel.draft.value).isEqualTo(CommitDraft("second", setOf("a")))
+
+		viewModel.commit(push = false, watermarkText = null)
+		viewModel.setMessage("amended")
+		viewModel.setAmend(true)
+		viewModel.commit(push = false, watermarkText = null)
+		dialog<GitDialog.Failure>()
+		val log = runBlocking { viewModel.query { history.openLog(LogQuery(refs = listOf("HEAD"))).use { it.next(9) } }.getOrThrow() }
+		assertThat(log.map { it.commit.subject }).containsExactly("second", "first").inOrder()
+	}
+
+	@Test
+	fun `a tag is not taken for the branch of the same name`() {
+		commit("first", "a" to "1")
+		viewModel.createTag("release", "HEAD", "")
+		viewModel.createBranch("work", null, checkout = false)
+		viewModel.createBranch("release", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "release" }
+		commit("second", "b" to "1")
+		viewModel.checkout("work")
+		waitUntil { viewModel.state.value.otherRefs.toSet() == setOf("main", "release", "refs/tags/release") }
+
+		viewModel.merge("refs/tags/release")
+		waitForAll()
+		assertThat(File(dir, "b").exists()).isFalse()
+		viewModel.checkout("refs/tags/release")
+		waitUntil { viewModel.state.value.branch == null }
+		assertThat(File(dir, "b").exists()).isFalse()
+		viewModel.merge("release")
+		waitUntil { File(dir, "b").exists() }
+	}
+
+	@Test
+	fun `open files are saved before they are compared`() {
+		commit("first", "a" to "1\n")
+		viewModel.saveFiles = { write("a", "typed\n").let { true } }
+		val head = GitVersion.Commit("HEAD")
+		fun open(to: GitVersion) =
+			GitDialog.Diff(DiffRequest("", listOf(FileChange("a", ChangeType.MODIFIED)), 0, head, to)).also {
+				viewModel.open(it)
+				waitUntil { it.state.value.diff != null }
+			}
+		open(head)
+		assertThat(File(dir, "a").readText()).isEqualTo("1\n")
+		open(GitVersion.WorkTree)
+		assertThat(File(dir, "a").readText()).isEqualTo("typed\n")
+
+		viewModel.saveFiles = { false }
+		assertThat(open(GitVersion.WorkTree).state.value.diff!!.isFailure).isTrue()
 	}
 }

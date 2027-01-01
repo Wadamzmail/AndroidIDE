@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -37,7 +36,6 @@ import dev.mutwakil.androidide.git.DiffRequest
 import dev.mutwakil.androidide.git.GitDialog
 import dev.mutwakil.androidide.git.GitUiState
 import dev.mutwakil.androidide.git.GitViewModel
-import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitStash
 import dev.mutwakil.androidide.git.core.models.GitVersion
@@ -114,21 +112,19 @@ private fun StashedFiles(
 	viewModel: GitViewModel,
 	stash: GitStash,
 ) {
-	val content by produceState<Pair<GitVersion, List<FileChange>>?>(null, stash.hash) {
-		value = viewModel.query { history.parentOf(stash.hash) to stashes.changes(stash) }.getOrNull()
-	}
-	val (parent, changes) = content ?: return ProgressBar(null, Modifier.fillMaxWidth())
-	Column {
-		for (row in ChangeTree.filesOf(stash.hash, changes, byDirectory = false, emptySet(), depth = 1)) {
-			SelectableRow(
-				RowModifier,
-				onClick = {
-					val index = changes.indexOf(row.change)
-					viewModel.open(GitDialog.Diff(DiffRequest(stash.message, changes, index, parent, GitVersion.Stash(stash.hash))))
-				},
-			) {
-				Spacer(Modifier.width(20.dp))
-				ChangeRowContent(row, showDirectory = true) {}
+	Loaded(stash.hash, viewModel, { history.parentOf(stash.hash) to stashes.changes(stash) }, isScreen = false) { (parent, changes) ->
+		Column {
+			for (row in ChangeTree.filesOf(stash.hash, changes, byDirectory = false, emptySet(), depth = 1)) {
+				SelectableRow(
+					RowModifier,
+					onClick = {
+						val index = changes.indexOf(row.change)
+						viewModel.open(GitDialog.Diff(DiffRequest(stash.message, changes, index, parent, GitVersion.Stash(stash.hash))))
+					},
+				) {
+					Spacer(Modifier.width(20.dp))
+					ChangeRowContent(row, showDirectory = true) {}
+				}
 			}
 		}
 	}

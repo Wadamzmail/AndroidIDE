@@ -20,6 +20,7 @@ import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.RebaseStep
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.eclipse.jgit.lib.Constants
 
 /** What the git tool window knows of the repository of the open project. */
 data class GitUiState(
@@ -53,6 +54,13 @@ data class GitUiState(
 	/** The paths that the next commit has in any case. Git commits what is staged of a merge, a pick or a revert only whole. */
 	val required: Set<String>
 		get() = if (status.state == GitOperationState.NONE) emptySet() else status.staged.mapTo(HashSet()) { it.path }
+
+	/** What the current branch can be merged or rebased with. A tag has its full name if a branch is called the same. */
+	val otherRefs: List<String>
+		get() {
+			val names = branches.mapTo(HashSet()) { it.name }
+			return branches.filterNot { it.isCurrent }.map { it.name } + tags.map { if (it.name in names) Constants.R_TAGS + it.name else it.name }
+		}
 
 	/** The name of the branch, or the commit that is checked out without one. */
 	val headLabel: String

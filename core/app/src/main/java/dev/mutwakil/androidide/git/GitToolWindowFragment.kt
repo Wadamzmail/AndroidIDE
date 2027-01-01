@@ -14,7 +14,10 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.core.content.getSystemService
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -55,31 +58,6 @@ class GitToolWindowFragment :
 	private val bottomSheet: BottomSheetViewModel by activityViewModel()
 	private val credentials: GitCredentialsManager by inject()
 
-	/** Saves the open files of the editor before an operation that can change them. */
-	private val saveFiles: suspend () -> Boolean = {
-		withContext(Dispatchers.Main) {
-			val editor = activity as? IEditorHandler
-			when {
-				editor == null || !editor.hasUnsavedWritableFiles() -> {
-					true
-				}
-
-				else -> {
-					try {
-						// Whether files were written is only known from what is left to be
-						editor.saveAll(notify = false)
-						!editor.hasUnsavedWritableFiles()
-					} catch (e: CancellationException) {
-						throw e
-					} catch (e: Exception) {
-						log.error("Failed to save the open files", e)
-						false
-					}
-				}
-			}
-		}
-	}
-
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
@@ -100,12 +78,9 @@ class GitToolWindowFragment :
 		savedInstanceState: Bundle?,
 	) {
 		super.onViewCreated(view, savedInstanceState)
-		viewModel.saveFiles = saveFiles
+		connect(requireActivity())
 		viewLifecycleOwner.lifecycleScope.launch {
-			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-				launch { viewModel.events.collect(::show) }
-				launch { viewModel.filesChanged.collect { reloadFiles() } }
-			}
+			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.events.collect(::show) }
 		}
 	}
 
@@ -114,9 +89,53 @@ class GitToolWindowFragment :
 		viewModel.refresh()
 	}
 
-	override fun onDestroyView() {
-		if (viewModel.saveFiles === saveFiles) viewModel.saveFiles = null
-		super.onDestroyView()
+	/**
+	 * Lets operations save the open files of [editor], and reads those again that they changed. It is not tied to
+	 * this view, as an operation can go on or wait for another one while the sheet shows something else.
+	 */
+	private fun connect(editor: FragmentActivity) {
+		val viewModel = viewModel
+		if ((viewModel.saveFiles as? OpenFiles)?.editor === editor) return
+		val files = OpenFiles(editor)
+		viewModel.saveFiles = files
+		editor.lifecycleScope.launch {
+			editor.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.filesChanged.collect { files.reload() } }
+		}
+		editor.lifecycle.addObserver(
+			object : DefaultLifecycleObserver {
+				override fun onDestroy(owner: LifecycleOwner) {
+					// The next one saves its own. If there is none, nothing is left to save
+					if (!editor.isFinishing && viewModel.saveFiles === files) viewModel.saveFiles = null
+				}
+			},
+		)
+	}
+
+	/** The files that are open in an [editor]. Invoking it saves them, and returns whether all are on the disk. */
+	private class OpenFiles(
+		val editor: FragmentActivity,
+	) : suspend () -> Boolean {
+		override suspend fun invoke(): Boolean =
+			withContext(Dispatchers.Main) {
+				if (editor.isDestroyed) return@withContext editor.isFinishing
+				val handler = editor as? IEditorHandler ?: return@withContext true
+				if (!handler.hasUnsavedWritableFiles()) return@withContext true
+				try {
+					// Whether files were written is only known from what is left to be
+					handler.saveAll(notify = false)
+					!handler.hasUnsavedWritableFiles()
+				} catch (e: CancellationException) {
+					throw e
+				} catch (e: Exception) {
+					log.error("Failed to save the open files", e)
+					false
+				}
+			}
+
+		fun reload() {
+			(editor as? EditorHandlerActivity)?.checkForExternalFileChanges(ignoreTimes = true)
+			EventBus.getDefault().post(ListProjectFilesRequestEvent())
+		}
 	}
 
 	private suspend fun show(event: GitEvent) {
@@ -142,11 +161,6 @@ class GitToolWindowFragment :
 			log.error("Failed to write the patch", e)
 			flashError(e.message)
 		}
-	}
-
-	private fun reloadFiles() {
-		(activity as? EditorHandlerActivity)?.checkForExternalFileChanges(force = true)
-		EventBus.getDefault().post(ListProjectFilesRequestEvent())
 	}
 
 	override val currentFile: File?
