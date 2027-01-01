@@ -244,11 +244,8 @@ fun RebaseEditor(
 					step = step,
 					isFirst = index == 0,
 					isLast = index == plan.steps.lastIndex,
-					onAction = {
-						dialog.plan.value = plan.withAction(index, it)
-						if (it == RebaseAction.REWORD || it == RebaseAction.SQUASH) dialog.editing.value = index
-					},
-					onMove = { dialog.plan.value = plan.move(index, index + it) },
+					onAction = { viewModel.setRebaseAction(dialog, index, it) },
+					onMove = { viewModel.moveRebaseStep(dialog, index, index + it) },
 				)
 			}
 		}
@@ -258,11 +255,8 @@ fun RebaseEditor(
 		MessageDialog(
 			title = stringResource(R.string.git_edit_commit_message),
 			message = step.message ?: plan.defaultMessage(index),
-			onDismiss = { dialog.editing.value = null },
-		) {
-			dialog.plan.value = plan.withMessage(index, it)
-			dialog.editing.value = null
-		}
+			onDismiss = { viewModel.setRebaseMessage(dialog, null) },
+		) { viewModel.setRebaseMessage(dialog, it) }
 	}
 }
 

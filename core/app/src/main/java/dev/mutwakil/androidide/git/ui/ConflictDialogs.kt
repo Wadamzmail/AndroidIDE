@@ -34,7 +34,6 @@ import dev.mutwakil.androidide.git.GitViewModel
 import dev.mutwakil.androidide.git.core.ConflictFile
 import dev.mutwakil.androidide.git.core.GitWorkTree.ConflictSide
 import dev.mutwakil.androidide.git.core.models.GitOperationState
-import kotlinx.coroutines.flow.update
 
 /**
  * The side of a conflict that has the changes of the user. A rebase puts them on top of the other branch, so
@@ -162,7 +161,7 @@ fun MergeEditor(
 
 					is ConflictFile.Conflict -> {
 						val number = file.parts.take(index).count { it is ConflictFile.Conflict }
-						ConflictRow(part, yours, choices[number]) { sides -> dialog.state.update { it.copy(choices = it.choices + (number to sides)) } }
+						ConflictRow(part, yours, choices[number]) { viewModel.chooseSides(dialog, number, it) }
 					}
 				}
 			}

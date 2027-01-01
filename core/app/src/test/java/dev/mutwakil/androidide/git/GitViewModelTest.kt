@@ -989,7 +989,7 @@ class GitViewModelTest {
 		viewModel.loadConflicts(editor)
 		waitUntil { editor.state.value.conflicts.size == 1 }
 		assertThat(editor.state.value.isResolved).isFalse()
-		editor.state.update { it.copy(choices = mapOf(0 to listOf(ConflictSide.THEIRS, ConflictSide.OURS))) }
+		viewModel.chooseSides(editor, 0, listOf(ConflictSide.THEIRS, ConflictSide.OURS))
 
 		viewModel.saveFiles = { false }
 		viewModel.resolve(editor)
@@ -1007,7 +1007,7 @@ class GitViewModelTest {
 		waitUntil { viewModel.state.value.status.conflicted.size == 1 }
 
 		viewModel.saveFiles = null
-		editor.state.update { it.copy(choices = mapOf(0 to listOf(ConflictSide.THEIRS, ConflictSide.OURS))) }
+		viewModel.chooseSides(editor, 0, listOf(ConflictSide.THEIRS, ConflictSide.OURS))
 		viewModel.resolve(editor)
 		waitUntil { viewModel.dialogs.value.isEmpty() }
 		assertThat(File(dir, "a").readText()).isEqualTo("theirs\nours!\nnew\n")
@@ -1057,7 +1057,13 @@ class GitViewModelTest {
 		viewModel.openRebaseEditor(runBlocking { viewModel.query { history.commit("HEAD~1") }.getOrThrow() })
 		waitUntil { viewModel.dialogs.value.isNotEmpty() }
 		val editor = viewModel.dialogs.value.single() as GitDialog.RebaseEditor
-		editor.plan.update { it.move(1, 0) }
+		viewModel.moveRebaseStep(editor, 1, 0)
+		viewModel.setRebaseAction(editor, 0, RebaseAction.REWORD)
+		assertThat(editor.editing.value).isEqualTo(0)
+		viewModel.setRebaseMessage(editor, "typed")
+		assertThat(editor.editing.value).isNull()
+		assertThat(editor.plan.value.steps.map { it.commit.subject to it.message }).containsExactly("third" to "typed", "second" to null).inOrder()
+		viewModel.setRebaseAction(editor, 0, RebaseAction.PICK)
 
 		viewModel.saveFiles = { false }
 		viewModel.rebaseInteractively(editor)
@@ -1091,7 +1097,7 @@ class GitViewModelTest {
 		viewModel.openRebaseEditor(runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() })
 		waitUntil { viewModel.dialogs.value.isNotEmpty() }
 		val editor = viewModel.dialogs.value.single() as GitDialog.RebaseEditor
-		editor.plan.update { it.withAction(0, RebaseAction.DROP) }
+		viewModel.setRebaseAction(editor, 0, RebaseAction.DROP)
 
 		viewModel.rebaseInteractively(editor)
 		assertThat(dialog<GitDialog.LocalChanges>().paths).containsExactly("b")

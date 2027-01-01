@@ -590,6 +590,39 @@ class GitViewModel(
 		}
 	}
 
+	/** Keeps these [sides] of a conflict, in this order. */
+	fun chooseSides(
+		editor: GitDialog.MergeEditor,
+		conflict: Int,
+		sides: List<ConflictSide>,
+	) = editor.state.update { it.copy(choices = it.choices + (conflict to sides)) }
+
+	/** Changes what is done with a commit in a planned rebase, and asks for the message that it needs. */
+	fun setRebaseAction(
+		editor: GitDialog.RebaseEditor,
+		index: Int,
+		action: RebaseAction,
+	) {
+		editor.plan.update { it.withAction(index, action) }
+		if (action == RebaseAction.REWORD || action == RebaseAction.SQUASH) editor.editing.value = index
+	}
+
+	fun moveRebaseStep(
+		editor: GitDialog.RebaseEditor,
+		from: Int,
+		to: Int,
+	) = editor.plan.update { it.move(from, to) }
+
+	/** Ends the editing of a message, and takes it if it is not null. */
+	fun setRebaseMessage(
+		editor: GitDialog.RebaseEditor,
+		message: String?,
+	) {
+		val index = editor.editing.value ?: return
+		if (message != null) editor.plan.update { it.withMessage(index, message) }
+		editor.editing.value = null
+	}
+
 	// Running operations
 
 	/**
