@@ -472,13 +472,15 @@ class JGitRepository(
 				pullCommand.setProgressMonitor(progressMonitor)
 			}
 
-			pullCommand.call()
+			stashes.alone { pullCommand.call() }
 		}
 
 	override suspend fun merge(branchName: String): MergeResult =
 		withContext(Dispatchers.IO) {
-			val branchRef = repository.findRef(branchName) ?: throw IllegalArgumentException("Branch $branchName not found")
-			git.merge().include(branchRef).call()
+			stashes.alone {
+				val branchRef = repository.findRef(branchName) ?: throw IllegalArgumentException("Branch $branchName not found")
+				git.merge().include(branchRef).call()
+			}
 		}
 
 	override suspend fun abortMerge(): Unit =
@@ -514,7 +516,8 @@ class JGitRepository(
 				configureExistingBranchCheckout(command, branchName)
 			}
 
-			command.call()
+			// Not while another operation merges into the branch
+			stashes.alone { command.call() }
 			Repository.shortenRefName(repository.fullBranch)
 		}
 

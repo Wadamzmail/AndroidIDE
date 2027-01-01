@@ -322,7 +322,8 @@ class GitRemotes internal constructor(
 		remote: String,
 		isPush: Boolean,
 	) {
-		val ssh = urlsOf(remote, isPush).firstOrNull { it.host != null && it.scheme in SSH_SCHEMES }
+		// A fetch only uses the first one, and a push all
+		val ssh = urlsOf(remote, isPush).take(if (isPush) Int.MAX_VALUE else 1).firstOrNull { it.host != null && it.scheme in SSH_SCHEMES }
 		if (ssh != null) throw GitException.SshNotSupported(ssh.toString())
 	}
 

@@ -175,7 +175,7 @@ class GitStashes internal constructor(
 	private inline fun <T> exclusively(block: () -> T): T {
 		if (!operations.tryLock()) throw GitException.OperationUnfinished()
 		try {
-			forgetEndedSquash()
+			forgetEnded()
 			return block()
 		} finally {
 			operations.unlock()

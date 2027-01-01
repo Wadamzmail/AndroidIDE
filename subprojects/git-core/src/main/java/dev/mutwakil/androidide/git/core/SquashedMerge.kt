@@ -16,13 +16,21 @@ internal class SquashedMerge(
 	private val file: File
 		get() = File(repository.directory, "ANDROIDIDE_SQUASH")
 
+	private val log: File
+		get() = File(repository.directory, "logs/HEAD")
+
 	/** Runs the merge of [merged] in [block], and remembers it if it stops. Nothing is remembered if [merged] is null. */
 	inline fun during(
 		merged: ObjectId?,
 		block: () -> GitResult,
 	): GitResult {
 		clear()
-		if (merged != null) repository.resolve(Constants.HEAD)?.let { write(it, merged) }
+		if (merged != null) {
+			// Git goes on with a log that is there, also if it is told not to make any
+			log.parentFile?.mkdirs()
+			log.createNewFile()
+			repository.resolve(Constants.HEAD)?.let { write(it, merged) }
+		}
 		var result: GitResult? = null
 		try {
 			result = block()
@@ -60,6 +68,6 @@ internal class SquashedMerge(
 	}
 
 	fun clear() {
-		file.delete()
+		if (file.delete() && log.length() == 0L) log.delete()
 	}
 }

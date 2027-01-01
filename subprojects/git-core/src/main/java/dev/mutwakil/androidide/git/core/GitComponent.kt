@@ -41,6 +41,7 @@ abstract class GitComponent internal constructor(
 ) {
 	protected val git = Git(repository)
 	internal val squashing = SquashedMerge(repository)
+	internal val sequence = GitSequence(repository)
 
 	/** To be held by what changes files on disk. See [RepositoryLocks.operations]. */
 	internal val operations = RepositoryLocks.of(repository).operations
@@ -48,16 +49,17 @@ abstract class GitComponent internal constructor(
 	/** Runs [block] while nothing else changes files on disk. */
 	internal suspend inline fun <T> whileAlone(block: () -> T): T =
 		operations.withLock {
-			forgetEndedSquash()
+			forgetEnded()
 			try {
 				block()
 			} finally {
-				forgetEndedSquash()
+				forgetEnded()
 			}
 		}
 
-	/** What is staged after a squashed merge was taken back is not of it. */
-	internal fun forgetEndedSquash() {
+	/** What is staged after a squashed merge was taken back is not of it, and nothing waits for a pick that was. */
+	internal fun forgetEnded() {
+		sequence.forgetEnded()
 		if (squashing.isKnown && operationState() == GitOperationState.NONE) squashing.clear()
 	}
 

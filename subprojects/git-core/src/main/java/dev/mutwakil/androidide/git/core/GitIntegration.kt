@@ -41,7 +41,6 @@ class GitIntegration internal constructor(
 	repository: Repository,
 	private val stashes: GitStashes,
 ) : GitComponent(repository) {
-	private val sequence = GitSequence(repository)
 
 	/** Lets operations make commits without a signature even if the git config asks for one. */
 	@Volatile
@@ -514,7 +513,7 @@ class GitIntegration internal constructor(
 				checkCanBegin()
 				// All before the first, as `HEAD~1` is another commit after it
 				val commits = revisions.map(::resolveCommit)
-				apply(kind, commits)
+				apply(kind, commits, start = resolveCommit(Constants.HEAD))
 			}
 		}
 
@@ -522,20 +521,25 @@ class GitIntegration internal constructor(
 	private fun apply(
 		kind: GitSequence.Kind,
 		commits: List<ObjectId>,
+		start: ObjectId,
 	): GitResult {
 		sequence.clear()
 		for ((i, commit) in commits.withIndex()) {
 			val head = resolveCommit(Constants.HEAD)
 			val result = if (kind == GitSequence.Kind.PICK) pickOne(commit) else revertOne(commit)
 			if (result == GitResult.Done) continue
-			if (result is GitResult.Conflicts) sequence.write(kind, head, commit, commits.drop(i + 1))
+			if (result is GitResult.Conflicts) sequence.write(GitSequence.Entry(kind, start, head, commit, commits.drop(i + 1)))
 			return result
 		}
 		return GitResult.Done
 	}
 
 	/** Applies the commits that wait, once the one before them is committed. */
-	private fun applyWaiting(): GitResult? = sequence.afterCommit()?.let { apply(it.kind, it.waiting) }
+	private fun applyWaiting(): GitResult? {
+		val entry = sequence.afterCommit()
+		sequence.clear()
+		return entry?.let { apply(it.kind, it.waiting, it.start) }
+	}
 
 	/** Moves the current branch to a commit. */
 	suspend fun reset(
@@ -649,8 +653,15 @@ class GitIntegration internal constructor(
 					else -> {
 						// Only what the operation changed, as other files can have local changes or be staged by the user
 						val changed = pathsOfOperation()
+						val before = sequence.ofStopped()
 						restoreToHead((stagedPaths() + conflictingPaths()).filter { it in changed }, deleteAdded = true)
 						clearOperationState()
+						sequence.clear()
+						// Those that were applied before it
+						if (before != null && before.start != before.head) {
+							val result = dropAll(before.head, before.start)
+							if (result != GitResult.Done) return@alone result
+						}
 					}
 				}
 				sequence.clear()
@@ -658,15 +669,18 @@ class GitIntegration internal constructor(
 			}
 		}
 
-	/** The files that a merge, cherry-pick or revert which is not finished brings changes to. */
+	/** The files that a merge, cherry-pick or revert which is not finished changes in the last commit. */
 	private fun pathsOfOperation(): Set<String> =
 		RevWalk(repository).use { walk ->
-			val picked = repository.readCherryPickHead() ?: repository.readRevertHead()
-			if (picked != null) {
-				val commit = walk.parseCommit(picked)
-				return changedPaths(if (commit.parentCount == 0) null else walk.parseCommit(commit.getParent(0)).tree, commit.tree)
-			}
 			val head = resolveCommit(Constants.HEAD)
+			val picked = repository.readCherryPickHead()
+			val stopped = picked ?: repository.readRevertHead()
+			if (stopped != null) {
+				val commit = walk.parseCommit(stopped)
+				val before = if (commit.parentCount == 0) null else walk.parseCommit(commit.getParent(0)).tree
+				// What the last commit has already is not changed
+				return changedPaths(before, commit.tree) intersect changedPaths(if (picked != null) commit.tree else before, walk.parseCommit(head).tree)
+			}
 			val paths = HashSet<String>()
 			for (merged in repository.readMergeHeads() ?: listOfNotNull(squashing.merged())) {
 				walk.reset()
@@ -676,7 +690,9 @@ class GitIntegration internal constructor(
 				val bases = walk.toList().ifEmpty { listOf(null) }
 				walk.reset()
 				walk.revFilter = RevFilter.ALL
-				for (base in bases) paths += changedPaths(base?.let { walk.parseCommit(it).tree }, walk.parseCommit(merged).tree)
+				val tree = walk.parseCommit(merged).tree
+				val others = changedPaths(tree, walk.parseCommit(head).tree)
+				for (base in bases) paths += changedPaths(base?.let { walk.parseCommit(it).tree }, tree) intersect others
 			}
 			paths
 		}

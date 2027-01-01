@@ -816,4 +816,102 @@ class GitIntegrationTest {
 			assertThat(git.subjects()).containsExactly("first")
 			assertThat(git.file("a").readText()).isEqualTo("1\n")
 		}
+
+	/** Picks "fine", "theirs" and "last", of which the second conflicts. Returns the commit before them. */
+	private suspend fun stoppedPicks(): String {
+		git.commit("first", "a" to "1\n", "b" to "1\n")
+		git.repo.branches.create("feature")
+		val picks = listOf(git.commit("fine", "b" to "2\n"), git.commit("theirs", "a" to "2\n"), git.commit("last", "c" to "1\n"))
+		git.repo.branches.checkout("main")
+		val start = git.commit("ours", "a" to "3\n").hash
+		assertThat(integration.cherryPick(picks.map { it.hash })).isEqualTo(GitResult.Conflicts(listOf("a")))
+		assertThat(git.subjects().first()).isEqualTo("fine")
+		return start
+	}
+
+	@Test
+	fun `aborting a cherry-pick takes back those that were picked before the one with conflicts`() =
+		runTest {
+			val start = stoppedPicks()
+			git.write("mine", "not tracked\n")
+
+			assertThat(integration.abort()).isEqualTo(GitResult.Done)
+
+			assertThat(git.repo.history.commit("HEAD").hash).isEqualTo(start)
+			assertThat(listOf("a", "b", "mine").map { git.file(it).readText() }).containsExactly("3\n", "1\n", "not tracked\n").inOrder()
+			assertThat(git.paths()).containsExactly("mine", "UNTRACKED")
+		}
+
+	@Test
+	fun `commits do not wait for one that was aborted elsewhere`() =
+		runTest {
+			stoppedPicks()
+			git.run("cherry-pick", "--abort")
+			git.run("-c", "user.name=Other", "-c", "user.email=o@e", "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "unrelated")
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.UpToDate)
+			assertThat(git.subjects().first()).isEqualTo("unrelated")
+
+			// On the same commit as the one that stopped
+			git.run("reset", "--hard", "HEAD~1")
+			stopAgain()
+			val head = git.repo.history.commit("HEAD").hash
+			git.run("cherry-pick", "--quit")
+			git.run("reset", "--hard", head)
+			git.run("-c", "user.name=Other", "-c", "user.email=o@e", "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "unrelated")
+			assertThat(integration.continueOperation()).isEqualTo(GitResult.UpToDate)
+			assertThat(git.subjects().first()).isEqualTo("unrelated")
+		}
+
+	private suspend fun stopAgain() {
+		val picks = git.repo.history.commitsBetween("HEAD", "feature").map { it.hash }.reversed()
+		assertThat(integration.cherryPick(picks)).isInstanceOf(GitResult.Conflicts::class.java)
+	}
+
+	@Test
+	fun `aborting leaves what is staged in a file that both sides changed in the same way`() =
+		runTest {
+			git.commit("first", "a" to "1\n", "b" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to "2\n", "b" to "same\n")
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a" to "3\n", "b" to "same\n")
+			for (start in listOf<suspend () -> GitResult>({ integration.merge("feature") }, { integration.cherryPick(listOf("feature")) })) {
+				assertThat(start()).isEqualTo(GitResult.Conflicts(listOf("a")))
+				git.write("b", "mine\n")
+				git.repo.workTree.add(listOf("b"))
+				assertThat(integration.abort()).isEqualTo(GitResult.Done)
+				assertThat(listOf("a", "b").map { git.file(it).readText() }).containsExactly("3\n", "mine\n").inOrder()
+				integration.reset("HEAD", ResetMode.HARD)
+			}
+		}
+
+	@Test
+	fun `a squashed merge that was taken back elsewhere is over without a log of HEAD too`() =
+		runTest {
+			git.run("config", "core.logAllRefUpdates", "false")
+			git.file(".git/logs").deleteRecursively()
+			squashConflict()
+			git.run("reset", "--hard")
+			git.write("a", "new\n")
+			git.run("add", "a")
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+			assertThat(integration.abort()).isEqualTo(GitResult.UpToDate)
+			assertThat(git.file("a").readText()).isEqualTo("new\n")
+		}
+
+	@Test
+	fun `the old checkout and merge wait for what changes files too`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.repo.branches.create("feature", checkout = false)
+			JGitRepository(git.dir).use { other ->
+				git.repo.stashes.around {
+					for (action in listOf<suspend () -> Unit>({ other.checkout("feature", false, null) }, { other.merge("feature") })) {
+						assertThat(withContext(Dispatchers.Default) { withTimeoutOrNull(200) { action() } }).isNull()
+					}
+					GitResult.Done
+				}
+			}
+			assertThat(git.repo.branches.current()!!.name).isEqualTo("main")
+		}
 }

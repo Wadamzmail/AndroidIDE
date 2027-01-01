@@ -7,8 +7,9 @@ import org.eclipse.jgit.revwalk.RevWalk
 import java.io.File
 
 /**
- * The commits still to be picked or reverted after one that stopped with conflicts. JGit only knows the one that
- * stopped. They are in a file, as the app can be closed meanwhile.
+ * What else belongs to a commit that stopped with conflicts when it was picked or reverted: those still to be done
+ * after it, and where the branch was before the first one. JGit only knows the one that stopped. It is in a file, as
+ * the app can be closed meanwhile.
  */
 internal class GitSequence(
 	private val repository: Repository,
@@ -17,21 +18,41 @@ internal class GitSequence(
 
 	class Entry(
 		val kind: Kind,
+		/** The last commit before the first one was applied. */
+		val start: ObjectId,
+		/** The last commit when [stopped] could not be applied. */
+		val head: ObjectId,
+		val stopped: ObjectId,
 		val waiting: List<ObjectId>,
 	)
 
 	private val file: File
 		get() = File(repository.directory, "ANDROIDIDE_SEQUENCE")
 
-	/** [head] is the last commit, on which [stopped] could not be applied. */
-	fun write(
-		kind: Kind,
-		head: ObjectId,
-		stopped: ObjectId,
-		waiting: List<ObjectId>,
-	) {
-		if (waiting.isEmpty()) return clear()
-		file.writeText((listOf(kind.name, head.name, stopped.name) + waiting.map { it.name }).joinToString("\n"))
+	fun write(entry: Entry) {
+		if (entry.waiting.isEmpty() && entry.start == entry.head) return clear()
+		file.writeText((listOf(entry.kind.name) + (listOf(entry.start, entry.head, entry.stopped) + entry.waiting).map { it.name }).joinToString("\n"))
+	}
+
+	private fun read(): Entry? {
+		if (!file.exists()) return null
+		val lines = file.readLines()
+		val kind = Kind.entries.firstOrNull { it.name == lines.firstOrNull() }
+		if (kind == null || lines.size < 4) return null
+		val (start, head, stopped) = lines.drop(1).map(ObjectId::fromString)
+		return Entry(kind, start, head, stopped, lines.drop(4).map(ObjectId::fromString))
+	}
+
+	/** What belongs to the commit that is stopped now, or null if nothing does. */
+	fun ofStopped(): Entry? = read()?.takeIf { it.stopped == stoppedNow(it.kind) && it.head == repository.resolve(Constants.HEAD) }
+
+	private fun stoppedNow(kind: Kind): ObjectId? = if (kind == Kind.PICK) repository.readCherryPickHead() else repository.readRevertHead()
+
+	/** Forgets what belongs to one that was ended elsewhere, as in the terminal, if it can be told by now. */
+	fun forgetEnded() {
+		val entry = read() ?: return
+		val stopped = stoppedNow(entry.kind)
+		if (if (stopped == null) entry.head == repository.resolve(Constants.HEAD) else stopped != entry.stopped) clear()
 	}
 
 	/**
@@ -39,13 +60,16 @@ internal class GitSequence(
 	 * as in the terminal, so that the last commit has nothing to do with it.
 	 */
 	fun afterCommit(): Entry? {
-		if (!file.exists()) return null
-		val lines = file.readLines()
-		val kind = Kind.entries.firstOrNull { it.name == lines.firstOrNull() }
-		if (kind == null || lines.size < 4) return null
+		val entry = read()?.takeIf { it.waiting.isNotEmpty() } ?: return null
 		val last = repository.resolve(Constants.HEAD) ?: return null
-		val isNext = RevWalk(repository).use { walk -> walk.parseCommit(last).parents.any { it.name == lines[1] } }
-		return if (isNext) Entry(kind, lines.drop(3).map(ObjectId::fromString)) else null
+		val isNext =
+			RevWalk(repository).use { walk ->
+				val commit = walk.parseCommit(last)
+				// A picked commit keeps its author and the time. Nothing tells a reverted one for sure
+				commit.parents.any { it == entry.head } &&
+					(entry.kind == Kind.REVERT || commit.authorIdent == walk.parseCommit(entry.stopped).authorIdent)
+			}
+		return entry.takeIf { isNext }
 	}
 
 	fun clear() {

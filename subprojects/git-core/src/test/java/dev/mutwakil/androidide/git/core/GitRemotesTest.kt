@@ -219,6 +219,11 @@ class GitRemotesTest {
 		runTest {
 			pushedMain()
 			val config = git.file(".git/config")
+			val before = config.readText()
+			// Only the first one is used to fetch
+			config.appendText("[remote \"origin\"]\n\turl = git@example.com:a/b.git\n")
+			remotes.fetch("origin")
+			config.writeText(before)
 			config.appendText("[remote \"origin\"]\n\tpushurl = git@example.com:a/b.git\n")
 
 			remotes.fetch("origin")
