@@ -1099,7 +1099,7 @@ class GitViewModel(
 	) {
 		val title = UiText(if (drop) R.string.git_stash_pop else R.string.git_stash_apply)
 		run(title, "git stash ${if (drop) "pop" else "apply"} stash@{${stash.index}}", changesFiles = true) {
-			when (val result = stashes.apply(stash.hash, drop, stash.occurrence, stash.copies)) {
+			when (val result = stashes.apply(stash, drop)) {
 				GitResult.Done -> tell(R.string.git_stash_applied)
 				is GitResult.Conflicts -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_conflicts)))
 				is GitResult.StashNotRestored -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_staged, result.message)))
@@ -1120,7 +1120,7 @@ class GitViewModel(
 	fun dropStash(stash: GitStash) {
 		val title = UiText(R.string.git_stash_drop)
 		confirm(title, UiText(R.string.git_stash_drop_message, stash.message), title) {
-			run(title, "git stash drop stash@{${stash.index}}") { stashes.drop(stash.hash, stash.occurrence, stash.copies) }
+			run(title, "git stash drop stash@{${stash.index}}") { stashes.drop(stash) }
 		}
 	}
 
@@ -1223,6 +1223,12 @@ class GitViewModel(
 				if (outcome.pushed.isNotEmpty()) runner.print("pushed: ${outcome.pushed.joinToString()}")
 				runner.print(outcome.reason, ConsoleLine.Kind.ERROR)
 				open(GitDialog.Failure(title, UiText(R.string.git_text, outcome.reason)))
+			}
+
+			is PushOutcome.Incomplete -> {
+				runner.print("pushed: ${outcome.pushed.joinToString()}")
+				runner.print("${outcome.place}: ${reasonOf(outcome.cause)}", ConsoleLine.Kind.ERROR)
+				open(GitDialog.Failure(title, UiText(R.string.git_error_push_incomplete, outcome.pushed.joinToString("\n"), outcome.place, reasonOf(outcome.cause))))
 			}
 		}
 	}

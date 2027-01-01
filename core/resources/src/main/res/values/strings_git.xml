@@ -92,6 +92,7 @@
 	<string name="git_error_nothing_left_of_commit">The commit has no changes any more. Skip it to go on.</string>
 	<string name="git_error_nothing_to_commit">There is nothing to commit</string>
 	<string name="git_error_ssh">This remote uses SSH, which is only available in the terminal:\n%1$s\nChange it to its https:// URL in Remotes to use it here.</string>
+	<string name="git_error_push_incomplete">Pushed:\n%1$s\n\nNot pushed to %2$s:\n%3$s</string>
 	<string name="git_error_reset_outdated">Another branch or commit was checked out before the reset. Nothing was changed. Look at the log and try again.</string>
 	<string name="git_error_stash_conflicts">The stashed changes conflict with the current files. They are still in the stash.</string>
 	<string name="git_error_files_in_the_way">These files are not in git and would be lost. Move or delete them first:\n\n%1$s\n\nNothing was changed.</string>
