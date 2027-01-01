@@ -1247,23 +1247,24 @@ class GitViewModelTest {
 		}
 		val log = File(dir, ".git/logs/refs/stash")
 
-		// What git stash store does
-		fun store(hash: String) {
+		val older = viewModel.state.value.stashes[1]
+
+		// What git stash store does, within the same second, as the time tells them apart otherwise
+		fun store() {
 			val last = log.readLines().last { it.isNotEmpty() }.split(" ")[1]
-			log.appendText("$last $hash Tester <tester@example.com> ${System.currentTimeMillis() / 1000} +0000\tagain\n")
-			write(".git/refs/stash", "$hash\n")
+			log.appendText("$last ${older.hash} Tester <tester@example.com> ${older.storedAt / 1000} +0000\tagain\n")
+			write(".git/refs/stash", older.hash + "\n")
 		}
 
 		fun refreshTo(count: Int) {
 			viewModel.refresh()
 			waitUntil { viewModel.state.value.stashes.size == count }
 		}
-		val older = viewModel.state.value.stashes[1].hash
-		store(older)
+		store()
 		refreshTo(3)
 		viewModel.toggleStash(viewModel.state.value.stashes[2])
 		val opened = viewModel.state.value.openStash!!
-		assertThat(opened.hash).isEqualTo(older)
+		assertThat(opened.hash).isEqualTo(older.hash)
 		viewModel.refresh()
 		waitForAll()
 		assertThat(viewModel.state.value.openStash).isEqualTo(opened)
@@ -1272,7 +1273,7 @@ class GitViewModelTest {
 		refreshTo(2)
 		// Drop and Pop need an open one
 		assertThat(viewModel.state.value.openStash).isNull()
-		store(older)
+		store()
 		refreshTo(3)
 		assertThat(viewModel.state.value.stashes.map { it.key }).contains(opened.key)
 		assertThat(viewModel.state.value.openStash).isNull()

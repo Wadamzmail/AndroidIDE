@@ -1344,7 +1344,7 @@ class GitViewModel(
 	) {
 		val title = UiText(if (drop) R.string.git_stash_pop else R.string.git_stash_apply)
 		run(title, "git stash ${if (drop) "pop" else "apply"} stash@{${stash.index}}", changesFiles = true) {
-			val result = stashes.apply(stash.hash, drop, stash.occurrence, stash.copies)
+			val result = stashes.apply(stash, drop)
 			// Some of it is in the files now, and the user is told that the rest is still in the stash
 			if (result is GitResult.Conflicts || result is GitResult.StashNotRestored) stashes.forgetUnrestored(stash.hash)
 			when (result) {
@@ -1374,7 +1374,7 @@ class GitViewModel(
 	fun dropStash(stash: GitStash) {
 		val title = UiText(R.string.git_stash_drop)
 		confirm(title, UiText(R.string.git_stash_drop_message, stash.message), title) {
-			run(title, "git stash drop stash@{${stash.index}}") { stashes.drop(stash.hash, stash.occurrence, stash.copies) }
+			run(title, "git stash drop stash@{${stash.index}}") { stashes.drop(stash) }
 		}
 	}
 
