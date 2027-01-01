@@ -133,9 +133,17 @@ class GitStashesTest {
 			git.run("stash", "store", "-m", "again", one)
 			assertThat(git.repo.stashes.list().map { it.hash to it.occurrence }).containsExactly(one to 2, two to 1, one to 1).inOrder()
 
-			git.repo.stashes.drop(one, occurrence = 1)
+			assertThat(git.repo.stashes.list().map { it.copies }).containsExactly(2, 1, 2).inOrder()
+
+			git.repo.stashes.drop(one, occurrence = 1, copies = 2)
 			assertThat(git.repo.stashes.list().map { it.hash }).containsExactly(one, two).inOrder()
 			assertThat(runCatching { git.repo.stashes.drop(one, occurrence = 2) }.isFailure).isTrue()
+
+			// Chosen before the other one was dropped
+			assertThat(runCatching { git.repo.stashes.drop(one, occurrence = 1, copies = 2) }.isFailure).isTrue()
+			assertThat(runCatching { git.repo.stashes.apply(one, drop = true, occurrence = 1, copies = 2) }.isFailure).isTrue()
+			assertThat(git.repo.stashes.list().map { it.hash }).containsExactly(one, two).inOrder()
+			assertThat(git.file("a").readText()).isEqualTo("1\n")
 		}
 
 	@Test
