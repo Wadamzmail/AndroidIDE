@@ -257,6 +257,58 @@ class GitIntegrationTest {
 		}
 
 	@Test
+	fun `a squashed commit that changes nothing still names its group`() =
+		runTest {
+			for (action in listOf(RebaseAction.SQUASH, RebaseAction.FIXUP)) {
+				val base = git.commit("base", "base" to action.name)
+				git.commit("one", "one" to action.name)
+				git.commit("two", "two" to action.name)
+				git.commit("undo", "two" to null)
+				git.commit("two again", "two" to action.name)
+				val (one, two, undo, again) = integration.rebaseSteps("HEAD~3")
+
+				integration.rebaseInteractively(
+					listOf(one, two.copy(action = action), undo.copy(action = RebaseAction.DROP), again.copy(action = RebaseAction.SQUASH, message = "combined")),
+				)
+
+				assertThat(git.subjects().take(2)).containsExactly("combined", "base").inOrder()
+				assertThat(git.repo.history.commit("HEAD~1").hash).isEqualTo(base.hash)
+				assertThat(git.file("two").readText()).isEqualTo(action.name)
+			}
+		}
+
+	@Test
+	fun `a reset changes nothing if the index is locked`() =
+		runTest {
+			val first = git.commit("first", "a" to "1", "gone" to "1")
+			val second = git.commit("second", "a" to "22", "gone" to null, "b" to "1")
+			git.write("b", "mine")
+			val index = git.file(".git/index").readBytes()
+			val lock = git.file(".git/index.lock").apply { createNewFile() }
+
+			for (mode in listOf(ResetMode.MIXED, ResetMode.HARD)) {
+				assertThat(runCatching { integration.reset(first.hash, mode) }.exceptionOrNull()).isInstanceOf(GitException.Locked::class.java)
+				assertThat(git.repo.history.commit("HEAD").hash).isEqualTo(second.hash)
+				assertThat(git.file(".git/index").readBytes()).isEqualTo(index)
+				assertThat(git.file("a").readText()).isEqualTo("22")
+				assertThat(git.file("b").readText()).isEqualTo("mine")
+				assertThat(git.file("gone").exists()).isFalse()
+			}
+			lock.delete()
+
+			integration.reset(first.hash, ResetMode.MIXED)
+			assertThat(git.file("a").readText()).isEqualTo("22")
+			git.run("diff", "--cached", "--exit-code", first.hash)
+			assertThat(git.repo.getStatus().run { unstaged.map { it.path } to untracked.map { it.path } }).isEqualTo(listOf("a", "gone") to listOf("b"))
+
+			integration.reset(second.hash, ResetMode.SOFT)
+			integration.reset(second.hash, ResetMode.HARD)
+			assertThat(git.repo.getStatus().isClean).isTrue()
+			assertThat(git.file("b").readText()).isEqualTo("1")
+			git.run("diff", "HEAD", "--exit-code")
+		}
+
+	@Test
 	fun `commits are reworded, squashed and dropped by hash`() =
 		runTest {
 			git.commit("base", "base" to "1")

@@ -17,14 +17,19 @@ import org.eclipse.jgit.lib.BranchConfig
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.ProgressMonitor
+import org.eclipse.jgit.lib.RefUpdate
 import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.transport.PushResult
 import org.eclipse.jgit.transport.RefLeaseSpec
 import org.eclipse.jgit.transport.RefSpec
 import org.eclipse.jgit.transport.RemoteConfig
+import org.eclipse.jgit.transport.RemoteRefUpdate
 import org.eclipse.jgit.transport.RemoteRefUpdate.Status
 import org.eclipse.jgit.transport.TagOpt
+import org.eclipse.jgit.transport.Transport
 import org.eclipse.jgit.transport.URIish
+import java.io.File
+import java.io.IOException
 import kotlin.math.roundToInt
 
 data class GitCredentials(
@@ -90,6 +95,16 @@ class GitRemotes internal constructor(
 	/** Removes a remote, its branches here, and the tracking of them. */
 	suspend fun remove(name: String) {
 		io {
+			// First, so that it can be tried again if one of them is locked
+			for (ref in repository.refDatabase.getRefsByPrefix("${Constants.R_REMOTES}$name/")) {
+				// Without what it may point to
+				val update = repository.updateRef(ref.name, true).apply { isForceUpdate = true }
+				when (val result = update.delete()) {
+					RefUpdate.Result.FORCED, RefUpdate.Result.NEW, RefUpdate.Result.NO_CHANGE, RefUpdate.Result.FAST_FORWARD -> Unit
+					RefUpdate.Result.LOCK_FAILURE -> throw GitException.Locked(File(repository.directory, ref.name + Constants.LOCK_SUFFIX), IOException("${ref.name}: $result"))
+					else -> throw IOException("${ref.name} could not be deleted: $result")
+				}
+			}
 			git.remoteRemove().setRemoteName(name).call()
 			val config = repository.config
 			config.load()
@@ -100,9 +115,6 @@ class GitRemotes internal constructor(
 				}
 			}
 			config.save()
-			repository.refDatabase.getRefsByPrefix("${Constants.R_REMOTES}$name/").forEach { ref ->
-				repository.updateRef(ref.name).apply { isForceUpdate = true }.delete()
-			}
 		}
 	}
 
@@ -243,31 +255,73 @@ class GitRemotes internal constructor(
 			requireSupported(request.remote, isPush = true)
 			val destination = Constants.R_HEADS + request.remoteBranch
 			val source = request.upTo?.let { resolveCommit(it).name } ?: (Constants.R_HEADS + request.branch)
-			val command =
-				git
-					.push()
-					.setRemote(request.remote)
-					.setRefSpecs(RefSpec("$source:$destination").setForceUpdate(request.forceWithLease))
-					.setTimeout(TIMEOUT_SECONDS)
-					.setProgressMonitor(CoroutineProgressMonitor(job, onProgress))
+			val specs = listOfNotNull(RefSpec("$source:$destination").setForceUpdate(request.forceWithLease), Transport.REFSPEC_TAGS.takeIf { request.tags })
+			val leases = mutableListOf<RefLeaseSpec>()
 			if (request.forceWithLease) {
 				// Refused if the remote has commits that were never fetched
 				val known = repository.resolve("${Constants.R_REMOTES}${request.remote}/${request.remoteBranch}")
 				// The zero id is for a branch that must not exist. Without any, JGit checks nothing
-				command.setRefLeaseSpecs(RefLeaseSpec(destination, (known ?: ObjectId.zeroId()).name))
+				leases.add(RefLeaseSpec(destination, (known ?: ObjectId.zeroId()).name))
 			}
-			if (request.tags) command.setPushTags()
-
-			val results = access(request.remote, isPush = true, credentials) { it.applyTo(command).call().toList() }
-			// Also if only a tag was refused
-			if (results.flatMap { it.remoteUpdates }.any { it.remoteName == destination && it.status in ACCEPTED }) {
-				if (BranchConfig(repository.config, request.branch).trackingBranch == null) {
+			send(job, request.remote, specs, leases, credentials, onProgress) { update ->
+				// Also if only a tag was refused, or another place could not be reached
+				if (update.remoteName == destination && BranchConfig(repository.config, request.branch).trackingBranch == null) {
 					repository.config.track(request.branch, request.remote, request.remoteBranch)
 					repository.config.save()
 				}
 			}
-			outcomeOf(results)
 		}
+
+	/**
+	 * Pushes to all places of a remote, as the command of JGit does. But that forgets what it did when one of the
+	 * places fails.
+	 *
+	 * @param onAccepted Called for each ref that is at the remote now.
+	 */
+	private fun send(
+		job: Job,
+		remote: String,
+		specs: List<RefSpec>,
+		leases: List<RefLeaseSpec>,
+		credentials: GitCredentials?,
+		onProgress: (GitProgress) -> Unit,
+		onAccepted: (RemoteRefUpdate) -> Unit = {},
+	): PushOutcome {
+		val urls = urlsOf(remote, isPush = true)
+		val access = RemoteAccess(remote, urls.firstOrNull(), credentials)
+		val results = mutableListOf<PushResult>()
+		val failures = mutableListOf<Pair<URIish, Exception>>()
+		for (url in urls) {
+			try {
+				Transport.open(repository, url, remote).use { transport ->
+					transport.applyConfig(RemoteConfig(repository.config, remote))
+					transport.timeout = TIMEOUT_SECONDS
+					access.applyTo(transport)
+					val updates = transport.findRemoteRefUpdatesFor(specs, leases.associateBy { it.ref })
+					results += transport.push(CoroutineProgressMonitor(job, onProgress), updates)
+				}
+				results.last().remoteUpdates.filter { it.status in ACCEPTED }.forEach(onAccepted)
+			} catch (e: Exception) {
+				// Stopped by the user
+				if (!job.isActive) throw e
+				val refusal = if (isAuthError(e)) access.refusalOf() else null
+				// It is all sent again after a sign-in, and then the others are up to date
+				if (isAuthError(e) && refusal == null) throw TransportException(e.message, e)
+				failures += url to (refusal ?: if (e is IOException) TransportException(e.message, e) else e)
+			}
+		}
+		val (url, failure) = failures.firstOrNull() ?: return outcomeOf(results)
+		failures.drop(1).forEach { (_, other) -> if (other !== failure) failure.addSuppressed(other) }
+		val pushed =
+			results.flatMap { result ->
+				result.remoteUpdates.filter { it.status == Status.OK }.map { "${Repository.shortenRefName(it.remoteName)} (${withoutUser(result.uri)})" }
+			}
+		if (pushed.isEmpty()) throw failure
+		return PushOutcome.Incomplete(pushed, withoutUser(url), failure)
+	}
+
+	/** A token can be in place of the user. */
+	private fun withoutUser(url: URIish): String = url.setUser(null).setPass(null).toString()
 
 	suspend fun pushTag(
 		remote: String,
@@ -292,17 +346,7 @@ class GitRemotes internal constructor(
 	): PushOutcome =
 		network(credentials) { job ->
 			requireSupported(remote, isPush = true)
-			access(remote, isPush = true, credentials) {
-				outcomeOf(
-					it
-						.applyTo(git.push())
-						.setRemote(remote)
-						.setRefSpecs(RefSpec(spec))
-						.setTimeout(TIMEOUT_SECONDS)
-						.setProgressMonitor(CoroutineProgressMonitor(job, onProgress))
-						.call(),
-				)
-			}
+			send(job, remote, listOf(RefSpec(spec)), emptyList(), credentials, onProgress)
 		}
 
 	private fun outcomeOf(results: Iterable<PushResult>): PushOutcome {
@@ -366,6 +410,13 @@ sealed interface PushOutcome {
 	data class Rejected(
 		val reason: String,
 		val pushed: List<String> = emptyList(),
+	) : PushOutcome
+
+	/** The remote has several places, and [pushed] arrived at one of them, but [place] failed with [cause]. */
+	data class Incomplete(
+		val pushed: List<String>,
+		val place: String,
+		val cause: Exception,
 	) : PushOutcome
 }
 

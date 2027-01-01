@@ -241,6 +241,40 @@ class GitRemotesTest {
 		}
 
 	@Test
+	fun `what was pushed is told if another place of the remote fails`() =
+		runTest {
+			remotes.add("origin", bare.toURI().toString())
+			git.file(".git/config").appendText("[remote \"origin\"]\n\tpushurl = ${bare.toURI()}\n\tpushurl = file:///nowhere/b.git\n")
+			val first = git.commit("first", "a" to "1")
+
+			val outcome = remotes.push(PushRequest("origin", "main")) as PushOutcome.Incomplete
+			assertThat(outcome.pushed.single()).startsWith("main (file:")
+			assertThat(outcome.place).contains("nowhere")
+			assertThat(git.repo.branches.current()?.upstream).isEqualTo("origin/main")
+			assertThat(git.repo.history.commit("origin/main").hash).isEqualTo(first.hash)
+			// Nothing was pushed this time
+			assertThat(runCatching { remotes.push(PushRequest("origin", "main")) }.isFailure).isTrue()
+
+			git.repo.branches.createTag("v1", "HEAD")
+			assertThat((remotes.pushTag("origin", "v1") as PushOutcome.Incomplete).pushed.single()).startsWith("v1 (")
+		}
+
+	@Test
+	fun `a remote is not removed while one of its branches is locked`() =
+		runTest {
+			pushedMain()
+			val lock = git.file(".git/refs/remotes/origin/main.lock").apply { createNewFile() }
+			assertThat(runCatching { remotes.remove("origin") }.exceptionOrNull()).isInstanceOf(GitException.Locked::class.java)
+			assertThat(remotes.list().map { it.name }).containsExactly("origin")
+			assertThat(git.repo.branches.current()?.upstream).isEqualTo("origin/main")
+
+			lock.delete()
+			remotes.remove("origin")
+			assertThat(remotes.list()).isEmpty()
+			assertThat(git.repo.branches.list().map { it.name }).containsExactly("main")
+		}
+
+	@Test
 	fun `a refused tag does not hide that the branch was pushed`() =
 		runTest {
 			pushedMain()

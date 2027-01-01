@@ -429,7 +429,7 @@ internal fun checkMoved(
 	repository: Repository,
 	update: RefUpdate,
 	result: RefUpdate.Result,
-	from: ObjectId,
+	from: ObjectId?,
 ) {
 	if (result in MOVED) return
 	if (repository.resolve(Constants.HEAD) != from) throw GitException.HistoryMoved()
@@ -438,7 +438,7 @@ internal fun checkMoved(
 	throw if (result == RefUpdate.Result.LOCK_FAILURE) GitException.Locked(lock, cause) else cause
 }
 
-private val MOVED = setOf(RefUpdate.Result.FORCED, RefUpdate.Result.FAST_FORWARD, RefUpdate.Result.NO_CHANGE)
+private val MOVED = setOf(RefUpdate.Result.NEW, RefUpdate.Result.FORCED, RefUpdate.Result.FAST_FORWARD, RefUpdate.Result.NO_CHANGE)
 
 /** Replaces the last commit, which must be [expected] if that is given, with one that has another message, and nothing else changed. */
 internal fun replaceHead(

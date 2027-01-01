@@ -4,6 +4,7 @@ import org.eclipse.jgit.api.TransportCommand
 import org.eclipse.jgit.transport.CredentialItem
 import org.eclipse.jgit.transport.CredentialsProvider
 import org.eclipse.jgit.transport.HttpTransport
+import org.eclipse.jgit.transport.Transport
 import org.eclipse.jgit.transport.TransportHttp
 import org.eclipse.jgit.transport.URIish
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider
@@ -64,11 +65,18 @@ internal class RemoteAccess(
 	fun <C : TransportCommand<C, *>> applyTo(command: C): C =
 		command
 			.setCredentialsProvider(provider)
-			.setTransportConfigCallback { transport ->
-				if (transport is TransportHttp) {
-					transport.setHttpConnectionFactory(Connections(transport.httpConnectionFactory ?: HttpTransport.getConnectionFactory()))
-				}
-			}
+			.setTransportConfigCallback(::restrict)
+
+	fun applyTo(transport: Transport) {
+		transport.credentialsProvider = provider
+		restrict(transport)
+	}
+
+	private fun restrict(transport: Transport) {
+		if (transport is TransportHttp) {
+			transport.setHttpConnectionFactory(Connections(transport.httpConnectionFactory ?: HttpTransport.getConnectionFactory()))
+		}
+	}
 
 	/** What to tell instead of that a sign-in is needed, if one does not help. */
 	fun refusalOf(): GitException? = refusal ?: if (origin != null && !origin.isPrivate) GitException.NotEncrypted(uri.toString()) else null

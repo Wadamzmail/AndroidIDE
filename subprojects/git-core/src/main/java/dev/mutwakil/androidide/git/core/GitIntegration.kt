@@ -16,9 +16,11 @@ import org.eclipse.jgit.api.MergeResult.MergeStatus
 import org.eclipse.jgit.api.RebaseCommand
 import org.eclipse.jgit.api.RebaseCommand.InteractiveHandler
 import org.eclipse.jgit.api.RebaseResult
-import org.eclipse.jgit.api.ResetCommand.ResetType
 import org.eclipse.jgit.api.errors.CheckoutConflictException
+import org.eclipse.jgit.dircache.DirCache
 import org.eclipse.jgit.dircache.DirCacheCheckout
+import org.eclipse.jgit.dircache.DirCacheEntry
+import org.eclipse.jgit.dircache.DirCacheIterator
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.RebaseTodoLine
@@ -30,6 +32,7 @@ import org.eclipse.jgit.revwalk.RevSort
 import org.eclipse.jgit.revwalk.RevTree
 import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.revwalk.filter.RevFilter
+import org.eclipse.jgit.treewalk.AbstractTreeIterator
 import org.eclipse.jgit.treewalk.EmptyTreeIterator
 import org.eclipse.jgit.treewalk.TreeWalk
 import org.eclipse.jgit.treewalk.filter.TreeFilter
@@ -273,14 +276,16 @@ class GitIntegration internal constructor(
 		}
 	}
 
+	/** Moves the branch. It had no commits if [from] is null. */
 	private fun moveHead(
-		from: ObjectId,
+		from: ObjectId?,
 		to: ObjectId,
+		operation: String = "rebase",
 	) {
 		val update = repository.updateRef(Constants.HEAD)
 		update.setNewObjectId(to)
-		update.setExpectedOldObjectId(from)
-		update.setRefLogMessage("rebase: moving to ${to.name}", false)
+		update.setExpectedOldObjectId(from ?: ObjectId.zeroId())
+		update.setRefLogMessage("$operation: moving to ${to.name}", false)
 		checkMoved(repository, update, update.forceUpdate(), from)
 	}
 
@@ -333,7 +338,9 @@ class GitIntegration internal constructor(
 					// Its message is that of the whole group
 					!needsFirst && step.message != null -> {
 						val first = result.indexOfLast { it.action !in SQUASHING }
-						if (first == result.lastIndex && result[first].action != RebaseAction.EDIT) {
+						if (first < result.lastIndex) {
+							result += result.removeAt(result.lastIndex).copy(action = RebaseAction.SQUASH, message = step.message)
+						} else if (result[first].action != RebaseAction.EDIT) {
 							result[first] = result[first].copy(action = RebaseAction.REWORD, message = step.message)
 						}
 					}
@@ -556,20 +563,72 @@ class GitIntegration internal constructor(
 		io {
 			stashes.alone {
 				if (from != null && repository.resolve(Constants.HEAD)?.name != from) throw GitException.CannotEditHistory(from)
-				git
-					.reset()
-					.setRef(resolveCommit(revision).name)
-					.setMode(
-						when (mode) {
-							ResetMode.SOFT -> ResetType.SOFT
-							ResetMode.MIXED -> ResetType.MIXED
-							ResetMode.HARD -> ResetType.HARD
-						},
-					).call()
+				resetTo(resolveCommit(revision), mode)
 				// A reset ends a cherry-pick or a revert
 				if (operationState() == GitOperationState.NONE) sequence.clear()
 			}
 		}
+	}
+
+	/** As JGit does it, but that moves the branch before it finds that the index is locked. */
+	private fun resetTo(
+		commit: ObjectId,
+		mode: ResetMode,
+	) {
+		val head = repository.resolve(Constants.HEAD)
+		if (mode == ResetMode.SOFT) {
+			moveHead(head, commit, "reset")
+			repository.writeOrigHead(head)
+			return
+		}
+		val index = repository.lockDirCache()
+		try {
+			val tree = RevWalk(repository).use { it.parseCommit(commit).tree }
+			moveHead(head, commit, "reset")
+			try {
+				if (mode == ResetMode.HARD) {
+					DirCacheCheckout(repository, index, tree).apply { setFailOnConflict(false) }.checkout()
+				} else {
+					stage(tree, index)
+				}
+			} catch (e: Throwable) {
+				if (head != null) runCatching { moveHead(commit, head, "reset") }.onFailure(e::addSuppressed)
+				throw e
+			}
+		} finally {
+			index.unlock()
+		}
+		repository.writeOrigHead(head)
+		// A rebase goes on after it
+		if (operationState() != GitOperationState.REBASING) clearOperationState()
+	}
+
+	/** Writes [tree] to [index]. What is the same keeps what is known of its file, which is not read again then. */
+	private fun stage(
+		tree: RevTree,
+		index: DirCache,
+	) {
+		val builder = index.builder()
+		TreeWalk(repository).use { walk ->
+			walk.addTree(tree)
+			walk.addTree(DirCacheIterator(index))
+			walk.isRecursive = true
+			while (walk.next()) {
+				val file = walk.getTree(0, AbstractTreeIterator::class.java) ?: continue
+				val staged = walk.getTree(1, DirCacheIterator::class.java)?.takeIf { it.idEqual(file) }?.dirCacheEntry
+				builder.add(
+					DirCacheEntry(walk.rawPath).apply {
+						fileMode = file.entryFileMode
+						setObjectId(file.entryObjectId)
+						if (staged != null) {
+							setLastModified(staged.lastModifiedInstant)
+							length = staged.length
+						}
+					},
+				)
+			}
+		}
+		if (!builder.commit()) throw IOException("The index could not be written")
 	}
 
 	/**
