@@ -13,6 +13,7 @@ import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.LogQuery
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.eclipse.jgit.api.Git
@@ -465,8 +466,13 @@ class GitViewModelTest {
 
 		val jobs = viewModel.viewModelScope.coroutineContext.job.children
 		val others = jobs.toSet()
-		viewModel.selectCommit(second)
-		val reading = (jobs.toSet() - others).single()
+		// It can be read at once. If not, it only goes on when this thread is idle
+		lateinit var reading: Job
+		do {
+			viewModel.clearSelection()
+			viewModel.selectCommit(second)
+			reading = (jobs.toSet() - others).singleOrNull() ?: continue
+		} while (viewModel.logState.value.details != null)
 		viewModel.selectNext(second)
 		waitUntil { reading.isCompleted }
 		assertThat(reading.isCancelled).isFalse()
