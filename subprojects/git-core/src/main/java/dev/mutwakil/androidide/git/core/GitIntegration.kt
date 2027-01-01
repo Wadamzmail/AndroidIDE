@@ -22,8 +22,13 @@ import org.eclipse.jgit.dircache.DirCache
 import org.eclipse.jgit.dircache.DirCacheCheckout
 import org.eclipse.jgit.dircache.DirCacheEntry
 import org.eclipse.jgit.dircache.DirCacheIterator
+import org.eclipse.jgit.events.RefsChangedEvent
+import org.eclipse.jgit.internal.storage.file.LockFile
+import org.eclipse.jgit.internal.storage.file.RefDirectory
+import org.eclipse.jgit.internal.storage.file.ReflogWriter
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ObjectId
+import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.RebaseTodoLine
 import org.eclipse.jgit.lib.RefUpdate
 import org.eclipse.jgit.lib.Repository
@@ -278,20 +283,22 @@ class GitIntegration internal constructor(
 		}
 	}
 
-	/** Moves [branch], which must be checked out. It had no commits if [from] is null. */
+	/** Moves [branch], which must be checked out, or HEAD if none is. It had no commits if [from] is null. */
 	private fun moveHead(
 		from: ObjectId?,
 		to: ObjectId,
 		operation: String = "rebase",
 		branch: String,
 	) {
+		val message = "$operation: moving to ${to.name}"
+		if (branch == Constants.HEAD && from != null) {
+			if (!moveDetachedHead(from, to, message)) throw GitException.HeadChanged()
+			return
+		}
 		val update = repository.updateRef(Constants.HEAD)
 		// The update is for what HEAD points to now, also if that changes before it is made
 		if (update.ref.leaf.name != branch) throw GitException.HeadChanged()
-		update.setNewObjectId(to)
-		update.setExpectedOldObjectId(from ?: ObjectId.zeroId())
-		update.setRefLogMessage("$operation: moving to ${to.name}", false)
-		checkMoved(repository, update, update.forceUpdate(), from)
+		move(update, from, to, message)
 	}
 
 	/** Moves [branch] from [from] to where it was, also if something else was checked out after it was moved. */
@@ -300,21 +307,53 @@ class GitIntegration internal constructor(
 		from: ObjectId,
 		to: ObjectId,
 	) {
+		val message = "moving back to ${to.name}"
+		if (branch == Constants.HEAD) {
+			// No branch was moved, so there is nothing to move back if another thing is checked out now
+			moveDetachedHead(from, to, message)
+			return
+		}
 		val ofHead = repository.updateRef(Constants.HEAD)
-		val update =
-			when {
-				// So that the log of HEAD tells of it too
-				ofHead.ref.leaf.name == branch -> ofHead
+		// So that the log of HEAD tells of it too if the branch is checked out
+		move(if (ofHead.ref.leaf.name == branch) ofHead else repository.updateRef(branch), from, to, message)
+	}
 
-				// No branch was moved, and HEAD is at another one now. An update of HEAD would move that
-				branch == Constants.HEAD -> return
-
-				else -> repository.updateRef(branch)
-			}
+	private fun move(
+		update: RefUpdate,
+		from: ObjectId?,
+		to: ObjectId,
+		message: String,
+	) {
 		update.setNewObjectId(to)
-		update.setExpectedOldObjectId(from)
-		update.setRefLogMessage("moving back to ${to.name}", false)
+		update.setExpectedOldObjectId(from ?: ObjectId.zeroId())
+		update.setRefLogMessage(message, false)
 		checkMoved(repository, update, update.forceUpdate(), from)
+	}
+
+	/**
+	 * Moves HEAD if it is at the commit [from] without a branch, and returns whether it was. JGit looks whether there
+	 * is a branch before it locks HEAD, and would replace one that is checked out in between.
+	 */
+	private fun moveDetachedHead(
+		from: ObjectId,
+		to: ObjectId,
+		message: String,
+	): Boolean {
+		val file = File(repository.directory, Constants.HEAD)
+		val lock = LockFile(file)
+		if (!lock.lock()) throw GitException.Locked(File(file.path + Constants.LOCK_SUFFIX), IOException("HEAD is locked"))
+		try {
+			if (file.readText().trim() != from.name) return false
+			lock.write("${to.name}\n".toByteArray())
+			if (!lock.commit()) throw IOException("HEAD could not be written")
+		} finally {
+			lock.unlock()
+		}
+		(repository.refDatabase as? RefDirectory)?.let { refs ->
+			ReflogWriter(refs).log(Constants.HEAD, from, to, PersonIdent(repository), message)
+		}
+		repository.fireEvent(RefsChangedEvent())
+		return true
 	}
 
 	/** The first of the commits, before they were put in another order. */

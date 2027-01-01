@@ -482,12 +482,12 @@ class GitIntegrationTest {
 			assertThat(git.file("a").readText()).isEqualTo("22")
 		}
 
-	/** Lets a reset to [target] fail after it moved HEAD or its branch, when [checkedOut] is checked out already. */
+	/** Lets a reset to [target] fail after it moved HEAD or its branch, when the branch [checkedOut] is checked out already if it is given. */
 	private suspend fun failAfterMove(
 		target: GitCommit,
 		mode: ResetMode,
 		moved: File,
-		checkedOut: String,
+		checkedOut: String?,
 	): Throwable {
 		val tree = Git.open(git.dir).use { it.repository.resolve("${target.hash}^{tree}").name }
 		val treeFile = git.file(".git/objects/${tree.take(2)}/${tree.drop(2)}")
@@ -495,7 +495,7 @@ class GitIntegrationTest {
 		val listener =
 			Repository.getGlobalListenerList().addRefsChangedListener {
 				if (moved.readText().trim() == target.hash && treeFile.exists()) {
-					git.file(".git/HEAD").writeText("ref: refs/heads/$checkedOut\n")
+					if (checkedOut != null) git.file(".git/HEAD").writeText("ref: refs/heads/$checkedOut\n")
 					// What has to be read next
 					check(treeFile.delete())
 				}
@@ -545,6 +545,48 @@ class GitIntegrationTest {
 				assertWithMessage("$mode").that(head.readText()).isEqualTo("ref: refs/heads/other\n")
 				assertWithMessage("$mode").that(git.file(".git/refs/heads/other").readText().trim()).isEqualTo(first.hash)
 			}
+		}
+
+	@Test
+	fun `a reset without a branch looks at HEAD while it has the lock`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			val second = git.commit("second", "a" to "22")
+			val head = git.file(".git/HEAD")
+			val lock = git.file(".git/HEAD.lock")
+			git.run("checkout", "-q", "--detach")
+
+			// What another git does, which has the lock when HEAD is looked at, and then checks out a branch there
+			check(lock.createNewFile())
+			assertThat(runCatching { integration.reset(first.hash, ResetMode.HARD) }.exceptionOrNull()).isInstanceOf(GitException.Locked::class.java)
+			lock.delete()
+			assertThat(git.file("a").readText()).isEqualTo("22")
+			head.writeText("ref: refs/heads/main\n")
+			val seen = GitHead(null, second.hash)
+			assertThat(runCatching { integration.resetTo(ObjectId.fromString(first.hash), ResetMode.HARD, seen) }.exceptionOrNull())
+				.isInstanceOf(GitException.HeadChanged::class.java)
+			assertThat(head.readText()).isEqualTo("ref: refs/heads/main\n")
+			assertThat(git.file("a").readText()).isEqualTo("22")
+
+			git.run("checkout", "-q", "--detach")
+			integration.reset(first.hash, ResetMode.HARD)
+			assertThat(head.readText().trim()).isEqualTo(first.hash)
+			assertThat(git.file("a").readText()).isEqualTo("1")
+			assertThat(git.file(".git/logs/HEAD").readLines().last()).endsWith("reset: moving to ${first.hash}")
+		}
+
+	@Test
+	fun `a reset without a branch that fails is moved back`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			val second = git.commit("second", "a" to "22")
+			git.run("checkout", "-q", "--detach")
+			val head = git.file(".git/HEAD")
+
+			failAfterMove(first, ResetMode.HARD, moved = head, checkedOut = null)
+
+			assertThat(head.readText().trim()).isEqualTo(second.hash)
+			assertThat(git.file(".git/refs/heads/main").readText().trim()).isEqualTo(second.hash)
 		}
 
 	@Test
