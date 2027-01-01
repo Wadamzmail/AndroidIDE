@@ -359,8 +359,8 @@ class GitViewModelTest {
 		val nested = File(dir, "nested").apply { mkdirs() }
 		project = nested
 		viewModel.setMessage("message")
-		viewModel.refresh()
 		write("b", "1")
+		viewModel.refresh()
 		waitUntil { viewModel.state.value.status.untracked.isNotEmpty() }
 		assertThat(viewModel.fileOf("a")).isEqualTo(File(dir, "a"))
 		assertThat(viewModel.draft.value.message).isEqualTo("message")
