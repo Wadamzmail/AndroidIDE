@@ -368,6 +368,9 @@ class GitIntegrationTest {
 		runTest {
 			val first = git.commit("first", "a" to "1")
 			git.commit("second", "a" to "2")
+			// Not if there is another commit by now
+			assertThat(runCatching { integration.reset(first.hash, ResetMode.SOFT, from = first.hash) }.exceptionOrNull())
+				.isInstanceOf(GitException.CannotEditHistory::class.java)
 			integration.reset(first.hash, ResetMode.SOFT)
 			assertThat(git.subjects()).containsExactly("first")
 			assertThat(git.file("a").readText()).isEqualTo("2")

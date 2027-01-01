@@ -541,13 +541,15 @@ class GitIntegration internal constructor(
 		return entry?.let { apply(it.kind, it.waiting, it.start) }
 	}
 
-	/** Moves the current branch to a commit. */
+	/** Moves the current branch to a commit. If [from] is given, only if it is still at that one. */
 	suspend fun reset(
 		revision: String,
 		mode: ResetMode,
+		from: String? = null,
 	) {
 		io {
 			stashes.alone {
+				if (from != null && repository.resolve(Constants.HEAD)?.name != from) throw GitException.CannotEditHistory(from)
 				git
 					.reset()
 					.setRef(resolveCommit(revision).name)
