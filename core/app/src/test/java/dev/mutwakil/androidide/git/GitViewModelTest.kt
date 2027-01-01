@@ -8,7 +8,9 @@ import dev.mutwakil.androidide.git.core.GitCredentialsManager
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitOperationState
+import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.LogQuery
+import dev.mutwakil.androidide.git.core.models.PushRequest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.eclipse.jgit.api.Git
@@ -23,6 +25,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.Collections
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -33,9 +36,15 @@ class GitViewModelTest {
 	private val runner = GitTaskRunner()
 	private val dir by lazy { temp.newFolder("project") }
 	private lateinit var viewModel: GitViewModel
+	private var project: File? = null
 
 	@Before
 	fun createRepository() {
+		initRepository(dir)
+		viewModel = newViewModel()
+	}
+
+	private fun initRepository(dir: File) {
 		Git
 			.init()
 			.setDirectory(dir)
@@ -47,14 +56,20 @@ class GitViewModelTest {
 				it.repository.config.setString("gpg", null, "format", "openpgp")
 				it.repository.config.save()
 			}
-		viewModel = newViewModel()
+	}
+
+	/** Opens another project that has a repository. */
+	private fun switchTo(other: File) {
+		project = other
+		viewModel.refresh()
+		waitUntil { viewModel.fileOf("a") == File(other, "a") && viewModel.state.value.availability == Availability.READY }
 	}
 
 	private fun newViewModel() =
 		GitViewModel(
 			runner = runner,
 			credentials = GitCredentialsManager(RuntimeEnvironment.getApplication()),
-			projectDir = { dir },
+			projectDir = { project ?: dir },
 			isNetworkConnected = { true },
 			author = { GitAuthor("Tester", "tester@example.com") },
 		)
@@ -275,4 +290,158 @@ class GitViewModelTest {
 			assertThat(order).containsExactly("second")
 			assertThat(runner.running.value).isNull()
 		}
+
+	@Test
+	fun `operations run in the order in which they were given`() {
+		val order = Collections.synchronizedList(mutableListOf<Int>())
+		for (i in 0 until 500) {
+			if (i % 2 == 0) runner.launch(UiText(0), "$i") { order += i } else runner.afterAll { order += i }
+		}
+		waitUntil { order.size == 500 }
+		assertThat(order).isInOrder()
+	}
+
+	@Test
+	fun `nothing that was asked or typed in one repository is done in the next one`() {
+		commit("first", "a" to "1")
+		write("a", "changed")
+		val other = temp.newFolder("other").also(::initRepository)
+		File(other, "a").writeText("other")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("message")
+		viewModel.deleteFiles(viewModel.state.value.status.changes)
+		waitUntil { viewModel.dialogs.value.isNotEmpty() }
+		val confirm = viewModel.dialogs.value.single() as GitDialog.Confirm
+
+		switchTo(other)
+
+		assertThat(viewModel.dialogs.value).isEmpty()
+		assertThat(viewModel.draft.value).isEqualTo(CommitDraft())
+		confirm.action()
+		waitUntil { runner.running.value == null }
+		assertThat(viewModel.console.value.map { it.text }).doesNotContain("rm a")
+		assertThat(File(other, "a").exists()).isTrue()
+	}
+
+	@Test
+	fun `an operation that ends after the project was closed asks nothing in the next one`() {
+		commit("first", "a" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("second", "a" to "2\n2\n")
+		write("a", "local change\n")
+		val gate = CompletableDeferred<Unit>()
+		viewModel.saveFiles = { gate.await().let { true } }
+		viewModel.checkout("main")
+		waitUntil { viewModel.task.value != null }
+
+		switchTo(temp.newFolder("other").also(::initRepository))
+		gate.complete(Unit)
+
+		waitUntil { viewModel.task.value == null }
+		assertThat(viewModel.console.value.last().text).isEqualTo("a")
+		assertThat(viewModel.dialogs.value).isEmpty()
+	}
+
+	@Test
+	fun `a project in another one has its own repository, or that of the other one`() {
+		commit("first", "a" to "1")
+		val nested = File(dir, "nested").apply { mkdirs() }
+		project = nested
+		viewModel.setMessage("message")
+		viewModel.refresh()
+		write("b", "1")
+		waitUntil { viewModel.state.value.status.untracked.isNotEmpty() }
+		assertThat(viewModel.fileOf("a")).isEqualTo(File(dir, "a"))
+		assertThat(viewModel.draft.value.message).isEqualTo("message")
+
+		initRepository(nested)
+		switchTo(nested)
+	}
+
+	@Test
+	fun `a message that is typed during a commit stays`() {
+		commit("first", "a" to "1")
+		write("a", "changed")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("second")
+		viewModel.setAmend(true)
+		val gate = CompletableDeferred<Unit>()
+		viewModel.saveFiles = { gate.await().let { true } }
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.task.value != null }
+
+		viewModel.setMessage("third")
+		gate.complete(Unit)
+
+		waitUntil { viewModel.task.value == null }
+		assertThat(viewModel.draft.value).isEqualTo(CommitDraft(message = "third"))
+	}
+
+	@Test
+	fun `open files are saved before they are added or made a patch of`() {
+		commit("first", "a" to "1")
+		var saved = false
+		viewModel.saveFiles = { saved }
+		write("b", "1")
+		val head = GitVersion.Commit("HEAD")
+
+		viewModel.addToGit(listOf("b"))
+		dialog<GitDialog.Failure>()
+		viewModel.createPatch("a", head, GitVersion.WorkTree)
+		dialog<GitDialog.Failure>()
+		Git.open(dir).use { assertThat(it.status().call().added).isEmpty() }
+
+		// Nothing is read from the disk for this one
+		viewModel.createPatch("a", head, head)
+		waitUntil { viewModel.task.value == null }
+		assertThat(viewModel.dialogs.value).isEmpty()
+
+		saved = true
+		viewModel.addToGit(listOf("b"))
+		waitUntil { Git.open(dir).use { it.status().call().added } == setOf("b") }
+	}
+
+	@Test
+	fun `a refused push is only updated on its branch, and asks again for a part of it`() {
+		val remote = temp.newFolder("remote")
+		Git.init().setBare(true).setInitialBranch("main").setDirectory(remote).call().close()
+		commit("first", "a" to "1")
+		viewModel.saveRemote(null, "origin", remote.toURI().toString())
+		viewModel.push(PushRequest("origin", "main"))
+		waitUntil { Git.open(remote).use { it.repository.resolve("main") } != null }
+		Git.cloneRepository().setURI(remote.toURI().toString()).setDirectory(temp.newFolder("clone")).call().use {
+			it.repository.config.setString("gpg", null, "format", "openpgp")
+			File(it.repository.workTree, "theirs").writeText("1")
+			it.add().addFilepattern("theirs").call()
+			it.commit().setMessage("theirs").setSign(false).call()
+			it.push().call()
+		}
+		commit("second", "b" to "1")
+		fun tip(dir: File, name: String = "main") = Git.open(dir).use { it.repository.resolve(name).name }
+
+		val second = tip(dir)
+		viewModel.push(PushRequest("origin", "main", upTo = second))
+		val refused = dialog<GitDialog.RemoteHasMore>().request
+
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		viewModel.updateAndPush(refused, rebase = true)
+		dialog<GitDialog.Failure>()
+		assertThat(tip(dir, "feature")).isEqualTo(second)
+
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		viewModel.updateAndPush(refused, rebase = true)
+		assertThat(dialog<GitDialog.Push>()).isEqualTo(GitDialog.Push("main"))
+		assertThat(File(dir, "theirs").exists()).isTrue()
+		assertThat(tip(remote)).isNotEqualTo(tip(dir))
+
+		viewModel.updateAndPush(refused.copy(upTo = null), rebase = true)
+		waitUntil { tip(remote) == tip(dir) }
+	}
 }

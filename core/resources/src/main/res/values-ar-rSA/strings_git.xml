@@ -96,6 +96,7 @@
 	<string name="git_error_signature_wanted">إعدادات git تطلب التوقيع، والتوقيع متاح في الطرفية فقط.</string>
 	<string name="git_unsigned_message">إعدادات git تطلب التوقيع، والتوقيع متاح في الطرفية فقط. هل تريد المتابعة بدون توقيع حتى يُغلق المشروع؟</string>
 	<string name="git_error_not_encrypted">العنوان %1$s يطلب تسجيل الدخول، لكنه بدون تشفير وقد يقرأ غيرك الـ token في الطريق. استخدم عنوان https لهذا المستودع البعيد.</string>
+	<string name="git_error_other_branch">انتقل إلى الفرع %1$s أولًا، لأن السحب يغيّر الفرع الحالي.</string>
 	<string name="git_error_other_host">المستودع البعيد %1$s يطلب تسجيل الدخول. هو على خادم غير الذي يخصه الـ token، أو يحوّل إلى خادم آخر، لذلك لم يُرسل إليه الـ token.</string>
 	<string name="git_error_stash_left">%1$s\n\nتغييراتك المحلية ما زالت في Stash باسم \"%2$s\".</string>
 	<string name="git_stash_unrestored">توقفت عملية قبل استعادة تغييراتك المحلية. هي محفوظة في Stash باسم \"%1$s\". هل تريد استعادتها الآن؟</string>

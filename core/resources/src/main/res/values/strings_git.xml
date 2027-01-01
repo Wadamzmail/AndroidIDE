@@ -100,6 +100,7 @@
 	<string name="git_error_signature_wanted">The git config asks for signatures, and only git in the terminal can sign.</string>
 	<string name="git_unsigned_message">The git config asks for signatures, and only git in the terminal can sign. Go on without signatures, until the project is closed?</string>
 	<string name="git_error_not_encrypted">%1$s asks for a sign-in, but without encryption others could read your token on the way. Use an https address for this remote.</string>
+	<string name="git_error_other_branch">Check out %1$s first. A pull changes the branch that is checked out.</string>
 	<string name="git_error_other_host">The remote %1$s asks for a sign-in. It is on another server than the one that the token is for, or sends on to one, so your token was not sent to it.</string>
 	<string name="git_error_stash_left">%1$s\n\nYour local changes are still in the stash, as \"%2$s\".</string>
 	<string name="git_stash_unrestored">An operation was interrupted before your local changes were restored. They are in the stash, as \"%1$s\". Restore them now?</string>

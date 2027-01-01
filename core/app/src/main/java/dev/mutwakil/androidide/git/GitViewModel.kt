@@ -170,6 +170,7 @@ class GitViewModel(
 				log.error("Failed to open the repository of {}", dir, e)
 				null
 			}
+		if (current != null) forgetRepository()
 		repository = opened
 		fingerprint = null
 		if (opened == null) {
@@ -180,6 +181,15 @@ class GitViewModel(
 		_watermark.value = runCatching { opened.isCommitWatermarkEnabled() }.getOrDefault(true)
 		watcher = opened.createWatcher(viewModelScope) { refresh() }.also { it.start() }
 		offerUnrestored(opened)
+	}
+
+	/** What was shown, typed and asked is of the repository before, and must not be done in the next one. */
+	private fun forgetRepository() {
+		synchronized(_dialogs) { _dialogs.update { dialogs -> dialogs.filter { it is GitDialog.Failure } } }
+		_draft.update { CommitDraft(signOff = it.signOff) }
+		_state.value = GitUiState()
+		detailsJob?.cancel()
+		_log.value = LogUiState()
 	}
 
 	/** Asks once whether to restore changes that were stashed for an operation, if the app was closed during it. */
@@ -201,7 +211,13 @@ class GitViewModel(
 	private suspend fun isIn(
 		repo: GitRepository,
 		dir: File,
-	): Boolean = withContext(Dispatchers.IO) { repo.gitDir.exists() && dir.canonicalFile.startsWith(repo.rootDir.canonicalFile) }
+	): Boolean =
+		withContext(Dispatchers.IO) {
+			repo.gitDir.exists() &&
+				dir.canonicalFile.startsWith(repo.rootDir.canonicalFile) &&
+				// A directory in it can have a repository of its own
+				GitRepositoryManager.gitDirOf(dir)?.canonicalFile == repo.gitDir.canonicalFile
+		}
 
 	private fun closeRepository() {
 		watcher?.close()
@@ -402,6 +418,11 @@ class GitViewModel(
 
 	fun close(dialog: GitDialog) = _dialogs.update { it - dialog }
 
+	/** Opens a [dialog] of this repository, unless another one is open by now. */
+	private fun GitRepository.show(dialog: GitDialog) = synchronized(_dialogs) { if (isOpen()) open(dialog) }
+
+	private fun GitRepository.isOpen(): Boolean = repository === this
+
 	private fun tell(
 		id: Int,
 		vararg args: Any,
@@ -455,17 +476,19 @@ class GitViewModel(
 	 *
 	 * @param command The git command that does the same, for the console.
 	 * @param changesFiles Whether it can change files that are open in the editor, which are saved before.
+	 * @param readsFiles Whether open files are to be saved before, as it reads them from the disk.
 	 */
 	private fun run(
 		title: UiText,
 		command: String,
 		changesFiles: Boolean = false,
+		readsFiles: Boolean = changesFiles,
 		isCancellable: Boolean = false,
 		block: suspend GitRepository.(onProgress: (GitProgress) -> Unit) -> Unit,
 	): Job? {
 		val repo = repository ?: return null
 		return runner.launch(title, command, isCancellable) { onProgress ->
-			if (changesFiles && saveFiles?.invoke() == false) {
+			if (readsFiles && saveFiles?.invoke() == false) {
 				open(GitDialog.Failure(title, UiText(R.string.git_error_files_not_saved)))
 				return@launch
 			}
@@ -479,9 +502,9 @@ class GitViewModel(
 				tell(R.string.git_cancelled)
 				throw e
 			} catch (_: GitException.SignatureWanted) {
-				confirm(title, UiText(R.string.git_unsigned_message), title) {
+				repo.confirm(title, UiText(R.string.git_unsigned_message), title) {
 					repo.integration.allowUnsigned = true
-					run(title, command, changesFiles, isCancellable, block)
+					run(title, command, changesFiles, readsFiles, isCancellable, block)
 				}
 			} catch (e: Throwable) {
 				// Also an Error, as JGit uses classes that some versions of Android do not have
@@ -513,7 +536,7 @@ class GitViewModel(
 				if (given != null) credentials.saveCredentialsIfNeeded(given.username, given.token)
 			} catch (e: GitException.AuthenticationRequired) {
 				runner.print(e.message.orEmpty(), ConsoleLine.Kind.ERROR)
-				open(GitDialog.Credentials(e.rejected) { runOnline(title, command, changesFiles, it, block) })
+				show(GitDialog.Credentials(e.rejected) { if (isOpen()) runOnline(title, command, changesFiles, it, block) })
 			}
 		}
 	}
@@ -533,7 +556,7 @@ class GitViewModel(
 	 * Tells the user how an operation ended. If local changes were in the way of a checkout in [mode], [again]
 	 * runs it in another one.
 	 */
-	private fun report(
+	private fun GitRepository.report(
 		title: UiText,
 		result: GitResult,
 		done: UiText,
@@ -554,7 +577,7 @@ class GitViewModel(
 					open(GitDialog.Failure(title, UiText(R.string.git_error_nothing_left_of_commit)))
 				} else {
 					runner.print(result.paths.joinToString("\n") { "CONFLICT $it" }, ConsoleLine.Kind.ERROR)
-					open(GitDialog.Conflicts)
+					show(GitDialog.Conflicts)
 				}
 			}
 
@@ -564,12 +587,12 @@ class GitViewModel(
 
 			is GitResult.LocalChanges -> {
 				runner.print(result.paths.joinToString("\n"), ConsoleLine.Kind.ERROR)
-				open(
+				show(
 					GitDialog.LocalChanges(
 						paths = result.paths,
 						// Files that are not tracked are in the way of a smart checkout too
-						smart = again?.takeIf { mode == CheckoutMode.SAFE }?.let { { it(CheckoutMode.SMART) } },
-						force = again?.let { { it(CheckoutMode.FORCE) } },
+						smart = again?.takeIf { mode == CheckoutMode.SAFE }?.let { { if (isOpen()) it(CheckoutMode.SMART) } },
+						force = again?.let { { if (isOpen()) it(CheckoutMode.FORCE) } },
 					),
 				)
 			}
@@ -589,7 +612,17 @@ class GitViewModel(
 		message: UiText,
 		confirm: UiText,
 		action: () -> Unit,
-	) = open(GitDialog.Confirm(title, message, confirm, action))
+	) {
+		repository?.confirm(title, message, confirm, action)
+	}
+
+	/** Asks before doing something in this repository, and does not do it in another one. */
+	private fun GitRepository.confirm(
+		title: UiText,
+		message: UiText,
+		confirm: UiText,
+		action: () -> Unit,
+	) = show(GitDialog.Confirm(title, message, confirm) { if (isOpen()) action() })
 
 	/** [paths] for the console, where a few of them are enough. */
 	private fun names(paths: List<String>): String = paths.joinToString(" ", limit = 5)
@@ -657,7 +690,7 @@ class GitViewModel(
 		val draft = _draft.value
 		val author = author()
 		if (author == null) {
-			open(GitDialog.Identity { commit(push, watermarkText) })
+			repository?.show(GitDialog.Identity { commit(push, watermarkText) })
 			return
 		}
 		val status = _state.value.status
@@ -677,16 +710,24 @@ class GitViewModel(
 				)
 			val commit = workTree.commit(request)
 			runner.print("[${branches.current()?.name ?: "HEAD"} ${commit.shortHash}] ${commit.subject}")
-			_draft.update { CommitDraft(signOff = it.signOff) }
+			if (isOpen()) _draft.update { it.without(draft) }
 			tell(R.string.git_committed, files.size, commit.subject)
 			if (status.state == GitOperationState.CHERRY_PICKING || status.state == GitOperationState.REVERTING) {
 				// The other commits that were chosen with this one
 				val result = integration.continueOperation(author = author)
 				if (result != GitResult.UpToDate) report(UiText(R.string.git_continue), result, UiText(R.string.git_operation_finished))
 			}
-			if (push) branches.current()?.let { open(GitDialog.Push(it.name)) }
+			if (push) branches.current()?.let { show(GitDialog.Push(it.name)) }
 		}
 	}
+
+	/** What is left of a draft after [committed] was. The user can have typed the next message meanwhile. */
+	private fun CommitDraft.without(committed: CommitDraft) =
+		copy(
+			message = if (message == committed.message) "" else message,
+			checked = checked - committed.checked,
+			amend = amend && !committed.amend,
+		)
 
 	/** Asks, and then takes files back to the last commit. */
 	fun rollback(changes: List<FileChange>) {
@@ -709,7 +750,7 @@ class GitViewModel(
 	}
 
 	fun addToGit(paths: List<String>) {
-		run(UiText(R.string.git_add_to_git), "git add " + names(paths)) { workTree.add(paths) }
+		run(UiText(R.string.git_add_to_git), "git add " + names(paths), readsFiles = true) { workTree.add(paths) }
 	}
 
 	fun ignore(paths: List<String>) {
@@ -821,10 +862,11 @@ class GitViewModel(
 			}
 			return
 		}
+		val repo = repository ?: return
 		viewModelScope.launch {
 			val isMerged = query { branches.isMerged(branch.name) }.getOrDefault(false)
 			val message = if (isMerged) R.string.git_delete_branch_message else R.string.git_delete_unmerged_branch_message
-			confirm(title, UiText(message, branch.name), title) {
+			repo.confirm(title, UiText(message, branch.name), title) {
 				run(title, "git branch -D ${branch.name}") {
 					branches.delete(branch.name)
 					tell(R.string.git_branch_deleted, branch.name)
@@ -908,9 +950,10 @@ class GitViewModel(
 	}
 
 	fun openRebaseEditor(commit: GitCommit) {
+		val repo = repository ?: return
 		viewModelScope.launch {
 			query { integration.rebaseSteps(commit.hash) }
-				.onSuccess { open(GitDialog.RebaseEditor(it)) }
+				.onSuccess { repo.show(GitDialog.RebaseEditor(it)) }
 				.onFailure { fail(UiText(R.string.git_interactive_rebase), it) }
 		}
 	}
@@ -983,7 +1026,7 @@ class GitViewModel(
 		}
 		run(title, "git reset --soft HEAD~1") {
 			integration.reset(parent, ResetMode.SOFT)
-			_draft.update { if (it.message.isBlank()) it.copy(message = commit.message) else it }
+			if (isOpen()) _draft.update { if (it.message.isBlank()) it.copy(message = commit.message) else it }
 			tell(R.string.git_commit_undone, commit.subject)
 		}
 	}
@@ -1114,13 +1157,24 @@ class GitViewModel(
 		val title = UiText(R.string.git_pull)
 		val option = if (rebase) "--rebase " else ""
 		runOnline(title, "git pull $option${request.remote} ${request.remoteBranch}", changesFiles = true) { credentials, onProgress ->
+			// A pull changes the branch that is checked out
+			if (branches.current()?.name != request.branch) {
+				open(GitDialog.Failure(title, UiText(R.string.git_error_other_branch, request.branch)))
+				return@runOnline
+			}
 			val result = remotes.pull(PullRequest(request.remote, request.remoteBranch, rebase), credentials, onProgress)
 			report(title, result, UiText(R.string.git_updated, request.branch))
-			if (result == GitResult.Done || result == GitResult.UpToDate) push(request)
+			if (result != GitResult.Done && result != GitResult.UpToDate) return@runOnline
+			if (request.upTo == null) {
+				viewModelScope.launch { if (isOpen()) push(request) }
+			} else {
+				// That commit does not have those of the remote, so the user chooses again
+				show(GitDialog.Push(request.branch))
+			}
 		}
 	}
 
-	private fun reportPush(
+	private fun GitRepository.reportPush(
 		title: UiText,
 		outcome: PushOutcome,
 		done: UiText,
@@ -1140,7 +1194,7 @@ class GitViewModel(
 				if (request == null) {
 					open(GitDialog.Failure(title, UiText(R.string.git_push_rejected_message)))
 				} else {
-					open(GitDialog.RemoteHasMore(request))
+					show(GitDialog.RemoteHasMore(request))
 				}
 			}
 
@@ -1181,15 +1235,16 @@ class GitViewModel(
 		to: GitVersion,
 		paths: List<String> = emptyList(),
 	) {
-		run(UiText(R.string.git_create_patch), "git diff > $name.patch") {
+		run(UiText(R.string.git_create_patch), "git diff > $name.patch", readsFiles = GitVersion.WorkTree in listOf(from, to)) {
 			_events.send(GitEvent.SharePatch("$name.patch", history.patch(from, to, paths)))
 		}
 	}
 
 	fun createCommitPatch(commit: GitCommit) {
+		val repo = repository ?: return
 		viewModelScope.launch {
 			val parent = query { history.parentOf(commit.hash) }.getOrNull() ?: return@launch
-			createPatch(commit.shortHash, parent, GitVersion.Commit(commit.hash))
+			if (repo.isOpen()) createPatch(commit.shortHash, parent, GitVersion.Commit(commit.hash))
 		}
 	}
 

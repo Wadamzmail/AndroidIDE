@@ -32,6 +32,12 @@ object GitRepositoryManager {
 			}
 		}
 
+	/** The directory with the data of the repository that [dir] is in, or null if it is in none. */
+	suspend fun gitDirOf(dir: File): File? =
+		withContext(Dispatchers.IO) {
+			FileRepositoryBuilder().readEnvironment().findGitDir(dir).gitDir
+		}
+
 	/**
 	 * Opens a Git repository at the given directory.
 	 * Returns null if no repository is found.

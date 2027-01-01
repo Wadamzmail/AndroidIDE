@@ -7,13 +7,16 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.yield
 import org.slf4j.LoggerFactory
 
 /** A git operation that is running. */
@@ -68,39 +71,38 @@ class GitTaskRunner(
 		isCancellable: Boolean = false,
 		block: suspend (onProgress: (GitProgress) -> Unit) -> Unit,
 	): Job {
-		lateinit var launched: Job
-		launched =
-			scope.launch(start = CoroutineStart.LAZY) {
-				mutex.withLock {
-					job = launched
-					_running.value = GitTask(title, isCancellable = isCancellable)
-					print(command, ConsoleLine.Kind.COMMAND)
-					try {
-						block { progress -> _running.update { it?.copy(progress = progress) } }
-					} catch (e: CancellationException) {
-						print("cancelled", ConsoleLine.Kind.ERROR)
-						throw e
-					} catch (e: Throwable) {
-						log.error("Unhandled failure of {}", command, e)
-						print(e.message ?: e.toString(), ConsoleLine.Kind.ERROR)
-					} finally {
-						job = null
-						_running.value = null
-					}
-				}
+		return enqueue {
+			job = currentCoroutineContext().job
+			_running.value = GitTask(title, isCancellable = isCancellable)
+			print(command, ConsoleLine.Kind.COMMAND)
+			try {
+				block { progress -> _running.update { it?.copy(progress = progress) } }
+			} catch (e: CancellationException) {
+				print("cancelled", ConsoleLine.Kind.ERROR)
+				throw e
+			} catch (e: Throwable) {
+				log.error("Unhandled failure of {}", command, e)
+				print(e.message ?: e.toString(), ConsoleLine.Kind.ERROR)
+			} finally {
+				job = null
+				_running.value = null
 			}
-		launched.start()
-		return launched
+		}
 	}
 
 	/** Runs [block] after the operations that were launched before, without showing it. */
 	fun afterAll(block: suspend () -> Unit) {
-		scope.launch {
+		enqueue { runCatching { block() }.onFailure { log.error("Failed to finish", it) } }
+	}
+
+	/** The caller itself waits in the line of [mutex], which is first come, first served, and only then is another thread used. */
+	private fun enqueue(block: suspend () -> Unit): Job =
+		scope.launch(start = CoroutineStart.UNDISPATCHED) {
 			mutex.withLock {
-				runCatching { block() }.onFailure { log.error("Failed to finish", it) }
+				yield()
+				block()
 			}
 		}
-	}
 
 	/** Stops the running operation, if it can be. */
 	fun cancel() {
