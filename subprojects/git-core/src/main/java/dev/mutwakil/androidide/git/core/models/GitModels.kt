@@ -68,6 +68,8 @@ data class GitStash(
 	val hash: String,
 	val message: String,
 	val timestamp: Long,
+	/** Which of those with this [hash] it is, counted from the oldest, as the same stash can be stored twice. */
+	val occurrence: Int = 1,
 )
 
 /** Which commits a log shows. The empty values do not restrict it. */
