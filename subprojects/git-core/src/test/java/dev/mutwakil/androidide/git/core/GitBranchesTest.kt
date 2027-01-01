@@ -60,6 +60,44 @@ class GitBranchesTest {
 		}
 
 	@Test
+	fun `discarded changes come back if what they were discarded for fails`() =
+		runTest {
+			git.commit("first", "a" to "1", "gone" to "1")
+			git.write("a", "mine")
+			git.write("new/b", "mine")
+			git.file("gone").delete()
+
+			val paths = listOf("a", "new/b", "gone")
+			assertThrows(IllegalStateException::class.java) {
+				git.repo.branches.withoutChangesOf(paths) {
+					assertThat(git.file("a").readText()).isEqualTo("1")
+					assertThat(git.file("new/b").exists()).isFalse()
+					error("moved")
+				}
+			}
+
+			assertThat(git.file("a").readText()).isEqualTo("mine")
+			assertThat(git.file("new/b").readText()).isEqualTo("mine")
+			git.repo.branches.withoutChangesOf(paths) {}
+			assertThat(git.file("a").readText()).isEqualTo("1")
+			assertThat(git.file(".git").list()!!.filter { "backup" in it }).isEmpty()
+		}
+
+	@Test
+	fun `a whole hash is a commit and not a branch called like it`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			git.commit("second", "a" to "2")
+			git.repo.branches.create(first.hash, checkout = false)
+
+			git.repo.branches.checkout(first.hash)
+			assertThat(git.file("a").readText()).isEqualTo("1")
+			git.repo.branches.checkout(git.repo.branches.list().first { it.name == first.hash }.revision)
+			assertThat(git.repo.branches.current()?.name).isEqualTo(first.hash)
+			assertThat(git.file("a").readText()).isEqualTo("2")
+		}
+
+	@Test
 	fun `a branch can be checked out by its full name`() =
 		runTest {
 			git.commit("first", "a" to "1")

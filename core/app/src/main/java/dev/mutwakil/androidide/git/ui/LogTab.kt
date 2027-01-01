@@ -197,10 +197,10 @@ private fun LogFilters(
 		"branch" -> {
 			ChooserDialog(
 				title = stringResource(R.string.git_branch),
-				values = { listOf("HEAD") + state.branches.map { it.name } },
+				values = { listOf(Constants.HEAD) + state.branches.map(state::revisionOf) },
 				onDismiss = { chooser = null },
 			) { name ->
-				val ref = state.branches.firstOrNull { it.name == name }?.fullName ?: name
+				val ref = state.branches.firstOrNull { state.revisionOf(it) == name }?.fullName ?: name
 				viewModel.setLogQuery(query.copy(refs = listOf(ref)))
 			}
 		}
@@ -259,6 +259,14 @@ private fun LogList(
 			CommitRow(entry, lanes, log, actions, viewModel)
 		}
 		if (log.isLoading) item { ProgressBar(null, Modifier.fillMaxWidth()) }
+		log.error?.let { error ->
+			item {
+				Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+					Text(error, style = GitTheme.small, color = GitTheme.colors.error)
+					Link(stringResource(R.string.retry)) { viewModel.reloadLog() }
+				}
+			}
+		}
 	}
 }
 
@@ -486,10 +494,15 @@ private class LogActions(
 			entry
 				?.refs
 				.orEmpty()
-				.filter { it.kind != GitRefKind.HEAD && it.name != branch }
+				.filter { it.kind != GitRefKind.HEAD && !(it.kind == GitRefKind.LOCAL_BRANCH && it.name == branch) }
 				.forEach { ref ->
-					val name = if (ref.kind == GitRefKind.TAG) Constants.R_TAGS + ref.name else ref.name
-					add(MenuItem.Action("${string(R.string.git_checkout)} '${ref.name}'", enabled = isIdle) { viewModel.checkout(name) })
+					val prefix =
+						when (ref.kind) {
+							GitRefKind.TAG -> Constants.R_TAGS
+							GitRefKind.REMOTE_BRANCH -> Constants.R_REMOTES
+							else -> Constants.R_HEADS
+						}
+					add(MenuItem.Action("${string(R.string.git_checkout)} '${ref.name}'", enabled = isIdle) { viewModel.checkout(prefix + ref.name) })
 				}
 			add(MenuItem.Action(string(R.string.git_checkout_this_revision), enabled = isIdle && !isHead) { viewModel.checkout(commit.hash) })
 			add(

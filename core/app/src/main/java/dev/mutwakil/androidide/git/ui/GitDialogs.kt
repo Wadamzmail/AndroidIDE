@@ -149,9 +149,11 @@ fun GitDialogContent(
 
 /** A text that can be long, as it can have the names of many files in it. */
 @Composable
-private fun Message(text: String) {
+private fun Message(
+	text: String,
+	shown: Int = 30,
+) {
 	val lines = text.lines()
-	val shown = 30
 	SelectionContainer {
 		Text(if (lines.size > shown) (lines.take(shown) + "…").joinToString("\n") else text, style = GitTheme.text)
 	}
@@ -362,12 +364,13 @@ private fun PushDialog(
 	val branch = state.branches.firstOrNull { !it.isRemote && it.name == dialog.branch }
 	val tracked = state.branches.firstOrNull { it.isRemote && it.name == branch?.upstream }
 	val remotes = state.remotes.map { it.name }
-	var remote by rememberSaveable { mutableStateOf(tracked?.remoteName ?: remotes.firstOrNull { it == "origin" } ?: remotes.firstOrNull().orEmpty()) }
-	var target by rememberSaveable { mutableStateOf(tracked?.localName ?: dialog.branch) }
+	var remote by rememberSaveable { mutableStateOf(dialog.remote ?: tracked?.remoteName ?: remotes.firstOrNull { it == "origin" } ?: remotes.firstOrNull().orEmpty()) }
+	var target by rememberSaveable { mutableStateOf(dialog.remoteBranch ?: tracked?.localName ?: dialog.branch) }
 	var force by rememberSaveable { mutableStateOf(false) }
 	var tags by rememberSaveable { mutableStateOf(false) }
 	val isNew = state.branches.none { it.isRemote && it.remoteName == remote && it.localName == target }
-	var preview by remember { mutableStateOf<PushPreview?>(null) }
+	val shown = listOf(remote, target.trim(), isNew, state.head)
+	var preview by remember(shown) { mutableStateOf<PushPreview?>(null) }
 
 	GitDialogFrame(
 		title = stringResource(R.string.git_push_commits),
@@ -393,17 +396,16 @@ private fun PushDialog(
 			TextInput(target, { target = it.replace(' ', '-') }, Modifier.weight(1.4f))
 		}
 		if (isNew) Label(stringResource(R.string.git_new_remote_branch), style = GitTheme.small, color = GitTheme.colors.added)
-		Loaded(
-			key = listOf(remote, target.trim(), isNew, state.head),
+		LoadedAnew(
+			key = shown,
 			viewModel = viewModel,
-			isScreen = false,
 			load = { viewModel.previewPush(dialog.upTo?.hash ?: (Constants.R_HEADS + dialog.branch), remote, target.trim()).getOrThrow() },
 		) { loaded ->
 			LaunchedEffect(loaded) { preview = loaded }
 			val commits = loaded.commits
 			if (commits.isEmpty()) {
 				Label(stringResource(R.string.git_no_commits_to_push), style = GitTheme.small)
-				return@Loaded
+				return@LoadedAnew
 			}
 			LazyColumn(Modifier.heightIn(max = 220.dp)) {
 				items(commits, key = { it.hash }) { commit ->
@@ -608,7 +610,8 @@ private fun LocalChangesDialog(
 			}
 		},
 	) {
-		Message(stringResource(R.string.git_local_changes_message, dialog.paths.joinToString("\n")))
+		// All of them, as they can be lost
+		Message(stringResource(R.string.git_local_changes_message, dialog.paths.joinToString("\n")), Int.MAX_VALUE)
 		if (dialog.smart != null) Label(stringResource(R.string.git_smart_checkout_hint), style = GitTheme.small, maxLines = 6)
 	}
 }

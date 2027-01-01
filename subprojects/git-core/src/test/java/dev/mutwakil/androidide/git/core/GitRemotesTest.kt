@@ -310,6 +310,8 @@ class GitRemotesTest {
 			pushedMain()
 			val one = git.commit("one", "a" to "2\n")
 			git.commit("two", "a" to "3\n")
+			// Not what a branch called like the commit has
+			git.repo.branches.create(one.hash, checkout = false)
 			remotes.push(PushRequest("origin", "main", upTo = one.hash))
 			assertThat(
 				git.repo.branches

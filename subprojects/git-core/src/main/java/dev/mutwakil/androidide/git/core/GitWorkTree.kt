@@ -322,21 +322,6 @@ class GitWorkTree internal constructor(
 		deleteTree(backup)
 	}
 
-	private fun copy(
-		from: File,
-		to: File,
-	) {
-		to.parentFile?.mkdirs()
-		Files.copy(from.toPath(), to.toPath(), StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS)
-	}
-
-	/** Deletes links and not what they lead to, which `deleteRecursively` does not. */
-	private fun deleteTree(directory: File) {
-		runCatching {
-			Files.walk(directory.toPath()).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
-		}
-	}
-
 	/**
 	 * Gives the files back what they were [before], from the [backup]. What fails is added to [reason], and the
 	 * others are still restored. Returns whether every file that was there is back.

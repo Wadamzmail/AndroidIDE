@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -51,6 +52,17 @@ import dev.mutwakil.androidide.git.core.models.RebaseAction
 import dev.mutwakil.androidide.git.core.models.RebaseStep
 import java.text.DateFormat
 import java.util.Date
+
+/** Like [Loaded] in a dialog, but what was read for another [key] is not shown while this one is read. */
+@Composable
+internal fun <T : Any> LoadedAnew(
+	key: Any,
+	viewModel: GitViewModel,
+	load: suspend GitRepository.() -> T,
+	content: @Composable (T) -> Unit,
+) {
+	key(key) { Loaded(key, viewModel, load, isScreen = false, content = content) }
+}
 
 /**
  * Shows what [load] gives, or that it is still at work, or why it failed, with a button to try again.

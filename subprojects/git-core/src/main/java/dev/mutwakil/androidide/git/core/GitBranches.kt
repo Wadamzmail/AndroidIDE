@@ -18,6 +18,11 @@ import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.lib.StoredConfig
 import org.eclipse.jgit.revwalk.RevTag
 import org.eclipse.jgit.revwalk.RevWalk
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
 
 /** Branches and tags. */
 class GitBranches internal constructor(
@@ -134,6 +139,7 @@ class GitBranches internal constructor(
 		if (startPoint != null) {
 			val remoteRef = remoteRefOf(startPoint)
 			when {
+				ObjectId.isId(startPoint) -> command.setStartPoint(exact(startPoint))
 				!isFullName(startPoint) && existsLocally(startPoint) -> command.setStartPoint(Constants.R_HEADS + startPoint)
 				repository.exactRef(remoteRef) != null -> command.setStartPoint(remoteRef).setUpstreamMode(SetupUpstreamMode.TRACK)
 				else -> command.setStartPoint(startPoint)
@@ -143,6 +149,36 @@ class GitBranches internal constructor(
 	}
 
 	private fun remoteRefOf(name: String) = Constants.R_REMOTES + name.removePrefix(Constants.R_REMOTES)
+
+	/** Discards the changes of [paths] and does [action]. If that fails, the files are again what they were. */
+	internal fun withoutChangesOf(
+		paths: List<String>,
+		action: () -> Unit,
+	) {
+		val backup = Files.createTempDirectory(repository.directory.toPath(), "checkout-backup").toFile()
+		val kept = paths.filter { Files.exists(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) }
+		try {
+			kept.forEach { copy(fileAt(it), File(backup, it)) }
+			restoreToHead(paths, deleteAdded = true)
+			action()
+		} catch (e: Throwable) {
+			val isRestored =
+				kept.all { path ->
+					val copy = File(backup, path).toPath()
+					runCatching {
+						if (Files.exists(copy, LinkOption.NOFOLLOW_LINKS)) {
+							val file = fileAt(path)
+							file.parentFile?.mkdirs()
+							Files.move(copy, file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+						}
+					}.onFailure(e::addSuppressed).isSuccess
+				}
+			if (!isRestored) throw IOException("Some files could not be restored. They are in $backup", e)
+			deleteTree(backup)
+			throw e
+		}
+		deleteTree(backup)
+	}
 
 	/** What to check out. JGit takes a short name for the tag if a tag and a branch have the same. */
 	private sealed interface Target {
@@ -169,7 +205,7 @@ class GitBranches internal constructor(
 			fun checkOut(fullName: String) {
 				git
 					.checkout()
-					.setName(fullName)
+					.setName(exact(fullName))
 					.setForced(isForced)
 					.call()
 			}
@@ -227,9 +263,8 @@ class GitBranches internal constructor(
 									e.conflictingPaths.orEmpty()
 								}
 							if (!discard.containsAll(inTheWay)) return@alone GitResult.LocalChanges(inTheWay)
-							restoreToHead(inTheWay, deleteAdded = true)
 							return@alone try {
-								run()
+								withoutChangesOf(inTheWay, ::run)
 								GitResult.Done
 							} catch (e: CheckoutConflictException) {
 								GitResult.LocalChanges(e.conflictingPaths.orEmpty())
@@ -245,6 +280,7 @@ class GitBranches internal constructor(
 		}
 
 	private fun targetOf(name: String): Target {
+		if (ObjectId.isId(name)) return Target.Existing(resolveCommit(name).name)
 		if (isFullName(name) && branchRef(name) == null) return Target.Existing(resolveCommit(name).name)
 		val localName = if (!isFullName(name) && existsLocally(name)) name else name.removePrefix(Constants.R_HEADS)
 		val isRemote = isFullName(name) && name.startsWith(Constants.R_REMOTES)

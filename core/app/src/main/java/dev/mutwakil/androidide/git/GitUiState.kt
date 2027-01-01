@@ -59,8 +59,12 @@ data class GitUiState(
 	val otherRefs: List<String>
 		get() {
 			val names = branches.mapTo(HashSet()) { it.name }
-			return branches.filterNot { it.isCurrent }.map { it.revision } + tags.map { if (it.name in names || it.name.startsWith(Constants.R_REFS)) Constants.R_TAGS + it.name else it.name }
+			return branches.filterNot { it.isCurrent }.map(::revisionOf) + tags.map { if (it.name in names || it.name.startsWith(Constants.R_REFS)) Constants.R_TAGS + it.name else it.name }
 		}
+
+	/** The short name if only [branch] has it, and else the full one. */
+	fun revisionOf(branch: GitBranch): String =
+		if (branch.isRemote && branches.count { it.name == branch.name } == 1 && !branch.name.startsWith(Constants.R_REFS)) branch.name else branch.revision
 
 	/** The name of the branch, or the commit that is checked out without one. */
 	val headLabel: String

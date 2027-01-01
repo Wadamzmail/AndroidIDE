@@ -204,18 +204,18 @@ private fun menuOf(
 		if (!branch.isCurrent) add(action(R.string.git_checkout) { viewModel.checkout(branch.revision) })
 		add(action(R.string.git_new_branch_from_dots, GitIcons.Add) { viewModel.open(GitDialog.NewBranch(branch.revision, name)) })
 		if (!branch.isCurrent && current != null) {
-			if (!branch.isRemote) add(action(R.string.git_checkout_and_rebase) { viewModel.checkoutAndRebase(branch.revision, current) })
+			if (!branch.isRemote) add(action(R.string.git_checkout_and_rebase) { viewModel.checkoutAndRebase(branch.revision, state.branch.revision) })
 			add(MenuItem.Separator)
 			add(
 				action(R.string.git_compare_with_current, GitIcons.Diff, enabled = true) {
-					viewModel.open(GitDialog.Compare(UiText(R.string.git_compare_title, current, name), GitVersion.Commit(current), GitVersion.Commit(name)))
+					viewModel.open(GitDialog.Compare(UiText(R.string.git_compare_title, current, name), GitVersion.Commit(state.branch.revision), GitVersion.Commit(branch.revision)))
 				},
 			)
 		}
 		add(
 			action(R.string.git_diff_with_working_tree, enabled = true) {
 				viewModel.open(
-					GitDialog.Compare(UiText(R.string.git_compare_title, name, string(R.string.git_local)), GitVersion.Commit(name), GitVersion.WorkTree),
+					GitDialog.Compare(UiText(R.string.git_compare_title, name, string(R.string.git_local)), GitVersion.Commit(branch.revision), GitVersion.WorkTree),
 				)
 			},
 		)

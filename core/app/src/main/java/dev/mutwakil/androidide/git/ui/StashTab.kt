@@ -47,8 +47,14 @@ fun StashTab(
 	state: GitUiState,
 	modifier: Modifier = Modifier,
 ) {
-	var openHash by rememberSaveable { mutableStateOf<String?>(null) }
-	val open = state.stashes.firstOrNull { it.hash == openHash }
+	var openKey by rememberSaveable { mutableStateOf<String?>(null) }
+	// The same stash can be in the list twice. They are counted from the oldest, as a new one comes first
+	val stashes =
+		remember(state.stashes) {
+			val counts = HashMap<String, Int>()
+			state.stashes.reversed().map { "${it.hash}#${counts.merge(it.hash, 1, Int::plus)}" to it }.reversed()
+		}
+	val open = stashes.firstOrNull { (key, _) -> key == openKey }?.second
 	val isIdle = state.status.state == GitOperationState.NONE
 	Column(modifier) {
 		Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -69,11 +75,11 @@ fun StashTab(
 			return@Column
 		}
 		LazyColumn(Modifier.fillMaxSize()) {
-			for (stash in state.stashes) {
-				item(key = stash.hash) {
-					StashRow(viewModel, stash, isOpen = stash.hash == openHash, isIdle) { openHash = if (stash.hash == openHash) null else stash.hash }
+			for ((key, stash) in stashes) {
+				item(key = key) {
+					StashRow(viewModel, stash, isOpen = key == openKey, isIdle) { openKey = if (key == openKey) null else key }
 				}
-				if (stash.hash == openHash) item(key = "files:${stash.hash}") { StashedFiles(viewModel, stash) }
+				if (key == openKey) item(key = "files:$key") { StashedFiles(viewModel, stash) }
 			}
 		}
 	}
