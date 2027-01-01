@@ -130,26 +130,40 @@ class GitStashesTest {
 				git.repo.stashes.create(text)
 			}
 			val (two, one) = git.repo.stashes.list().map { it.hash }
-			git.run("stash", "store", "-m", "again", one)
-			assertThat(git.repo.stashes.list().map { it.hash to it.occurrence }).containsExactly(one to 2, two to 1, one to 1).inOrder()
+			val log = git.file(".git/logs/refs/stash")
 
-			assertThat(git.repo.stashes.list().map { it.copies }).containsExactly(2, 1, 2).inOrder()
+			// What git stash store does
+			fun store(
+				hash: String,
+				second: Long,
+			) {
+				val last = log.readLines().last { it.isNotEmpty() }.split(" ")[1]
+				log.appendText("$last $hash Tester <tester@example.com> $second +0000\tagain\n")
+				git.write(".git/refs/stash", "$hash\n")
+			}
+			store(one, 2_000_000_000)
+			val (newer, other, older) = git.repo.stashes.list()
+			assertThat(listOf(newer, other, older).map { it.hash }).containsExactly(one, two, one).inOrder()
+			assertThat(setOf(newer.key, other.key, older.key)).hasSize(3)
 
-			val before = git.repo.stashes.list()
-			assertThat(before.map { it.key }.toSet()).hasSize(3)
-
-			git.repo.stashes.drop(one, occurrence = 1, copies = 2)
-			// Neither of the two is taken for the one that is left
-			assertThat(git.repo.stashes.list().map { it.key }).containsNoneOf(before[0].key, before[2].key)
-			assertThat(git.repo.stashes.list()[1].key).isEqualTo(before[1].key)
-			assertThat(git.repo.stashes.list().map { it.hash }).containsExactly(one, two).inOrder()
-			assertThat(runCatching { git.repo.stashes.drop(one, occurrence = 2) }.isFailure).isTrue()
-
-			// Chosen before the other one was dropped
-			assertThat(runCatching { git.repo.stashes.drop(one, occurrence = 1, copies = 2) }.isFailure).isTrue()
-			assertThat(runCatching { git.repo.stashes.apply(one, drop = true, occurrence = 1, copies = 2) }.isFailure).isTrue()
-			assertThat(git.repo.stashes.list().map { it.hash }).containsExactly(one, two).inOrder()
+			git.repo.stashes.drop(older)
+			assertThat(git.repo.stashes.list().map { it.key }).containsExactly(newer.key, other.key).inOrder()
+			// Stored again at once, so there are as many as before
+			store(one, 2_000_000_001)
+			assertThat(git.repo.stashes.list().map { it.key }).doesNotContain(older.key)
+			assertThat(runCatching { git.repo.stashes.drop(older) }.isFailure).isTrue()
+			assertThat(runCatching { git.repo.stashes.apply(older, drop = true) }.isFailure).isTrue()
+			assertThat(git.repo.stashes.list()).hasSize(3)
 			assertThat(git.file("a").readText()).isEqualTo("1\n")
+
+			// Within the same second
+			store(one, 2_000_000_001)
+			val (last, first) = git.repo.stashes.list()
+			assertThat(last.key).isNotEqualTo(first.key)
+			git.repo.stashes.drop(first)
+			assertThat(runCatching { git.repo.stashes.drop(last) }.isFailure).isTrue()
+			assertThat(git.repo.stashes.apply(newer, drop = true)).isEqualTo(GitResult.Done)
+			assertThat(git.repo.stashes.list().map { it.hash }).containsExactly(one, two).inOrder()
 		}
 
 	@Test

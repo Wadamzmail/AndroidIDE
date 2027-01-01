@@ -68,17 +68,20 @@ data class GitStash(
 	val hash: String,
 	val message: String,
 	val timestamp: Long,
-	/** Which of those with this [hash] it is, counted from the oldest, as the same stash can be stored twice. */
+	/** When it was put into the list, which is later than [timestamp] for one that was stored again. */
+	val storedAt: Long = timestamp,
+	/** Which of those with the same [hash] and [storedAt] it is, counted from the oldest. */
 	val occurrence: Int = 1,
-	/** How many with this [hash] there were. If that is not so any more, [occurrence] can mean another one. */
+	/** How many of those there were. If that is not so any more, [occurrence] can mean another one. */
 	val copies: Int = 1,
 ) {
 	/**
-	 * Tells it from the others of a list, and finds it in a later one. If one of its copies was deleted or added
-	 * meanwhile, it finds none, as it is not known which ones are left.
+	 * Tells it from the others of a list, also from those with the same [hash], and finds it in a later list. Git
+	 * only knows a stash by its place, and keeps the time that it was stored at when others are deleted. Of those
+	 * that were stored within the same second, none is found once one of them was deleted or added.
 	 */
 	val key: String
-		get() = "$hash#$occurrence/$copies"
+		get() = "$hash@$storedAt#$occurrence/$copies"
 }
 
 /** Which commits a log shows. The empty values do not restrict it. */

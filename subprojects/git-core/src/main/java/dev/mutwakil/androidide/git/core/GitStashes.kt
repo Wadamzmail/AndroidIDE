@@ -95,25 +95,28 @@ class GitStashes internal constructor(
 	/** Runs [block] while no other operation checks something out, or has changes stashed that it will restore. */
 	internal suspend fun <T> alone(block: suspend () -> T): T = operations.withLock { block() }
 
-	suspend fun list(): List<GitStash> =
-		io {
-			val counts = HashMap<String, Int>()
-			val commits = git.stashList().call().toList()
-			val copies = commits.groupingBy { it.name }.eachCount()
-			commits
-				.withIndex()
-				.reversed()
-				.map { (index, commit) ->
-					GitStash(
-						index = index,
-						hash = commit.name,
-						message = commit.shortMessage,
-						timestamp = commit.committerIdent.`when`.time,
-						occurrence = counts.merge(commit.name, 1, Int::plus)!!,
-						copies = copies.getValue(commit.name),
-					)
-				}.reversed()
-		}
+	suspend fun list(): List<GitStash> = io { listNow() }
+
+	private fun listNow(): List<GitStash> {
+		// The log has them from the oldest to the newest, and is what JGit makes the list of
+		val times = repository.getReflogReader(Constants.R_STASH)?.reverseEntries.orEmpty().map { it.who.`when`.time }
+		val entries = git.stashList().call().mapIndexed { index, commit -> Triple(index, commit, times.getOrElse(index) { 0 }) }
+		val copies = entries.groupingBy { (_, commit, storedAt) -> commit.name to storedAt }.eachCount()
+		val counts = HashMap<Pair<String, Long>, Int>()
+		return entries
+			.asReversed()
+			.map { (index, commit, storedAt) ->
+				GitStash(
+					index = index,
+					hash = commit.name,
+					message = commit.shortMessage,
+					timestamp = commit.committerIdent.`when`.time,
+					storedAt = storedAt,
+					occurrence = counts.merge(commit.name to storedAt, 1, Int::plus)!!,
+					copies = copies.getValue(commit.name to storedAt),
+				)
+			}.asReversed()
+	}
 
 	/** Puts the local changes aside. Returns false if there are none. */
 	suspend fun create(
@@ -151,18 +154,22 @@ class GitStashes internal constructor(
 	 * conflicts, or is [GitResult.LocalChanges] if nothing was restored. What was staged is only staged again for
 	 * a stash that an operation made, as the user did not choose to put that aside. If it cannot be, the stash
 	 * stays, and the result is [GitResult.StashNotRestored] although the files are restored.
-	 *
-	 * @param occurrence See [GitStash.occurrence].
-	 * @param copies See [GitStash.copies]. Nothing is done if there is another number of them now, as with [drop].
 	 */
 	suspend fun apply(
 		hash: String,
 		drop: Boolean = false,
-		occurrence: Int = 1,
-		copies: Int? = null,
 	): GitResult =
 		io {
-			exclusively { applyNow(hash, drop, occurrence, copies) }
+			exclusively { applyNow(hash, drop) }
+		}
+
+	/** Does the same with [stash], and nothing if it is to be dropped and is not in the list any more. */
+	suspend fun apply(
+		stash: GitStash,
+		drop: Boolean = false,
+	): GitResult =
+		io {
+			exclusively { applyNow(stash.hash, drop, stash) }
 		}
 
 	/** Refuses to run [block] during an operation, or while a patch is applied, which would take back what it does. */
@@ -178,13 +185,12 @@ class GitStashes internal constructor(
 	private fun applyNow(
 		hash: String,
 		drop: Boolean,
-		occurrence: Int,
-		copies: Int?,
+		chosen: GitStash? = null,
 	): GitResult {
 		synchronized(locks.stashes) {
 			if (drop && hash == reserved(isLocked = false)) throw GitException.OperationUnfinished()
 			// Before anything is restored
-			if (drop) indexOf(hash, occurrence, copies)
+			if (drop) indexOf(hash, chosen)
 			val unresolved = conflictingPaths()
 			if (unresolved.isNotEmpty()) throw GitException.UnresolvedConflicts(unresolved)
 			val inTheWay = inTheWayOf(filesOf(hash))
@@ -196,7 +202,7 @@ class GitStashes internal constructor(
 				return if (conflicts.isEmpty()) GitResult.LocalChanges(emptyList()) else GitResult.Conflicts(conflicts)
 			}
 			if (hadStaged && !withIndex) return GitResult.StashNotRestored(hash, OPERATION_MESSAGE, GitResult.Done)
-			if (drop) dropNow(hash, occurrence, copies)
+			if (drop) dropNow(hash, chosen)
 		}
 		return GitResult.Done
 	}
@@ -309,17 +315,19 @@ class GitStashes internal constructor(
 		}
 	}
 
-	/** Deletes the stash [hash], see [GitStash.occurrence] and [GitStash.copies]. */
-	suspend fun drop(
+	/** Deletes the stash [hash], or the oldest of them if it is in the list more than once. */
+	suspend fun drop(hash: String) = io { dropUnlessReserved(hash) }
+
+	/** Deletes exactly [stash], and fails if it is not in the list any more. */
+	suspend fun drop(stash: GitStash) = io { dropUnlessReserved(stash.hash, stash) }
+
+	private fun dropUnlessReserved(
 		hash: String,
-		occurrence: Int = 1,
-		copies: Int? = null,
+		chosen: GitStash? = null,
 	) {
-		io {
-			synchronized(locks.stashes) {
-				if (hash == reserved()) throw GitException.OperationUnfinished()
-				dropNow(hash, occurrence, copies)
-			}
+		synchronized(locks.stashes) {
+			if (hash == reserved()) throw GitException.OperationUnfinished()
+			dropNow(hash, chosen)
 		}
 	}
 
@@ -353,29 +361,16 @@ class GitStashes internal constructor(
 	/** JGit only takes the number of a stash, and that changes with every other one that is made or dropped. */
 	private fun dropNow(
 		hash: String,
-		occurrence: Int = 1,
-		copies: Int? = null,
+		chosen: GitStash? = null,
 	) {
-		git.stashDrop().setStashRef(indexOf(hash, occurrence, copies)).call()
+		git.stashDrop().setStashRef(indexOf(hash, chosen)).call()
 		if (git.stashList().call().none { it.name == hash }) forget(hash)
 	}
 
 	private fun indexOf(
 		hash: String,
-		occurrence: Int,
-		copies: Int?,
-	): Int {
-		val indices =
-			git
-				.stashList()
-				.call()
-				.withIndex()
-				.filter { it.value.name == hash }
-				.map { it.index }
-		// With another number of copies, it is not known which ones are left
-		if (copies != null && copies != indices.size) throw GitException.UnknownRevision(hash)
-		return indices.getOrNull(indices.size - occurrence) ?: throw GitException.UnknownRevision(hash)
-	}
+		chosen: GitStash?,
+	): Int = listNow().lastOrNull { if (chosen == null) it.hash == hash else it.key == chosen.key }?.index ?: throw GitException.UnknownRevision(hash)
 
 	/** Deletes all stashes, but not one that an operation will still restore. */
 	suspend fun clear() {
