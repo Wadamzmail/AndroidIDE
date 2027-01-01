@@ -88,6 +88,34 @@ class GitRemotesTest {
 		}
 
 	@Test
+	fun `an upstream that could not be saved is saved with the next push`() =
+		runTest {
+			git.commit("base", "a" to "1\n")
+			remotes.add("origin", bare.toURI().toString())
+			val lock = File(git.dir, ".git/config.lock").apply { createNewFile() }
+			runCatching { remotes.push(PushRequest("origin", "main")) }
+			assertThat(lock.delete()).isTrue()
+			remotes.push(PushRequest("origin", "main"))
+
+			JGitRepository(git.dir).use { assertThat(it.branches.current()!!.upstream).isEqualTo("origin/main") }
+		}
+
+	@Test
+	fun `nothing is pushed to a remote that is not there`() =
+		runTest {
+			pushedMain()
+			git.repo.branches.createTag("v1", "HEAD")
+
+			for (push in listOf<suspend () -> Unit>(
+				{ remotes.push(PushRequest("gone", "main")) },
+				{ remotes.pushTag("gone", "v1") },
+				{ remotes.deleteBranch("gone", "main") },
+			)) {
+				assertThat(runCatching { push() }.exceptionOrNull()).isInstanceOf(GitException.NoRemote::class.java)
+			}
+		}
+
+	@Test
 	fun `a push is refused while the remote has more, also a forced one until it is fetched`() =
 		runTest {
 			pushedMain()

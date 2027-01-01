@@ -19,6 +19,7 @@ import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.lib.RefUpdate
 import org.eclipse.jgit.lib.Repository
+import org.eclipse.jgit.lib.StoredConfig
 import org.eclipse.jgit.transport.PushResult
 import org.eclipse.jgit.transport.RefLeaseSpec
 import org.eclipse.jgit.transport.RefSpec
@@ -86,9 +87,10 @@ class GitRemotes internal constructor(
 		io {
 			val config = repository.config
 			config.load()
-			config.setString("remote", name, "url", URIish(url).toString())
-			config.unset("remote", name, "pushurl")
-			config.save()
+			config.saving {
+				setString("remote", name, "url", URIish(url).toString())
+				unset("remote", name, "pushurl")
+			}
 		}
 	}
 
@@ -108,13 +110,14 @@ class GitRemotes internal constructor(
 			git.remoteRemove().setRemoteName(name).call()
 			val config = repository.config
 			config.load()
-			for (branch in config.getSubsections("branch")) {
-				if (config.getString("branch", branch, "remote") == name) {
-					config.unset("branch", branch, "remote")
-					config.unset("branch", branch, "merge")
+			config.saving {
+				for (branch in getSubsections("branch")) {
+					if (getString("branch", branch, "remote") == name) {
+						unset("branch", branch, "remote")
+						unset("branch", branch, "merge")
+					}
 				}
 			}
-			config.save()
 		}
 	}
 
@@ -266,8 +269,7 @@ class GitRemotes internal constructor(
 			send(job, request.remote, specs, leases, credentials, onProgress) { update ->
 				// Also if only a tag was refused, or another place could not be reached
 				if (update.remoteName == destination && BranchConfig(repository.config, request.branch).trackingBranch == null) {
-					repository.config.track(request.branch, request.remote, request.remoteBranch)
-					repository.config.save()
+					repository.config.saving { track(request.branch, request.remote, request.remoteBranch) }
 				}
 			}
 		}
@@ -287,7 +289,8 @@ class GitRemotes internal constructor(
 		onProgress: (GitProgress) -> Unit,
 		onAccepted: (RemoteRefUpdate) -> Unit = {},
 	): PushOutcome {
-		val urls = urlsOf(remote, isPush = true)
+		// A remote that is gone from the config has none, and nothing would be sent
+		val urls = urlsOf(remote, isPush = true).ifEmpty { throw GitException.NoRemote() }
 		val access = RemoteAccess(remote, urls.firstOrNull(), credentials)
 		val results = mutableListOf<PushResult>()
 		val failures = mutableListOf<Pair<URIish, Exception>>()
@@ -465,4 +468,16 @@ internal class CoroutineProgressMonitor(
 	override fun isCancelled(): Boolean = !job.isActive
 
 	override fun showDuration(enabled: Boolean) = Unit
+}
+
+/** Changes the config and saves it. If that fails, what is in the memory is as before too, so that a retry saves it. */
+private fun StoredConfig.saving(change: StoredConfig.() -> Unit) {
+	val before = toText()
+	try {
+		change()
+		save()
+	} catch (e: Throwable) {
+		fromText(before)
+		throw e
+	}
 }

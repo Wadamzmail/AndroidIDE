@@ -277,13 +277,16 @@ class GitIntegration internal constructor(
 		}
 	}
 
-	/** Moves the branch. It had no commits if [from] is null. */
+	/** Moves the branch, which must be [branch] if that is given. It had no commits if [from] is null. */
 	private fun moveHead(
 		from: ObjectId?,
 		to: ObjectId,
 		operation: String = "rebase",
+		branch: String? = null,
 	) {
 		val update = repository.updateRef(Constants.HEAD)
+		// The update is for what HEAD points to now, also if that changes before it is made
+		if (branch != null && update.ref.leaf.name != branch) throw GitException.HeadChanged()
 		update.setNewObjectId(to)
 		update.setExpectedOldObjectId(from ?: ObjectId.zeroId())
 		update.setRefLogMessage("$operation: moving to ${to.name}", false)
@@ -563,8 +566,9 @@ class GitIntegration internal constructor(
 	) {
 		io {
 			stashes.alone {
-				if (expected != null && expected != head()) throw GitException.HeadChanged()
-				resetTo(resolveCommit(revision), mode)
+				val head = head()
+				if (expected != null && expected != head) throw GitException.HeadChanged()
+				resetTo(resolveCommit(revision), mode, head)
 				// A reset ends a cherry-pick or a revert
 				if (operationState() == GitOperationState.NONE) sequence.clear()
 			}
@@ -573,21 +577,26 @@ class GitIntegration internal constructor(
 
 	private fun head() = GitHead(repository.fullBranch?.takeIf { it.startsWith(Constants.R_HEADS) }, repository.resolve(Constants.HEAD)?.name)
 
-	/** As JGit does it, but that moves the branch before it finds that the index is locked. */
-	private fun resetTo(
+	/**
+	 * As JGit does it, but that moves the branch before it finds that the index is locked. Git itself can check
+	 * something else out at any time, so only the branch of [from] is moved, and only from the commit of it.
+	 */
+	internal fun resetTo(
 		commit: ObjectId,
 		mode: ResetMode,
+		from: GitHead,
 	) {
-		val head = repository.resolve(Constants.HEAD)
+		val head = from.commit?.let(ObjectId::fromString)
+		val branch = from.branch ?: Constants.HEAD
 		if (mode == ResetMode.SOFT) {
-			moveHead(head, commit, "reset")
+			moveHead(head, commit, "reset", branch)
 			repository.writeOrigHead(head)
 			return
 		}
 		val index = repository.lockDirCache()
 		try {
 			val tree = RevWalk(repository).use { it.parseCommit(commit).tree }
-			moveHead(head, commit, "reset")
+			moveHead(head, commit, "reset", branch)
 			try {
 				if (mode == ResetMode.HARD) {
 					DirCacheCheckout(repository, index, tree).apply { setFailOnConflict(false) }.checkout()
@@ -595,7 +604,7 @@ class GitIntegration internal constructor(
 					stage(tree, index)
 				}
 			} catch (e: Throwable) {
-				if (head != null) runCatching { moveHead(commit, head, "reset") }.onFailure(e::addSuppressed)
+				if (head != null) runCatching { moveHead(commit, head, "reset", branch) }.onFailure(e::addSuppressed)
 				throw e
 			}
 		} finally {

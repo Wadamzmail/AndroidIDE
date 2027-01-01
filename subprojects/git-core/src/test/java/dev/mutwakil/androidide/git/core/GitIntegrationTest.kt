@@ -21,6 +21,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.RebaseCommand
 import org.eclipse.jgit.api.ResetCommand
+import org.eclipse.jgit.lib.ObjectId
 import org.junit.Rule
 import org.junit.Test
 
@@ -456,6 +457,25 @@ class GitIntegrationTest {
 			integration.reset(first.hash, ResetMode.HARD, GitHead("refs/heads/new", null))
 			assertThat(git.subjects()).containsExactly("first")
 			assertThat(git.file("a").readText()).isEqualTo("1")
+		}
+
+	@Test
+	fun `a reset does not move a branch that was checked out after it looked`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			val second = git.commit("second", "a" to "22")
+			git.repo.branches.create("other")
+
+			for (mode in ResetMode.entries) {
+				val seen = GitHead("refs/heads/main", second.hash)
+				val failure = runCatching { integration.resetTo(ObjectId.fromString(first.hash), mode, seen) }.exceptionOrNull()
+				assertThat(failure).isInstanceOf(GitException.HeadChanged::class.java)
+				// Nor one that got another commit
+				val moved = runCatching { integration.resetTo(ObjectId.fromString(first.hash), mode, GitHead("refs/heads/other", first.hash)) }
+				assertThat(moved.exceptionOrNull()).isInstanceOf(GitException.HistoryMoved::class.java)
+			}
+			for (branch in listOf("main", "other")) assertThat(git.repo.history.commit("refs/heads/$branch").hash).isEqualTo(second.hash)
+			assertThat(git.file("a").readText()).isEqualTo("22")
 		}
 
 	@Test
