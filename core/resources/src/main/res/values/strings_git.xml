@@ -219,6 +219,9 @@
 	<string name="git_reset_action">Reset</string>
 	<string name="git_reset_branch_here">Reset Current Branch to Here…</string>
 	<string name="git_reset_done">The branch is at %1$s now</string>
+	<string name="git_reset_soft_name">Soft</string>
+	<string name="git_reset_mixed_name">Mixed</string>
+	<string name="git_reset_hard_name">Hard</string>
 	<string name="git_reset_hard">Files change to those of the commit. Local changes are lost.</string>
 	<string name="git_reset_mixed">Files do not change, and the differences are not staged.</string>
 	<string name="git_reset_soft">Files do not change, and the differences are staged for commit.</string>

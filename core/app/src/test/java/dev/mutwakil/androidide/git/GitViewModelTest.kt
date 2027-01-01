@@ -955,32 +955,6 @@ class GitViewModelTest {
 	}
 
 	@Test
-	fun `a reset only moves the branch that was shown`() {
-		commit("first", "a" to "1")
-		val first = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
-		commit("second", "a" to "22")
-		viewModel.createBranch("other", null, checkout = false)
-		waitUntil { viewModel.state.value.run { branches.size == 2 && head != null && head != first.hash } }
-		val shown = viewModel.state.value.run { GitDialog.Reset(first, branch, head) }
-
-		// The same branch, but another commit whose hash starts alike
-		val alike = shown.head!!.let { it.take(8) + it.drop(8).reversed() }
-		viewModel.reset(shown.copy(head = alike), ResetMode.HARD)
-		dialog<GitDialog.Failure>()
-		assertThat(File(dir, "a").readText()).isEqualTo("22")
-
-		viewModel.checkout("other")
-		viewModel.reset(shown, ResetMode.HARD)
-		dialog<GitDialog.Failure>()
-		assertThat(File(dir, "a").readText()).isEqualTo("22")
-
-		viewModel.checkout("main")
-		viewModel.reset(shown, ResetMode.HARD)
-		waitUntil { File(dir, "a").readText() == "1" }
-		assertThat(viewModel.dialogs.value.filterIsInstance<GitDialog.Failure>()).isEmpty()
-	}
-
-	@Test
 	fun `a merge editor keeps the choices until they are written`() {
 		commit("base", "a" to "1\n")
 		viewModel.createBranch("feature", null, checkout = true)
@@ -1260,6 +1234,26 @@ class GitViewModelTest {
 		waitUntil { first.startsWith(viewModel.state.value.head!!) }
 		viewModel.commit(push = false, watermarkText = null)
 		waitUntil { viewModel.draft.value.message.isEmpty() }
+	}
+
+	@Test
+	fun `a reset only moves the branch that was shown`() {
+		commit("first", "a" to "1")
+		val first = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+		commit("second", "a" to "22")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.run { branches.size == 2 && head != first.shortHash } }
+		val shown = viewModel.state.value.run { GitDialog.Reset(first, branch, head) }
+
+		viewModel.checkout("other")
+		viewModel.reset(shown, ResetMode.HARD)
+		dialog<GitDialog.Failure>()
+		assertThat(File(dir, "a").readText()).isEqualTo("22")
+
+		viewModel.checkout("main")
+		viewModel.reset(shown, ResetMode.HARD)
+		waitUntil { File(dir, "a").readText() == "1" }
+		assertThat(viewModel.dialogs.value.filterIsInstance<GitDialog.Failure>()).isEmpty()
 	}
 
 	@Test

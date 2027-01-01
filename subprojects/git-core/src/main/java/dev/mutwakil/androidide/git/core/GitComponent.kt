@@ -106,10 +106,16 @@ abstract class GitComponent internal constructor(
 
 	/**
 	 * The [revision] for commands of JGit, which takes even a whole hash for a branch if one is called like it.
-	 * A hash means the same in capitals, and no ref is called like that.
+	 * A hash means the same in capitals, or with a single one, and the first of these is taken that no ref is
+	 * called like.
 	 */
-	protected fun exact(revision: String): String =
-		if (ObjectId.isId(revision) && repository.findRef(revision) != null) revision.uppercase() else revision
+	protected fun exact(revision: String): String {
+		if (!ObjectId.isId(revision)) return revision
+		val spellings =
+			sequenceOf(revision, revision.uppercase()) +
+				revision.indices.asSequence().map { revision.replaceRange(it, it + 1, revision[it].uppercase()) }
+		return spellings.firstOrNull { repository.findRef(it) == null } ?: throw GitException.UnknownRevision(revision)
+	}
 
 	/** What is checked out now. */
 	protected fun head() = GitHead(repository.fullBranch?.takeIf { it.startsWith(Constants.R_HEADS) }, repository.resolve(Constants.HEAD)?.name)

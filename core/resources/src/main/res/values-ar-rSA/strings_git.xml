@@ -215,6 +215,9 @@
 	<string name="git_reset_action">إعادة الضبط</string>
 	<string name="git_reset_branch_here">إرجاع الفرع الحالي إلى هنا…</string>
 	<string name="git_reset_done">الفرع الآن عند %1$s</string>
+	<string name="git_reset_soft_name">خفيفة (Soft)</string>
+	<string name="git_reset_mixed_name">مختلطة (Mixed)</string>
+	<string name="git_reset_hard_name">كاملة (Hard)</string>
 	<string name="git_reset_hard">ترجع الملفات كما في الإيداع، وتضيع التغييرات المحلية.</string>
 	<string name="git_reset_mixed">لا تتغير الملفات، والفروق غير مجهزة للإيداع.</string>
 	<string name="git_reset_soft">لا تتغير الملفات، والفروق مجهزة للإيداع.</string>

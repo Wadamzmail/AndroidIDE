@@ -130,6 +130,13 @@ class GitBranchesTest {
 			git.repo.branches.checkout(git.repo.branches.list().first { it.name == first.hash }.revision)
 			assertThat(git.repo.branches.current()?.name).isEqualTo(first.hash)
 			assertThat(git.file("a").readText()).isEqualTo("2")
+
+			git.repo.branches.create(first.hash.uppercase(), "main", checkout = false)
+			git.repo.branches.checkout(first.hash)
+			assertThat(git.repo.branches.current()).isNull()
+			assertThat(git.file("a").readText()).isEqualTo("1")
+			git.repo.branches.create("from-hash", first.hash, checkout = false)
+			assertThat(git.repo.history.commit("from-hash").hash).isEqualTo(first.hash)
 		}
 
 	@Test

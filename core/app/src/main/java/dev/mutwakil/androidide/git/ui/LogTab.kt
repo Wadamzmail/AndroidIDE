@@ -141,9 +141,12 @@ private fun LogFilters(
 	var text by rememberSaveable { mutableStateOf(query.text) }
 	var chooser by remember { mutableStateOf<String?>(null) }
 
+	// Of the query as it is now. What a menu or a dialog was opened with can be outdated
+	fun change(edit: (LogQuery) -> LogQuery) = viewModel.setLogQuery(edit(viewModel.logState.value.query))
+
 	LaunchedEffect(text) {
 		delay(400)
-		viewModel.setLogQuery(viewModel.logState.value.query.copy(text = text))
+		change { latest -> latest.copy(text = text) }
 	}
 
 	Row(
@@ -158,29 +161,29 @@ private fun LogFilters(
 			placeholder = stringResource(R.string.git_text_or_hash),
 			icon = GitIcons.Search,
 			imeAction = ImeAction.Search,
-			onImeAction = { viewModel.setLogQuery(query.copy(text = text)) },
+			onImeAction = { change { latest -> latest.copy(text = text) } },
 		)
 		FilterChip(
 			stringResource(R.string.git_branch),
 			query.refs.firstOrNull()?.let { if (it == "HEAD") "HEAD" else it.removePrefix("refs/heads/").removePrefix("refs/remotes/") },
-			{ viewModel.setLogQuery(query.copy(refs = emptyList())) },
+			{ change { latest -> latest.copy(refs = emptyList()) } },
 		) { chooser = "branch" }
 		FilterChip(
 			stringResource(R.string.git_user),
 			query.author.ifBlank { null },
-			{ viewModel.setLogQuery(query.copy(author = "")) },
+			{ change { latest -> latest.copy(author = "") } },
 		) { chooser = "user" }
 		Box {
 			FilterChip(
 				stringResource(R.string.git_date),
 				query.since?.let { DateFormat.getDateFormat(LocalContext.current).format(Date(it)) },
-				{ viewModel.setLogQuery(query.copy(since = null)) },
+				{ change { latest -> latest.copy(since = null) } },
 			) { chooser = "date" }
 			val resources = LocalResources.current
 			Menu(chooser == "date", { if (chooser == "date") chooser = null }) {
 				listOf(R.string.git_last_24_hours to 1L, R.string.git_last_7_days to 7L, R.string.git_last_30_days to 30L).map { (name, days) ->
 					MenuItem.Action(resources.getString(name)) {
-						viewModel.setLogQuery(query.copy(since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days)))
+						change { latest -> latest.copy(since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days)) }
 					}
 				}
 			}
@@ -188,7 +191,7 @@ private fun LogFilters(
 		FilterChip(
 			stringResource(R.string.git_paths),
 			query.path.ifBlank { null }?.substringAfterLast('/'),
-			{ viewModel.setLogQuery(query.copy(path = "")) },
+			{ change { latest -> latest.copy(path = "") } },
 		) { chooser = "path" }
 		ToolButton(GitIcons.Refresh, stringResource(R.string.git_refresh)) { viewModel.reloadLog() }
 	}
@@ -201,7 +204,7 @@ private fun LogFilters(
 				onDismiss = { chooser = null },
 			) { name ->
 				val ref = state.branches.firstOrNull { state.revisionOf(it) == name }?.fullName ?: name
-				viewModel.setLogQuery(query.copy(refs = listOf(ref)))
+				change { latest -> latest.copy(refs = listOf(ref)) }
 			}
 		}
 
@@ -211,7 +214,7 @@ private fun LogFilters(
 				values = { viewModel.query { history.authors() }.getOrDefault(emptyList()) },
 				onDismiss = { chooser = null },
 				allowsOther = true,
-			) { viewModel.setLogQuery(query.copy(author = it)) }
+			) { change { latest -> latest.copy(author = it) } }
 		}
 
 		"path" -> {
@@ -221,7 +224,7 @@ private fun LogFilters(
 				onDismiss = { chooser = null },
 				allowsOther = true,
 				placeholder = "app/src/main",
-			) { viewModel.setLogQuery(query.copy(path = it)) }
+			) { change { latest -> latest.copy(path = it) } }
 		}
 	}
 }
@@ -517,7 +520,7 @@ private class LogActions(
 				},
 			)
 			add(MenuItem.Separator)
-			add(MenuItem.Action(string(R.string.git_reset_branch_here), GitIcons.Revert, isIdle) { viewModel.open(GitDialog.Reset(commit)) })
+			add(MenuItem.Action(string(R.string.git_reset_branch_here), GitIcons.Revert, isIdle) { viewModel.open(GitDialog.Reset(commit, state.branch, state.head)) })
 			add(MenuItem.Action(string(R.string.git_revert_commit), enabled = isIdle) { viewModel.revert(listOf(commit)) })
 			add(MenuItem.Action(string(R.string.git_undo_commit_dots), enabled = isIdle && isHead) { viewModel.undoCommit(commit) })
 			add(MenuItem.Separator)

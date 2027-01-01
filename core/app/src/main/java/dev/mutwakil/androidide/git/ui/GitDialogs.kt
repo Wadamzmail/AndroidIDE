@@ -81,7 +81,7 @@ fun GitDialogContent(
 
 		is GitDialog.Push -> PushDialog(dialog, viewModel, state, close)
 
-		is GitDialog.Reset -> ResetDialog(dialog, viewModel, state, close)
+		is GitDialog.Reset -> ResetDialog(dialog, viewModel, close)
 
 		GitDialog.Remotes -> RemotesDialog(viewModel, state, close)
 
@@ -440,7 +440,6 @@ private fun PushDialog(
 private fun ResetDialog(
 	dialog: GitDialog.Reset,
 	viewModel: GitViewModel,
-	state: GitUiState,
 	onDismiss: () -> Unit,
 ) {
 	var mode by rememberSaveable { mutableStateOf(ResetMode.MIXED) }
@@ -450,14 +449,14 @@ private fun ResetDialog(
 		confirm = stringResource(R.string.git_reset_action),
 		onConfirm = {
 			onDismiss()
-			viewModel.reset(dialog.commit, mode)
+			viewModel.reset(dialog, mode)
 		},
 	) {
-		Label("${state.headLabel} → ${dialog.commit.shortHash}  ${dialog.commit.subject}", maxLines = 2)
+		Label("${dialog.branch?.name ?: dialog.head ?: Constants.HEAD} → ${dialog.commit.shortHash}  ${dialog.commit.subject}", maxLines = 2)
 		Column {
-			RadioButton("Soft", mode == ResetMode.SOFT, explanation = stringResource(R.string.git_reset_soft)) { mode = ResetMode.SOFT }
-			RadioButton("Mixed", mode == ResetMode.MIXED, explanation = stringResource(R.string.git_reset_mixed)) { mode = ResetMode.MIXED }
-			RadioButton("Hard", mode == ResetMode.HARD, explanation = stringResource(R.string.git_reset_hard)) { mode = ResetMode.HARD }
+			RadioButton(stringResource(R.string.git_reset_soft_name), mode == ResetMode.SOFT, explanation = stringResource(R.string.git_reset_soft)) { mode = ResetMode.SOFT }
+			RadioButton(stringResource(R.string.git_reset_mixed_name), mode == ResetMode.MIXED, explanation = stringResource(R.string.git_reset_mixed)) { mode = ResetMode.MIXED }
+			RadioButton(stringResource(R.string.git_reset_hard_name), mode == ResetMode.HARD, explanation = stringResource(R.string.git_reset_hard)) { mode = ResetMode.HARD }
 		}
 	}
 }

@@ -140,7 +140,7 @@ class GitBranches internal constructor(
 		if (startPoint != null) {
 			val remoteRef = remoteRefOf(startPoint)
 			when {
-				ObjectId.isId(startPoint) -> command.setStartPoint(exact(startPoint))
+				ObjectId.isId(startPoint) -> command.setStartPoint(RevWalk(repository).use { it.parseCommit(resolveCommit(startPoint)) })
 				!isFullName(startPoint) && existsLocally(startPoint) -> command.setStartPoint(Constants.R_HEADS + startPoint)
 				repository.exactRef(remoteRef) != null -> command.setStartPoint(remoteRef).setUpstreamMode(SetupUpstreamMode.TRACK)
 				else -> command.setStartPoint(startPoint)
