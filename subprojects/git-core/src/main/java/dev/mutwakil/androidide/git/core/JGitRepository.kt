@@ -379,19 +379,28 @@ class JGitRepository(
 		authorEmail: String?,
 	): GitCommit? =
 		withContext(Dispatchers.IO) {
-			val commitCommand = git.commit().setMessage(message)
-
-			if (!authorName.isNullOrBlank() && !authorEmail.isNullOrBlank()) {
-				val author = PersonIdent(authorName, authorEmail)
-				commitCommand.apply {
-					setAuthor(author)
-					setCommitter(author)
-				}
-			}
-
-			val revCommit = commitCommand.call()
-			revCommit?.toGitCommit(false)
+			// Not between what a reset checks and what it does
+			RepositoryLocks.of(repository).operations.withLock { commitNow(message, authorName, authorEmail) }
 		}
+
+	private fun commitNow(
+		message: String,
+		authorName: String?,
+		authorEmail: String?,
+	): GitCommit? {
+		val commitCommand = git.commit().setMessage(message)
+
+		if (!authorName.isNullOrBlank() && !authorEmail.isNullOrBlank()) {
+			val author = PersonIdent(authorName, authorEmail)
+			commitCommand.apply {
+				setAuthor(author)
+				setCommitter(author)
+			}
+		}
+
+		val revCommit = commitCommand.call()
+		return revCommit?.toGitCommit(false)
+	}
 
 	private fun RevCommit.toGitCommit(hasBeenPushed: Boolean): GitCommit {
 		val author = authorIdent

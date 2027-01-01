@@ -839,6 +839,10 @@ class GitIntegrationTest {
 			val start = stoppedPicks()
 			git.write("mine", "not tracked\n")
 
+			// It can be aborted again after a failure
+			val lock = git.file(".git/refs/heads/main.lock").apply { createNewFile() }
+			assertThat(runCatching { integration.abort() }.isFailure).isTrue()
+			lock.delete()
 			assertThat(integration.abort()).isEqualTo(GitResult.Done)
 
 			assertThat(git.repo.history.commit("HEAD").hash).isEqualTo(start)

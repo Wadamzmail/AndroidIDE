@@ -198,7 +198,8 @@ class GitRemotes internal constructor(
 						.applyTo(git.pull())
 						.setRemote(request.remote)
 						.setRemoteBranchName(request.remoteBranch)
-						.setRebase(request.rebase)
+						// Of the two, git lets --ff-only win. JGit would rebase then
+						.setRebase(request.rebase && request.fastForward != MergeOptions.FastForward.ONLY)
 						.setFastForward(
 							when (request.fastForward) {
 								MergeOptions.FastForward.ALLOWED -> FastForwardMode.FF

@@ -3,6 +3,7 @@ package dev.mutwakil.androidide.git.core
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.git.core.models.CommitRequest
 import dev.mutwakil.androidide.git.core.models.GitResult
+import dev.mutwakil.androidide.git.core.models.MergeOptions
 import dev.mutwakil.androidide.git.core.models.PullRequest
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import kotlinx.coroutines.test.runTest
@@ -108,6 +109,10 @@ class GitRemotesTest {
 			pushedMain()
 			commitElsewhere("b", "1\n")
 			git.commit("mine", "a" to "2\n")
+			val mine = git.repo.history.commit("HEAD").hash
+			runCatching { remotes.pull(PullRequest("origin", "main", rebase = true, fastForward = MergeOptions.FastForward.ONLY)) }
+				.onSuccess { assertThat(it).isNotIn(listOf(GitResult.Done, GitResult.UpToDate)) }
+			assertThat(git.repo.history.commit("HEAD").hash).isEqualTo(mine)
 			git.write("a", "local\n")
 
 			assertThat(remotes.pull(PullRequest("origin", "main", rebase = true))).isEqualTo(GitResult.Done)

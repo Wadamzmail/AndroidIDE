@@ -35,6 +35,7 @@ import org.eclipse.jgit.treewalk.TreeWalk
 import org.eclipse.jgit.treewalk.filter.TreeFilter
 import org.eclipse.jgit.util.Base64
 import java.io.File
+import java.io.IOException
 
 /** Operations that combine commits, move branches and rewrite the history. */
 class GitIntegration internal constructor(
@@ -251,15 +252,20 @@ class GitIntegration internal constructor(
 			val (from, to) = RevWalk(repository).use { walk -> walk.parseCommit(tip).tree to walk.parseCommit(base).tree }
 			val checkout = DirCacheCheckout(repository, from, index, to)
 			checkout.setFailOnConflict(true)
-			try {
-				checkout.checkout()
-			} catch (_: org.eclipse.jgit.errors.CheckoutConflictException) {
-				// Files that are not tracked are in the way. Nothing was changed yet
-				moveHead(base, tip)
-				return GitResult.LocalChanges(checkout.conflicts)
-			} catch (e: Throwable) {
-				runCatching { moveHead(base, tip) }.onFailure(e::addSuppressed)
-				throw e
+			val isWhole =
+				try {
+					checkout.checkout()
+				} catch (_: org.eclipse.jgit.errors.CheckoutConflictException) {
+					// Files that are not tracked are in the way. Nothing was changed yet
+					moveHead(base, tip)
+					return GitResult.LocalChanges(checkout.conflicts)
+				} catch (e: Throwable) {
+					runCatching { moveHead(base, tip) }.onFailure(e::addSuppressed)
+					throw e
+				}
+			if (!isWhole) {
+				val left = checkout.toBeDeleted.filter { fileAt(it).exists() }
+				if (left.isNotEmpty()) throw IOException("These files could not be deleted: ${left.joinToString()}")
 			}
 			return GitResult.Done
 		} finally {
@@ -657,13 +663,13 @@ class GitIntegration internal constructor(
 						val changed = pathsOfOperation()
 						val before = sequence.ofStopped()
 						restoreToHead((stagedPaths() + conflictingPaths()).filter { it in changed }, deleteAdded = true)
-						clearOperationState()
-						sequence.clear()
-						// Those that were applied before it
+						// Those that were applied before it. They are known as long as the branch is at them
 						if (before != null && before.start != before.head) {
 							val result = dropAll(before.head, before.start)
 							if (result != GitResult.Done) return@alone result
 						}
+						// Last, so that it can be aborted again if any of that failed
+						clearOperationState()
 					}
 				}
 				sequence.clear()
