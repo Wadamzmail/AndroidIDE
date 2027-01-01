@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.git.core.models
 
+import org.eclipse.jgit.lib.ObjectId
 import dev.mutwakil.androidide.git.core.graph.GraphRow
 
 data class GitAuthor(
@@ -201,7 +202,16 @@ data class PushRequest(
 	val tags: Boolean = false,
 	/** A commit of [branch] to push up to, or null for all of it. */
 	val upTo: String? = null,
-)
+	/**
+	 * The commit that the remote branch may have, for [forceWithLease]. Null for the one that was fetched last, and
+	 * [NO_COMMIT] if it must not exist.
+	 */
+	val lease: String? = null,
+) {
+	companion object {
+		val NO_COMMIT: String = ObjectId.zeroId().name
+	}
+}
 
 data class PullRequest(
 	val remote: String,

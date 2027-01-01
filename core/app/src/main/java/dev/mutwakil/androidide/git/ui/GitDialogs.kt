@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,12 +28,12 @@ import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.git.GitDialog
 import dev.mutwakil.androidide.git.GitUiState
 import dev.mutwakil.androidide.git.GitViewModel
+import dev.mutwakil.androidide.git.PushPreview
 import dev.mutwakil.androidide.git.core.GitCredentials
 import dev.mutwakil.androidide.git.core.models.GitRemote
 import dev.mutwakil.androidide.git.core.models.MergeOptions
 import dev.mutwakil.androidide.git.core.models.MergeOptions.FastForward
 import dev.mutwakil.androidide.git.core.models.PullRequest
-import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.ResetMode
 import dev.mutwakil.androidide.preferences.internal.GitPreferences
 import org.eclipse.jgit.lib.Constants
@@ -91,7 +92,10 @@ fun GitDialogContent(
 		GitDialog.Stash -> StashDialog(viewModel, state, close)
 
 		is GitDialog.Confirm -> {
-			GitDialogFrame(dialog.title.get(context), close, dialog.confirm.get(context), {
+			GitDialogFrame(dialog.title.get(context), {
+				close()
+				dialog.decline?.invoke()
+			}, dialog.confirm.get(context), {
 				close()
 				dialog.action()
 			}) { Message(dialog.message.get(context)) }
@@ -363,6 +367,7 @@ private fun PushDialog(
 	var force by rememberSaveable { mutableStateOf(false) }
 	var tags by rememberSaveable { mutableStateOf(false) }
 	val isNew = state.branches.none { it.isRemote && it.remoteName == remote && it.localName == target }
+	var preview by remember { mutableStateOf<PushPreview?>(null) }
 
 	GitDialogFrame(
 		title = stringResource(R.string.git_push_commits),
@@ -370,9 +375,10 @@ private fun PushDialog(
 		confirm = stringResource(if (force) R.string.git_force_push else R.string.git_push),
 		onConfirm = {
 			onDismiss()
-			viewModel.push(PushRequest(remote, dialog.branch, target.trim(), force, tags, dialog.upTo?.hash))
+			preview?.let { viewModel.push(it.request(dialog.branch, force, tags)) }
 		},
-		canConfirm = remote.isNotEmpty() && isValidRef(Constants.R_HEADS, target.trim()),
+		// Only what was shown is pushed
+		canConfirm = preview?.let { it.remote == remote && it.remoteBranch == target.trim() } == true && isValidRef(Constants.R_HEADS, target.trim()),
 	) {
 		if (remotes.isEmpty()) {
 			Label(stringResource(R.string.git_error_no_remote), maxLines = 3)
@@ -388,14 +394,13 @@ private fun PushDialog(
 		}
 		if (isNew) Label(stringResource(R.string.git_new_remote_branch), style = GitTheme.small, color = GitTheme.colors.added)
 		Loaded(
-			key = listOf(remote, target, isNew, state.head),
+			key = listOf(remote, target.trim(), isNew, state.head),
 			viewModel = viewModel,
 			isScreen = false,
-			load = {
-				val from = if (isNew) null else "${Constants.R_REMOTES}$remote/$target"
-				history.commitsBetween(from, dialog.upTo?.hash ?: (Constants.R_HEADS + dialog.branch))
-			},
-		) { commits ->
+			load = { viewModel.previewPush(dialog.upTo?.hash ?: (Constants.R_HEADS + dialog.branch), remote, target.trim()).getOrThrow() },
+		) { loaded ->
+			LaunchedEffect(loaded) { preview = loaded }
+			val commits = loaded.commits
 			if (commits.isEmpty()) {
 				Label(stringResource(R.string.git_no_commits_to_push), style = GitTheme.small)
 				return@Loaded
@@ -526,6 +531,7 @@ private fun CredentialsDialog(
 			color = if (dialog.rejected) GitTheme.colors.error else GitTheme.colors.foreground,
 			maxLines = 4,
 		)
+		Field(stringResource(R.string.git_server)) { Label(dialog.server, maxLines = 3) }
 		Field(stringResource(R.string.git_username)) { TextInput(username, { username = it }, Modifier.fillMaxWidth()) }
 		Field(stringResource(R.string.git_token)) { TextInput(token, { token = it }, Modifier.fillMaxWidth(), isPassword = true) }
 	}

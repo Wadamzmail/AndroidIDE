@@ -59,6 +59,7 @@
 	<string name="git_create">إنشاء</string>
 	<string name="git_create_patch">إنشاء رقعة…</string>
 	<string name="git_create_patch_from_changes">إنشاء رقعة من التغييرات المحلية…</string>
+	<string name="git_server">الخادم</string>
 	<string name="git_credentials_cleared">تم مسح بيانات الدخول</string>
 	<string name="git_date">التاريخ</string>
 	<string name="git_define_remote">تحديد مستودع بعيد</string>

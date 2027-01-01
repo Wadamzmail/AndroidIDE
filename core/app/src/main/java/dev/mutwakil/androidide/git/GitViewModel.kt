@@ -287,7 +287,7 @@ class GitViewModel(
 			val repo = repository ?: return
 			val status = repo.getStatus()
 			val branch = repo.branches.current()
-			val head = if (hasCommits(repo)) repo.history.commit("HEAD").hash else null
+			val head = if (hasCommits(repo)) repo.history.commit("HEAD").shortHash else null
 			val known = (status.changes + status.untracked).mapTo(HashSet()) { it.path }
 			_draft.update { draft -> draft.copy(checked = draft.checked.filterTo(LinkedHashSet()) { it in known }) }
 			_state.update { it.copy(availability = Availability.READY, status = status, branch = branch, head = head, error = null) }
@@ -711,7 +711,11 @@ class GitViewModel(
 				if (given != null) credentials.saveCredentialsIfNeeded(given.username, given.token)
 			} catch (e: GitException.AuthenticationRequired) {
 				runner.print(e.message.orEmpty(), ConsoleLine.Kind.ERROR)
-				show(GitDialog.Credentials(e.rejected) { if (isOpen()) runOnline(title, command, changesFiles, it, block) })
+				show(
+					GitDialog.Credentials(e.rejected, e.server) {
+						if (isOpen()) runOnline(title, command, changesFiles, it.copy(server = e.server), block)
+					},
+				)
 			}
 		}
 	}
@@ -758,14 +762,14 @@ class GitViewModel(
 
 	/**
 	 * Tells the user how an operation ended. If local changes were in the way of a checkout in [mode], [again]
-	 * runs it in another one.
+	 * runs it in another one, in which only the changes that the user saw can be lost.
 	 */
 	private fun GitRepository.report(
 		title: UiText,
 		result: GitResult,
 		done: UiText,
 		mode: CheckoutMode = CheckoutMode.SAFE,
-		again: ((CheckoutMode) -> Unit)? = null,
+		again: ((CheckoutMode, lost: List<String>) -> Unit)? = null,
 	) {
 		when (result) {
 			GitResult.Done -> {
@@ -795,8 +799,8 @@ class GitViewModel(
 					GitDialog.LocalChanges(
 						paths = result.paths,
 						// Files that are not tracked are in the way of a smart checkout too
-						smart = again?.takeIf { mode == CheckoutMode.SAFE }?.let { { if (isOpen()) it(CheckoutMode.SMART) } },
-						force = again?.let { { if (isOpen()) it(CheckoutMode.FORCE) } },
+						smart = again?.takeIf { mode == CheckoutMode.SAFE }?.let { { if (isOpen()) it(CheckoutMode.SMART, emptyList()) } },
+						force = again?.let { { if (isOpen()) it(CheckoutMode.FORCE, result.paths) } },
 					),
 				)
 			}
@@ -1060,13 +1064,14 @@ class GitViewModel(
 	fun checkout(
 		name: String,
 		mode: CheckoutMode = CheckoutMode.SAFE,
+		lost: List<String> = emptyList(),
 	) {
 		val title = UiText(R.string.git_checkout)
 		val force = if (mode == CheckoutMode.FORCE) "--force " else ""
 		run(title, "git checkout $force$name", changesFiles = true) {
-			val result = branches.checkout(name, mode)
+			val result = branches.checkout(name, mode, lost)
 			val label = branches.current()?.name ?: name.removePrefix(Constants.R_TAGS)
-			report(title, result, UiText(R.string.git_checked_out, label), mode) { checkout(name, it) }
+			report(title, result, UiText(R.string.git_checked_out, label), mode) { otherMode, paths -> checkout(name, otherMode, paths) }
 		}
 	}
 
@@ -1075,12 +1080,15 @@ class GitViewModel(
 		startPoint: String?,
 		checkout: Boolean,
 		mode: CheckoutMode = CheckoutMode.SAFE,
+		lost: List<String> = emptyList(),
 	) {
 		val title = UiText(R.string.git_new_branch)
 		val command = if (checkout) "git checkout -b $name" else "git branch $name"
 		run(title, listOfNotNull(command, startPoint).joinToString(" "), changesFiles = checkout) {
-			val result = branches.create(name, startPoint, checkout, mode)
-			report(title, result, UiText(R.string.git_branch_created, name), mode) { createBranch(name, startPoint, checkout = true, mode = it) }
+			val result = branches.create(name, startPoint, checkout, mode, lost)
+			report(title, result, UiText(R.string.git_branch_created, name), mode) { otherMode, paths ->
+				createBranch(name, startPoint, checkout = true, otherMode, paths)
+			}
 		}
 	}
 
@@ -1328,7 +1336,10 @@ class GitViewModel(
 	) {
 		val title = UiText(if (drop) R.string.git_stash_pop else R.string.git_stash_apply)
 		run(title, "git stash ${if (drop) "pop" else "apply"} stash@{${stash.index}}", changesFiles = true) {
-			when (val result = stashes.apply(stash, drop)) {
+			val result = stashes.apply(stash, drop)
+			// Some of it is in the files now, and the user is told that the rest is still in the stash
+			if (result is GitResult.Conflicts || result is GitResult.StashNotRestored) stashes.forgetUnrestored(stash.hash)
+			when (result) {
 				GitResult.Done -> tell(R.string.git_stash_applied)
 				is GitResult.Conflicts -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_conflicts)))
 				is GitResult.StashNotRestored -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_staged, result.message)))
@@ -1405,6 +1416,18 @@ class GitViewModel(
 			reportPush(title, outcome, done, request)
 		}
 	}
+
+	/** Reads what a push would send. */
+	suspend fun previewPush(
+		source: String,
+		remote: String,
+		remoteBranch: String,
+	): Result<PushPreview> =
+		query {
+			val tip = history.commit(source).hash
+			val remoteTip = remotes.lastFetched(remote, remoteBranch)
+			PushPreview(remote, remoteBranch, history.commitsBetween(remoteTip, tip), tip, remoteTip)
+		}
 
 	/** Gets the commits that a push was refused for, and shows what there is to push then. */
 	fun updateAndPush(

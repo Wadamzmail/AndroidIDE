@@ -83,6 +83,8 @@ sealed class GitException(
 	/** The remote wants a user name and a token, or refused those that it got. */
 	class AuthenticationRequired(
 		val rejected: Boolean,
+		/** Who asks, as `https://example.com`. */
+		val server: String,
 	) : GitException("Authentication required")
 
 	/** A remote on another host than the one that the user name and the token are for wants to have some. */

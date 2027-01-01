@@ -63,6 +63,7 @@
 	<string name="git_create">Create</string>
 	<string name="git_create_patch">Create Patch…</string>
 	<string name="git_create_patch_from_changes">Create Patch from Local Changes…</string>
+	<string name="git_server">Server</string>
 	<string name="git_credentials_cleared">The credentials were cleared</string>
 	<string name="git_date">Date</string>
 	<string name="git_define_remote">Define remote</string>

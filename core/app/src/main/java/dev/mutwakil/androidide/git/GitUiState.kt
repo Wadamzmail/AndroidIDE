@@ -104,6 +104,24 @@ data class DiffRequest(
 	val to: GitVersion,
 )
 
+/** What a push would send, as it was shown to the user. */
+data class PushPreview(
+	val remote: String,
+	val remoteBranch: String,
+	val commits: List<GitCommit>,
+	/** The last commit to push. */
+	val tip: String,
+	/** What the remote branch had when it was fetched last, or null if it is new. */
+	val remoteTip: String?,
+) {
+	/** A push of exactly this. */
+	fun request(
+		branch: String,
+		forceWithLease: Boolean,
+		tags: Boolean,
+	) = PushRequest(remote, branch, remoteBranch, forceWithLease, tags, upTo = tip, lease = remoteTip ?: PushRequest.NO_COMMIT)
+}
+
 /** What a diff shows, and how. */
 data class DiffState(
 	/** Of the change in [DiffRequest.changes]. */
@@ -184,6 +202,8 @@ sealed interface GitDialog {
 
 	data class Credentials(
 		val rejected: Boolean,
+		/** Who asks for them. They go to nobody else. */
+		val server: String,
 		val retry: (GitCredentials) -> Unit,
 	) : GitDialog
 

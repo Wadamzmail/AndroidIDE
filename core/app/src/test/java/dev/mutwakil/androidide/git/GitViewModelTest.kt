@@ -743,8 +743,13 @@ class GitViewModelTest {
 		assertThat(File(dir, "theirs").exists()).isTrue()
 		assertThat(tip(remote)).isNotEqualTo(tip(dir))
 
-		viewModel.push(refused.copy(upTo = null))
-		waitUntil { tip(remote) == tip(dir) }
+		// Only what was shown is pushed, also if there are others by then
+		val preview = runBlocking { viewModel.previewPush("refs/heads/main", "origin", "main").getOrThrow() }
+		assertThat(preview.commits.map { it.subject }).containsExactly("second")
+		commit("third", "c" to "1")
+		viewModel.push(preview.request("main", forceWithLease = false, tags = false))
+		waitUntil { tip(remote) == preview.tip }
+		assertThat(tip(dir)).isNotEqualTo(preview.tip)
 	}
 
 	@Test
@@ -1209,5 +1214,52 @@ class GitViewModelTest {
 
 		viewModel.saveFiles = { false }
 		assertThat(open(GitVersion.WorkTree).state.value.diff!!.isFailure).isTrue()
+	}
+
+	@Test
+	fun `a forced checkout only loses the changes that were shown`() {
+		commit("first", "a" to "1\n", "b" to "1\n", "c" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("second", "a" to "2\n2\n", "b" to "2\n2\n")
+		write("a", "local change\n")
+		write("c", "local change\n")
+		viewModel.checkout("main")
+		val refused = dialog<GitDialog.LocalChanges>()
+		assertThat(refused.paths).containsExactly("a")
+
+		// One more is in the way by now
+		write("b", "local change\n")
+		refused.force!!.invoke()
+		val again = dialog<GitDialog.LocalChanges>()
+		assertThat(again.paths).containsExactly("a", "b")
+		assertThat(File(dir, "a").readText()).isEqualTo("local change\n")
+
+		again.force!!.invoke()
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		assertThat(listOf("a", "b", "c").map { File(dir, it).readText() }).containsExactly("1\n", "1\n", "local change\n").inOrder()
+	}
+
+	@Test
+	fun `changes that an operation left in the stash are offered until there is an answer`() {
+		commit("first", "a" to "1\n", "b" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("second", "a" to "2\n2\n")
+		write("a", "local change\n")
+		viewModel.checkout("main", CheckoutMode.SMART)
+		// They conflict, so they stay in the stash
+		dialog<GitDialog.Failure>()
+		viewModel.onCleared()
+		Git.open(dir).use { it.reset().setMode(ResetCommand.ResetType.HARD).call() }
+
+		viewModel = newViewModel()
+		dialog<GitDialog.Confirm>()
+		viewModel.onCleared()
+
+		viewModel = newViewModel()
+		dialog<GitDialog.Confirm>().decline!!.invoke()
+		waitUntil { runBlocking { viewModel.query { stashes.unrestored() }.getOrThrow() } == null }
+		waitUntil { viewModel.state.value.stashes.size == 1 }
 	}
 }

@@ -99,21 +99,26 @@ class GitBranches internal constructor(
 	/**
 	 * Checks out a branch, a tag or a commit. For a remote branch, that is the local branch that tracks it,
 	 * which is created if there is none.
+	 *
+	 * @param discard With [CheckoutMode.FORCE], the only files whose changes are lost, if they are in the way. It is
+	 * refused if others are. Without this, all local changes are lost, as with `git checkout --force`.
 	 */
 	suspend fun checkout(
 		name: String,
 		mode: CheckoutMode = CheckoutMode.SAFE,
-	): GitResult = checkout(mode) { targetOf(name) }
+		discard: Collection<String>? = null,
+	): GitResult = checkout(mode, discard) { targetOf(name) }
 
-	/** Creates a branch at [startPoint], or at the last commit, and checks it out if [checkout]. */
+	/** Creates a branch at [startPoint], or at the last commit, and checks it out if [checkout]. See there. */
 	suspend fun create(
 		name: String,
 		startPoint: String? = null,
 		checkout: Boolean = true,
 		mode: CheckoutMode = CheckoutMode.SAFE,
+		discard: Collection<String>? = null,
 	): GitResult {
 		if (checkout) {
-			return checkout(mode) { Target.NewBranch(name, startPoint) }
+			return checkout(mode, discard) { Target.NewBranch(name, startPoint) }
 		}
 		return io {
 			createBranch(name, startPoint)
@@ -153,17 +158,19 @@ class GitBranches internal constructor(
 
 	private suspend fun checkout(
 		mode: CheckoutMode,
+		discard: Collection<String>?,
 		select: () -> Target,
 	): GitResult =
 		io {
+			val isForced = mode == CheckoutMode.FORCE && discard == null
 			// The merge would go on in the other branch
-			if (mode != CheckoutMode.FORCE && operationState() in CARRIED_ALONG) throw GitException.OperationUnfinished()
+			if (!isForced && operationState() in CARRIED_ALONG) throw GitException.OperationUnfinished()
 
 			fun checkOut(fullName: String) {
 				git
 					.checkout()
 					.setName(fullName)
-					.setForced(mode == CheckoutMode.FORCE)
+					.setForced(isForced)
 					.call()
 			}
 
@@ -211,6 +218,23 @@ class GitBranches internal constructor(
 
 				CheckoutMode.FORCE -> {
 					stashes.alone {
+						if (discard != null) {
+							val inTheWay =
+								try {
+									run()
+									return@alone GitResult.Done
+								} catch (e: CheckoutConflictException) {
+									e.conflictingPaths.orEmpty()
+								}
+							if (!discard.containsAll(inTheWay)) return@alone GitResult.LocalChanges(inTheWay)
+							restoreToHead(inTheWay, deleteAdded = true)
+							return@alone try {
+								run()
+								GitResult.Done
+							} catch (e: CheckoutConflictException) {
+								GitResult.LocalChanges(e.conflictingPaths.orEmpty())
+							}
+						}
 						run()
 						// JGit leaves the files that it overwrote as conflicts in the index
 						git.reset().setMode(ResetType.HARD).call()

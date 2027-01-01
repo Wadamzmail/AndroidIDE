@@ -219,4 +219,21 @@ class RemoteAccessTest {
 			assertThat(push("two").cause).isInstanceOf(GitException.OtherHost::class.java)
 			assertThat(runCatching { git.repo.remotes.push(PushRequest("origin", "main", remoteBranch = "two")) }.exceptionOrNull()).isInstanceOf(GitException.OtherHost::class.java)
 		}
+
+	@Test
+	fun `credentials that one server asked for do not go to another one`() =
+		runTest {
+			val server = Server { _, _ -> signIn }
+			val asked = errorOf(server.url) { fetch("origin") } as GitException.AuthenticationRequired
+			assertThat(asked.server).isEqualTo(server.url)
+
+			// The URL of the remote is another one by then
+			val other = Server { _, _ -> signIn }
+			val given = credentials.copy(server = asked.server)
+			assertThat(errorOf(other.url) { fetch("origin", given) }).isInstanceOf(GitException.OtherHost::class.java)
+			assertThat(other.received.filterNotNull()).isEmpty()
+
+			errorOf(server.url) { fetch("origin", given) }
+			assertThat(server.received).contains(expected)
+		}
 }
