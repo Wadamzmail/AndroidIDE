@@ -139,7 +139,6 @@ class GitViewModel(
 	private var logCursor: LogCursor? = null
 	private var logJob: Job? = null
 	private var detailsJob: Job? = null
-	private var diffJob: Job? = null
 	private var isLogShown = false
 
 	init {
@@ -529,12 +528,12 @@ class GitViewModel(
 	}
 
 	private fun loadDiff(dialog: GitDialog.Diff) {
-		diffJob?.cancel()
+		dialog.loading?.cancel()
 		dialog.state.update { it.copy(diff = null) }
 		val shown = dialog.state.value
 		val request = dialog.request
 		val change = request.changes[shown.index]
-		diffJob =
+		dialog.loading =
 			viewModelScope.launch {
 				val diff =
 					query {

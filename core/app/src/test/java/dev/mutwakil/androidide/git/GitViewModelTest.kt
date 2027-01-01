@@ -26,7 +26,6 @@ import dev.mutwakil.androidide.git.core.models.PullRequest
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.RebaseAction
 import dev.mutwakil.androidide.git.core.models.ResetMode
-import dev.mutwakil.androidide.git.core.models.RebaseAction
 import dev.mutwakil.androidide.resources.R
 import io.mockk.coEvery
 import io.mockk.mockkObject
@@ -1028,20 +1027,26 @@ class GitViewModelTest {
 	fun `a diff is read again only if it takes more than what was read`() {
 		commit("first", "a" to "1\n", "b" to "1\n")
 		write("a", "changed\n")
-		write("b", "changed\n")
+		write("b", "other\n")
 		val changes = listOf(FileChange("a", ChangeType.MODIFIED), FileChange("b", ChangeType.MODIFIED))
 		val diff = GitDialog.Diff(DiffRequest("", changes, 0, GitVersion.Commit("HEAD"), GitVersion.WorkTree))
 		viewModel.open(diff)
 		waitUntil { diff.state.value.diff != null }
 		val first = diff.state.value.diff!!
+		assertThat(first.getOrThrow().toString()).contains("changed")
 
 		viewModel.changeDiff(diff) { it.copy(sideBySide = true) }
 		assertThat(diff.state.value).isEqualTo(DiffState(0, sideBySide = true, diff = first))
 
 		viewModel.changeDiff(diff) { it.copy(index = 1) }
 		waitUntil { diff.state.value.diff != null }
-		assertThat(diff.state.value.diff).isNotSameInstanceAs(first)
-		assertThat(diff.state.value.diff!!.isSuccess).isTrue()
+		assertThat(diff.state.value.diff!!.getOrThrow().toString()).contains("other")
+
+		// One that is opened over another does not stop it
+		val under = GitDialog.Diff(diff.request)
+		viewModel.open(under)
+		viewModel.open(GitDialog.Diff(diff.request.copy(index = 1)))
+		waitUntil { under.state.value.diff != null }
 	}
 
 	@Test

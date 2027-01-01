@@ -18,6 +18,7 @@ import dev.mutwakil.androidide.git.core.models.LogEntry
 import dev.mutwakil.androidide.git.core.models.LogQuery
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.RebaseStep
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** What the git tool window knows of the repository of the open project. */
@@ -222,6 +223,9 @@ sealed interface GitDialog {
 		val request: DiffRequest,
 	) : GitDialog {
 		val state = MutableStateFlow(DiffState(request.index.coerceIn(request.changes.indices)))
+
+		/** What reads the diff. Each dialog has its own, as another one can be opened over this one. */
+		internal var loading: Job? = null
 	}
 
 	data class FileHistory(

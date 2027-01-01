@@ -254,11 +254,13 @@ class GitWorkTree internal constructor(
 		io {
 			whileAlone {
 				val file = fileAt(path)
-				checkIsOwnFile(file)
 				if (from != null) {
-					val current = if (file.isFile) file.readBytes() else null
-					if (listOf(from, text).none { it.encodeToByteArray().contentEquals(current) }) throw GitException.FileChanged(path)
+					val isOwn = !isBehindLink(file) && !Files.isSymbolicLink(file.toPath()) && file.isFile
+					// One of another size is not read, as it can be large by now
+					val expected = listOf(from, text).map { it.encodeToByteArray() }.filter { isOwn && it.size.toLong() == file.length() }
+					if (expected.isEmpty() || file.readBytes().let { current -> expected.none(current::contentEquals) }) throw GitException.FileChanged(path)
 				}
+				checkIsOwnFile(file)
 				file.writeText(text)
 				stage(listOf(path))
 			}

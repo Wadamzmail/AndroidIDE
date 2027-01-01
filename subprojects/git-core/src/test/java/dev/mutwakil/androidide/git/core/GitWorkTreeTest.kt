@@ -595,6 +595,12 @@ class GitWorkTreeTest {
 			git.repo.branches.checkout("main")
 			git.commit("ours", "a" to "ours")
 			Git.open(git.dir).use { it.cherryPick().include(ObjectId.fromString(picked)).call() }
+			// What was chosen is not of a link that took the place of the file
+			git.file("a").delete()
+			Files.createSymbolicLink(git.file("a").toPath(), git.file("b").toPath())
+			assertThat(runCatching { git.repo.workTree.resolve("a", "both", from = "1") }.exceptionOrNull()).isInstanceOf(GitException.FileChanged::class.java)
+			assertThat(git.file("b").readText()).isEqualTo("1")
+			git.file("a").delete()
 			git.repo.workTree.resolve("a", "both")
 			git.write("b", "other")
 			git.repo.workTree.add(listOf("b"))
