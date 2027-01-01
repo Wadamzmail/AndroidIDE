@@ -20,7 +20,7 @@ data class GitUiState(
 	val status: GitStatus = GitStatus.EMPTY,
 	/** The checked out branch, or null if there is none. */
 	val branch: GitBranch? = null,
-	/** The short hash of the last commit, or null before the first one. */
+	/** The whole hash of the last commit, or null before the first one. */
 	val head: String? = null,
 	val branches: List<GitBranch> = emptyList(),
 	val recentBranches: List<String> = emptyList(),
@@ -34,7 +34,7 @@ data class GitUiState(
 
 	/** The name of the branch, or the commit that is checked out without one. */
 	val headLabel: String
-		get() = branch?.name ?: head.orEmpty()
+		get() = branch?.name ?: head.orEmpty().take(8)
 }
 
 data class LogUiState(

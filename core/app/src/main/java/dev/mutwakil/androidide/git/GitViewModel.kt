@@ -245,7 +245,7 @@ class GitViewModel(
 			val repo = repository ?: return
 			val status = repo.getStatus()
 			val branch = repo.branches.current()
-			val head = if (hasCommits(repo)) repo.history.commit("HEAD").shortHash else null
+			val head = if (hasCommits(repo)) repo.history.commit("HEAD").hash else null
 			val known = (status.changes + status.untracked).mapTo(HashSet()) { it.path }
 			_draft.update { draft -> draft.copy(checked = draft.checked.filterTo(LinkedHashSet()) { it in known }) }
 			_state.update { it.copy(availability = Availability.READY, status = status, branch = branch, head = head, error = null) }
@@ -1071,12 +1071,12 @@ class GitViewModel(
 		val commit = dialog.commit
 		val title = UiText(R.string.git_reset)
 		run(title, "git reset --${mode.name.lowercase()} ${commit.shortHash}", changesFiles = mode == ResetMode.HARD) {
-			val head = if (dialog.head == null) null else history.commit("HEAD")
-			if (branches.current()?.fullName != dialog.branch?.fullName || head?.shortHash != dialog.head) {
+			val head = if (dialog.head == null) null else history.commit("HEAD").hash
+			if (branches.current()?.fullName != dialog.branch?.fullName || head != dialog.head) {
 				open(GitDialog.Failure(title, UiText(R.string.git_error_reset_outdated)))
 				return@run
 			}
-			integration.reset(commit.hash, mode, from = head?.hash)
+			integration.reset(commit.hash, mode, from = dialog.head)
 			tell(R.string.git_reset_done, commit.shortHash)
 		}
 	}
