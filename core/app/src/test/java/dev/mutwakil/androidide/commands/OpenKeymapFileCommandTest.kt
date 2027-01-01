@@ -68,6 +68,7 @@ class OpenKeymapFileCommandTest {
 			val result = KeymapFileParser { null }.parse(file.readText(), "user")
 			assertThat(result.problems).isEmpty()
 			assertThat(result.layer.entries).isEmpty()
+			assertThat(file.parentFile!!.list()).asList().containsExactly(file.name)
 		}
 
 	@Test

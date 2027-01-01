@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.math.BigDecimal
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -251,9 +252,9 @@ class KeymapFileParserTest {
 
 	@Test
 	fun largeWholeNumbersKeepTheirValue() {
-		val result = parse(fileWith("""{"key":"ctrl+e","command":"c","args":{"n":9007199254740993,"d":1.5}}"""))
+		val result = parse(fileWith("""{"key":"ctrl+e","command":"c","args":{"n":9007199254740993,"m":9007199254740993.0,"d":1.5}}"""))
 
-		assertThat(result.onlyAdd().binding.rawArguments).containsExactly("n", 9007199254740993L, "d", 1.5)
+		assertThat(result.onlyAdd().binding.rawArguments).containsExactly("n", 9007199254740993L, "m", 9007199254740993L, "d", BigDecimal("1.5"))
 	}
 
 	/** Requirement: built-in commands register before any load, so an unresolved built-in ID is a typo. */

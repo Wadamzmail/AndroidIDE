@@ -44,27 +44,28 @@ class OpenKeymapFileCommand(
 		}
 	}
 
-	private fun createIfMissing(file: File): Boolean {
-		try {
-			file.parentFile?.mkdirs()
-			// createFile fails if the file exists, so a file saved in between is never overwritten.
-			Files.createFile(file.toPath())
-		} catch (e: FileAlreadyExistsException) {
-			return true
-		} catch (e: IOException) {
-			log.error("Cannot create keymap file {}", file, e)
-			return false
+	private fun createIfMissing(file: File): Boolean =
+		// One at a time, as the check for an existing file and the move are two steps.
+		synchronized(OpenKeymapFileCommand::class.java) {
+			if (file.exists()) return true
+			var draft: File? = null
+			try {
+				file.parentFile?.mkdirs()
+				// The keymap appears with its whole content, as half a file would be taken for the user's own.
+				draft = File.createTempFile(file.name, ".tmp", file.absoluteFile.parentFile)
+				draft.writeText(EMPTY_KEYMAP)
+				// Without REPLACE_EXISTING, a file saved in between is kept.
+				Files.move(draft.toPath(), file.toPath())
+				true
+			} catch (e: FileAlreadyExistsException) {
+				true
+			} catch (e: IOException) {
+				log.error("Cannot create keymap file {}", file, e)
+				false
+			} finally {
+				draft?.delete()
+			}
 		}
-		return try {
-			file.writeText(EMPTY_KEYMAP)
-			true
-		} catch (e: IOException) {
-			// Half a file would be taken for the user's own next time.
-			file.delete()
-			log.error("Cannot write keymap file {}", file, e)
-			false
-		}
-	}
 
 	/** Command ID. */
 	companion object {

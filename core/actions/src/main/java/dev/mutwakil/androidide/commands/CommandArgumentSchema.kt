@@ -16,6 +16,8 @@
  */
 package dev.mutwakil.androidide.commands
 
+import java.math.BigDecimal
+
 /** The kind of value a [CommandParameter] accepts. */
 sealed interface CommandParameterType {
 	/** Any string. */
@@ -116,6 +118,13 @@ class CommandArgumentSchema(
 
 	private fun toWholeNumber(number: Number): Long? {
 		if (number is Long || number is Int || number is Short || number is Byte) return number.toLong()
+		if (number is BigDecimal) {
+			return try {
+				number.longValueExact()
+			} catch (_: ArithmeticException) {
+				null
+			}
+		}
 		val asDouble = number.toDouble()
 		// Double.toLong() clamps instead of failing, and 2^63 is the first double past Long.MAX_VALUE.
 		val fitsInLong = asDouble >= -TWO_TO_THE_63 && asDouble < TWO_TO_THE_63
