@@ -9,9 +9,13 @@ import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitTag
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.MergeOptions
+import dev.mutwakil.androidide.git.core.models.PullRequest
 import dev.mutwakil.androidide.git.core.models.RebaseAction
 import dev.mutwakil.androidide.git.core.models.ResetMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.RebaseCommand
 import org.eclipse.jgit.api.ResetCommand
@@ -683,5 +687,106 @@ class GitIntegrationTest {
 
 			assertThat(git.file("b").readText()).isEqualTo("1\n")
 			assertThat(git.repo.stashes.unrestored()?.hash).isEqualTo(git.repo.stashes.list().single().hash)
+		}
+
+	private suspend fun squashConflict(): String {
+		git.commit("first", "a" to "1\n", "b" to "1\n", "c" to "1\n")
+		git.repo.branches.create("feature")
+		git.commit("theirs", "a" to "2\n", "b" to "2\n")
+		git.repo.branches.checkout("main")
+		val ours = git.commit("ours", "a" to "3\n").hash
+		git.write("c", "mine\n")
+		assertThat(integration.merge("feature", MergeOptions(squash = true))).isEqualTo(GitResult.Conflicts(listOf("a")))
+		assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
+		return ours
+	}
+
+	@Test
+	fun `a squashed merge with conflicts goes on with a commit that has one parent`() =
+		runTest {
+			val ours = squashConflict()
+			git.repo.workTree.resolve("a", "4\n")
+			JGitRepository(git.dir).use { assertThat(it.getStatus().state).isEqualTo(GitOperationState.MERGING) }
+
+			assertThat(integration.continueOperation("squashed")).isEqualTo(GitResult.Done)
+
+			val commit = git.repo.history.commit("HEAD")
+			assertThat(commit.parentHashes).containsExactly(ours)
+			assertThat(git.repo.history.changes(GitVersion.Commit(ours), GitVersion.Commit("HEAD")).map { it.path }).containsExactly("a", "b")
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+			assertThat(git.file("c").readText()).isEqualTo("mine\n")
+		}
+
+	@Test
+	fun `a squashed merge with conflicts is aborted, and other changes stay`() =
+		runTest {
+			val ours = squashConflict()
+
+			assertThat(integration.abort()).isEqualTo(GitResult.Done)
+
+			assertThat(listOf("a", "b", "c").map { git.file(it).readText() }).containsExactly("3\n", "1\n", "mine\n").inOrder()
+			assertThat(git.paths()).containsExactly("c", "MODIFIED")
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+			assertThat(git.repo.history.commit("HEAD").hash).isEqualTo(ours)
+		}
+
+	@Test
+	fun `a squashed merge that was taken back elsewhere is over`() =
+		runTest {
+			squashConflict()
+			Git.open(git.dir).use { it.reset().setMode(ResetCommand.ResetType.HARD).call() }
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+			git.commit("next", "b" to "5\n")
+			git.write("c", "6\n")
+			git.repo.workTree.add(listOf("c"))
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+		}
+
+	@Test
+	fun `nothing changes if the index or the branch is locked`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			val tip = git.commit("second", "a" to "2\n").hash
+
+			for ((lock, action) in listOf(
+				".git/index.lock" to suspend { integration.dropCommits(setOf(tip)) },
+				".git/refs/heads/main.lock" to suspend { integration.dropCommits(setOf(tip)) },
+				".git/refs/heads/main.lock" to suspend { integration.reword(tip, "other") },
+			)) {
+				git.write(lock, "")
+				val failure = runCatching { action() }.exceptionOrNull()
+				git.file(lock).delete()
+				assertThat(failure).isInstanceOf(GitException.Locked::class.java)
+				assertThat(git.subjects()).containsExactly("second", "first").inOrder()
+				assertThat(git.paths()).isEmpty()
+			}
+			integration.dropCommits(setOf(tip))
+			assertThat(git.file("a").readText()).isEqualTo("1\n")
+		}
+
+	@Test
+	fun `a merge and a reset wait for what changes files`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("second", "a" to "2\n")
+			git.repo.branches.checkout("main")
+			git.repo.remotes.add("origin", git.dir.toURI().toString())
+
+			JGitRepository(git.dir).use { other ->
+				git.repo.stashes.around {
+					for (action in listOf(
+						suspend { other.integration.merge("feature").let {} },
+						suspend { other.integration.reset("feature", ResetMode.HARD) },
+						suspend { other.remotes.pull(PullRequest("origin", "feature")).let {} },
+					)) {
+						assertThat(withContext(Dispatchers.Default) { withTimeoutOrNull(200) { action() } }).isNull()
+					}
+					GitResult.Done
+				}
+			}
+
+			assertThat(git.subjects()).containsExactly("first")
+			assertThat(git.file("a").readText()).isEqualTo("1\n")
 		}
 }

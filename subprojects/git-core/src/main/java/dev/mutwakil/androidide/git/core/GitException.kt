@@ -82,6 +82,11 @@ sealed class GitException(
 		val remote: String,
 	) : GitException("$remote asks for a sign-in")
 
+	/** The server at [url] wants a sign-in, and others could read that on the way to it. */
+	class NotEncrypted(
+		val url: String,
+	) : GitException("No sign-in without encryption: $url")
+
 	class FileTooLarge(
 		val path: String,
 	) : GitException("$path is too large")

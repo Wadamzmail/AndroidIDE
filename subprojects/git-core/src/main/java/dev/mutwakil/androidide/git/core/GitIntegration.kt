@@ -62,26 +62,29 @@ class GitIntegration internal constructor(
 		options: MergeOptions = MergeOptions(),
 	): GitResult =
 		io {
-			checkCanBegin()
-			val ref = branchRef(revision) ?: repository.findRef(revision)
-			val command =
-				git
-					.merge()
-					.setSquash(options.squash)
-					.setCommit(options.commit)
-					.setFastForward(
-						when (options.fastForward) {
-							FastForward.ALLOWED -> FastForwardMode.FF
-							FastForward.ONLY -> FastForwardMode.FF_ONLY
-							FastForward.NEVER -> FastForwardMode.NO_FF
-						},
-					)
-			if (ref != null) command.include(ref) else command.include(resolveCommit(revision))
-			if (!options.message.isNullOrBlank()) command.setMessage(options.message)
-			try {
-				resultOf(command.call())
-			} catch (e: CheckoutConflictException) {
-				GitResult.LocalChanges(e.conflictingPaths.orEmpty())
+			stashes.alone {
+				checkCanBegin()
+				val ref = branchRef(revision) ?: repository.findRef(revision)
+				val command =
+					git
+						.merge()
+						.setSquash(options.squash)
+						.setCommit(options.commit)
+						.setFastForward(
+							when (options.fastForward) {
+								FastForward.ALLOWED -> FastForwardMode.FF
+								FastForward.ONLY -> FastForwardMode.FF_ONLY
+								FastForward.NEVER -> FastForwardMode.NO_FF
+							},
+						)
+				if (ref != null) command.include(ref) else command.include(resolveCommit(revision))
+				if (!options.message.isNullOrBlank()) command.setMessage(options.message)
+				val merged = if (options.squash) resolveCommit(revision) else null
+				try {
+					squashing.during(merged) { resultOf(command.call()) }
+				} catch (e: CheckoutConflictException) {
+					GitResult.LocalChanges(e.conflictingPaths.orEmpty())
+				}
 			}
 		}
 
@@ -242,9 +245,10 @@ class GitIntegration internal constructor(
 		tip: ObjectId,
 		base: ObjectId,
 	): GitResult {
-		moveHead(tip, base)
+		// First, as nothing may change if it is locked
 		val index = repository.lockDirCache()
 		try {
+			moveHead(tip, base)
 			val (from, to) = RevWalk(repository).use { walk -> walk.parseCommit(tip).tree to walk.parseCommit(base).tree }
 			val checkout = DirCacheCheckout(repository, from, index, to)
 			checkout.setFailOnConflict(true)
@@ -254,6 +258,9 @@ class GitIntegration internal constructor(
 				// Files that are not tracked are in the way. Nothing was changed yet
 				moveHead(base, tip)
 				return GitResult.LocalChanges(checkout.conflicts)
+			} catch (e: Throwable) {
+				runCatching { moveHead(base, tip) }.onFailure(e::addSuppressed)
+				throw e
 			}
 			return GitResult.Done
 		} finally {
@@ -269,7 +276,7 @@ class GitIntegration internal constructor(
 		update.setNewObjectId(to)
 		update.setExpectedOldObjectId(from)
 		update.setRefLogMessage("rebase: moving to ${to.name}", false)
-		if (update.forceUpdate() !in MOVED) throw GitException.HistoryMoved()
+		checkMoved(repository, update, update.forceUpdate(), from)
 	}
 
 	/** The first of the commits, before they were put in another order. */
@@ -429,10 +436,12 @@ class GitIntegration internal constructor(
 		val id = io { resolveCommit(hash) }
 		val isDone =
 			io {
-				if (id != repository.resolve(Constants.HEAD)) return@io false
-				checkCanBegin()
-				replaceHead(repository, message, identityOf(author), expected = id)
-				true
+				stashes.alone {
+					if (id != repository.resolve(Constants.HEAD)) return@alone false
+					checkCanBegin()
+					replaceHead(repository, message, identityOf(author), expected = id)
+					true
+				}
 			}
 		if (isDone) return GitResult.Done
 		return rebaseInteractively(
@@ -534,18 +543,20 @@ class GitIntegration internal constructor(
 		mode: ResetMode,
 	) {
 		io {
-			git
-				.reset()
-				.setRef(resolveCommit(revision).name)
-				.setMode(
-					when (mode) {
-						ResetMode.SOFT -> ResetType.SOFT
-						ResetMode.MIXED -> ResetType.MIXED
-						ResetMode.HARD -> ResetType.HARD
-					},
-				).call()
-			// A reset ends a cherry-pick or a revert
-			if (operationState() == GitOperationState.NONE) sequence.clear()
+			stashes.alone {
+				git
+					.reset()
+					.setRef(resolveCommit(revision).name)
+					.setMode(
+						when (mode) {
+							ResetMode.SOFT -> ResetType.SOFT
+							ResetMode.MIXED -> ResetType.MIXED
+							ResetMode.HARD -> ResetType.HARD
+						},
+					).call()
+				// A reset ends a cherry-pick or a revert
+				if (operationState() == GitOperationState.NONE) sequence.clear()
+			}
 		}
 	}
 
@@ -657,7 +668,7 @@ class GitIntegration internal constructor(
 			}
 			val head = resolveCommit(Constants.HEAD)
 			val paths = HashSet<String>()
-			for (merged in repository.readMergeHeads().orEmpty()) {
+			for (merged in repository.readMergeHeads() ?: listOfNotNull(squashing.merged())) {
 				walk.reset()
 				walk.revFilter = RevFilter.MERGE_BASE
 				walk.markStart(walk.parseCommit(head))
@@ -702,7 +713,6 @@ class GitIntegration internal constructor(
 
 		/** Ours, deleted by JGit together with the rest when the rebase ends. */
 		const val REBASE_MESSAGES = "rebase-merge/androidide-messages"
-		val MOVED = setOf(RefUpdate.Result.FORCED, RefUpdate.Result.FAST_FORWARD, RefUpdate.Result.NO_CHANGE)
 		val SQUASHING = setOf(RebaseAction.SQUASH, RebaseAction.FIXUP)
 	}
 }

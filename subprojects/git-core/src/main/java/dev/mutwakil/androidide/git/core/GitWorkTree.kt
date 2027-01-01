@@ -425,6 +425,22 @@ class GitWorkTree internal constructor(
 	}
 }
 
+/** Throws if the [result] is that HEAD did not move away from [from]. JGit tells the same if it is locked and if it is elsewhere. */
+internal fun checkMoved(
+	repository: Repository,
+	update: RefUpdate,
+	result: RefUpdate.Result,
+	from: ObjectId,
+) {
+	if (result in MOVED) return
+	if (repository.resolve(Constants.HEAD) != from) throw GitException.HistoryMoved()
+	val cause = IOException("${update.ref.leaf.name}: $result")
+	val lock = File(repository.directory, update.ref.leaf.name + Constants.LOCK_SUFFIX)
+	throw if (result == RefUpdate.Result.LOCK_FAILURE) GitException.Locked(lock, cause) else cause
+}
+
+private val MOVED = setOf(RefUpdate.Result.FORCED, RefUpdate.Result.FAST_FORWARD, RefUpdate.Result.NO_CHANGE)
+
 /** Replaces the last commit, which must be [expected] if that is given, with one that has another message, and nothing else changed. */
 internal fun replaceHead(
 	repository: Repository,
@@ -451,6 +467,6 @@ internal fun replaceHead(
 	update.setExpectedOldObjectId(head)
 	update.setRefLogMessage("commit (amend): ${message.lineSequence().first()}", false)
 	val result = update.forceUpdate()
-	if (result != RefUpdate.Result.FORCED && result != RefUpdate.Result.NO_CHANGE) throw GitException.HistoryMoved()
+	checkMoved(repository, update, result, head)
 	return id
 }

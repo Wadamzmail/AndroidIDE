@@ -1,0 +1,147 @@
+package dev.mutwakil.androidide.git.core
+
+import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.git.core.models.PushRequest
+import kotlinx.coroutines.test.runTest
+import org.eclipse.jgit.transport.URIish
+import org.junit.After
+import org.junit.Assume.assumeNotNull
+import org.junit.Rule
+import org.junit.Test
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.NetworkInterface
+import java.net.ServerSocket
+import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
+
+class RemoteAccessTest {
+	@get:Rule
+	val git = GitTestRepository()
+
+	private val credentials = GitCredentials("user", "token")
+	private val expected = "Basic " + Base64.getEncoder().encodeToString("user:token".toByteArray())
+	private val servers = mutableListOf<Server>()
+
+	/** Answers each request with what [answer] makes of its `Authorization`. */
+	private inner class Server(
+		address: InetAddress = InetAddress.getByName("127.0.0.1"),
+		private val answer: (path: String, authorization: String?) -> String,
+	) {
+		private val socket = ServerSocket(0, 50, address)
+		val url = "http://${address.hostAddress}:${socket.localPort}"
+
+		/** What the requests had for `Authorization`. */
+		val received = CopyOnWriteArrayList<String?>()
+
+		init {
+			servers += this
+			thread(isDaemon = true) {
+				while (!socket.isClosed) {
+					val client = runCatching { socket.accept() }.getOrNull() ?: break
+					client.use {
+						val lines = generateSequence(client.getInputStream().bufferedReader()::readLine).takeWhile { it.isNotEmpty() }.toList()
+						if (lines.isEmpty()) return@use
+						val authorization = lines.firstOrNull { it.startsWith("Authorization:", ignoreCase = true) }?.substringAfter(":")?.trim()
+						received += authorization
+						val response = answer(lines[0].split(" ")[1], authorization)
+						client.getOutputStream().write("HTTP/1.1 $response\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+					}
+				}
+			}
+		}
+
+		fun close() = socket.close()
+	}
+
+	@After
+	fun closeServers() = servers.forEach { it.close() }
+
+	private val signIn = "401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"git\""
+
+	private suspend fun errorOf(
+		url: String,
+		action: suspend GitRemotes.() -> Unit,
+	): Throwable? {
+		if (git.repo.remotes.list().isEmpty()) git.repo.remotes.add("origin", "$url/a.git") else git.repo.remotes.setUrl("origin", "$url/a.git")
+		return runCatching { git.repo.remotes.action() }.exceptionOrNull()
+	}
+
+	@Test
+	fun `credentials do not follow a redirect to another server`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			val other = Server { _, _ -> signIn }
+			val always = Server { path, _ -> "302 Found\r\nLocation: ${other.url}$path" }
+			val afterSignIn = Server { path, authorization -> if (authorization == null) signIn else "302 Found\r\nLocation: ${other.url}$path" }
+
+			for (server in listOf(always, afterSignIn)) {
+				other.received.clear()
+				assertThat(errorOf(server.url) { fetch("origin", credentials) }).isInstanceOf(GitException.OtherHost::class.java)
+				assertThat(errorOf(server.url) { push(PushRequest("origin", "main"), credentials) }).isInstanceOf(GitException.OtherHost::class.java)
+				assertThat(other.received).isNotEmpty()
+				assertThat(other.received.filterNotNull()).isEmpty()
+			}
+			assertThat(afterSignIn.received).contains(expected)
+		}
+
+	@Test
+	fun `credentials follow a redirect on the same server`() =
+		runTest {
+			lateinit var server: Server
+			server =
+				Server { path, authorization ->
+					when {
+						path.startsWith("/a.git") -> "302 Found\r\nLocation: ${server.url}/b.git${path.removePrefix("/a.git")}"
+						authorization == null -> signIn
+						else -> "404 Not Found"
+					}
+				}
+
+			val failure = errorOf(server.url) { fetch("origin", credentials) }
+
+			assertThat(failure).isNotInstanceOf(GitException::class.java)
+			assertThat(server.received).contains(expected)
+		}
+
+	@Test
+	fun `a token that the server refuses is asked for again`() =
+		runTest {
+			val server = Server { _, _ -> signIn }
+			assertThat((errorOf(server.url) { fetch("origin", credentials) } as GitException.AuthenticationRequired).rejected).isTrue()
+			assertThat((errorOf(server.url) { fetch("origin") } as GitException.AuthenticationRequired).rejected).isFalse()
+		}
+
+	@Test
+	fun `credentials are not sent without encryption`() =
+		runTest {
+			val address =
+				NetworkInterface
+					.getNetworkInterfaces()
+					.asSequence()
+					.flatMap { it.inetAddresses.asSequence() }
+					.firstOrNull { it is Inet4Address && !it.isLoopbackAddress }
+			assumeNotNull(address)
+			val server = Server(address!!) { _, _ -> signIn }
+
+			for (given in listOf(credentials, null)) {
+				assertThat(errorOf(server.url) { fetch("origin", given) }).isInstanceOf(GitException.NotEncrypted::class.java)
+			}
+			// Nor those in the URL
+			errorOf(server.url.replace("//", "//user:token@")) { fetch("origin") }
+			assertThat(server.received).isNotEmpty()
+			assertThat(server.received.filterNotNull()).isEmpty()
+		}
+
+	@Test
+	fun `only https and this device are private`() {
+		fun origin(url: String) = Origin.of(URIish(url))!!
+		for (url in listOf("https://example.com/a", "http://localhost:80/a", "http://127.0.0.1/a")) assertThat(origin(url).isPrivate).isTrue()
+		for (url in listOf("http://example.com/a", "http://localhost.example.com/a", "http://127.0.0.1.example.com/a", "http://10.0.0.1/a")) {
+			assertThat(origin(url).isPrivate).isFalse()
+		}
+		assertThat(origin("https://Example.com/a")).isEqualTo(origin("https://example.com:443/b"))
+		assertThat(origin("https://example.com/a")).isNotEqualTo(origin("http://example.com/a"))
+	}
+}

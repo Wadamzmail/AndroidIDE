@@ -39,6 +39,7 @@ abstract class GitComponent internal constructor(
 	protected val repository: Repository,
 ) {
 	protected val git = Git(repository)
+	internal val squashing = SquashedMerge(repository)
 
 	/** To be held by what changes files on disk. See [RepositoryLocks.operations]. */
 	internal val operations = RepositoryLocks.of(repository).operations
@@ -62,6 +63,8 @@ abstract class GitComponent internal constructor(
 			} catch (e: JGitInternalException) {
 				val lock = generateSequence<Throwable>(e) { it.cause }.take(5).filterIsInstance<LockFailedException>().firstOrNull()
 				throw if (lock == null) e else GitException.Locked(lock.file, e)
+			} catch (e: LockFailedException) {
+				throw GitException.Locked(e.file, e)
 			}
 		}
 
@@ -278,6 +281,7 @@ abstract class GitComponent internal constructor(
 		repository.writeCherryPickHead(null)
 		repository.writeRevertHead(null)
 		repository.writeSquashCommitMsg(null)
+		squashing.clear()
 	}
 
 	protected fun operationState(): GitOperationState =
@@ -292,6 +296,7 @@ abstract class GitComponent internal constructor(
 			RepositoryState.REBASING_MERGE, RepositoryState.APPLY,
 			-> GitOperationState.REBASING
 
-			else -> GitOperationState.NONE
+			// Nothing is left of one that was taken back elsewhere
+			else -> if (squashing.merged() != null && (conflictingPaths().isNotEmpty() || stagedPaths().isNotEmpty())) GitOperationState.MERGING else GitOperationState.NONE
 		}
 }

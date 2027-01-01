@@ -18,7 +18,6 @@ import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.lib.Repository
-import org.eclipse.jgit.transport.CredentialsProvider
 import org.eclipse.jgit.transport.PushResult
 import org.eclipse.jgit.transport.RefLeaseSpec
 import org.eclipse.jgit.transport.RefSpec
@@ -26,7 +25,6 @@ import org.eclipse.jgit.transport.RemoteConfig
 import org.eclipse.jgit.transport.RemoteRefUpdate.Status
 import org.eclipse.jgit.transport.TagOpt
 import org.eclipse.jgit.transport.URIish
-import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider
 import kotlin.math.roundToInt
 
 data class GitCredentials(
@@ -127,23 +125,24 @@ class GitRemotes internal constructor(
 		credentials: GitCredentials? = null,
 		onProgress: (GitProgress) -> Unit = {},
 	) {
-		network(credentials) { provider, job ->
+		network(credentials) { job ->
 			val names = remote?.let(::listOf) ?: repository.remoteNames.toList()
 			if (names.isEmpty()) throw GitException.NoRemote()
 			names.forEach { requireSupported(it, isPush = false) }
-			val host = if (remote == null) hostOf(defaultRemote(repository.branch)) else null
+			val main = if (remote == null) originOf(defaultRemote(repository.branch)) else null
 			for (name in names) {
-				val isTrusted = remote != null || hostOf(name) == host
+				val isTrusted = remote != null || originOf(name) == main
 				try {
-					git
-						.fetch()
-						.setRemote(name)
-						.setRemoveDeletedRefs(true)
-						.setTagOpt(TagOpt.AUTO_FOLLOW)
-						.setTimeout(TIMEOUT_SECONDS)
-						.setCredentialsProvider(provider.takeIf { isTrusted })
-						.setProgressMonitor(CoroutineProgressMonitor(job, onProgress))
-						.call()
+					access(name, isPush = false, credentials.takeIf { isTrusted }) {
+						it
+							.applyTo(git.fetch())
+							.setRemote(name)
+							.setRemoveDeletedRefs(true)
+							.setTagOpt(TagOpt.AUTO_FOLLOW)
+							.setTimeout(TIMEOUT_SECONDS)
+							.setProgressMonitor(CoroutineProgressMonitor(job, onProgress))
+							.call()
+					}
 				} catch (e: TransportException) {
 					if (!isTrusted && isAuthError(e)) throw GitException.OtherHost(name)
 					throw e
@@ -153,8 +152,31 @@ class GitRemotes internal constructor(
 	}
 
 	/** Where a remote is, as far as credentials are concerned. */
-	private fun hostOf(remote: String): Triple<String?, String?, Int>? =
-		RemoteConfig(repository.config, remote).urIs.firstOrNull()?.let { Triple(it.scheme, it.host, it.port) }
+	private fun originOf(remote: String): Origin? = urlsOf(remote, isPush = false).firstOrNull()?.let(Origin::of)
+
+	private fun urlsOf(
+		remote: String,
+		isPush: Boolean,
+	): List<URIish> {
+		val config = RemoteConfig(repository.config, remote)
+		return if (isPush) config.pushURIs.ifEmpty { config.urIs } else config.urIs
+	}
+
+	/** Runs [block] with the access to [remote], and tells why a sign-in would not help if it is so. */
+	private fun <T> access(
+		remote: String,
+		isPush: Boolean,
+		credentials: GitCredentials?,
+		block: (RemoteAccess) -> T,
+	): T {
+		val access = RemoteAccess(remote, urlsOf(remote, isPush).firstOrNull(), credentials)
+		try {
+			return block(access)
+		} catch (e: TransportException) {
+			if (isAuthError(e)) access.refusalOf()?.let { throw it }
+			throw e
+		}
+	}
 
 	/** Gets the commits of a remote branch and merges them, or rebases the current branch on them. */
 	suspend fun pull(
@@ -162,15 +184,18 @@ class GitRemotes internal constructor(
 		credentials: GitCredentials? = null,
 		onProgress: (GitProgress) -> Unit = {},
 	): GitResult =
-		network(credentials) { provider, job ->
-			if (repository.fullBranch?.startsWith(Constants.R_HEADS) != true) throw GitException.DetachedHead()
+		network(credentials) { job ->
 			requireSupported(request.remote, isPush = false)
-			integration.checkCanBegin()
 
-			suspend fun run(): GitResult {
+			fun check() {
+				if (repository.fullBranch?.startsWith(Constants.R_HEADS) != true) throw GitException.DetachedHead()
+				integration.checkCanBegin()
+			}
+
+			fun pullNow(access: RemoteAccess): GitResult {
 				val result =
-					git
-						.pull()
+					access
+						.applyTo(git.pull())
 						.setRemote(request.remote)
 						.setRemoteBranchName(request.remoteBranch)
 						.setRebase(request.rebase)
@@ -181,7 +206,6 @@ class GitRemotes internal constructor(
 								MergeOptions.FastForward.NEVER -> FastForwardMode.NO_FF
 							},
 						).setTimeout(TIMEOUT_SECONDS)
-						.setCredentialsProvider(provider)
 						.setProgressMonitor(CoroutineProgressMonitor(job, onProgress))
 						.call()
 				return result.rebaseResult?.let(integration::resultOf)
@@ -189,8 +213,20 @@ class GitRemotes internal constructor(
 					?: GitResult.UpToDate
 			}
 
+			// The branch that the commits are for stays checked out until they are merged
+			suspend fun run(): GitResult {
+				if (!request.rebase) check()
+				return access(request.remote, isPush = false, credentials, ::pullNow)
+			}
+
 			try {
-				if (request.rebase) stashes.around(::run) else run()
+				if (request.rebase) {
+					// Before the local changes are stashed
+					check()
+					stashes.around(::run)
+				} else {
+					stashes.alone(::run)
+				}
 			} catch (e: CheckoutConflictException) {
 				GitResult.LocalChanges(e.conflictingPaths.orEmpty())
 			}
@@ -202,7 +238,7 @@ class GitRemotes internal constructor(
 		credentials: GitCredentials? = null,
 		onProgress: (GitProgress) -> Unit = {},
 	): PushOutcome =
-		network(credentials) { provider, job ->
+		network(credentials) { job ->
 			requireSupported(request.remote, isPush = true)
 			val destination = Constants.R_HEADS + request.remoteBranch
 			val source = request.upTo?.let { resolveCommit(it).name } ?: (Constants.R_HEADS + request.branch)
@@ -212,7 +248,6 @@ class GitRemotes internal constructor(
 					.setRemote(request.remote)
 					.setRefSpecs(RefSpec("$source:$destination").setForceUpdate(request.forceWithLease))
 					.setTimeout(TIMEOUT_SECONDS)
-					.setCredentialsProvider(provider)
 					.setProgressMonitor(CoroutineProgressMonitor(job, onProgress))
 			if (request.forceWithLease) {
 				// Refused if the remote has commits that were never fetched
@@ -222,7 +257,7 @@ class GitRemotes internal constructor(
 			}
 			if (request.tags) command.setPushTags()
 
-			val results = command.call().toList()
+			val results = access(request.remote, isPush = true, credentials) { it.applyTo(command).call().toList() }
 			// Also if only a tag was refused
 			if (results.flatMap { it.remoteUpdates }.any { it.remoteName == destination && it.status in ACCEPTED }) {
 				if (BranchConfig(repository.config, request.branch).trackingBranch == null) {
@@ -254,18 +289,19 @@ class GitRemotes internal constructor(
 		credentials: GitCredentials?,
 		onProgress: (GitProgress) -> Unit,
 	): PushOutcome =
-		network(credentials) { provider, job ->
+		network(credentials) { job ->
 			requireSupported(remote, isPush = true)
-			outcomeOf(
-				git
-					.push()
-					.setRemote(remote)
-					.setRefSpecs(RefSpec(spec))
-					.setTimeout(TIMEOUT_SECONDS)
-					.setCredentialsProvider(provider)
-					.setProgressMonitor(CoroutineProgressMonitor(job, onProgress))
-					.call(),
-			)
+			access(remote, isPush = true, credentials) {
+				outcomeOf(
+					it
+						.applyTo(git.push())
+						.setRemote(remote)
+						.setRefSpecs(RefSpec(spec))
+						.setTimeout(TIMEOUT_SECONDS)
+						.setProgressMonitor(CoroutineProgressMonitor(job, onProgress))
+						.call(),
+				)
+			}
 		}
 
 	private fun outcomeOf(results: Iterable<PushResult>): PushOutcome {
@@ -286,20 +322,18 @@ class GitRemotes internal constructor(
 		remote: String,
 		isPush: Boolean,
 	) {
-		val config = RemoteConfig(repository.config, remote)
-		val urls = if (isPush) config.pushURIs.ifEmpty { config.urIs } else config.urIs
-		val ssh = urls.firstOrNull { it.host != null && it.scheme in SSH_SCHEMES }
+		val ssh = urlsOf(remote, isPush).firstOrNull { it.host != null && it.scheme in SSH_SCHEMES }
 		if (ssh != null) throw GitException.SshNotSupported(ssh.toString())
 	}
 
 	private suspend fun <T> network(
 		credentials: GitCredentials?,
-		block: suspend (CredentialsProvider?, Job) -> T,
+		block: suspend (Job) -> T,
 	): T =
 		io {
 			val job = coroutineContext.job
 			try {
-				block(credentials?.let { UsernamePasswordCredentialsProvider(it.username, it.token) }, job)
+				block(job)
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: Exception) {
