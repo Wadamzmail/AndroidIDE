@@ -192,6 +192,7 @@ class EditorBottomSheet
 					updateFabVisibility(viewModel.sheetState.value)
 					applyPeekHeight()
 					applyCollapsedHeaderChrome()
+					applyHalfExpandedRatio()
 				}
 			}
 
@@ -201,6 +202,8 @@ class EditorBottomSheet
 			const val CHILD_HEADER = 0
 			const val CHILD_SYMBOL_INPUT = 1
 			const val CHILD_ACTION = 2
+
+			private const val HALF_EXPANDED_RATIO = 0.5f
 		}
 
 		init {
@@ -542,31 +545,42 @@ class EditorBottomSheet
 		}
 
 		/**
-		 * Lets the expanded sheet end right below [view], and follow it: the system bar insets, for one, move
-		 * it after the first layout.
+		 * Lets the sheet end right below those of [views] that are shown, and follow them: the system bar
+		 * insets, for one, move them after the first layout. The views have the same parent.
 		 */
-		fun setOffsetAnchor(view: View) {
-			val follow = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { updateOffset(view) } }
-			view.addOnLayoutChangeListener(follow)
-			// A view that only moves with its parent is not laid out again itself.
-			(view.parent as? View)?.addOnLayoutChangeListener(follow)
-			updateOffset(view)
+		fun setOffsetAnchors(vararg views: View) {
+			val follow = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { updateOffset(views) } }
+			views.forEach { it.addOnLayoutChangeListener(follow) }
+			// A view that only moves with its parent, or is hidden, is not laid out again itself.
+			(views.first().parent as? View)?.addOnLayoutChangeListener(follow)
+			updateOffset(views)
 		}
 
-		private fun updateOffset(anchor: View) {
+		private fun updateOffset(anchors: Array<out View>) {
 			val container = parent as? ViewGroup ?: return
-			if (!anchor.isLaidOut) return
-			val bounds = Rect(0, 0, anchor.width, anchor.height)
-			container.offsetDescendantRectToMyCoords(anchor, bounds)
-			if (bounds.bottom == anchorOffset) return
-			anchorOffset = bounds.bottom
+			val offset =
+				anchors.filter { it.isLaidOut && it.visibility != GONE }.maxOfOrNull { anchor ->
+					Rect(0, 0, anchor.width, anchor.height).also { container.offsetDescendantRectToMyCoords(anchor, it) }.bottom
+				} ?: return
+			if (offset == anchorOffset) return
+			anchorOffset = offset
 
 			behavior.expandedOffset = anchorOffset
+			applyHalfExpandedRatio()
 			applyBottomPadding()
 			applyCollapsedHeaderHeight()
 			applyCollapsedHeaderChrome()
 			updateFabTranslation()
 			// The behavior only looks at the offset when it lays the sheet out.
+			requestLayout()
+		}
+
+		/** Half of a window that the keyboard made small can be higher than the expanded sheet may go. */
+		private fun applyHalfExpandedRatio() {
+			val container = (parent as? View)?.height?.takeIf { it > anchorOffset } ?: return
+			val ratio = (1f - anchorOffset.toFloat() / container).coerceAtMost(HALF_EXPANDED_RATIO)
+			if (ratio == behavior.halfExpandedRatio) return
+			behavior.halfExpandedRatio = ratio
 			requestLayout()
 		}
 

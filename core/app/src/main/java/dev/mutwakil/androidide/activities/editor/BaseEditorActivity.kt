@@ -1376,7 +1376,7 @@ abstract class BaseEditorActivity :
 
 		content.apply {
 			viewContainer.viewTreeObserver.addOnGlobalLayoutListener(observer)
-			bottomSheet.setOffsetAnchor(editorToolbar)
+			bottomSheet.setOffsetAnchors(editorToolbar, progressIndicator)
 		}
 	}
 
