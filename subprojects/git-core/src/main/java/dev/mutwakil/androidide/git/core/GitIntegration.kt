@@ -301,8 +301,16 @@ class GitIntegration internal constructor(
 		to: ObjectId,
 	) {
 		val ofHead = repository.updateRef(Constants.HEAD)
-		// The log of HEAD only has to tell of it while the branch is checked out
-		val update = if (ofHead.ref.leaf.name == branch) ofHead else repository.updateRef(branch)
+		val update =
+			when {
+				// So that the log of HEAD tells of it too
+				ofHead.ref.leaf.name == branch -> ofHead
+
+				// No branch was moved, and HEAD is at another one now. An update of HEAD would move that
+				branch == Constants.HEAD -> return
+
+				else -> repository.updateRef(branch)
+			}
 		update.setNewObjectId(to)
 		update.setExpectedOldObjectId(from)
 		update.setRefLogMessage("moving back to ${to.name}", false)

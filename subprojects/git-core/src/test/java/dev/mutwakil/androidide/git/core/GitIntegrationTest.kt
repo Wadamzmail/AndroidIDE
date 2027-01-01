@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.CommitRequest
 import dev.mutwakil.androidide.git.core.models.GitAuthor
+import dev.mutwakil.androidide.git.core.models.GitCommit
 import dev.mutwakil.androidide.git.core.models.GitHead
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitResult
@@ -26,6 +27,7 @@ import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.Repository
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 
 class GitIntegrationTest {
 	@get:Rule
@@ -480,36 +482,68 @@ class GitIntegrationTest {
 			assertThat(git.file("a").readText()).isEqualTo("22")
 		}
 
+	/** Lets a reset to [target] fail after it moved HEAD or its branch, when [checkedOut] is checked out already. */
+	private suspend fun failAfterMove(
+		target: GitCommit,
+		mode: ResetMode,
+		moved: File,
+		checkedOut: String,
+	): Throwable {
+		val tree = Git.open(git.dir).use { it.repository.resolve("${target.hash}^{tree}").name }
+		val treeFile = git.file(".git/objects/${tree.take(2)}/${tree.drop(2)}")
+		val content = treeFile.readBytes()
+		val listener =
+			Repository.getGlobalListenerList().addRefsChangedListener {
+				if (moved.readText().trim() == target.hash && treeFile.exists()) {
+					git.file(".git/HEAD").writeText("ref: refs/heads/$checkedOut\n")
+					// What has to be read next
+					check(treeFile.delete())
+				}
+			}
+		try {
+			return integration.runCatching { reset(target.hash, mode) }.exceptionOrNull()!!
+		} finally {
+			listener.remove()
+			treeFile.writeBytes(content)
+		}
+	}
+
 	@Test
 	fun `a reset that fails moves its branch back, also if another one was checked out meanwhile`() =
 		runTest {
 			val first = git.commit("first", "a" to "1")
 			val second = git.commit("second", "a" to "22")
 			git.repo.branches.create("other")
-			val branch = git.file(".git/refs/heads/main")
-			val tree = Git.open(git.dir).use { it.repository.resolve("${first.hash}^{tree}").name }
-			val treeFile = git.file(".git/objects/${tree.take(2)}/${tree.drop(2)}")
-			val content = treeFile.readBytes()
+			val main = git.file(".git/refs/heads/main")
 
 			for (mode in listOf(ResetMode.MIXED, ResetMode.HARD)) {
 				git.file(".git/HEAD").writeText("ref: refs/heads/main\n")
-				val listener =
-					Repository.getGlobalListenerList().addRefsChangedListener {
-						if (branch.readText().trim() == first.hash && treeFile.exists()) {
-							git.file(".git/HEAD").writeText("ref: refs/heads/other\n")
-							// What has to be read next
-							check(treeFile.delete())
-						}
-					}
-				val failure = runCatching { integration.reset(first.hash, mode) }.exceptionOrNull()
-				listener.remove()
+				val failure = failAfterMove(first, mode, moved = main, checkedOut = "other")
 
 				assertWithMessage("$mode").that(failure).isInstanceOf(MissingObjectException::class.java)
-				assertWithMessage("$mode").that(failure!!.suppressed).isEmpty()
+				assertWithMessage("$mode").that(failure.suppressed).isEmpty()
 				for (name in listOf("main", "other")) {
 					assertWithMessage("$mode, $name").that(git.file(".git/refs/heads/$name").readText().trim()).isEqualTo(second.hash)
 				}
-				treeFile.writeBytes(content)
+			}
+		}
+
+	@Test
+	fun `a reset without a branch that fails does not move one that was checked out meanwhile`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			val second = git.commit("second", "a" to "22")
+			// At the commit that the reset goes to
+			git.run("branch", "other", first.hash)
+			val head = git.file(".git/HEAD")
+
+			for (mode in listOf(ResetMode.MIXED, ResetMode.HARD)) {
+				head.writeText("${second.hash}\n")
+				val failure = failAfterMove(first, mode, moved = head, checkedOut = "other")
+
+				assertWithMessage("$mode").that(failure).isInstanceOf(MissingObjectException::class.java)
+				assertWithMessage("$mode").that(head.readText()).isEqualTo("ref: refs/heads/other\n")
+				assertWithMessage("$mode").that(git.file(".git/refs/heads/other").readText().trim()).isEqualTo(first.hash)
 			}
 		}
 
