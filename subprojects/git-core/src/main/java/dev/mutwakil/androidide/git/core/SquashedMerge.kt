@@ -6,7 +6,8 @@ import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.Repository
 import java.io.File
-import java.io.FileNotFoundException
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 
 /**
  * A squashed merge that stopped with conflicts. Git writes down nothing of one, as the commit after it has one
@@ -87,12 +88,10 @@ internal class SquashedMerge(
 	}
 }
 
-/** The lines of a [file], or null if it is not there. */
+/** The lines of a [file], or null if it is not there. It is not taken for missing if it only cannot be read. */
 internal fun readLinesOrNull(file: File): List<String>? =
 	try {
-		file.readLines()
-	} catch (e: FileNotFoundException) {
-		// Also thrown if it cannot be opened
-		if (file.exists()) throw e
+		Files.readAllBytes(file.toPath()).decodeToString().reader().readLines()
+	} catch (_: NoSuchFileException) {
 		null
 	}
