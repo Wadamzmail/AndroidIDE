@@ -91,7 +91,7 @@ fun CommitTab(
 			ToolButton(GitIcons.Groups, stringResource(R.string.git_group_by_directory), selected = byDirectory) { byDirectory = !byDirectory }
 			ToolButton(GitIcons.ExpandAll, stringResource(R.string.git_expand_all)) { collapsed = emptySet() }
 			ToolButton(GitIcons.CollapseAll, stringResource(R.string.git_collapse_all)) {
-				collapsed = rows.filter { it.kind != ChangeRow.Kind.FILE }.mapTo(HashSet()) { it.key }
+				collapsed = ChangeTree.keysToCollapse(groups, byDirectory)
 			}
 			Spacer(Modifier.weight(1f))
 			CommitOptions(viewModel, draft, host)

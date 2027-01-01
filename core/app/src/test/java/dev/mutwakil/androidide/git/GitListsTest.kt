@@ -20,6 +20,20 @@ class GitListsTest {
 	) = ChangeTree.rows(groups, byDirectory, collapsed).map { "  ".repeat(it.depth) + it.label }
 
 	@Test
+	fun `collapsing all rows includes those that are not shown`() {
+		val changes = listOf("a/b/one", "a/two", "c/three").map { FileChange(it, ChangeType.MODIFIED) }
+		val groups = listOf(ChangeGroup("changes", "Changes", changes))
+
+		val keys = ChangeTree.keysToCollapse(groups, byDirectory = true)
+		assertThat(ChangeTree.rows(groups, byDirectory = true, keys).map { it.key }).containsExactly("changes")
+		// As they were opened one by one, each is still closed below the one above
+		val opened = ChangeTree.rows(groups, byDirectory = true, keys - "changes").filter { it.kind == ChangeRow.Kind.DIRECTORY }
+		assertThat(opened.map { it.label to it.isCollapsed }).containsExactly("a" to true, "c" to true)
+		val below = ChangeTree.rows(groups, byDirectory = true, keys - "changes" - opened.first().key).single { it.label == "b" }
+		assertThat(below.isCollapsed).isTrue()
+	}
+
+	@Test
 	fun `files are sorted without directories`() {
 		assertThat(labels(byDirectory = false)).containsExactly("Changes", "  a.kt", "  B.kt", "  C.kt", "  README.md").inOrder()
 	}

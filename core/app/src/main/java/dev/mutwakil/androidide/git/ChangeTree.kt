@@ -51,6 +51,12 @@ object ChangeTree {
 			}
 		}
 
+	/** The keys of all rows that have others in them, also of those that are not shown as the one above is collapsed. */
+	fun keysToCollapse(
+		groups: List<ChangeGroup>,
+		byDirectory: Boolean,
+	): Set<String> = rows(groups, byDirectory, emptySet()).filter { it.kind != ChangeRow.Kind.FILE }.mapTo(HashSet()) { it.key }
+
 	/** The rows of files that are in no group. */
 	fun filesOf(
 		id: String,
