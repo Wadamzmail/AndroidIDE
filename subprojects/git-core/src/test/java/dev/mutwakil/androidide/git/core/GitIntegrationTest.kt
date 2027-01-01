@@ -1,6 +1,7 @@
 package dev.mutwakil.androidide.git.core
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.CommitRequest
 import dev.mutwakil.androidide.git.core.models.GitAuthor
@@ -731,15 +732,29 @@ class GitIntegrationTest {
 		}
 
 	@Test
-	fun `a squashed merge that was taken back elsewhere is over`() =
+	fun `what is staged after a squashed merge was taken back is not of it`() =
 		runTest {
 			squashConflict()
-			Git.open(git.dir).use { it.reset().setMode(ResetCommand.ResetType.HARD).call() }
-			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
-			git.commit("next", "b" to "5\n")
-			git.write("c", "6\n")
-			git.repo.workTree.add(listOf("c"))
-			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+			val markers = git.file("a").readText()
+			for ((name, takeBack) in listOf<Pair<String, suspend () -> Unit>>(
+				"reset" to { integration.reset("HEAD", ResetMode.HARD) },
+				"rollback" to { git.repo.workTree.rollback(git.repo.getStatus().run { changes + conflicted }) },
+				"git" to { assertThat(ProcessBuilder("git", "reset", "--hard").directory(git.dir).start().waitFor()).isEqualTo(0) },
+			)) {
+				if (git.repo.getStatus().state == GitOperationState.NONE) integration.merge("feature", MergeOptions(squash = true))
+				assertWithMessage(name).that(git.file("a").readText()).isEqualTo(markers)
+				takeBack()
+				assertWithMessage(name).that(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+
+				git.write("a", "new\n")
+				// Not by this app
+				Git.open(git.dir).use { it.add().addFilepattern("a").call() }
+
+				assertWithMessage(name).that(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+				assertWithMessage(name).that(integration.abort()).isEqualTo(GitResult.UpToDate)
+				assertWithMessage(name).that(git.file("a").readText()).isEqualTo("new\n")
+				integration.reset("HEAD", ResetMode.HARD)
+			}
 		}
 
 	@Test

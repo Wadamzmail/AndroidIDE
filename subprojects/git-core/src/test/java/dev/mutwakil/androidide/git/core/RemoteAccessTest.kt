@@ -3,6 +3,7 @@ package dev.mutwakil.androidide.git.core
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import kotlinx.coroutines.test.runTest
+import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.transport.URIish
 import org.junit.After
 import org.junit.Assume.assumeNotNull
@@ -129,7 +130,13 @@ class RemoteAccessTest {
 				assertThat(errorOf(server.url) { fetch("origin", given) }).isInstanceOf(GitException.NotEncrypted::class.java)
 			}
 			// Nor those in the URL
-			errorOf(server.url.replace("//", "//user:token@")) { fetch("origin") }
+			Git.open(git.dir).use {
+				// Not with setUrl, which leaves the password out
+				it.repository.config.setString("remote", "origin", "url", server.url.replace("//", "//user:token@") + "/a.git")
+				it.repository.config.save()
+			}
+			assertThat(git.file(".git/config").readText()).contains("user:token@")
+			assertThat(runCatching { git.repo.remotes.fetch("origin") }.exceptionOrNull()).isInstanceOf(GitException.NotEncrypted::class.java)
 			assertThat(server.received).isNotEmpty()
 			assertThat(server.received.filterNotNull()).isEmpty()
 		}

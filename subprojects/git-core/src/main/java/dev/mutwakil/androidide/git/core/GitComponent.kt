@@ -4,6 +4,7 @@ import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.errors.JGitInternalException
@@ -43,6 +44,22 @@ abstract class GitComponent internal constructor(
 
 	/** To be held by what changes files on disk. See [RepositoryLocks.operations]. */
 	internal val operations = RepositoryLocks.of(repository).operations
+
+	/** Runs [block] while nothing else changes files on disk. */
+	internal suspend inline fun <T> whileAlone(block: () -> T): T =
+		operations.withLock {
+			forgetEndedSquash()
+			try {
+				block()
+			} finally {
+				forgetEndedSquash()
+			}
+		}
+
+	/** What is staged after a squashed merge was taken back is not of it. */
+	internal fun forgetEndedSquash() {
+		if (squashing.isKnown && operationState() == GitOperationState.NONE) squashing.clear()
+	}
 
 	protected val rootDir: File
 		get() = repository.workTree

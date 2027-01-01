@@ -35,13 +35,25 @@ internal class SquashedMerge(
 	fun write(
 		head: ObjectId,
 		merged: ObjectId,
-	) = file.writeText("${head.name}\n${merged.name}\n")
+	) = file.writeText("${head.name}\n${merged.name}\n${lastMove()}\n")
 
-	/** The commit that is being merged, or null if none is, or if another commit was made since. */
+	/** The last line of the log of HEAD. Git also writes one for a reset to the same commit, which ends the merge. */
+	private fun lastMove(): String =
+		repository
+			.getReflogReader(Constants.HEAD)
+			?.lastEntry
+			?.run { "${newId.name} ${who.toExternalString()} $comment" }
+			.orEmpty()
+
+	/** Whether a merge is written down, also if it ended since. */
+	val isKnown: Boolean
+		get() = file.exists()
+
+	/** The commit that is being merged, or null if none is, or if there was a commit or a reset since. */
 	fun merged(): ObjectId? {
 		if (!file.exists()) return null
 		val lines = file.readLines()
-		if (lines.size < 2 || repository.resolve(Constants.HEAD)?.name != lines[0]) return null
+		if (lines.size < 3 || repository.resolve(Constants.HEAD)?.name != lines[0] || lastMove() != lines[2]) return null
 		return ObjectId.fromString(lines[1])
 	}
 

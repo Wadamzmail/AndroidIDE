@@ -6,7 +6,6 @@ import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitStash
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.sync.withLock
 import org.eclipse.jgit.api.errors.StashApplyFailureException
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.FileMode
@@ -93,7 +92,7 @@ class GitStashes internal constructor(
 	}
 
 	/** Runs [block] while no other operation checks something out, or has changes stashed that it will restore. */
-	internal suspend fun <T> alone(block: suspend () -> T): T = operations.withLock { block() }
+	internal suspend fun <T> alone(block: suspend () -> T): T = whileAlone { block() }
 
 	suspend fun list(): List<GitStash> = io { listNow() }
 
@@ -176,6 +175,7 @@ class GitStashes internal constructor(
 	private inline fun <T> exclusively(block: () -> T): T {
 		if (!operations.tryLock()) throw GitException.OperationUnfinished()
 		try {
+			forgetEndedSquash()
 			return block()
 		} finally {
 			operations.unlock()
