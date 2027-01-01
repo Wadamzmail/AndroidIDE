@@ -165,6 +165,7 @@ class ModernJavaCompletionTest {
 			"if (x instanceof String) { Object n = \"a\" + h; x.isEm| }",
 			"String n = \"\"; if (x instanceof String) { n += h; x.isEm| }",
 			"} static class Nested { void n() { if (y instanceof String) { Object n = own; y.isEm| } }",
+			"} static { Nested.z = 1; } static class Nested { static Object z; void n() { if (z instanceof String) { Object n = own; z.isEm| } }",
 			"if (x instanceof String) { Runnable r = () -> { set(); boolean e = x.isEm|; }; }",
 			"if (h.value instanceof String) { Object a = new Object() { Holder h; boolean e = h.value.isEm|; }; }",
 			"if (kept.value instanceof String) { Holder kept = h; kept.value.isEm| }",
@@ -176,6 +177,7 @@ class ModernJavaCompletionTest {
 		assertThat(complete(field(accessor)).labels()).doesNotContain("isEmpty")
 		val template = { code: String -> complete(field("if (x instanceof String) { $code }"), preview = true).labels() }
 		assertThat(template("Object n = h.\"\\{o}\"; x.isEm|")).doesNotContain("isEmpty")
+		assertThat(template("StringTemplate.Processor<Object, RuntimeException> p = t -> x = 1; Object n = p.\"\\{o}\"; x.isEm|")).doesNotContain("isEmpty")
 		assertThat(template("Runnable r = () -> { Object n = h.\"\\{o}\"; }; x.isEm|")).contains("isEmpty")
 	}
 

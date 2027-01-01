@@ -66,8 +66,7 @@ class PluginGrammarsTest {
 		PluginGrammars.release(old)
 		verify(exactly = 0) { old.close() }
 
-		val opening = Opening(NEW)
-		PluginGrammars.free(old)
+		val opening = freeingOld { Opening(NEW) }
 
 		assertThat(opening.result().getOrThrow()).isSameInstanceAs(new)
 		verify(exactly = 1) { old.close() }
@@ -79,8 +78,7 @@ class PluginGrammarsTest {
 		PluginGrammars.acquire(OLD, NAME)
 		PluginGrammars.release(old)
 
-		val openings = listOf(Opening(NEW), Opening(OTHER))
-		PluginGrammars.free(old)
+		val openings = freeingOld { listOf(Opening(NEW), Opening(OTHER)) }
 		val results = openings.map { it.result() }
 
 		assertThat(results.count { it.isSuccess }).isEqualTo(1)
@@ -88,6 +86,14 @@ class PluginGrammarsTest {
 			.isInstanceOf(PluginTreeSitterLanguage.GrammarLoadException::class.java)
 		close(new)
 	}
+
+	/** Frees the old grammar after [open], also if that fails. Else what waits for it would outlive the test. */
+	private fun <T> freeingOld(open: () -> T): T =
+		try {
+			open()
+		} finally {
+			PluginGrammars.free(old)
+		}
 
 	/** Opens a file whose grammar is in [library] on another thread, which waits for the grammar in use. */
 	private class Opening(

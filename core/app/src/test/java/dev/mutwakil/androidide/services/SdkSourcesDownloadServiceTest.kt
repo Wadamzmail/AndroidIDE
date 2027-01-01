@@ -69,10 +69,11 @@ class SdkSourcesDownloadServiceTest {
 			assertThat(notification.extras.getString(Notification.EXTRA_TEXT)).startsWith("android-37.0")
 			assertThat(service.isStoppedBySelf).isFalse()
 
+			// Else the download could be cancelled before it began.
+			assertThat(isStarted.await(5, TimeUnit.SECONDS)).isTrue()
 			val cancel = shadowOf(notification.actions.single().actionIntent).savedIntent
 			controller.withIntent(cancel).startCommand(0, 2)
 			assertThat(service.isStoppedBySelf).isTrue()
-			assertThat(isStarted.await(5, TimeUnit.SECONDS)).isTrue()
 		} finally {
 			controller.destroy()
 		}
