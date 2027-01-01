@@ -89,12 +89,15 @@ abstract class GitComponent internal constructor(
 		}
 
 	/**
-	 * The branch [name], local or of a remote. JGit takes a tag of the same name first. The full name of a tag is never
-	 * that of a branch, although one can be called `refs/tags/name`.
+	 * The branch [name], local or of a remote. JGit takes a tag of the same name first. The full name of a ref that
+	 * exists is always that one, although a branch can be called `refs/tags/name`.
 	 */
-	protected fun branchRef(name: String): Ref? = if (isTag(name)) null else repository.exactRef(Constants.R_HEADS + name) ?: repository.exactRef(Constants.R_REMOTES + name)
+	protected fun branchRef(name: String): Ref? {
+		if (isFullName(name)) return repository.exactRef(name).takeIf { name.startsWith(Constants.R_HEADS) || name.startsWith(Constants.R_REMOTES) }
+		return repository.exactRef(Constants.R_HEADS + name) ?: repository.exactRef(Constants.R_REMOTES + name)
+	}
 
-	protected fun isTag(name: String): Boolean = name.startsWith(Constants.R_TAGS) && repository.exactRef(name) != null
+	protected fun isFullName(name: String): Boolean = name.startsWith(Constants.R_REFS) && repository.exactRef(name) != null
 
 	/** The commit of a branch, a tag, a hash or anything else that git takes. */
 	protected fun resolveCommit(revision: String): ObjectId =

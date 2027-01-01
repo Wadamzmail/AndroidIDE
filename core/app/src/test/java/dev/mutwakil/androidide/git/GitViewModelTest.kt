@@ -1218,6 +1218,17 @@ class GitViewModelTest {
 		assertThat(File(dir, "b").exists()).isFalse()
 		viewModel.merge("refs/heads/refs/tags/release")
 		waitUntil { File(dir, "b").exists() }
+
+		// And one that is called like the full name of that one
+		viewModel.checkout("main")
+		viewModel.createBranch("refs/heads/refs/tags/release", "main", checkout = false)
+		viewModel.merge("refs/heads/refs/tags/release")
+		waitForAll()
+		assertThat(File(dir, "b").exists()).isTrue()
+		viewModel.checkout("refs/heads/refs/heads/refs/tags/release")
+		waitUntil { viewModel.state.value.headLabel == "refs/heads/refs/tags/release" }
+		viewModel.checkout("refs/heads/refs/tags/release")
+		waitUntil { viewModel.state.value.headLabel == "refs/tags/release" }
 	}
 
 	@Test
