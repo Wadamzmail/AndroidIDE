@@ -247,7 +247,8 @@ class GitBranches internal constructor(
 	private fun targetOf(name: String): Target {
 		if (isFullName(name) && branchRef(name) == null) return Target.Existing(resolveCommit(name).name)
 		val localName = if (!isFullName(name) && existsLocally(name)) name else name.removePrefix(Constants.R_HEADS)
-		if (existsLocally(localName)) return Target.Existing(Constants.R_HEADS + localName)
+		val isRemote = isFullName(name) && name.startsWith(Constants.R_REMOTES)
+		if (!isRemote && existsLocally(localName)) return Target.Existing(Constants.R_HEADS + localName)
 
 		val remoteRef = remoteRefOf(name)
 		// A tag or a commit

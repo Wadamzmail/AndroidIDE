@@ -39,6 +39,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.ResetCommand
+import org.eclipse.jgit.transport.URIish
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -1317,5 +1318,33 @@ class GitViewModelTest {
 		dialog<GitDialog.Confirm>().decline!!.invoke()
 		waitUntil { runBlocking { viewModel.query { stashes.unrestored() }.getOrThrow() } == null }
 		waitUntil { viewModel.state.value.stashes.size == 1 }
+	}
+
+	@Test
+	fun `full names are those of the refs that have them`() {
+		commit("first", "a" to "1")
+		// JGit does not make a branch that a tag is called like, but one can come first
+		viewModel.createBranch("release", null, checkout = true)
+		viewModel.createTag("refs/heads/release", "HEAD", "")
+		waitUntil { viewModel.state.value.headLabel == "release" }
+		commit("second", "b" to "1")
+		viewModel.createBranch("refs/remotes/origin/release", null, checkout = false)
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.run { headLabel == "main" && tags.size == 1 && branches.size == 3 && branches.any { it.name == "main" && it.isCurrent } } }
+		assertThat(viewModel.state.value.otherRefs).containsExactly("release", "refs/heads/refs/remotes/origin/release", "refs/tags/refs/heads/release")
+
+		viewModel.merge("refs/tags/refs/heads/release")
+		waitForAll()
+		assertThat(File(dir, "b").exists()).isFalse()
+
+		Git.open(dir).use {
+			// JGit would take the branch for it
+			write(".git/refs/remotes/origin/release", it.repository.resolve("refs/heads/main").name + "\n")
+			it.remoteAdd().setName("origin").setUri(URIish("https://example.com/a.git")).call()
+		}
+		viewModel.checkout("refs/remotes/origin/release")
+		waitUntil { viewModel.state.value.headLabel != "main" }
+		assertThat(viewModel.state.value.headLabel).isEqualTo("origin-release")
+		assertThat(File(dir, "b").exists()).isFalse()
 	}
 }

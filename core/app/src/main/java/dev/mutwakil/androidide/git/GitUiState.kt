@@ -55,11 +55,11 @@ data class GitUiState(
 	val required: Set<String>
 		get() = if (status.state == GitOperationState.NONE) emptySet() else status.staged.mapTo(HashSet()) { it.path }
 
-	/** What the current branch can be merged or rebased with. A tag has its full name if a branch is called the same. */
+	/** What the current branch can be merged or rebased with. A tag has its full name if the short one can be that of another ref. */
 	val otherRefs: List<String>
 		get() {
 			val names = branches.mapTo(HashSet()) { it.name }
-			return branches.filterNot { it.isCurrent }.map { it.revision } + tags.map { if (it.name in names) Constants.R_TAGS + it.name else it.name }
+			return branches.filterNot { it.isCurrent }.map { it.revision } + tags.map { if (it.name in names || it.name.startsWith(Constants.R_REFS)) Constants.R_TAGS + it.name else it.name }
 		}
 
 	/** The name of the branch, or the commit that is checked out without one. */
