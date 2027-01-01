@@ -19,12 +19,11 @@ package dev.mutwakil.androidide.events
 
 import dev.mutwakil.androidide.eventbus.events.Event
 import dev.mutwakil.androidide.models.SheetOption
-import com.unnamed.b.atv.model.TreeNode
+import java.io.File
 
 internal data class FileContextMenuItemClickEvent(val option: SheetOption) : Event()
 
-data class ExpandTreeNodeRequestEvent(val node: TreeNode) : Event()
-
-data class CollapseTreeNodeRequestEvent(val node: TreeNode, val includeSubnodes: Boolean) : Event()
+/** Asks the file tree to read its files again, and to show [file] if its view has it. */
+data class RevealInFileTreeEvent(val file: File) : Event()
 
 class ListProjectFilesRequestEvent : Event()

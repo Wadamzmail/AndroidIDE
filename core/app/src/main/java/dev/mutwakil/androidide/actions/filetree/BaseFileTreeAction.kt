@@ -27,10 +27,8 @@ import dev.mutwakil.androidide.actions.EditorActivityAction
 import dev.mutwakil.androidide.actions.hasRequiredData
 import dev.mutwakil.androidide.actions.markInvisible
 import dev.mutwakil.androidide.eventbus.events.Event
-import com.unnamed.b.atv.model.TreeNode
-import dev.mutwakil.androidide.events.CollapseTreeNodeRequestEvent
-import dev.mutwakil.androidide.events.ExpandTreeNodeRequestEvent
 import dev.mutwakil.androidide.events.ListProjectFilesRequestEvent
+import dev.mutwakil.androidide.events.RevealInFileTreeEvent
 import org.greenrobot.eventbus.EventBus
 import java.io.File
 
@@ -65,15 +63,7 @@ abstract class BaseFileTreeAction(
   }
 
   protected open fun ActionData.hasFileTreeData(): Boolean {
-    return hasRequiredData(Context::class.java, File::class.java, TreeNode::class.java)
-  }
-
-  protected fun ActionData.getTreeNode() : TreeNode? {
-    return this[TreeNode::class.java]
-  }
-
-  protected fun ActionData.requireTreeNode() : TreeNode {
-    return getTreeNode()!!
+    return hasRequiredData(Context::class.java, File::class.java)
   }
 
   protected fun Event.putData(context: Context): Event {
@@ -85,11 +75,7 @@ abstract class BaseFileTreeAction(
     EventBus.getDefault().post(ListProjectFilesRequestEvent())
   }
 
-  protected fun requestExpandNode(node: TreeNode) {
-    EventBus.getDefault().post(ExpandTreeNodeRequestEvent(node))
-  }
-
-  protected fun requestCollapseNode(node: TreeNode, includeSubnodes: Boolean) {
-    EventBus.getDefault().post(CollapseTreeNodeRequestEvent(node, includeSubnodes))
+  protected fun revealInFileTree(file: File) {
+    EventBus.getDefault().post(RevealInFileTreeEvent(file))
   }
 }

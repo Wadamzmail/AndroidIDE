@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:background="@drawable/file_tree_row_background"
+	android:focusable="true"
+	android:gravity="center_vertical"
+	android:minHeight="@dimen/file_tree_row_height"
+	android:orientation="horizontal"
+	android:paddingEnd="@dimen/file_tree_row_padding">
+
+	<ImageView
+		android:id="@+id/chevron"
+		android:layout_width="@dimen/file_tree_icon_size"
+		android:layout_height="@dimen/file_tree_icon_size"
+		android:importantForAccessibility="no" />
+
+	<ImageView
+		android:id="@+id/icon"
+		android:layout_width="@dimen/file_tree_icon_size"
+		android:layout_height="@dimen/file_tree_icon_size"
+		android:layout_marginStart="@dimen/file_tree_icon_gap"
+		android:importantForAccessibility="no" />
+
+	<TextView
+		android:id="@+id/name"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="@dimen/file_tree_text_gap"
+		android:maxLines="1"
+		android:textColor="@color/file_tree_text"
+		android:textSize="@dimen/file_tree_text_size" />
+
+	<TextView
+		android:id="@+id/note"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="@dimen/file_tree_text_gap"
+		android:maxLines="1"
+		android:textColor="@color/file_tree_note"
+		android:textSize="@dimen/file_tree_text_size" />
+
+</LinearLayout>

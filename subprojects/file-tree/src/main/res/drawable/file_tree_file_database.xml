@@ -1,0 +1,28 @@
+<!-- From the IntelliJ Platform or Android Studio, Apache License 2.0. See NOTICE.md of this module. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="16dp"
+	android:height="16dp"
+	android:viewportWidth="16"
+	android:viewportHeight="16">
+	<path
+		android:pathData="M12,11.5c.867,0,1.673,-.116,2.28,-.319c.3,-.1,.58,-.23,.794,-.399c.209,-.165,.426,-.425,.426,-.782c0,-.357,-.217,-.617,-.426,-.782a2.645,2.645,0,0,0,-.795,-.4C13.673,8.617,12.867,8.5,12,8.5s-1.673,.116,-2.28,.319c-.3,.1,-.58,.23,-.794,.399c-.209,.165,-.426,.425,-.426,.782c0,.357,.217,.617,.426,.782c.215,.169,.494,.3,.795,.4c.606,.202,1.412,.318,2.279,.318z"
+		android:strokeColor="@color/file_tree_icon_blue"
+		android:strokeWidth="1" />
+	<path
+		android:pathData="M8.5,10v4M15.5,10v4"
+		android:strokeColor="@color/file_tree_icon_blue"
+		android:strokeLineCap="round"
+		android:strokeWidth="1" />
+	<path
+		android:fillColor="@color/file_tree_icon_blue"
+		android:fillType="evenOdd"
+		android:pathData="M12,16c.906,0,1.768,-.12,2.438,-.344c.33,-.11,.668,-.263,.945,-.481c.266,-.21,.617,-.6,.617,-1.175c0,-.576,-.351,-.965,-.617,-1.175A2.49,2.49,0,0,0,15,12.58V14c0,.552,-1.343,1,-3,1s-3,-.448,-3,-1v-1.42a2.49,2.49,0,0,0,-.383,.245C8.35,13.035,8,13.425,8,14c0,.576,.351,.965,.617,1.175c.277,.218,.616,.37,.945,.48c.67,.224,1.532,.345,2.438,.345z" />
+	<path
+		android:fillColor="@color/file_tree_icon_blue"
+		android:fillType="evenOdd"
+		android:pathData="M12,14c.906,0,1.768,-.12,2.438,-.344c.33,-.11,.668,-.263,.945,-.481c.266,-.21,.617,-.6,.617,-1.175c0,-.576,-.351,-.965,-.617,-1.175A2.49,2.49,0,0,0,15,10.58V12c0,.552,-1.343,1,-3,1s-3,-.448,-3,-1v-1.42a2.49,2.49,0,0,0,-.383,.245C8.35,11.035,8,11.425,8,12c0,.576,.351,.965,.617,1.175c.277,.218,.616,.37,.945,.48c.67,.224,1.532,.345,2.438,.345z" />
+	<path
+		android:fillColor="@color/file_tree_icon_gray_2"
+		android:fillType="evenOdd"
+		android:pathData="M7.914,1a1.5,1.5,0,0,0,-1.06,.44L3.439,4.853A1.5,1.5,0,0,0,3,5.914V13.5A1.5,1.5,0,0,0,4.5,15H7v-1H4.5a.5,.5,0,0,1,-.5,-.5V6h2.5A1.5,1.5,0,0,0,8,4.5V2h3.5a.5,.5,0,0,1,.5,.5V7h1V2.5A1.5,1.5,0,0,0,11.5,1H7.914zM4.707,5L7,2.707V4.5a.5,.5,0,0,1,-.5,.5H4.707z" />
+</vector>

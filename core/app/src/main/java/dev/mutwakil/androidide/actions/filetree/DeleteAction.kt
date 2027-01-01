@@ -45,7 +45,6 @@ class DeleteAction(context: Context, override val order: Int) :
   override suspend fun execAction(data: ActionData) {
     val context = data.requireActivity()
     val file = data.requireFile()
-    val lastHeld = data.getTreeNode()
     val builder = DialogUtils.newMaterialDialogBuilder(context)
     builder
       .setNegativeButton(R.string.no, null)
@@ -70,13 +69,7 @@ class DeleteAction(context: Context, override val order: Int) :
 
           notifyFileDeleted(file, context)
 
-          if (lastHeld != null) {
-            val parent = lastHeld.parent
-            parent.deleteChild(lastHeld)
-            requestExpandNode(parent)
-          } else {
-            requestFileListing()
-          }
+          requestFileListing()
 
           val frag = context.getEditorForFile(file)
           if (frag != null) {

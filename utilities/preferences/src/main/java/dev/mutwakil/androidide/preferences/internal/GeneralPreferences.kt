@@ -34,6 +34,7 @@ object GeneralPreferences {
 	const val CONFIRM_PROJECT_OPEN = "idepref_general_confirmProjectOpen"
 	const val TERMINAL_USE_SYSTEM_SHELL = "idepref_general_terminalShell"
 	const val LAST_OPENED_PROJECT = "ide_last_project"
+	const val FILE_TREE_VIEW = "ide_fileTreeView"
 
 	const val NO_OPENED_PROJECT = "<NO_OPENED_PROJECT>"
 
@@ -41,6 +42,13 @@ object GeneralPreferences {
 		get() = prefManager.getInt(UI_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
 		set(value) {
 			prefManager.putInt(UI_MODE, value)
+		}
+
+	/** The name of the view that the file tree was last set to, or null if it never was. */
+	var fileTreeView: String?
+		get() = prefManager.getString(FILE_TREE_VIEW, null)
+		set(value) {
+			prefManager.putString(FILE_TREE_VIEW, value)
 		}
 
 	var selectedTheme: String?

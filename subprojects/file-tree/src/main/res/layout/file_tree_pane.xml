@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	tools:parentTag="android.widget.LinearLayout">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingStart="8dp"
+		android:paddingEnd="4dp">
+
+		<LinearLayout
+			android:id="@+id/view"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:background="@drawable/file_tree_button_background"
+			android:focusable="true"
+			android:gravity="center_vertical"
+			android:minHeight="40dp"
+			android:orientation="horizontal"
+			android:paddingStart="8dp"
+			android:paddingEnd="4dp">
+
+			<TextView
+				android:id="@+id/view_name"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:textColor="@color/file_tree_text"
+				android:textSize="@dimen/file_tree_text_size"
+				android:textStyle="bold" />
+
+			<ImageView
+				android:layout_width="@dimen/file_tree_icon_size"
+				android:layout_height="@dimen/file_tree_icon_size"
+				android:importantForAccessibility="no"
+				android:src="@drawable/file_tree_chevron_down" />
+
+		</LinearLayout>
+
+		<Space
+			android:layout_width="0dp"
+			android:layout_height="0dp"
+			android:layout_weight="1" />
+
+		<ImageButton
+			android:id="@+id/locate"
+			android:layout_width="40dp"
+			android:layout_height="40dp"
+			android:background="@drawable/file_tree_button_background"
+			android:contentDescription="@string/file_tree_select_opened_file"
+			android:padding="10dp"
+			android:scaleType="fitCenter"
+			android:src="@drawable/file_tree_locate" />
+
+		<ImageButton
+			android:id="@+id/collapse_all"
+			android:layout_width="40dp"
+			android:layout_height="40dp"
+			android:background="@drawable/file_tree_button_background"
+			android:contentDescription="@string/file_tree_collapse_all"
+			android:padding="10dp"
+			android:scaleType="fitCenter"
+			android:src="@drawable/file_tree_collapse_all" />
+
+	</LinearLayout>
+
+	<View
+		android:layout_width="match_parent"
+		android:layout_height="1dp"
+		android:background="@color/file_tree_separator" />
+
+	<FrameLayout
+		android:layout_width="match_parent"
+		android:layout_height="0dp"
+		android:layout_weight="1">
+
+		<dev.mutwakil.androidide.filetree.FileTreeList
+			android:id="@+id/list"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent" />
+
+		<ProgressBar
+			android:id="@+id/progress"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center" />
+
+	</FrameLayout>
+
+</merge>

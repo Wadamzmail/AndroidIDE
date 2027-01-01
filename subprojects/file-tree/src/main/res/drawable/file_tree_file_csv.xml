@@ -1,0 +1,27 @@
+<!-- From the IntelliJ Platform or Android Studio, Apache License 2.0. See NOTICE.md of this module. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="16dp"
+	android:height="16dp"
+	android:viewportWidth="16"
+	android:viewportHeight="16">
+	<path
+		android:fillColor="@color/file_tree_icon_gray_fill_2"
+		android:pathData="M4,2h8a2,2,0,0,1,2,2v8a2,2,0,0,1,-2,2h-8a2,2,0,0,1,-2,-2v-8a2,2,0,0,1,2,-2z"
+		android:strokeColor="@color/file_tree_icon_green"
+		android:strokeWidth="1" />
+	<path
+		android:pathData="M5,5.5H11"
+		android:strokeColor="@color/file_tree_icon_green"
+		android:strokeLineCap="round"
+		android:strokeWidth="1" />
+	<path
+		android:pathData="M5,8L11,8"
+		android:strokeColor="@color/file_tree_icon_green"
+		android:strokeLineCap="round"
+		android:strokeWidth="1" />
+	<path
+		android:pathData="M5,10.5L9,10.5"
+		android:strokeColor="@color/file_tree_icon_green"
+		android:strokeLineCap="round"
+		android:strokeWidth="1" />
+</vector>

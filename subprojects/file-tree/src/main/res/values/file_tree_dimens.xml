@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Android Studio has rows of 24dp and icons of 16dp. They are larger here, to be touched with a finger. -->
+	<dimen name="file_tree_row_height">36dp</dimen>
+	<dimen name="file_tree_row_padding">12dp</dimen>
+	<dimen name="file_tree_icon_size">20dp</dimen>
+	<dimen name="file_tree_icon_gap">2dp</dimen>
+	<dimen name="file_tree_text_gap">6dp</dimen>
+	<dimen name="file_tree_text_size">14sp</dimen>
+	<dimen name="file_tree_indent">18dp</dimen>
+</resources>

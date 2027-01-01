@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import dev.mutwakil.androidide.databinding.LayoutFileSearchItemBinding
-import dev.mutwakil.androidide.models.FileExtension
+import dev.mutwakil.androidide.filetree.FileIcons
 import dev.mutwakil.androidide.utils.FileMatch
 import java.io.File
 
@@ -44,7 +44,7 @@ class FileSearchAdapter(
         val path = match.relativePath
         val nameStart = path.lastIndexOf('/') + 1
 
-        holder.binding.icon.setImageResource(FileExtension.Factory.forFile(File(path), false).icon)
+        holder.binding.icon.setImageResource(FileIcons.of(File(path).name))
         holder.binding.name.text = highlight(path, nameStart, path.length, match.highlights)
         holder.binding.parent.isVisible = nameStart > 0
         holder.binding.parent.text = highlight(path, 0, (nameStart - 1).coerceAtLeast(0), match.highlights)

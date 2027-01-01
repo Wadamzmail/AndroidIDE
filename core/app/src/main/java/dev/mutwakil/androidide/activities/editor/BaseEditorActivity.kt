@@ -894,7 +894,6 @@ abstract class BaseEditorActivity :
 		}
 
 		this.isDestroying = isFinishing
-		getFileTreeFragment()?.saveTreeState()
 	}
 
 	override fun onResume() {

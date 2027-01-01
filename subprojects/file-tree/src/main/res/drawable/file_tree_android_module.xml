@@ -1,0 +1,20 @@
+<!-- From the IntelliJ Platform or Android Studio, Apache License 2.0. See NOTICE.md of this module. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="16dp"
+	android:height="16dp"
+	android:viewportWidth="16"
+	android:viewportHeight="16">
+	<path
+		android:fillColor="@color/file_tree_icon_gray_fill_3"
+		android:pathData="M11,9.5h3a1.5,1.5,0,0,1,1.5,1.5v3a1.5,1.5,0,0,1,-1.5,1.5h-3a1.5,1.5,0,0,1,-1.5,-1.5v-3a1.5,1.5,0,0,1,1.5,-1.5z"
+		android:strokeColor="@color/file_tree_icon_green_3"
+		android:strokeWidth="1" />
+	<path
+		android:fillColor="@color/file_tree_icon_gray_fill"
+		android:fillType="evenOdd"
+		android:pathData="M1,3.867C1,2.836,1.784,2,2.75,2h3.288a1,1,0,0,1,.698,.283L8.5,4H13a2,2,0,0,1,2,2v2.17c-.313,-.11,-.65,-.17,-1,-.17h-3a3,3,0,0,0,-3,3v3H2.75C1.784,14,1,13.164,1,12.133V3.867z" />
+	<path
+		android:fillColor="@color/file_tree_icon_gray_2"
+		android:fillType="evenOdd"
+		android:pathData="M7.803,4.717l.29,.283H13a1,1,0,0,1,1,1v2c.35,0,.687,.06,1,.17V6a2,2,0,0,0,-2,-2H8.5L6.736,2.283A1,1,0,0,0,6.038,2H2.75C1.784,2,1,2.836,1,3.867v8.266C1,13.164,1.784,14,2.75,14H8v-1H2.75c-.354,0,-.75,-.326,-.75,-.867V3.867c0,-.54,.396,-.867,.75,-.867h3.288l1.765,1.717z" />
+</vector>

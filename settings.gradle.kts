@@ -222,6 +222,7 @@ include(
 	":subprojects:vectormaster",
 	":subprojects:ide-configurations",
 	":subprojects:ide-provider",
+	":subprojects:file-tree",
 	":subprojects:floating-window",
 	":subprojects:pebble",
 	// ":subprojects:sqlite-android",

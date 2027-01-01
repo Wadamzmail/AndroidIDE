@@ -1,7 +1,6 @@
 package dev.mutwakil.androidide.adapters
 
 import android.content.Context
-import android.graphics.PorterDuff.Mode.SRC_ATOP
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -17,7 +16,7 @@ import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.databinding.LayoutSearchResultGroupBinding
 import dev.mutwakil.androidide.databinding.LayoutSearchResultItemBinding
 import dev.mutwakil.androidide.databinding.LayoutSearchResultSectionBinding
-import dev.mutwakil.androidide.models.FileExtension
+import dev.mutwakil.androidide.filetree.FileIcons
 import dev.mutwakil.androidide.models.SearchResult
 import dev.mutwakil.androidide.search.replace.FileCheckState
 import dev.mutwakil.androidide.search.replace.ReplaceSession
@@ -110,10 +109,8 @@ class SearchListAdapter(
   ) {
     val binding = holder.binding
     val file = row.file
-    val color = binding.icon.context.resolveAttr(R.attr.colorPrimary)
     binding.title.text = file.name
-    binding.icon.setImageResource(FileExtension.Factory.forFile(file, false).icon)
-    binding.icon.setColorFilter(color, SRC_ATOP)
+    binding.icon.setImageResource(FileIcons.of(file.name))
     binding.root.setOnClickListener { onFileClick(file) }
     binding.check.isVisible = row.check != null
     binding.check.checkedState =
