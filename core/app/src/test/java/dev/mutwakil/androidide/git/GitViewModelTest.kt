@@ -1142,7 +1142,7 @@ class GitViewModelTest {
 		val gate = CompletableDeferred<Unit>()
 		runner.launch(UiText(0), "first") { gate.await() }
 		viewModel.createBranch("feature", null, checkout = true)
-		viewModel.onCleared()
+		closeEditor()
 		gate.complete(Unit)
 		waitUntil { File(dir, ".git/HEAD").readText().trim() == "ref: refs/heads/feature" }
 	}
@@ -1369,12 +1369,12 @@ class GitViewModelTest {
 		viewModel.checkout("main", CheckoutMode.SMART)
 		// They conflict, so they stay in the stash
 		dialog<GitDialog.Failure>()
-		viewModel.onCleared()
+		closeEditor()
 		Git.open(dir).use { it.reset().setMode(ResetCommand.ResetType.HARD).call() }
 
 		viewModel = newViewModel()
 		dialog<GitDialog.Confirm>()
-		viewModel.onCleared()
+		closeEditor()
 
 		viewModel = newViewModel()
 		dialog<GitDialog.Confirm>().decline!!.invoke()

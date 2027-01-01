@@ -80,6 +80,13 @@ fun GitToolWindow(
 				}
 			}
 
+			Availability.FAILED -> {
+				TaskBar(task, viewModel::cancelTask)
+				CenteredText(state.error.orEmpty(), Modifier.fillMaxSize()) {
+					GitButton(stringResource(R.string.retry), primary = true) { viewModel.refresh() }
+				}
+			}
+
 			Availability.READY -> {
 				BoxWithConstraints(Modifier.fillMaxWidth()) {
 					val isWide = maxWidth >= 640.dp
