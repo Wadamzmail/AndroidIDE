@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.git.GitUiState.Availability
 import dev.mutwakil.androidide.git.core.GitCredentialsManager
+import dev.mutwakil.androidide.git.core.GitRepository
+import dev.mutwakil.androidide.git.core.GitRepositoryManager
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitOperationState
@@ -13,6 +15,9 @@ import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.LogQuery
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.ResetMode
+import io.mockk.coEvery
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
@@ -29,6 +34,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -516,24 +522,48 @@ class GitViewModelTest {
 		assertThat(saved()).isTrue()
 	}
 
+	/** Lets the first write of the watermark fail, when [mayFail] is completed. */
+	private class FailingOnce(
+		repository: GitRepository,
+	) : GitRepository by repository {
+		private val repository = repository
+		private val isFirst = AtomicBoolean(true)
+		val hasBegun = CompletableDeferred<Unit>()
+		val mayFail = CompletableDeferred<Unit>()
+
+		override suspend fun setCommitWatermarkEnabled(enabled: Boolean) {
+			if (isFirst.getAndSet(false)) {
+				hasBegun.complete(Unit)
+				mayFail.await()
+				throw IOException("The first write fails")
+			}
+			repository.setCommitWatermarkEnabled(enabled)
+		}
+	}
+
 	@Test
 	fun `a choice for the watermark is saved if an equal one before it could not be`() {
 		commit("first", "a" to "1")
-		val lock = File(dir, ".git/config.lock").apply { writeText("") }
-		viewModel.setWatermark(false)
-		shadowOf(Looper.getMainLooper()).idle()
-		// It began, and now fails in the background. The main thread does not know of that yet
-		Thread.sleep(500)
-		viewModel.setWatermark(true)
-		viewModel.setWatermark(false)
-		lock.delete()
-		repeat(100) {
-			shadowOf(Looper.getMainLooper()).idle()
-			Thread.sleep(10)
-		}
+		val failing = FailingOnce(runBlocking { GitRepositoryManager.openRepository(dir)!! })
+		mockkObject(GitRepositoryManager)
+		try {
+			coEvery { GitRepositoryManager.openRepository(any()) } returns failing
+			viewModel.onCleared()
+			viewModel = newViewModel()
+			viewModel.refresh()
+			waitUntil { viewModel.state.value.availability == Availability.READY }
 
-		assertThat(viewModel.watermark.value).isFalse()
-		assertThat(runBlocking { viewModel.query { isCommitWatermarkEnabled() }.getOrThrow() }).isFalse()
+			viewModel.setWatermark(false)
+			waitUntil { failing.hasBegun.isCompleted }
+			viewModel.setWatermark(true)
+			viewModel.setWatermark(false)
+			failing.mayFail.complete(Unit)
+
+			waitUntil { runBlocking { !failing.isCommitWatermarkEnabled() } }
+			assertThat(viewModel.watermark.value).isFalse()
+		} finally {
+			unmockkObject(GitRepositoryManager)
+		}
 	}
 
 	@Test
