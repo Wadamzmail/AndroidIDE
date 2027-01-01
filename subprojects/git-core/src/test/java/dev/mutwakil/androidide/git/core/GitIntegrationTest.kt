@@ -732,6 +732,18 @@ class GitIntegrationTest {
 		}
 
 	@Test
+	fun `a squashed merge goes on if the log of HEAD is emptied`() =
+		runTest {
+			squashConflict()
+			git.run("reflog", "expire", "--expire=now", "--all")
+			assertThat(git.file(".git/logs/HEAD").length()).isEqualTo(0)
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
+
+			assertThat(integration.abort()).isEqualTo(GitResult.Done)
+			assertThat(git.file("a").readText()).isEqualTo("3\n")
+		}
+
+	@Test
 	fun `what is staged after a squashed merge was taken back is not of it`() =
 		runTest {
 			squashConflict()
@@ -739,7 +751,7 @@ class GitIntegrationTest {
 			for ((name, takeBack) in listOf<Pair<String, suspend () -> Unit>>(
 				"reset" to { integration.reset("HEAD", ResetMode.HARD) },
 				"rollback" to { git.repo.workTree.rollback(git.repo.getStatus().run { changes + conflicted }) },
-				"git" to { assertThat(ProcessBuilder("git", "reset", "--hard").directory(git.dir).start().waitFor()).isEqualTo(0) },
+				"git" to { git.run("reset", "--hard") },
 			)) {
 				if (git.repo.getStatus().state == GitOperationState.NONE) integration.merge("feature", MergeOptions(squash = true))
 				assertWithMessage(name).that(git.file("a").readText()).isEqualTo(markers)

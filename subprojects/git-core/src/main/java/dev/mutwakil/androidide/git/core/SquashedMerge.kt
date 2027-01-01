@@ -53,7 +53,9 @@ internal class SquashedMerge(
 	fun merged(): ObjectId? {
 		if (!file.exists()) return null
 		val lines = file.readLines()
-		if (lines.size < 3 || repository.resolve(Constants.HEAD)?.name != lines[0] || lastMove() != lines[2]) return null
+		if (lines.size < 3 || repository.resolve(Constants.HEAD)?.name != lines[0]) return null
+		// The log can be emptied meanwhile, which ends nothing
+		if (lastMove() !in setOf(lines[2], "")) return null
 		return ObjectId.fromString(lines[1])
 	}
 
