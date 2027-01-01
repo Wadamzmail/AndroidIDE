@@ -1004,7 +1004,7 @@ class GitViewModelTest {
 		waitUntil { editor.state.value.conflicts.isNotEmpty() }
 		assertThat(File(dir, "a").readText()).isEqualTo(conflicted + "new\n")
 		assertThat(editor.state.value.choices).isEmpty()
-		assertThat(viewModel.state.value.status.conflicted).hasSize(1)
+		waitUntil { viewModel.state.value.status.conflicted.size == 1 }
 
 		viewModel.saveFiles = null
 		editor.state.update { it.copy(choices = mapOf(0 to listOf(ConflictSide.THEIRS, ConflictSide.OURS))) }
