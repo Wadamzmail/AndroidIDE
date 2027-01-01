@@ -405,7 +405,7 @@ private fun PushDialog(
 			load = { viewModel.previewPush(dialog.upTo?.hash ?: (Constants.R_HEADS + dialog.branch), remote, target.trim()).getOrThrow() },
 		) { loaded ->
 			LaunchedEffect(loaded) { preview = loaded }
-			val commits = loaded.commits
+			var commits by remember(loaded) { mutableStateOf(loaded.commits) }
 			if (commits.isEmpty()) {
 				Label(stringResource(R.string.git_no_commits_to_push), style = GitTheme.small)
 				return@LoadedAnew
@@ -416,6 +416,15 @@ private fun PushDialog(
 						Icon(GitIcons.Commit)
 						Label(commit.subject, Modifier.weight(1f).padding(horizontal = 8.dp))
 						Label(commit.shortHash, style = GitTheme.small)
+					}
+				}
+				if (commits.size < loaded.count) {
+					item {
+						ProgressBar(null, Modifier.fillMaxWidth())
+						// At the end of the list. After a failure it is tried again when the user comes back here
+						LaunchedEffect(commits.size) {
+							viewModel.olderToPush(loaded, commits.size).onSuccess { commits = commits + it }
+						}
 					}
 				}
 			}

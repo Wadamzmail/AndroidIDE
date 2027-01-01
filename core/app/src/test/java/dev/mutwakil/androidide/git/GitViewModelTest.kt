@@ -755,6 +755,8 @@ class GitViewModelTest {
 		val preview = runBlocking { viewModel.previewPush("refs/heads/main", "origin", "main").getOrThrow() }
 		assertThat(preview.commits.map { it.subject }).containsExactly("second")
 		assertThat(preview.count).isEqualTo(1)
+		val older = runBlocking { listOf(0, 1).map { viewModel.olderToPush(preview, skip = it).getOrThrow().size } }
+		assertThat(older).containsExactly(1, 0).inOrder()
 		commit("third", "c" to "1")
 		viewModel.push(preview.request("main", forceWithLease = false, tags = false))
 		waitUntil { tip(remote) == preview.tip }

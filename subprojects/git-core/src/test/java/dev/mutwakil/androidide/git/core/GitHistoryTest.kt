@@ -150,6 +150,9 @@ class GitHistoryTest {
 			git.commit("two", "a" to "3")
 			assertThat(git.repo.history.commitsBetween("main", "feature").map { it.subject }).containsExactly("two", "one").inOrder()
 			assertThat(git.repo.history.commitsBetween("feature", "main")).isEmpty()
+			assertThat(git.repo.history.countBetween("main", "feature")).isEqualTo(2)
+			val pages = (0..2).map { skip -> git.repo.history.commitsBetween("main", "feature", limit = 1, skip = skip).map { it.subject } }
+			assertThat(pages).containsExactly(listOf("two"), listOf("one"), emptyList<String>()).inOrder()
 		}
 
 	@Test

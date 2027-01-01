@@ -1429,6 +1429,12 @@ class GitViewModel(
 			PushPreview(remote, remoteBranch, history.commitsBetween(remoteTip, tip), tip, remoteTip, history.countBetween(remoteTip, tip))
 		}
 
+	/** The next commits of [preview], after the first [skip]. */
+	suspend fun olderToPush(
+		preview: PushPreview,
+		skip: Int,
+	): Result<List<GitCommit>> = query { history.commitsBetween(preview.remoteTip, preview.tip, skip = skip) }
+
 	/** Gets the commits that a push was refused for, and shows what there is to push then. */
 	fun updateAndPush(
 		request: PushRequest,

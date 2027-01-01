@@ -150,18 +150,19 @@ class GitHistory internal constructor(
 		}
 	}
 
-	/** The commits that [to] has and [from] does not, the newest first. */
+	/** The commits that [to] has and [from] does not, the newest first, without the first [skip] of them. */
 	suspend fun commitsBetween(
 		from: String?,
 		to: String,
 		limit: Int = 200,
+		skip: Int = 0,
 	): List<GitCommit> =
 		io {
 			RevWalk(repository).use { walk ->
 				walk.sort(RevSort.TOPO)
 				walk.markStart(walk.parseCommit(resolveCommit(to)))
 				if (from != null) walk.markUninteresting(walk.parseCommit(resolveCommit(from)))
-				walk.asSequence().take(limit).map { it.toGitCommit(false) }.toList()
+				walk.asSequence().drop(skip).take(limit).map { it.toGitCommit(false) }.toList()
 			}
 		}
 

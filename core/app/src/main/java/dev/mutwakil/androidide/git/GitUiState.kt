@@ -113,7 +113,7 @@ data class DiffRequest(
 data class PushPreview(
 	val remote: String,
 	val remoteBranch: String,
-	/** The newest ones. There can be more, see [count]. */
+	/** The newest ones. There can be more, see [count] and [GitViewModel.olderToPush]. */
 	val commits: List<GitCommit>,
 	/** The last commit to push. */
 	val tip: String,

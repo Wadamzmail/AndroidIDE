@@ -168,7 +168,7 @@
 	<string name="git_next_file">Next File</string>
 	<string name="git_no_commits_match">No commits match the filters</string>
 	<string name="git_no_commits_to_push">No commits to push</string>
-	<string name="git_push_others">Not shown, but pushed too: %1$d older commits</string>
+	<string name="git_push_others">%1$d older commits are pushed too. Scroll down to see them</string>
 	<string name="git_no_conflict_markers">One side deleted the file, or its text has no conflicts marked. Choose which version to keep.</string>
 	<string name="git_no_remotes">No remotes</string>
 	<string name="git_no_stashes">No stashes</string>
