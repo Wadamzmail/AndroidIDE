@@ -165,6 +165,19 @@ class GitHistory internal constructor(
 			}
 		}
 
+	/** How many commits [to] has and [from] does not. */
+	suspend fun countBetween(
+		from: String?,
+		to: String,
+	): Int =
+		io {
+			RevWalk(repository).use { walk ->
+				walk.markStart(walk.parseCommit(resolveCommit(to)))
+				if (from != null) walk.markUninteresting(walk.parseCommit(resolveCommit(from)))
+				walk.count { true.also { ensureActive() } }
+			}
+		}
+
 	suspend fun commit(revision: String): GitCommit =
 		io {
 			RevWalk(repository).use { it.parseCommit(resolveCommit(revision)).toGitCommit(false) }

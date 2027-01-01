@@ -167,14 +167,15 @@ class GitBranches internal constructor(
 				repository.newObjectInserter().use { inserter -> file.inputStream().use { inserter.idFor(Constants.OBJ_BLOB, file.length(), it) } }
 			}
 
+		// The files have a directory of their own, as they can be called like anything
 		val backup = Files.createTempDirectory(repository.directory.toPath(), "checkout-backup").toFile()
 		val index = repository.indexFile.takeIf { it.isFile }?.readBytes()
 		val (present, missing) = paths.partition(::isThere)
 		val kept = present.filterNot { Files.isDirectory(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) }
 		var discarded = emptyMap<String, ObjectId?>()
 		try {
-			kept.forEach { copy(fileAt(it), File(backup, it)) }
-			if (index != null) File(backup, ".git-index").writeBytes(index)
+			kept.forEach { copy(fileAt(it), File(backup, "files/$it")) }
+			if (index != null) File(backup, "index").writeBytes(index)
 			restoreToHead(paths, deleteAdded = true)
 			discarded = paths.associateWith(::stateOf)
 			action()
@@ -185,7 +186,7 @@ class GitBranches internal constructor(
 
 			val isRestored =
 				kept.map { path ->
-					val copy = File(backup, path).toPath()
+					val copy = File(backup, "files/$path").toPath()
 					!Files.exists(copy, LinkOption.NOFOLLOW_LINKS) ||
 						(isUntouched(path) && attempt {
 							fileAt(path).parentFile?.mkdirs()

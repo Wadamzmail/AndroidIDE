@@ -1426,7 +1426,7 @@ class GitViewModel(
 		query {
 			val tip = history.commit(source).hash
 			val remoteTip = remotes.lastFetched(remote, remoteBranch)
-			PushPreview(remote, remoteBranch, history.commitsBetween(remoteTip, tip), tip, remoteTip)
+			PushPreview(remote, remoteBranch, history.commitsBetween(remoteTip, tip), tip, remoteTip, history.countBetween(remoteTip, tip))
 		}
 
 	/** Gets the commits that a push was refused for, and shows what there is to push then. */

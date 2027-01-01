@@ -141,6 +141,13 @@ class GitViewModelTest {
 		waitUntil(isDone::get)
 	}
 
+	/** Waits for [run], which has to succeed. */
+	private fun succeeds(run: () -> Unit) {
+		run()
+		waitForAll()
+		assertThat(viewModel.dialogs.value.filterIsInstance<GitDialog.Failure>()).isEmpty()
+	}
+
 	private fun commit(
 		message: String,
 		vararg files: Pair<String, String>,
@@ -747,6 +754,7 @@ class GitViewModelTest {
 		// Only what was shown is pushed, also if there are others by then
 		val preview = runBlocking { viewModel.previewPush("refs/heads/main", "origin", "main").getOrThrow() }
 		assertThat(preview.commits.map { it.subject }).containsExactly("second")
+		assertThat(preview.count).isEqualTo(1)
 		commit("third", "c" to "1")
 		viewModel.push(preview.request("main", forceWithLease = false, tags = false))
 		waitUntil { tip(remote) == preview.tip }
@@ -1188,8 +1196,7 @@ class GitViewModelTest {
 		viewModel.checkout("work")
 		waitUntil { viewModel.state.value.otherRefs.toSet() == setOf("main", "release", "refs/tags/release") }
 
-		viewModel.merge("refs/tags/release")
-		waitForAll()
+		succeeds { viewModel.merge("refs/tags/release") }
 		assertThat(File(dir, "b").exists()).isFalse()
 		viewModel.checkout("refs/tags/release")
 		waitUntil { viewModel.state.value.branch == null }
@@ -1209,10 +1216,9 @@ class GitViewModelTest {
 		viewModel.checkout("main")
 		waitUntil { viewModel.state.value.otherRefs.toSet() == setOf("release", "refs/heads/refs/tags/release", "refs/tags/release") }
 
-		viewModel.merge("refs/tags/release")
-		viewModel.rebase("refs/tags/release")
-		viewModel.createBranch("from-tag", "refs/tags/release", checkout = true)
-		waitForAll()
+		succeeds { viewModel.merge("refs/tags/release") }
+		succeeds { viewModel.rebase("refs/tags/release") }
+		succeeds { viewModel.createBranch("from-tag", "refs/tags/release", checkout = true) }
 		assertThat(File(dir, "b").exists()).isFalse()
 		viewModel.checkout("refs/tags/release")
 		waitForAll()
@@ -1266,7 +1272,7 @@ class GitViewModelTest {
 			}
 		open(head)
 		assertThat(File(dir, "a").readText()).isEqualTo("1\n")
-		open(GitVersion.WorkTree)
+		assertThat(open(GitVersion.WorkTree).state.value.diff!!.getOrThrow().toString()).contains("typed")
 		assertThat(File(dir, "a").readText()).isEqualTo("typed\n")
 
 		viewModel.saveFiles = { false }
@@ -1333,8 +1339,7 @@ class GitViewModelTest {
 		waitUntil { viewModel.state.value.run { headLabel == "main" && tags.size == 1 && branches.size == 3 && branches.any { it.name == "main" && it.isCurrent } } }
 		assertThat(viewModel.state.value.otherRefs).containsExactly("release", "refs/heads/refs/remotes/origin/release", "refs/tags/refs/heads/release")
 
-		viewModel.merge("refs/tags/refs/heads/release")
-		waitForAll()
+		succeeds { viewModel.merge("refs/tags/refs/heads/release") }
 		assertThat(File(dir, "b").exists()).isFalse()
 
 		Git.open(dir).use {

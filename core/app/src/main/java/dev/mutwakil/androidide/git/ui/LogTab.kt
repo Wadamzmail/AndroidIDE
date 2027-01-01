@@ -522,7 +522,7 @@ private class LogActions(
 			add(MenuItem.Action(string(R.string.git_undo_commit_dots), enabled = isIdle && isHead) { viewModel.undoCommit(commit) })
 			add(MenuItem.Separator)
 			add(MenuItem.Action(string(R.string.git_edit_commit_message_dots), GitIcons.Edit, isIdle) { viewModel.open(GitDialog.Reword(commit)) })
-			add(MenuItem.Action(string(R.string.git_fixup_into_parent), enabled = isIdle && !commit.isMerge) { viewModel.fixup(commit) })
+			add(MenuItem.Action(string(R.string.git_fixup_into_parent), enabled = isIdle && commit.parentHashes.size == 1) { viewModel.fixup(commit) })
 			add(MenuItem.Action(string(R.string.git_drop_commit), GitIcons.Delete, isIdle) { viewModel.dropCommits(listOf(commit)) })
 			add(MenuItem.Action(string(R.string.git_interactive_rebase_from_here), enabled = isIdle) { viewModel.openRebaseEditor(commit) })
 			add(MenuItem.Separator)

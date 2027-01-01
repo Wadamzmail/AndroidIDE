@@ -48,12 +48,8 @@ fun StashTab(
 	modifier: Modifier = Modifier,
 ) {
 	var openKey by rememberSaveable { mutableStateOf<String?>(null) }
-	// The same stash can be in the list twice. They are counted from the oldest, as a new one comes first
-	val stashes =
-		remember(state.stashes) {
-			val counts = HashMap<String, Int>()
-			state.stashes.reversed().map { "${it.hash}#${counts.merge(it.hash, 1, Int::plus)}" to it }.reversed()
-		}
+	// The same stash can be in the list twice
+	val stashes = remember(state.stashes) { state.stashes.map { "${it.hash}#${it.occurrence}" to it } }
 	val open = stashes.firstOrNull { (key, _) -> key == openKey }?.second
 	val isIdle = state.status.state == GitOperationState.NONE
 	Column(modifier) {

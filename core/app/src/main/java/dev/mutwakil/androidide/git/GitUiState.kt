@@ -21,6 +21,7 @@ import dev.mutwakil.androidide.git.core.models.RebaseStep
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.ObjectId
 
 /** What the git tool window knows of the repository of the open project. */
 data class GitUiState(
@@ -59,7 +60,7 @@ data class GitUiState(
 	val otherRefs: List<String>
 		get() {
 			val names = branches.mapTo(HashSet()) { it.name }
-			return branches.filterNot { it.isCurrent }.map(::revisionOf) + tags.map { if (it.name in names || it.name.startsWith(Constants.R_REFS)) Constants.R_TAGS + it.name else it.name }
+			return branches.filterNot { it.isCurrent }.map(::revisionOf) + tags.map { if (it.name in names || it.name.startsWith(Constants.R_REFS) || ObjectId.isId(it.name)) Constants.R_TAGS + it.name else it.name }
 		}
 
 	/** The short name if only [branch] has it, and else the full one. */
@@ -112,11 +113,14 @@ data class DiffRequest(
 data class PushPreview(
 	val remote: String,
 	val remoteBranch: String,
+	/** The newest ones. There can be more, see [count]. */
 	val commits: List<GitCommit>,
 	/** The last commit to push. */
 	val tip: String,
 	/** What the remote branch had when it was fetched last, or null if it is new. */
 	val remoteTip: String?,
+	/** How many commits are pushed. */
+	val count: Int = commits.size,
 ) {
 	/** A push of exactly this. */
 	fun request(

@@ -64,13 +64,14 @@ class GitBranchesTest {
 	@Test
 	fun `discarded changes come back if what they were discarded for fails`() =
 		runTest {
-			git.commit("first", "a" to "1", "gone" to "1")
+			git.commit("first", "a" to "1", "gone" to "1", "index" to "1")
 			git.write("a", "mine")
+			git.write("index", "mine")
 			git.write("new/b", "mine")
 			git.repo.workTree.stage(listOf("a", "new/b"))
 			git.file("gone").delete()
 
-			val paths = listOf("a", "new/b", "gone")
+			val paths = listOf("a", "new/b", "gone", "index")
 			assertThrows(IllegalStateException::class.java) {
 				git.repo.branches.withoutChangesOf(paths) {
 					assertThat(git.file("a").readText()).isEqualTo("1")
@@ -81,6 +82,7 @@ class GitBranchesTest {
 
 			assertThat(git.file("a").readText()).isEqualTo("mine")
 			assertThat(git.file("new/b").readText()).isEqualTo("mine")
+			assertThat(git.file("index").readText()).isEqualTo("mine")
 			assertThat(git.file("gone").exists()).isFalse()
 			assertThat(git.staged("a")).isEqualTo("mine")
 			assertThat(git.staged("new/b")).isEqualTo("mine")
@@ -95,7 +97,7 @@ class GitBranchesTest {
 			assertThat(git.file("a").readText()).isEqualTo("written meanwhile")
 			val backup = git.file(".git").listFiles()!!.single { "backup" in it.name }
 			assertThat(error).hasMessageThat().contains(backup.path)
-			assertThat(File(backup, "a").readText()).isEqualTo("mine")
+			assertThat(File(backup, "files/a").readText()).isEqualTo("mine")
 			backup.deleteRecursively()
 
 			// The index cannot be written if another git has it
@@ -108,7 +110,7 @@ class GitBranchesTest {
 			}
 			locked.delete()
 			val other = git.file(".git").listFiles()!!.single { "backup" in it.name }
-			assertThat(File(other, ".git-index").length()).isGreaterThan(0)
+			assertThat(File(other, "index").length()).isGreaterThan(0)
 			other.deleteRecursively()
 
 			git.repo.branches.withoutChangesOf(paths) {}

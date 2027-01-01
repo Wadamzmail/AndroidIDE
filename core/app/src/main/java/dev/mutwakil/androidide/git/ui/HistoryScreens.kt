@@ -80,7 +80,11 @@ internal fun <T : Any> Loaded(
 	content: @Composable (T) -> Unit,
 ) {
 	var attempt by remember { mutableIntStateOf(0) }
-	val result by produceState<Result<T>?>(null, key, attempt) { value = viewModel.query(readsFiles, load) }
+	val result by produceState<Result<T>?>(null, key, attempt) {
+		// Another attempt shows that it is at work, and not the last error
+		if (value?.isFailure == true) value = null
+		value = viewModel.query(readsFiles, load)
+	}
 	val shown = result
 	val error = shown?.exceptionOrNull()
 	when {

@@ -368,6 +368,8 @@ private fun PushDialog(
 	var target by rememberSaveable { mutableStateOf(dialog.remoteBranch ?: tracked?.localName ?: dialog.branch) }
 	var force by rememberSaveable { mutableStateOf(false) }
 	var tags by rememberSaveable { mutableStateOf(false) }
+	// The first one can be added from here
+	LaunchedEffect(remotes) { if (remote !in remotes) remotes.firstOrNull()?.let { remote = it } }
 	val isNew = state.branches.none { it.isRemote && it.remoteName == remote && it.localName == target }
 	val shown = listOf(remote, target.trim(), isNew, state.head)
 	var preview by remember(shown) { mutableStateOf<PushPreview?>(null) }
@@ -381,7 +383,7 @@ private fun PushDialog(
 			preview?.let { viewModel.push(it.request(dialog.branch, force, tags)) }
 		},
 		// Only what was shown is pushed
-		canConfirm = preview?.let { it.remote == remote && it.remoteBranch == target.trim() } == true && isValidRef(Constants.R_HEADS, target.trim()),
+		canConfirm = remote in remotes && preview?.let { it.remote == remote && it.remoteBranch == target.trim() } == true && isValidRef(Constants.R_HEADS, target.trim()),
 	) {
 		if (remotes.isEmpty()) {
 			Label(stringResource(R.string.git_error_no_remote), maxLines = 3)
@@ -396,6 +398,7 @@ private fun PushDialog(
 			TextInput(target, { target = it.replace(' ', '-') }, Modifier.weight(1.4f))
 		}
 		if (isNew) Label(stringResource(R.string.git_new_remote_branch), style = GitTheme.small, color = GitTheme.colors.added)
+		if (remote !in remotes) return@GitDialogFrame
 		LoadedAnew(
 			key = shown,
 			viewModel = viewModel,
@@ -416,6 +419,8 @@ private fun PushDialog(
 					}
 				}
 			}
+			val others = loaded.count - commits.size
+			if (others > 0) Label(stringResource(R.string.git_push_others, others), maxLines = 2)
 		}
 		CheckBox(stringResource(R.string.git_push_tags), tags) { tags = it }
 		CheckBox(stringResource(R.string.git_force_push) + " (--force-with-lease)", force) { force = it }

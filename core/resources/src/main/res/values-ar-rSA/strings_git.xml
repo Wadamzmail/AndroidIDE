@@ -164,6 +164,7 @@
 	<string name="git_next_file">الملف التالي</string>
 	<string name="git_no_commits_match">لا توجد إيداعات تطابق المرشحات</string>
 	<string name="git_no_commits_to_push">لا توجد إيداعات للدفع</string>
+	<string name="git_push_others">غير معروضة، لكنها ستُدفع أيضًا: %1$d من الإيداعات الأقدم</string>
 	<string name="git_no_conflict_markers">حذف أحد الطرفين الملف، أو لا توجد علامات تعارض في نصه. اختر النسخة التي تريد إبقاءها.</string>
 	<string name="git_no_remotes">لا توجد مستودعات بعيدة</string>
 	<string name="git_no_stashes">لا توجد تغييرات في Stash</string>
