@@ -50,6 +50,8 @@ fun StashTab(
 	var openKey by rememberSaveable { mutableStateOf<String?>(null) }
 	// Nothing is open any more if it is not known which one that was
 	val open = state.stashes.firstOrNull { it.key == openKey }
+	// Or a later one could get its key
+	LaunchedEffect(state.stashes) { if (state.stashes.none { it.key == openKey }) openKey = null }
 	val isIdle = state.status.state == GitOperationState.NONE
 	Column(modifier) {
 		Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
