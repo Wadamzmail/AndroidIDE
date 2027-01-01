@@ -70,6 +70,9 @@ sealed class GitException(
 		val url: String,
 	) : GitException("SSH is not supported: $url")
 
+	/** Another branch or commit is checked out than the one that the operation was for. */
+	class HeadChanged : GitException("Another branch or commit is checked out")
+
 	class DetachedHead : GitException("No branch is checked out")
 
 	/** The remote wants a user name and a token, or refused those that it got. */

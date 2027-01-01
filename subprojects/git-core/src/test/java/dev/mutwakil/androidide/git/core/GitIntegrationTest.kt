@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.CommitRequest
 import dev.mutwakil.androidide.git.core.models.GitAuthor
+import dev.mutwakil.androidide.git.core.models.GitHead
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitTag
@@ -421,12 +422,39 @@ class GitIntegrationTest {
 			val first = git.commit("first", "a" to "1")
 			git.commit("second", "a" to "2")
 			// Not if there is another commit by now
-			assertThat(runCatching { integration.reset(first.hash, ResetMode.SOFT, from = first.hash) }.exceptionOrNull())
-				.isInstanceOf(GitException.CannotEditHistory::class.java)
-			integration.reset(first.hash, ResetMode.SOFT)
+			val second = git.repo.history.commit("HEAD").hash
+			assertThat(runCatching { integration.reset(first.hash, ResetMode.SOFT, GitHead("refs/heads/main", first.hash)) }.exceptionOrNull())
+				.isInstanceOf(GitException.HeadChanged::class.java)
+			integration.reset(first.hash, ResetMode.SOFT, GitHead("refs/heads/main", second))
 			assertThat(git.subjects()).containsExactly("first")
 			assertThat(git.file("a").readText()).isEqualTo("2")
 			integration.reset(first.hash, ResetMode.HARD)
+			assertThat(git.file("a").readText()).isEqualTo("1")
+		}
+
+	@Test
+	fun `a reset is refused if another branch or a first commit came meanwhile`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			val second = git.commit("second", "a" to "22")
+
+			suspend fun isRefused(expected: GitHead) =
+				runCatching { integration.reset(first.hash, ResetMode.HARD, expected) }.exceptionOrNull() is GitException.HeadChanged
+
+			// At the same commit
+			git.repo.branches.create("other")
+			assertThat(isRefused(GitHead("refs/heads/main", second.hash))).isTrue()
+			git.repo.branches.checkout(second.hash)
+			assertThat(isRefused(GitHead("refs/heads/other", second.hash))).isTrue()
+			// The branch had no commit when it was looked at
+			git.repo.branches.checkout("other")
+			assertThat(isRefused(GitHead("refs/heads/other", null))).isTrue()
+			assertThat(git.file("a").readText()).isEqualTo("22")
+
+			git.run("checkout", "-q", "--orphan", "new")
+			assertThat(isRefused(GitHead("refs/heads/new", second.hash))).isTrue()
+			integration.reset(first.hash, ResetMode.HARD, GitHead("refs/heads/new", null))
+			assertThat(git.subjects()).containsExactly("first")
 			assertThat(git.file("a").readText()).isEqualTo("1")
 		}
 

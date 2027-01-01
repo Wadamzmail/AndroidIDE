@@ -2,6 +2,7 @@ package dev.mutwakil.androidide.git.core
 
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitCommit
+import dev.mutwakil.androidide.git.core.models.GitHead
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.MergeOptions
@@ -554,21 +555,23 @@ class GitIntegration internal constructor(
 		return entry?.let { apply(it.kind, it.waiting, it.start) }
 	}
 
-	/** Moves the current branch to a commit. If [from] is given, only if it is still at that one. */
+	/** Moves the current branch to a commit. If [expected] is given, only if that is still checked out. */
 	suspend fun reset(
 		revision: String,
 		mode: ResetMode,
-		from: String? = null,
+		expected: GitHead? = null,
 	) {
 		io {
 			stashes.alone {
-				if (from != null && repository.resolve(Constants.HEAD)?.name != from) throw GitException.CannotEditHistory(from)
+				if (expected != null && expected != head()) throw GitException.HeadChanged()
 				resetTo(resolveCommit(revision), mode)
 				// A reset ends a cherry-pick or a revert
 				if (operationState() == GitOperationState.NONE) sequence.clear()
 			}
 		}
 	}
+
+	private fun head() = GitHead(repository.fullBranch?.takeIf { it.startsWith(Constants.R_HEADS) }, repository.resolve(Constants.HEAD)?.name)
 
 	/** As JGit does it, but that moves the branch before it finds that the index is locked. */
 	private fun resetTo(
