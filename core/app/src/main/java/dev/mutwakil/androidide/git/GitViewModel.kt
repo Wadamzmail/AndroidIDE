@@ -493,6 +493,7 @@ class GitViewModel(
 			is GitException.UnresolvedConflicts -> UiText(R.string.git_error_unresolved_conflicts, error.paths.joinToString("\n"))
 			is GitException.CannotEditHistory -> UiText(R.string.git_error_cannot_edit_history, error.hash.take(8))
 			is GitException.HeadChanged -> UiText(R.string.git_error_reset_outdated)
+			is GitException.FileChanged -> UiText(R.string.git_error_file_changed, error.path)
 			is GitException.HistoryMoved -> UiText(R.string.git_error_history_moved)
 			is GitException.NoRemote -> UiText(R.string.git_error_no_remote)
 			is GitException.SignatureWanted -> UiText(R.string.git_error_signature_wanted)
@@ -579,13 +580,13 @@ class GitViewModel(
 	fun loadConflicts(dialog: GitDialog.MergeEditor) {
 		dialog.state.value = MergeState()
 		viewModelScope.launch {
-			val file =
+			val text =
 				query {
 					val bytes = history.content(dialog.path, GitVersion.WorkTree)
 					// Text in another encoding would be broken when it is written again
-					bytes?.decodeToString()?.takeIf { it.encodeToByteArray().contentEquals(bytes) }?.let(ConflictFile::parse)
+					bytes?.decodeToString()?.takeIf { it.encodeToByteArray().contentEquals(bytes) }
 				}
-			dialog.state.update { it.copy(file = file) }
+			dialog.state.value = MergeState(text.map { it?.let(ConflictFile::parse) }, text.getOrNull())
 		}
 	}
 
@@ -947,18 +948,26 @@ class GitViewModel(
 	fun resolve(
 		path: String,
 		text: String,
-		onDone: () -> Unit = {},
 	) {
-		run(UiText(R.string.git_conflicts), "git add $path", changesFiles = true) {
-			workTree.resolve(path, text)
-			onDone()
-		}
+		run(UiText(R.string.git_conflicts), "git add $path", changesFiles = true) { workTree.resolve(path, text) }
 	}
 
-	/** Writes what was chosen in a merge editor. It stays open if that fails, so that the choices are not lost. */
+	/**
+	 * Writes what was chosen in a merge editor. It stays open if that fails, so that the choices are not lost. They
+	 * are only dropped if the file was changed meanwhile, as they are not of what it has now.
+	 */
 	fun resolve(editor: GitDialog.MergeEditor) {
 		val state = editor.state.value
-		if (state.isResolved) resolve(editor.path, state.resolve()) { close(editor) }
+		if (!state.isResolved) return
+		run(UiText(R.string.git_conflicts), "git add ${editor.path}", changesFiles = true) {
+			try {
+				workTree.resolve(editor.path, state.resolve(), from = state.text)
+				close(editor)
+			} catch (e: GitException.FileChanged) {
+				loadConflicts(editor)
+				throw e
+			}
+		}
 	}
 
 	fun continueOperation() {
@@ -1145,7 +1154,8 @@ class GitViewModel(
 		val steps = editor.plan.value.steps
 		run(title, "git rebase -i", changesFiles = true) {
 			val result = integration.rebaseInteractively(steps, editor.target)
-			close(editor)
+			val outcome = if (result is GitResult.StashNotRestored) result.outcome else result
+			if (outcome !is GitResult.LocalChanges) close(editor)
 			report(title, result, UiText(R.string.git_history_changed))
 		}
 	}

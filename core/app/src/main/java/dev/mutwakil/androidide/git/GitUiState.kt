@@ -110,6 +110,8 @@ data class DiffState(
 data class MergeState(
 	/** Null while it is read. It is null inside if the file has no text. */
 	val file: Result<ConflictFile?>? = null,
+	/** What the file had when it was read. */
+	val text: String? = null,
 	/** The sides to keep of each conflict, by its number. */
 	val choices: Map<Int, List<ConflictSide>> = emptyMap(),
 ) {

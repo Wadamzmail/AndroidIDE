@@ -26,6 +26,7 @@ import dev.mutwakil.androidide.git.core.models.PullRequest
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.RebaseAction
 import dev.mutwakil.androidide.git.core.models.ResetMode
+import dev.mutwakil.androidide.git.core.models.RebaseAction
 import dev.mutwakil.androidide.resources.R
 import io.mockk.coEvery
 import io.mockk.mockkObject
@@ -996,10 +997,20 @@ class GitViewModelTest {
 		assertThat(viewModel.dialogs.value).containsExactly(editor)
 		assertThat(editor.state.value.isResolved).isTrue()
 
+		// Also what the editor of the app saves just before
+		viewModel.saveFiles = { write("a", conflicted + "new\n").let { true } }
+		viewModel.resolve(editor)
+		dialog<GitDialog.Failure>()
+		waitUntil { editor.state.value.conflicts.isNotEmpty() }
+		assertThat(File(dir, "a").readText()).isEqualTo(conflicted + "new\n")
+		assertThat(editor.state.value.choices).isEmpty()
+		assertThat(viewModel.state.value.status.conflicted).hasSize(1)
+
 		viewModel.saveFiles = null
+		editor.state.update { it.copy(choices = mapOf(0 to listOf(ConflictSide.THEIRS, ConflictSide.OURS))) }
 		viewModel.resolve(editor)
 		waitUntil { viewModel.dialogs.value.isEmpty() }
-		assertThat(File(dir, "a").readText()).isEqualTo("theirs\nours!\n")
+		assertThat(File(dir, "a").readText()).isEqualTo("theirs\nours!\nnew\n")
 	}
 
 	@Test
@@ -1053,9 +1064,42 @@ class GitViewModelTest {
 		dialog<GitDialog.Failure>()
 		assertThat(viewModel.dialogs.value).containsExactly(editor)
 
+		// Another branch with the same commits
 		viewModel.saveFiles = null
+		Git.open(dir).use { it.checkout().setCreateBranch(true).setName("other").call() }
+		viewModel.rebaseInteractively(editor)
+		dialog<GitDialog.Failure>()
+		assertThat(viewModel.dialogs.value).containsExactly(editor)
+		Git.open(dir).use { it.checkout().setName("main").call() }
+
 		viewModel.rebaseInteractively(editor)
 		waitUntil { viewModel.dialogs.value.isEmpty() }
 		assertThat(runBlocking { viewModel.query { history.commit("HEAD").subject }.getOrThrow() }).isEqualTo("second")
+	}
+
+	@Test
+	fun `a planned rebase is kept if a file is in the way`() {
+		commit("first", "a" to "1", "b" to "1")
+		File(dir, "b").delete()
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("b"), true)
+		viewModel.setMessage("second")
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.draft.value.message.isEmpty() && viewModel.task.value == null }
+		write("b", "not tracked")
+		viewModel.openRebaseEditor(runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() })
+		waitUntil { viewModel.dialogs.value.isNotEmpty() }
+		val editor = viewModel.dialogs.value.single() as GitDialog.RebaseEditor
+		editor.plan.update { it.withAction(0, RebaseAction.DROP) }
+
+		viewModel.rebaseInteractively(editor)
+		assertThat(dialog<GitDialog.LocalChanges>().paths).containsExactly("b")
+		assertThat(viewModel.dialogs.value).containsExactly(editor)
+
+		File(dir, "b").delete()
+		viewModel.rebaseInteractively(editor)
+		waitUntil { viewModel.dialogs.value.isEmpty() }
+		assertThat(File(dir, "b").readText()).isEqualTo("1")
 	}
 }

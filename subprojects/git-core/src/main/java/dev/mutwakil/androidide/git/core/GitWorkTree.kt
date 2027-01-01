@@ -230,15 +230,20 @@ class GitWorkTree internal constructor(
 		io { whileAlone { stage(paths.toList()) } }
 	}
 
-	/** Writes the merged text of a conflicting file, and marks it resolved. */
+	/**
+	 * Writes the merged text of a conflicting file, and marks it resolved. If [from] is given, the text was made
+	 * from that, and nothing is written if the file has other contents by now.
+	 */
 	suspend fun resolve(
 		path: String,
 		text: String,
+		from: String? = null,
 	) {
 		io {
 			whileAlone {
 				val file = fileAt(path)
 				checkIsOwnFile(file)
+				if (from != null && !(file.isFile && file.readBytes().contentEquals(from.encodeToByteArray()))) throw GitException.FileChanged(path)
 				file.writeText(text)
 				stage(listOf(path))
 			}
