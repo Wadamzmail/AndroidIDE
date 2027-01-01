@@ -527,6 +527,7 @@ class GitViewModel(
 			is GitException.NoRemote -> UiText(R.string.git_error_no_remote)
 			is GitException.SignatureWanted -> UiText(R.string.git_error_signature_wanted)
 			is GitException.StashLeft -> UiText(R.string.git_error_stash_left, reasonOf(error), error.stash)
+			is GitException.NotRestored -> UiText(R.string.git_error_not_restored, reasonOf(error), error.backup.path)
 			is GitException.FilesInTheWay -> UiText(R.string.git_error_files_in_the_way, error.paths.joinToString("\n"))
 			is GitException.MoreIsStaged -> UiText(R.string.git_error_more_is_staged, error.paths.joinToString("\n"))
 			is GitException.OperationUnfinished -> UiText(R.string.git_error_unfinished)

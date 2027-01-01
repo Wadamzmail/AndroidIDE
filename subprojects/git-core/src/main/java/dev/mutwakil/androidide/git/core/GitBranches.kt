@@ -193,9 +193,9 @@ class GitBranches internal constructor(
 							Files.move(copy, fileAt(path).toPath(), StandardCopyOption.REPLACE_EXISTING)
 						})
 				}
-			missing.filter(::isUntouched).forEach { attempt { deleteWithEmptyParents(fileAt(it)) } }
+			val isDeleted = missing.filter(::isUntouched).map { attempt { deleteWithEmptyParents(fileAt(it)) } }
 			val isIndexRestored = index == null || attempt { writeIndex(index) }
-			if (false in isRestored || !isIndexRestored) throw IOException("Not everything could be restored. It is in $backup", e)
+			if (false in isRestored || false in isDeleted || !isIndexRestored) throw GitException.NotRestored(backup, e)
 			deleteTree(backup)
 			throw e
 		}

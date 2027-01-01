@@ -842,6 +842,16 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `the error of changes that could not be put back tells where they are, and what failed`() {
+		val backup = File(dir, ".git/checkout-backup1")
+		val error = GitException.NotRestored(backup, IOException("JGit failed", IOException("The disk is full")))
+
+		val text = viewModel.describe(error).get(RuntimeEnvironment.getApplication())
+		assertThat(text).contains(backup.path)
+		assertThat(text).contains("The disk is full")
+	}
+
+	@Test
 	fun `a choice for the watermark is saved if an equal one before it could not be`() {
 		commit("first", "a" to "1")
 		val failing = FailingOnce(runBlocking { GitRepositoryManager.openRepository(dir)!! })

@@ -7,10 +7,10 @@ import dev.mutwakil.androidide.git.core.models.GitResult
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
-import java.io.IOException
 
 class GitBranchesTest {
 	@get:Rule
@@ -88,7 +88,7 @@ class GitBranchesTest {
 			assertThat(git.staged("new/b")).isEqualTo("mine")
 
 			// What is written meanwhile is not lost for it
-			val error = assertThrows(IOException::class.java) {
+			val error = assertThrows(GitException.NotRestored::class.java) {
 				git.repo.branches.withoutChangesOf(paths) {
 					git.write("a", "written meanwhile")
 					error("moved")
@@ -102,7 +102,7 @@ class GitBranchesTest {
 
 			// The index cannot be written if another git has it
 			val locked = git.file(".git/index.lock")
-			assertThrows(IOException::class.java) {
+			assertThrows(GitException.NotRestored::class.java) {
 				git.repo.branches.withoutChangesOf(paths) {
 					locked.createNewFile()
 					error("moved")
@@ -116,6 +116,30 @@ class GitBranchesTest {
 			git.repo.branches.withoutChangesOf(paths) {}
 			assertThat(git.file("a").readText()).isEqualTo("1")
 			assertThat(git.file(".git").list()!!.filter { "backup" in it }).isEmpty()
+		}
+
+	@Test
+	fun `a file that cannot be deleted again is told`() =
+		runTest {
+			git.commit("first", "dir/gone" to "1", "dir/other" to "1")
+			git.file("dir/gone").delete()
+			val dir = git.file("dir")
+			dir.setWritable(false)
+			val isProtected = !dir.canWrite()
+			dir.setWritable(true)
+			assumeTrue("Root can write everywhere", isProtected)
+
+			val error =
+				assertThrows(GitException.NotRestored::class.java) {
+					git.repo.branches.withoutChangesOf(listOf("dir/gone")) {
+						dir.setWritable(false)
+						error("moved")
+					}
+				}
+			dir.setWritable(true)
+
+			assertThat(error.backup.isDirectory).isTrue()
+			assertThat(git.file("dir/gone").exists()).isTrue()
 		}
 
 	@Test

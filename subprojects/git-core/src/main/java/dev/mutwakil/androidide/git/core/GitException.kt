@@ -55,6 +55,12 @@ sealed class GitException(
 		cause: Throwable,
 	) : GitException("The local changes are still in the stash $hash", cause)
 
+	/** An operation failed, and not all that it had changed could be put back. What was there before is in [backup]. */
+	class NotRestored(
+		val backup: File,
+		cause: Throwable,
+	) : GitException("Not everything could be restored. It is in $backup", cause)
+
 	/** The history cannot be edited from a commit without a parent, or over a merge commit. */
 	class CannotEditHistory(
 		val hash: String,

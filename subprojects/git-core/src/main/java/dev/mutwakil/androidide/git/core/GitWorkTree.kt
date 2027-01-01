@@ -312,10 +312,7 @@ class GitWorkTree internal constructor(
 				headers.filter { it.changeType != ChangeType.DELETE && it.newMode == FileMode.SYMLINK }.forEach { makeLink(fileAt(it.newPath)) }
 			}
 		} catch (e: Throwable) {
-			if (!restore(before, backup, e)) {
-				e.addSuppressed(IOException("The files that could not be restored are in $backup"))
-				throw e
-			}
+			if (!restore(before, backup, e)) throw GitException.NotRestored(backup, e)
 			deleteTree(backup)
 			throw e
 		}
