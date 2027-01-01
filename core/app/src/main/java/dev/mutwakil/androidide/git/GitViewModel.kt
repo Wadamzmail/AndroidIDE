@@ -1063,12 +1063,20 @@ class GitViewModel(
 		}
 	}
 
+	/** Does what [dialog] showed, or nothing if something else is checked out by then. */
 	fun reset(
-		commit: GitCommit,
+		dialog: GitDialog.Reset,
 		mode: ResetMode,
 	) {
-		run(UiText(R.string.git_reset), "git reset --${mode.name.lowercase()} ${commit.shortHash}", changesFiles = mode == ResetMode.HARD) {
-			integration.reset(commit.hash, mode)
+		val commit = dialog.commit
+		val title = UiText(R.string.git_reset)
+		run(title, "git reset --${mode.name.lowercase()} ${commit.shortHash}", changesFiles = mode == ResetMode.HARD) {
+			val head = if (dialog.head == null) null else history.commit("HEAD")
+			if (branches.current()?.fullName != dialog.branch?.fullName || head?.shortHash != dialog.head) {
+				open(GitDialog.Failure(title, UiText(R.string.git_error_reset_outdated)))
+				return@run
+			}
+			integration.reset(commit.hash, mode, from = head?.hash)
 			tell(R.string.git_reset_done, commit.shortHash)
 		}
 	}
@@ -1091,7 +1099,7 @@ class GitViewModel(
 	) {
 		val title = UiText(if (drop) R.string.git_stash_pop else R.string.git_stash_apply)
 		run(title, "git stash ${if (drop) "pop" else "apply"} stash@{${stash.index}}", changesFiles = true) {
-			when (val result = stashes.apply(stash.hash, drop, stash.occurrence)) {
+			when (val result = stashes.apply(stash.hash, drop, stash.occurrence, stash.copies)) {
 				GitResult.Done -> tell(R.string.git_stash_applied)
 				is GitResult.Conflicts -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_conflicts)))
 				is GitResult.StashNotRestored -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_staged, result.message)))
@@ -1112,7 +1120,7 @@ class GitViewModel(
 	fun dropStash(stash: GitStash) {
 		val title = UiText(R.string.git_stash_drop)
 		confirm(title, UiText(R.string.git_stash_drop_message, stash.message), title) {
-			run(title, "git stash drop stash@{${stash.index}}") { stashes.drop(stash.hash, stash.occurrence) }
+			run(title, "git stash drop stash@{${stash.index}}") { stashes.drop(stash.hash, stash.occurrence, stash.copies) }
 		}
 	}
 

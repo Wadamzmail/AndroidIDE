@@ -88,6 +88,7 @@
 	<string name="git_error_nothing_left_of_commit">لم يتبق في الإيداع أي تغيير. تخطّه للمتابعة.</string>
 	<string name="git_error_nothing_to_commit">لا يوجد ما يُودع</string>
 	<string name="git_error_ssh">هذا المستودع البعيد يستخدم SSH، وهو متاح في الطرفية فقط:\n%1$s\nغيّره إلى رابط https:// من نافذة المستودعات البعيدة لاستخدامه هنا.</string>
+	<string name="git_error_reset_outdated">تغيّر الفرع أو آخر إيداع قبل تنفيذ إعادة الضبط. لم يتغير شيء. راجع السجل ثم حاول من جديد.</string>
 	<string name="git_error_stash_conflicts">التغييرات المحفوظة تتعارض مع الملفات الحالية. ما زالت محفوظة في Stash.</string>
 	<string name="git_error_files_in_the_way">هذه الملفات ليست في git وستضيع. انقلها أو احذفها أولًا:\n\n%1$s\n\nلم يتغير شيء.</string>
 	<string name="git_error_stash_staged">استُعيدت الملفات. ما كان منها في الـ index يتعارض مع آخر commit، لذلك بقي Stash باسم \"%1$s\".</string>

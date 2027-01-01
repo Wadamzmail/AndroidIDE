@@ -110,8 +110,11 @@ sealed interface GitDialog {
 		val remoteBranch: String? = null,
 	) : GitDialog
 
+	/** Moves [branch], or HEAD without one, from [head] to [commit]. They are those of the state that was shown. */
 	data class Reset(
 		val commit: GitCommit,
+		val branch: GitBranch?,
+		val head: String?,
 	) : GitDialog
 
 	data object Remotes : GitDialog
