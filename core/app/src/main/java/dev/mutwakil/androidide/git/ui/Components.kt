@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,14 +95,17 @@ fun Icon(
 	Image(icon.vector(GitTheme.colors.isDark), description, modifier.size(16.dp))
 }
 
-/** A button of a toolbar. It is larger than in Android Studio, as a finger is than a mouse pointer. */
+/**
+ * A button of a toolbar. It is larger than in Android Studio, as a finger is than a mouse pointer. One that turns
+ * something on and off has a [selected].
+ */
 @Composable
 fun ToolButton(
 	icon: GitIcon,
 	description: String,
 	modifier: Modifier = Modifier,
 	enabled: Boolean = true,
-	selected: Boolean = false,
+	selected: Boolean? = null,
 	onClick: () -> Unit,
 ) {
 	val colors = GitTheme.colors
@@ -109,9 +113,14 @@ fun ToolButton(
 		modifier
 			.size(36.dp)
 			.clip(RoundedCornerShape(8.dp))
-			.background(if (selected) colors.selection else Color.Transparent)
-			.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-			.semantics { contentDescription = description },
+			.background(if (selected == true) colors.selection else Color.Transparent)
+			.then(
+				if (selected == null) {
+					Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+				} else {
+					Modifier.toggleable(selected, enabled = enabled, role = Role.Switch) { onClick() }
+				},
+			).semantics { contentDescription = description },
 		contentAlignment = Alignment.Center,
 	) {
 		Icon(icon, Modifier.alpha(if (enabled) 1f else 0.4f))

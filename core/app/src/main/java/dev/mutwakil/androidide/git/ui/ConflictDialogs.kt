@@ -17,16 +17,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.git.GitDialog
 import dev.mutwakil.androidide.git.GitUiState
@@ -34,7 +34,7 @@ import dev.mutwakil.androidide.git.GitViewModel
 import dev.mutwakil.androidide.git.core.ConflictFile
 import dev.mutwakil.androidide.git.core.GitWorkTree.ConflictSide
 import dev.mutwakil.androidide.git.core.models.GitOperationState
-import dev.mutwakil.androidide.git.core.models.GitVersion
+import kotlinx.coroutines.flow.update
 
 /**
  * The side of a conflict that has the changes of the user. A rebase puts them on top of the other branch, so
@@ -102,38 +102,33 @@ fun ConflictsDialog(
 /** Goes through the conflicts of a file, where the user takes one side, the other or both for each. */
 @Composable
 fun MergeEditor(
-	path: String,
+	dialog: GitDialog.MergeEditor,
 	viewModel: GitViewModel,
 	state: GitUiState,
 	onDismiss: () -> Unit,
 ) {
-	val loaded by produceState<Result<ConflictFile?>?>(null, path) {
-		value =
-			viewModel.query {
-				val bytes = history.content(path, GitVersion.WorkTree)
-				// Text in another encoding would be broken when it is written again
-				bytes?.decodeToString()?.takeIf { it.encodeToByteArray().contentEquals(bytes) }?.let(ConflictFile::parse)
-			}
-	}
-	val choices = remember(path) { mutableStateMapOf<Int, List<ConflictSide>>() }
-	val file = loaded?.getOrNull()
-	val conflicts = file?.conflicts.orEmpty()
+	val path = dialog.path
+	val merge by dialog.state.collectAsStateWithLifecycle()
+	val task by viewModel.task.collectAsStateWithLifecycle()
+	val conflicts = merge.conflicts
+	val choices = merge.choices
 	val yours = yoursIn(state)
 
 	GitScreen(path.substringAfterLast('/'), onDismiss, actions = {
-		GitButton(stringResource(R.string.git_apply), primary = true, enabled = conflicts.isNotEmpty() && choices.size == conflicts.size) {
-			val lines =
-				conflicts.mapIndexed { i, conflict ->
-					choices.getValue(i).flatMap { if (it == ConflictSide.OURS) conflict.ours else conflict.theirs }
-				}
-			viewModel.resolve(path, file!!.resolve(lines))
-			onDismiss()
-		}
+		GitButton(stringResource(R.string.git_apply), primary = true, enabled = merge.isResolved && task == null) { viewModel.resolve(dialog) }
 	}) {
+		val loaded = merge.file
 		if (loaded == null) {
 			ProgressBar(null, Modifier.fillMaxWidth())
 			return@GitScreen
 		}
+		loaded.exceptionOrNull()?.let { error ->
+			CenteredText(viewModel.describe(error).get(LocalContext.current), Modifier.fillMaxSize()) {
+				GitButton(stringResource(R.string.retry)) { viewModel.loadConflicts(dialog) }
+			}
+			return@GitScreen
+		}
+		val file = loaded.getOrNull()
 		if (file == null || conflicts.isEmpty()) {
 			// A file that one side deleted, or a binary one
 			CenteredText(stringResource(R.string.git_no_conflict_markers), Modifier.fillMaxSize()) {
@@ -158,23 +153,31 @@ fun MergeEditor(
 			GitTheme.small,
 		)
 		HorizontalLine()
-		LeftToRight {
-			LazyColumn(Modifier.fillMaxSize().background(GitTheme.colors.content)) {
-				itemsIndexed(file.parts) { index, part ->
-					when (part) {
-						is ConflictFile.Text -> {
-							Text(excerpt(part.lines, index == 0, index == file.parts.lastIndex), Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = GitTheme.code)
-						}
+		LazyColumn(Modifier.fillMaxSize().background(GitTheme.colors.content)) {
+			itemsIndexed(file.parts) { index, part ->
+				when (part) {
+					is ConflictFile.Text -> {
+						Code(excerpt(part.lines, index == 0, index == file.parts.lastIndex), Modifier.padding(vertical = 2.dp))
+					}
 
-						is ConflictFile.Conflict -> {
-							val number = file.parts.take(index).count { it is ConflictFile.Conflict }
-							ConflictRow(part, yours, choices[number]) { choices[number] = it }
-						}
+					is ConflictFile.Conflict -> {
+						val number = file.parts.take(index).count { it is ConflictFile.Conflict }
+						ConflictRow(part, yours, choices[number]) { sides -> dialog.state.update { it.copy(choices = it.choices + (number to sides)) } }
 					}
 				}
 			}
 		}
 	}
+}
+
+/** Code starts at the left in every language, and what is around it does not. */
+@Composable
+private fun Code(
+	text: String,
+	modifier: Modifier = Modifier,
+	color: Color = GitTheme.colors.foreground,
+) = LeftToRight {
+	Text(text, modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), style = GitTheme.code, color = color)
 }
 
 /** The lines next to the conflicts. Those in between tell nothing about them. */
@@ -215,10 +218,9 @@ private fun ConflictRow(
 				Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
 				GitTheme.small,
 			)
-			Text(
+			Code(
 				lines.joinToString("\n").ifEmpty { stringResource(R.string.git_nothing) },
-				Modifier.fillMaxWidth().background(background).padding(horizontal = 12.dp, vertical = 4.dp),
-				style = GitTheme.code,
+				Modifier.background(background),
 				color = if (lines.isEmpty() || (choice != null && side !in choice)) colors.disabled else colors.foreground,
 			)
 		}

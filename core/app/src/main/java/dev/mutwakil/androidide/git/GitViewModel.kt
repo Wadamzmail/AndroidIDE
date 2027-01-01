@@ -9,6 +9,8 @@ import dev.mutwakil.androidide.eventbus.events.file.FileDeletionEvent
 import dev.mutwakil.androidide.eventbus.events.file.FileRenameEvent
 import dev.mutwakil.androidide.events.ListProjectFilesRequestEvent
 import dev.mutwakil.androidide.git.GitUiState.Availability
+import dev.mutwakil.androidide.git.core.ConflictFile
+import dev.mutwakil.androidide.git.core.DiffBuilder
 import dev.mutwakil.androidide.git.core.GitCredentials
 import dev.mutwakil.androidide.git.core.GitCredentialsManager
 import dev.mutwakil.androidide.git.core.GitException
@@ -19,9 +21,11 @@ import dev.mutwakil.androidide.git.core.GitRepositoryWatcher
 import dev.mutwakil.androidide.git.core.GitWorkTree.ConflictSide
 import dev.mutwakil.androidide.git.core.LogCursor
 import dev.mutwakil.androidide.git.core.PushOutcome
+import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.CommitRequest
 import dev.mutwakil.androidide.git.core.models.FileChange
+import dev.mutwakil.androidide.git.core.models.FileRevision
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitBranch
 import dev.mutwakil.androidide.git.core.models.GitCommit
@@ -37,7 +41,6 @@ import dev.mutwakil.androidide.git.core.models.MergeOptions
 import dev.mutwakil.androidide.git.core.models.PullRequest
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.RebaseAction
-import dev.mutwakil.androidide.git.core.models.RebaseStep
 import dev.mutwakil.androidide.git.core.models.ResetMode
 import dev.mutwakil.androidide.preferences.internal.GitPreferences
 import dev.mutwakil.androidide.projects.IProjectManager
@@ -136,6 +139,7 @@ class GitViewModel(
 	private var logCursor: LogCursor? = null
 	private var logJob: Job? = null
 	private var detailsJob: Job? = null
+	private var diffJob: Job? = null
 	private var isLogShown = false
 
 	init {
@@ -447,7 +451,14 @@ class GitViewModel(
 
 	// Dialogs and messages
 
-	fun open(dialog: GitDialog) = _dialogs.update { it + dialog }
+	fun open(dialog: GitDialog) {
+		_dialogs.update { it + dialog }
+		when (dialog) {
+			is GitDialog.Diff -> loadDiff(dialog)
+			is GitDialog.MergeEditor -> loadConflicts(dialog)
+			else -> Unit
+		}
+	}
 
 	fun close(dialog: GitDialog) = _dialogs.update { it - dialog }
 
@@ -473,7 +484,7 @@ class GitViewModel(
 		open(GitDialog.Failure(title, describe(error)))
 	}
 
-	private fun describe(error: Throwable): UiText =
+	fun describe(error: Throwable): UiText =
 		when (error) {
 			is GitException.UnknownRevision -> UiText(R.string.git_error_unknown_revision, error.revision)
 			is GitException.CannotDelete -> UiText(R.string.git_error_cannot_delete, error.file.path)
@@ -501,6 +512,81 @@ class GitViewModel(
 	private fun reasonOf(error: Throwable): String {
 		val cause = generateSequence(error) { it.cause }.take(8).last { it === error || !it.message.isNullOrBlank() }
 		return cause.message ?: cause.toString()
+	}
+
+	// What dialogs show
+
+	/** Changes what a diff shows, and reads it again if that takes more than what was read. */
+	fun changeDiff(
+		dialog: GitDialog.Diff,
+		change: (DiffState) -> DiffState,
+	) {
+		val old = dialog.state.value
+		val new = change(old)
+		dialog.state.value = new
+		if (new != old.copy(sideBySide = new.sideBySide)) loadDiff(dialog)
+	}
+
+	private fun loadDiff(dialog: GitDialog.Diff) {
+		diffJob?.cancel()
+		dialog.state.update { it.copy(diff = null) }
+		val shown = dialog.state.value
+		val request = dialog.request
+		val change = request.changes[shown.index]
+		diffJob =
+			viewModelScope.launch {
+				val diff =
+					query {
+						history.diff(
+							path = change.path,
+							from = if (change.type == ChangeType.ADDED || change.type == ChangeType.UNTRACKED) GitVersion.Empty else request.from,
+							to = request.to,
+							oldPath = change.oldPath ?: change.path,
+							context = if (shown.wholeFile) DiffBuilder.WHOLE_FILE else 3,
+							ignoreWhitespace = shown.ignoreWhitespace,
+						)
+					}
+				dialog.state.update { it.copy(diff = diff) }
+			}
+	}
+
+	/** Shows what a commit changed in a file. [previous] is the revision before it in the history, if that has one. */
+	fun openRevision(
+		revision: FileRevision,
+		previous: FileRevision?,
+	) {
+		val repo = repository ?: return
+		val commit = revision.commit
+		val to = GitVersion.Commit(commit.hash)
+		if (previous != null) {
+			val oldPath = previous.path.takeIf { it != revision.path }
+			val change = FileChange(revision.path, if (oldPath == null) ChangeType.MODIFIED else ChangeType.RENAMED, oldPath)
+			open(GitDialog.Diff(DiffRequest(commit.shortHash, listOf(change), 0, GitVersion.Commit(previous.commit.hash), to)))
+			return
+		}
+		viewModelScope.launch {
+			// The file begins here, or only the part of its history that was read does
+			query {
+				val parent = history.parentOf(commit.hash)
+				val change = history.changes(parent, to).firstOrNull { it.path == revision.path }
+				DiffRequest(commit.shortHash, listOf(change ?: FileChange(revision.path, ChangeType.MODIFIED)), 0, parent, to)
+			}.onSuccess { repo.show(GitDialog.Diff(it)) }
+				.onFailure { fail(UiText(R.string.git_show_diff), it) }
+		}
+	}
+
+	/** Reads the conflicts of a file, also again after a failure. */
+	fun loadConflicts(dialog: GitDialog.MergeEditor) {
+		dialog.state.value = MergeState()
+		viewModelScope.launch {
+			val file =
+				query {
+					val bytes = history.content(dialog.path, GitVersion.WorkTree)
+					// Text in another encoding would be broken when it is written again
+					bytes?.decodeToString()?.takeIf { it.encodeToByteArray().contentEquals(bytes) }?.let(ConflictFile::parse)
+				}
+			dialog.state.update { it.copy(file = file) }
+		}
 	}
 
 	// Running operations
@@ -861,8 +947,18 @@ class GitViewModel(
 	fun resolve(
 		path: String,
 		text: String,
+		onDone: () -> Unit = {},
 	) {
-		run(UiText(R.string.git_conflicts), "git add $path", changesFiles = true) { workTree.resolve(path, text) }
+		run(UiText(R.string.git_conflicts), "git add $path", changesFiles = true) {
+			workTree.resolve(path, text)
+			onDone()
+		}
+	}
+
+	/** Writes what was chosen in a merge editor. It stays open if that fails, so that the choices are not lost. */
+	fun resolve(editor: GitDialog.MergeEditor) {
+		val state = editor.state.value
+		if (state.isResolved) resolve(editor.path, state.resolve()) { close(editor) }
 	}
 
 	fun continueOperation() {
@@ -1043,14 +1139,14 @@ class GitViewModel(
 		}
 	}
 
-	/** Does [steps], which were planned in [editor]. */
-	fun rebaseInteractively(
-		editor: GitDialog.RebaseEditor,
-		steps: List<RebaseStep>,
-	) {
+	/** Does what was planned in an editor, which stays open if that is refused. */
+	fun rebaseInteractively(editor: GitDialog.RebaseEditor) {
 		val title = UiText(R.string.git_interactive_rebase)
+		val steps = editor.plan.value.steps
 		run(title, "git rebase -i", changesFiles = true) {
-			report(title, integration.rebaseInteractively(steps, editor.target), UiText(R.string.git_history_changed))
+			val result = integration.rebaseInteractively(steps, editor.target)
+			close(editor)
+			report(title, result, UiText(R.string.git_history_changed))
 		}
 	}
 

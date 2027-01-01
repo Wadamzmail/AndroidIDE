@@ -33,13 +33,14 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.git.ChangeRow
 import dev.mutwakil.androidide.git.ChangeTree
 import dev.mutwakil.androidide.git.DiffRequest
 import dev.mutwakil.androidide.git.GitDialog
 import dev.mutwakil.androidide.git.GitViewModel
-import dev.mutwakil.androidide.git.RebasePlan
+import dev.mutwakil.androidide.git.core.GitRepository
 import dev.mutwakil.androidide.git.core.models.BlameLine
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.FileChange
@@ -54,14 +55,15 @@ import java.util.Date
 @Composable
 private fun <T : Any> Loaded(
 	key: Any,
-	load: suspend () -> Result<T>,
+	viewModel: GitViewModel,
+	load: suspend GitRepository.() -> T,
 	content: @Composable (T) -> Unit,
 ) {
-	val result by produceState<Result<T>?>(null, key) { value = load() }
+	val result by produceState<Result<T>?>(null, key) { value = viewModel.query(load) }
 	val shown = result
 	when {
 		shown == null -> ProgressBar(null, Modifier.fillMaxWidth())
-		shown.isFailure -> CenteredText(shown.exceptionOrNull()?.message ?: stringResource(R.string.unknown_error), Modifier.fillMaxSize())
+		shown.isFailure -> CenteredText(viewModel.describe(shown.exceptionOrNull()!!).get(LocalContext.current), Modifier.fillMaxSize())
 		else -> content(shown.getOrThrow())
 	}
 }
@@ -75,7 +77,7 @@ fun FileHistoryScreen(
 	onDismiss: () -> Unit,
 ) {
 	GitScreen(stringResource(R.string.git_history_of, path.substringAfterLast('/')), onDismiss) {
-		Loaded(path, { viewModel.query { history.fileHistory(path) } }) { revisions ->
+		Loaded(path, viewModel, { history.fileHistory(path) }) { revisions ->
 			if (revisions.isEmpty()) {
 				CenteredText(stringResource(R.string.no_commit_history), Modifier.fillMaxSize())
 				return@Loaded
@@ -101,16 +103,8 @@ private fun RevisionRow(
 	val resources = LocalResources.current
 	var menu by remember { mutableStateOf(false) }
 
-	fun showDiff() {
-		val change =
-			when {
-				previous == null -> FileChange(revision.path, ChangeType.ADDED)
-				previous.path != revision.path -> FileChange(revision.path, ChangeType.RENAMED, previous.path)
-				else -> FileChange(revision.path, ChangeType.MODIFIED)
-			}
-		val from = previous?.let { GitVersion.Commit(it.commit.hash) } ?: GitVersion.Empty
-		viewModel.open(GitDialog.Diff(DiffRequest(commit.shortHash, listOf(change), 0, from, GitVersion.Commit(commit.hash))))
-	}
+	fun showDiff() = viewModel.openRevision(revision, previous)
+
 	Box {
 		SelectableRow(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp), onLongClick = { menu = true }, onClick = ::showDiff) {
 			Column(Modifier.weight(1f)) {
@@ -142,7 +136,7 @@ fun BlameScreen(
 ) {
 	GitScreen(stringResource(R.string.git_annotate) + ": " + path.substringAfterLast('/'), onDismiss) {
 		var chosen by remember { mutableStateOf<BlameLine?>(null) }
-		Loaded(path, { viewModel.query { history.blame(path) } }) { lines ->
+		Loaded(path, viewModel, { history.blame(path) }) { lines ->
 			val times = remember(lines) { lines.filter { it.hash != null }.map { it.timestamp }.distinct().sorted() }
 			val colors = GitTheme.colors
 			val dates = remember { DateFormat.getDateInstance(DateFormat.SHORT) }
@@ -190,7 +184,7 @@ fun CompareScreen(
 ) {
 	val title = dialog.title.get(LocalContext.current)
 	GitScreen(title, onDismiss) {
-		Loaded(dialog, { viewModel.query { history.changes(dialog.from, dialog.to) } }) { changes ->
+		Loaded(dialog, viewModel, { history.changes(dialog.from, dialog.to) }) { changes ->
 			if (changes.isEmpty()) {
 				CenteredText(stringResource(R.string.git_same_contents), Modifier.fillMaxSize())
 				return@Loaded
@@ -224,16 +218,16 @@ fun CompareScreen(
 /** Lets the user reorder, change and drop the commits of an interactive rebase. */
 @Composable
 fun RebaseEditor(
-	steps: List<RebaseStep>,
+	dialog: GitDialog.RebaseEditor,
 	viewModel: GitViewModel,
 	onDismiss: () -> Unit,
 ) {
-	var plan by remember { mutableStateOf(RebasePlan(steps)) }
-	var editing by remember { mutableStateOf<Int?>(null) }
+	val plan by dialog.plan.collectAsStateWithLifecycle()
+	val editing by dialog.editing.collectAsStateWithLifecycle()
+	val task by viewModel.task.collectAsStateWithLifecycle()
 	GitScreen(stringResource(R.string.git_interactive_rebase), onDismiss, actions = {
-		GitButton(stringResource(R.string.git_start_rebasing), primary = true, enabled = plan.isValid && plan.steps != steps) {
-			onDismiss()
-			viewModel.rebaseInteractively(plan.steps)
+		GitButton(stringResource(R.string.git_start_rebasing), primary = true, enabled = plan.isValid && plan.steps != dialog.steps && task == null) {
+			viewModel.rebaseInteractively(dialog)
 		}
 	}) {
 		Label(
@@ -251,10 +245,10 @@ fun RebaseEditor(
 					isFirst = index == 0,
 					isLast = index == plan.steps.lastIndex,
 					onAction = {
-						plan = plan.withAction(index, it)
-						if (it == RebaseAction.REWORD || it == RebaseAction.SQUASH) editing = index
+						dialog.plan.value = plan.withAction(index, it)
+						if (it == RebaseAction.REWORD || it == RebaseAction.SQUASH) dialog.editing.value = index
 					},
-					onMove = { plan = plan.move(index, index + it) },
+					onMove = { dialog.plan.value = plan.move(index, index + it) },
 				)
 			}
 		}
@@ -264,10 +258,10 @@ fun RebaseEditor(
 		MessageDialog(
 			title = stringResource(R.string.git_edit_commit_message),
 			message = step.message ?: plan.defaultMessage(index),
-			onDismiss = { editing = null },
+			onDismiss = { dialog.editing.value = null },
 		) {
-			plan = plan.withMessage(index, it)
-			editing = null
+			dialog.plan.value = plan.withMessage(index, it)
+			dialog.editing.value = null
 		}
 	}
 }

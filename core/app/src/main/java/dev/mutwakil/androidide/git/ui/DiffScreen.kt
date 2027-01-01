@@ -1,8 +1,11 @@
 package dev.mutwakil.androidide.git.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,63 +22,43 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mutwakil.androidide.R
-import dev.mutwakil.androidide.git.DiffRequest
 import dev.mutwakil.androidide.git.DiffRow
 import dev.mutwakil.androidide.git.DiffRows
+import dev.mutwakil.androidide.git.GitDialog
 import dev.mutwakil.androidide.git.GitViewModel
-import dev.mutwakil.androidide.git.core.DiffBuilder
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.DiffLine
-import dev.mutwakil.androidide.git.core.models.FileDiff
-import dev.mutwakil.androidide.git.core.models.GitVersion
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DiffScreen(
-	request: DiffRequest,
+	dialog: GitDialog.Diff,
 	viewModel: GitViewModel,
 	host: GitHost,
 	onDismiss: () -> Unit,
 ) {
-	var index by rememberSaveable { mutableIntStateOf(request.index.coerceIn(request.changes.indices)) }
-	var sideBySide by rememberSaveable { mutableStateOf(false) }
-	var wholeFile by rememberSaveable { mutableStateOf(false) }
-	var ignoreWhitespace by rememberSaveable { mutableStateOf(false) }
+	val request = dialog.request
+	val state by dialog.state.collectAsStateWithLifecycle()
+	val index = state.index
 	val change = request.changes[index]
-
-	val result by produceState<Result<FileDiff>?>(null, index, wholeFile, ignoreWhitespace) {
-		value = null
-		value =
-			viewModel.query {
-				history.diff(
-					path = change.path,
-					from = if (change.type == ChangeType.ADDED || change.type == ChangeType.UNTRACKED) GitVersion.Empty else request.from,
-					to = request.to,
-					oldPath = change.oldPath ?: change.path,
-					context = if (wholeFile) DiffBuilder.WHOLE_FILE else 3,
-					ignoreWhitespace = ignoreWhitespace,
-				)
-			}
-	}
+	val result = state.diff
 	val rows =
-		remember(result, sideBySide) {
-			result?.getOrNull()?.let { if (sideBySide) DiffRows.sideBySide(it) else DiffRows.unified(it) }.orEmpty()
+		remember(result, state.sideBySide) {
+			result?.getOrNull()?.let { if (state.sideBySide) DiffRows.sideBySide(it) else DiffRows.unified(it) }.orEmpty()
 		}
 	val starts = remember(rows) { DiffRows.changeStarts(rows) }
 	val list = rememberLazyListState()
@@ -90,34 +73,46 @@ fun DiffScreen(
 			}
 		}
 	}) {
-		Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-			ToolButton(GitIcons.Up, stringResource(R.string.git_previous_change), enabled = starts.isNotEmpty()) {
-				starts.lastOrNull { it < list.firstVisibleItemIndex }?.let { scope.launch { list.animateScrollToItem(it) } }
+		// The buttons for the files go to a line of their own if the texts are large
+		FlowRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+			Row(verticalAlignment = Alignment.CenterVertically) {
+				ToolButton(GitIcons.Up, stringResource(R.string.git_previous_change), enabled = starts.isNotEmpty()) {
+					starts.lastOrNull { it < list.firstVisibleItemIndex }?.let { scope.launch { list.animateScrollToItem(it) } }
+				}
+				ToolButton(GitIcons.Down, stringResource(R.string.git_next_change), enabled = starts.isNotEmpty()) {
+					starts.firstOrNull { it > list.firstVisibleItemIndex }?.let { scope.launch { list.animateScrollToItem(it) } }
+				}
+				VerticalLine()
+				ToolButton(GitIcons.Diff, stringResource(R.string.git_side_by_side), selected = state.sideBySide) {
+					viewModel.changeDiff(dialog) { it.copy(sideBySide = !it.sideBySide) }
+				}
+				ToolButton(GitIcons.ExpandAll, stringResource(R.string.git_whole_file), selected = state.wholeFile) {
+					viewModel.changeDiff(dialog) { it.copy(wholeFile = !it.wholeFile) }
+				}
+				ToolButton(GitIcons.Filter, stringResource(R.string.git_ignore_whitespace), selected = state.ignoreWhitespace) {
+					viewModel.changeDiff(dialog) { it.copy(ignoreWhitespace = !it.ignoreWhitespace) }
+				}
 			}
-			ToolButton(GitIcons.Down, stringResource(R.string.git_next_change), enabled = starts.isNotEmpty()) {
-				starts.firstOrNull { it > list.firstVisibleItemIndex }?.let { scope.launch { list.animateScrollToItem(it) } }
-			}
-			VerticalLine()
-			ToolButton(GitIcons.Diff, stringResource(R.string.git_side_by_side), selected = sideBySide) { sideBySide = !sideBySide }
-			ToolButton(GitIcons.ExpandAll, stringResource(R.string.git_whole_file), selected = wholeFile) { wholeFile = !wholeFile }
-			ToolButton(GitIcons.Filter, stringResource(R.string.git_ignore_whitespace), selected = ignoreWhitespace) {
-				ignoreWhitespace = !ignoreWhitespace
-			}
-			Box(Modifier.weight(1f))
 			if (request.changes.size > 1) {
-				Label("${index + 1}/${request.changes.size}", style = GitTheme.small)
-				ToolButton(GitIcons.ChevronUp, stringResource(R.string.git_previous_file), enabled = index > 0) { index-- }
-				ToolButton(GitIcons.ChevronDown, stringResource(R.string.git_next_file), enabled = index < request.changes.lastIndex) { index++ }
+				Row(verticalAlignment = Alignment.CenterVertically) {
+					Label("${index + 1}/${request.changes.size}", style = GitTheme.small)
+					ToolButton(GitIcons.ChevronUp, stringResource(R.string.git_previous_file), enabled = index > 0) {
+						viewModel.changeDiff(dialog) { it.copy(index = (it.index - 1).coerceAtLeast(0)) }
+					}
+					ToolButton(GitIcons.ChevronDown, stringResource(R.string.git_next_file), enabled = index < request.changes.lastIndex) {
+						viewModel.changeDiff(dialog) { it.copy(index = (it.index + 1).coerceAtMost(request.changes.lastIndex)) }
+					}
+				}
 			}
 		}
 		HorizontalLine()
-		val shown = result
+		val error = result?.exceptionOrNull()
 		when {
-			shown == null -> ProgressBar(null, Modifier.fillMaxWidth())
+			result == null -> ProgressBar(null, Modifier.fillMaxWidth())
 
-			shown.isFailure -> CenteredText(shown.exceptionOrNull()?.message ?: stringResource(R.string.unable_to_load_diff), Modifier.fillMaxSize())
+			error != null -> CenteredText(viewModel.describe(error).get(LocalContext.current), Modifier.fillMaxSize())
 
-			shown.getOrThrow().isBinary -> CenteredText(stringResource(R.string.git_binary_file), Modifier.fillMaxSize())
+			result.getOrThrow().isBinary -> CenteredText(stringResource(R.string.git_binary_file), Modifier.fillMaxSize())
 
 			rows.isEmpty() -> CenteredText(stringResource(R.string.git_same_contents), Modifier.fillMaxSize())
 
