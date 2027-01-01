@@ -1198,6 +1198,51 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `a tag is not taken for a branch that is called like its full name`() {
+		commit("first", "a" to "1")
+		viewModel.createTag("release", "HEAD", "")
+		viewModel.createBranch("release", null, checkout = false)
+		viewModel.createBranch("refs/tags/release", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "refs/tags/release" }
+		commit("second", "b" to "1")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.otherRefs.toSet() == setOf("release", "refs/heads/refs/tags/release", "refs/tags/release") }
+
+		viewModel.merge("refs/tags/release")
+		viewModel.rebase("refs/tags/release")
+		viewModel.createBranch("from-tag", "refs/tags/release", checkout = true)
+		waitForAll()
+		assertThat(File(dir, "b").exists()).isFalse()
+		viewModel.checkout("refs/tags/release")
+		waitForAll()
+		assertThat(File(dir, "b").exists()).isFalse()
+		viewModel.merge("refs/heads/refs/tags/release")
+		waitUntil { File(dir, "b").exists() }
+	}
+
+	@Test
+	fun `a commit without a branch is only made on the commit that was shown`() {
+		commit("first", "a" to "1")
+		commit("second", "b" to "1")
+		val (second, first) = runBlocking { viewModel.query { history.openLog(LogQuery()).use { log -> log.next(9).map { it.commit.hash } } }.getOrThrow() }
+		viewModel.checkout(second)
+		waitUntil { viewModel.state.value.branch == null }
+		write("a", "changed")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("third")
+
+		viewModel.checkout(first)
+		viewModel.commit(push = false, watermarkText = null)
+		dialog<GitDialog.Failure>()
+		assertThat(viewModel.draft.value.message).isEqualTo("third")
+		waitUntil { first.startsWith(viewModel.state.value.head!!) }
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.draft.value.message.isEmpty() }
+	}
+
+	@Test
 	fun `open files are saved before they are compared`() {
 		commit("first", "a" to "1\n")
 		viewModel.saveFiles = { write("a", "typed\n").let { true } }

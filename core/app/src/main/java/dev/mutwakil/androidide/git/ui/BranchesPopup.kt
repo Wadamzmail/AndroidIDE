@@ -201,10 +201,10 @@ private fun menuOf(
 
 	return buildList {
 		add(MenuItem.Header(name))
-		if (!branch.isCurrent) add(action(R.string.git_checkout) { viewModel.checkout(name) })
-		add(action(R.string.git_new_branch_from_dots, GitIcons.Add) { viewModel.open(GitDialog.NewBranch(name, name)) })
+		if (!branch.isCurrent) add(action(R.string.git_checkout) { viewModel.checkout(branch.revision) })
+		add(action(R.string.git_new_branch_from_dots, GitIcons.Add) { viewModel.open(GitDialog.NewBranch(branch.revision, name)) })
 		if (!branch.isCurrent && current != null) {
-			if (!branch.isRemote) add(action(R.string.git_checkout_and_rebase) { viewModel.checkoutAndRebase(name, current) })
+			if (!branch.isRemote) add(action(R.string.git_checkout_and_rebase) { viewModel.checkoutAndRebase(branch.revision, current) })
 			add(MenuItem.Separator)
 			add(
 				action(R.string.git_compare_with_current, GitIcons.Diff, enabled = true) {
@@ -221,8 +221,8 @@ private fun menuOf(
 		)
 		if (!branch.isCurrent) {
 			add(MenuItem.Separator)
-			add(action(R.string.git_rebase_current_onto) { viewModel.rebase(name) })
-			add(action(R.string.git_merge_into_current, GitIcons.Merge) { viewModel.merge(name) })
+			add(action(R.string.git_rebase_current_onto) { viewModel.rebase(branch.revision) })
+			add(action(R.string.git_merge_into_current, GitIcons.Merge) { viewModel.merge(branch.revision) })
 			branch.remoteName?.let { remote ->
 				add(action(R.string.git_pull_with_merge) { viewModel.pull(PullRequest(remote, branch.localName)) })
 				add(action(R.string.git_pull_with_rebase) { viewModel.pull(PullRequest(remote, branch.localName, rebase = true)) })

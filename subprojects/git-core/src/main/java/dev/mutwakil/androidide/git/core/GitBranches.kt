@@ -134,7 +134,7 @@ class GitBranches internal constructor(
 		if (startPoint != null) {
 			val remoteRef = remoteRefOf(startPoint)
 			when {
-				existsLocally(startPoint) -> command.setStartPoint(Constants.R_HEADS + startPoint)
+				!isTag(startPoint) && existsLocally(startPoint) -> command.setStartPoint(Constants.R_HEADS + startPoint)
 				repository.exactRef(remoteRef) != null -> command.setStartPoint(remoteRef).setUpstreamMode(SetupUpstreamMode.TRACK)
 				else -> command.setStartPoint(startPoint)
 			}
@@ -245,6 +245,7 @@ class GitBranches internal constructor(
 		}
 
 	private fun targetOf(name: String): Target {
+		if (isTag(name)) return Target.Existing(resolveCommit(name).name)
 		val localName = if (existsLocally(name)) name else name.removePrefix(Constants.R_HEADS)
 		if (existsLocally(localName)) return Target.Existing(Constants.R_HEADS + localName)
 

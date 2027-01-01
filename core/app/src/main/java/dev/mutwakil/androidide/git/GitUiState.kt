@@ -59,7 +59,7 @@ data class GitUiState(
 	val otherRefs: List<String>
 		get() {
 			val names = branches.mapTo(HashSet()) { it.name }
-			return branches.filterNot { it.isCurrent }.map { it.name } + tags.map { if (it.name in names) Constants.R_TAGS + it.name else it.name }
+			return branches.filterNot { it.isCurrent }.map { it.revision } + tags.map { if (it.name in names) Constants.R_TAGS + it.name else it.name }
 		}
 
 	/** The name of the branch, or the commit that is checked out without one. */

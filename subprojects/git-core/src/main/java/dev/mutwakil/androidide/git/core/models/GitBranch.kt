@@ -16,6 +16,10 @@ data class GitBranch(
 	/** Commits of the upstream that this branch does not have. */
 	val behind: Int = 0,
 ) {
+	/** The [name], or the [fullName] if the short one can be taken for that of something else, as `refs/tags/name`. */
+	val revision: String
+		get() = if (name.startsWith("refs/")) fullName else name
+
 	/** The name without that of the remote. */
 	val localName: String
 		get() = if (remoteName == null) name else name.removePrefix("$remoteName/")
