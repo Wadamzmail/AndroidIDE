@@ -101,8 +101,10 @@ class GitWorkTree internal constructor(
 	/** Puts files into the index as they are on disk, and takes those out that are not there. */
 	internal fun stage(paths: List<String>) {
 		val (present, missing) = paths.partition { fileAt(it).let { file -> file.exists() || repository.fs.isSymLink(file) } }
+		val isSquashing = squashing.merged() != null
 		if (present.isNotEmpty()) git.add().also { command -> present.forEach(command::addFilepattern) }.call()
 		if (missing.isNotEmpty()) git.rm().setCached(true).also { command -> missing.forEach(command::addFilepattern) }.call()
+		if (isSquashing && conflictingPaths().isEmpty()) squashing.noteResolved()
 	}
 
 	/**

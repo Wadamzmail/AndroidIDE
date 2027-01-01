@@ -31,15 +31,17 @@ internal class GitSequence(
 
 	fun write(entry: Entry) {
 		if (entry.waiting.isEmpty() && entry.start == entry.head) return clear()
-		file.writeText((listOf(entry.kind.name) + (listOf(entry.start, entry.head, entry.stopped) + entry.waiting).map { it.name }).joinToString("\n"))
+		writeWhole(file, (listOf(entry.kind.name) + (listOf(entry.start, entry.head, entry.stopped) + entry.waiting).map { it.name }).joinToString("\n"))
 	}
 
 	private fun read(): Entry? {
 		val lines = readLinesOrNull(file) ?: return null
 		val kind = Kind.entries.firstOrNull { it.name == lines.firstOrNull() }
-		if (kind == null || lines.size < 4) return null
-		val (start, head, stopped) = lines.drop(1).map(ObjectId::fromString)
-		return Entry(kind, start, head, stopped, lines.drop(4).map(ObjectId::fromString))
+		val ids = lines.drop(1)
+		// What cannot be understood must not keep the repository from being used, or reset
+		if (kind == null || ids.size < 3 || !ids.all(ObjectId::isId)) return null
+		val (start, head, stopped) = ids.map(ObjectId::fromString)
+		return Entry(kind, start, head, stopped, ids.drop(3).map(ObjectId::fromString))
 	}
 
 	/** What belongs to the commit that is stopped now, or null if nothing does. */

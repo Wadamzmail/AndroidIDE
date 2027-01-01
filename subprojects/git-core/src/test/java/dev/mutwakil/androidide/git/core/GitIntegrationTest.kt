@@ -980,6 +980,61 @@ class GitIntegrationTest {
 		}
 
 	@Test
+	fun `a squashed merge is not forgotten when its conflicts are resolved with an empty log of HEAD`() =
+		runTest {
+			squashConflict()
+			git.run("reflog", "expire", "--expire=now", "--all")
+			git.repo.workTree.resolve("a", "merged\n")
+
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
+			assertThat(integration.continueOperation("squashed")).isEqualTo(GitResult.Done)
+			assertThat(git.subjects().first()).isEqualTo("squashed")
+			assertThat(git.file("a").readText()).isEqualTo("merged\n")
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+		}
+
+	@Test
+	fun `a squashed merge that was reset elsewhere is over, also if its conflicts were resolved with an empty log`() =
+		runTest {
+			squashConflict()
+			git.run("reflog", "expire", "--expire=now", "--all")
+			git.repo.workTree.resolve("a", "merged\n")
+			git.run("reset", "-q", "--hard")
+			git.write("a", "later\n")
+			git.run("add", "a")
+
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
+		}
+
+	@Test
+	fun `what waits is not read from half a file, which keeps nothing from working`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			git.commit("second", "a" to "2")
+			for (content in listOf("PICK", "PICK\n${first.hash}\n${first.hash}\n${first.hash.take(9)}", "PICK\nx\ny\nz", "")) {
+				git.file(".git/ANDROIDIDE_SEQUENCE").writeText(content)
+				git.write("a", "3")
+				git.repo.workTree.add(listOf("a"))
+				integration.reset("HEAD", ResetMode.HARD)
+
+				assertWithMessage(content).that(git.file("a").readText()).isEqualTo("2")
+				assertWithMessage(content).that(git.file(".git/ANDROIDIDE_SEQUENCE").exists()).isFalse()
+			}
+		}
+
+	@Test
+	fun `a file is replaced as a whole`() {
+		val file = git.file(".git/state").apply { writeText("old and longer") }
+		// Whoever has it open still reads the old one to its end
+		file.reader().use { old ->
+			writeWhole(file, "new")
+			assertThat(old.readText()).isEqualTo("old and longer")
+		}
+		assertThat(file.readText()).isEqualTo("new")
+		assertThat(file.parentFile!!.list()!!.filter { it.startsWith("state") }).containsExactly("state")
+	}
+
+	@Test
 	fun `what is staged after a squashed merge was taken back is not of it`() =
 		runTest {
 			squashConflict()
