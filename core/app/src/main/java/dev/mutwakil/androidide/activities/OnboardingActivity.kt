@@ -215,6 +215,8 @@ class OnboardingActivity : AppIntro2() {
 						builder.message(string.please_wait)
 					},
 				) { _, _ ->
+					// The application may not have got to it yet, and then no tools would be found.
+					Environment.init(applicationContext)
 					val distributionProvider = IJdkDistributionProvider.getInstance()
 					distributionProvider.loadDistributions()
 					withContext(Dispatchers.Main) {

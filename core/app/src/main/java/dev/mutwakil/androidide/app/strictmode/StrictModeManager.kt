@@ -1,5 +1,6 @@
 package dev.mutwakil.androidide.app.strictmode
 
+import android.os.Build
 import android.os.StrictMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -42,6 +43,7 @@ object StrictModeManager {
 				return@withLock
 			}
 
+			val hasListeners = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
 			withContext(Dispatchers.Main.immediate) {
 				// install strict mode on the main thread, so that the thread policy
 				// applies to the main thread only
@@ -50,7 +52,9 @@ object StrictModeManager {
 					StrictMode.ThreadPolicy
 						.Builder()
 						.detectAll()
-						.penaltyListener(config.executorService, ViolationDispatcher::onThreadViolation)
+						.apply {
+							if (hasListeners) penaltyListener(config.executorService, ViolationDispatcher::onThreadViolation) else penaltyLog()
+						}
 						.build(),
 				)
 
@@ -58,7 +62,9 @@ object StrictModeManager {
 					StrictMode.VmPolicy
 						.Builder()
 						.detectAll()
-						.penaltyListener(config.executorService, ViolationDispatcher::onVmViolation)
+						.apply {
+							if (hasListeners) penaltyListener(config.executorService, ViolationDispatcher::onVmViolation) else penaltyLog()
+						}
 						.build(),
 				)
 			}
