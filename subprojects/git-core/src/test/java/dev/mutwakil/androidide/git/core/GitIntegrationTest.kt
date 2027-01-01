@@ -21,7 +21,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.RebaseCommand
 import org.eclipse.jgit.api.ResetCommand
+import org.eclipse.jgit.errors.MissingObjectException
 import org.eclipse.jgit.lib.ObjectId
+import org.eclipse.jgit.lib.Repository
 import org.junit.Rule
 import org.junit.Test
 
@@ -476,6 +478,39 @@ class GitIntegrationTest {
 			}
 			for (branch in listOf("main", "other")) assertThat(git.repo.history.commit("refs/heads/$branch").hash).isEqualTo(second.hash)
 			assertThat(git.file("a").readText()).isEqualTo("22")
+		}
+
+	@Test
+	fun `a reset that fails moves its branch back, also if another one was checked out meanwhile`() =
+		runTest {
+			val first = git.commit("first", "a" to "1")
+			val second = git.commit("second", "a" to "22")
+			git.repo.branches.create("other")
+			val branch = git.file(".git/refs/heads/main")
+			val tree = Git.open(git.dir).use { it.repository.resolve("${first.hash}^{tree}").name }
+			val treeFile = git.file(".git/objects/${tree.take(2)}/${tree.drop(2)}")
+			val content = treeFile.readBytes()
+
+			for (mode in listOf(ResetMode.MIXED, ResetMode.HARD)) {
+				git.file(".git/HEAD").writeText("ref: refs/heads/main\n")
+				val listener =
+					Repository.getGlobalListenerList().addRefsChangedListener {
+						if (branch.readText().trim() == first.hash && treeFile.exists()) {
+							git.file(".git/HEAD").writeText("ref: refs/heads/other\n")
+							// What has to be read next
+							check(treeFile.delete())
+						}
+					}
+				val failure = runCatching { integration.reset(first.hash, mode) }.exceptionOrNull()
+				listener.remove()
+
+				assertWithMessage("$mode").that(failure).isInstanceOf(MissingObjectException::class.java)
+				assertWithMessage("$mode").that(failure!!.suppressed).isEmpty()
+				for (name in listOf("main", "other")) {
+					assertWithMessage("$mode, $name").that(git.file(".git/refs/heads/$name").readText().trim()).isEqualTo(second.hash)
+				}
+				treeFile.writeBytes(content)
+			}
 		}
 
 	@Test

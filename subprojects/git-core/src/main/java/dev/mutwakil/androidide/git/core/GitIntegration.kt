@@ -252,8 +252,9 @@ class GitIntegration internal constructor(
 		// First, as nothing may change if it is locked
 		val index = repository.lockDirCache()
 		try {
-			moveHead(tip, base)
 			val (from, to) = RevWalk(repository).use { walk -> walk.parseCommit(tip).tree to walk.parseCommit(base).tree }
+			val branch = repository.fullBranch?.takeIf { it.startsWith(Constants.R_HEADS) } ?: Constants.HEAD
+			moveHead(tip, base, branch = branch)
 			val checkout = DirCacheCheckout(repository, from, index, to)
 			checkout.setFailOnConflict(true)
 			val isWhole =
@@ -261,10 +262,10 @@ class GitIntegration internal constructor(
 					checkout.checkout()
 				} catch (_: org.eclipse.jgit.errors.CheckoutConflictException) {
 					// Files that are not tracked are in the way. Nothing was changed yet
-					moveHead(base, tip)
+					moveBack(branch, base, tip)
 					return GitResult.LocalChanges(checkout.conflicts)
 				} catch (e: Throwable) {
-					runCatching { moveHead(base, tip) }.onFailure(e::addSuppressed)
+					runCatching { moveBack(branch, base, tip) }.onFailure(e::addSuppressed)
 					throw e
 				}
 			if (!isWhole) {
@@ -277,19 +278,34 @@ class GitIntegration internal constructor(
 		}
 	}
 
-	/** Moves the branch, which must be [branch] if that is given. It had no commits if [from] is null. */
+	/** Moves [branch], which must be checked out. It had no commits if [from] is null. */
 	private fun moveHead(
 		from: ObjectId?,
 		to: ObjectId,
 		operation: String = "rebase",
-		branch: String? = null,
+		branch: String,
 	) {
 		val update = repository.updateRef(Constants.HEAD)
 		// The update is for what HEAD points to now, also if that changes before it is made
-		if (branch != null && update.ref.leaf.name != branch) throw GitException.HeadChanged()
+		if (update.ref.leaf.name != branch) throw GitException.HeadChanged()
 		update.setNewObjectId(to)
 		update.setExpectedOldObjectId(from ?: ObjectId.zeroId())
 		update.setRefLogMessage("$operation: moving to ${to.name}", false)
+		checkMoved(repository, update, update.forceUpdate(), from)
+	}
+
+	/** Moves [branch] from [from] to where it was, also if something else was checked out after it was moved. */
+	private fun moveBack(
+		branch: String,
+		from: ObjectId,
+		to: ObjectId,
+	) {
+		val ofHead = repository.updateRef(Constants.HEAD)
+		// The log of HEAD only has to tell of it while the branch is checked out
+		val update = if (ofHead.ref.leaf.name == branch) ofHead else repository.updateRef(branch)
+		update.setNewObjectId(to)
+		update.setExpectedOldObjectId(from)
+		update.setRefLogMessage("moving back to ${to.name}", false)
 		checkMoved(repository, update, update.forceUpdate(), from)
 	}
 
@@ -604,7 +620,7 @@ class GitIntegration internal constructor(
 					stage(tree, index)
 				}
 			} catch (e: Throwable) {
-				if (head != null) runCatching { moveHead(commit, head, "reset", branch) }.onFailure(e::addSuppressed)
+				if (head != null) runCatching { moveBack(branch, commit, head) }.onFailure(e::addSuppressed)
 				throw e
 			}
 		} finally {
