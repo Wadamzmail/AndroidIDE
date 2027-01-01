@@ -1228,6 +1228,8 @@ class GitViewModel(
 			is PushOutcome.Incomplete -> {
 				runner.print("pushed: ${outcome.pushed.joinToString()}")
 				runner.print("${outcome.place}: ${reasonOf(outcome.cause)}", ConsoleLine.Kind.ERROR)
+				// After a sign-in it is all pushed again. The console still has what was pushed if the user does not sign in
+				if (outcome.cause is GitException.AuthenticationRequired) throw outcome.cause
 				open(GitDialog.Failure(title, UiText(R.string.git_error_push_incomplete, outcome.pushed.joinToString("\n"), outcome.place, reasonOf(outcome.cause))))
 			}
 		}

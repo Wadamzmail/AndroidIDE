@@ -559,7 +559,8 @@ class GitViewModelTest {
 		assertThat(runBlocking { viewModel.query { history.commit("HEAD").hash }.getOrThrow() }).isEqualTo(ours.hash)
 
 		viewModel.fixup(ours)
-		waitUntil { runBlocking { viewModel.query { history.commit("HEAD").subject }.getOrThrow() } == "parent" }
+		// HEAD is at the parent during the rebase too
+		waitUntil { runBlocking { viewModel.query { history.commit("HEAD").run { subject == "parent" && hash != theirs.parentHashes.single() } }.getOrThrow() } }
 		assertThat(File(dir, "c").exists()).isTrue()
 	}
 
