@@ -301,7 +301,15 @@ class GitViewModel(
 			val stashes = repo.stashes.list()
 			if (repository !== repo) return
 			_state.update {
-				it.copy(branches = branches, recentBranches = recent, tags = tags, remotes = remotes, stashes = stashes)
+				it.copy(
+					branches = branches,
+					recentBranches = recent,
+					tags = tags,
+					remotes = remotes,
+					stashes = stashes,
+					// Closed for good once it is not in the list, or a later one could get its key
+					openStash = stashes.firstOrNull { stash -> stash.key == it.openStash?.key },
+				)
 			}
 			fingerprint = newFingerprint
 			if (isLogShown) reloadLog()
@@ -1356,6 +1364,12 @@ class GitViewModel(
 			}
 		}
 	}
+
+	/** Shows the files of [stash], or hides them if they are shown. */
+	fun toggleStash(stash: GitStash) =
+		_state.update { state ->
+			state.copy(openStash = state.stashes.firstOrNull { it.key == stash.key && it.key != state.openStash?.key })
+		}
 
 	fun dropStash(stash: GitStash) {
 		val title = UiText(R.string.git_stash_drop)

@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,11 +46,7 @@ fun StashTab(
 	state: GitUiState,
 	modifier: Modifier = Modifier,
 ) {
-	var openKey by rememberSaveable { mutableStateOf<String?>(null) }
-	// Nothing is open any more if it is not known which one that was
-	val open = state.stashes.firstOrNull { it.key == openKey }
-	// Or a later one could get its key
-	LaunchedEffect(state.stashes) { if (state.stashes.none { it.key == openKey }) openKey = null }
+	val open = state.openStash
 	val isIdle = state.status.state == GitOperationState.NONE
 	Column(modifier) {
 		Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -75,9 +70,9 @@ fun StashTab(
 			for (stash in state.stashes) {
 				val key = stash.key
 				item(key = key) {
-					StashRow(viewModel, stash, isOpen = key == openKey, isIdle) { openKey = if (key == openKey) null else key }
+					StashRow(viewModel, stash, isOpen = key == open?.key, isIdle) { viewModel.toggleStash(stash) }
 				}
-				if (key == openKey) item(key = "files:$key") { StashedFiles(viewModel, stash) }
+				if (key == open?.key) item(key = "files:$key") { StashedFiles(viewModel, stash) }
 			}
 		}
 	}

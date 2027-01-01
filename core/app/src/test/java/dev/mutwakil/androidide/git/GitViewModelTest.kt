@@ -1237,6 +1237,47 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `a stash is not open again after another copy of it is stored`() {
+		commit("first", "a" to "1")
+		for (text in listOf("22", "333")) {
+			write("a", text)
+			viewModel.stash(text, includeUntracked = false)
+			waitUntil { viewModel.state.value.stashes.any { text in it.message } }
+		}
+		val log = File(dir, ".git/logs/refs/stash")
+
+		// What git stash store does
+		fun store(hash: String) {
+			val last = log.readLines().last { it.isNotEmpty() }.split(" ")[1]
+			log.appendText("$last $hash Tester <tester@example.com> ${System.currentTimeMillis() / 1000} +0000\tagain\n")
+			write(".git/refs/stash", "$hash\n")
+		}
+
+		fun refreshTo(count: Int) {
+			viewModel.refresh()
+			waitUntil { viewModel.state.value.stashes.size == count }
+		}
+		val older = viewModel.state.value.stashes[1].hash
+		store(older)
+		refreshTo(3)
+		viewModel.toggleStash(viewModel.state.value.stashes[2])
+		val opened = viewModel.state.value.openStash!!
+		assertThat(opened.hash).isEqualTo(older)
+		viewModel.refresh()
+		waitForAll()
+		assertThat(viewModel.state.value.openStash).isEqualTo(opened)
+
+		Git.open(dir).use { it.stashDrop().setStashRef(2).call() }
+		refreshTo(2)
+		// Drop and Pop need an open one
+		assertThat(viewModel.state.value.openStash).isNull()
+		store(older)
+		refreshTo(3)
+		assertThat(viewModel.state.value.stashes.map { it.key }).contains(opened.key)
+		assertThat(viewModel.state.value.openStash).isNull()
+	}
+
+	@Test
 	fun `a reset only moves the branch that was shown`() {
 		commit("first", "a" to "1")
 		val first = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }

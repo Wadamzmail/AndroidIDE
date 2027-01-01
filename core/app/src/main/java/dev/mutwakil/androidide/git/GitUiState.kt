@@ -36,6 +36,8 @@ data class GitUiState(
 	val tags: List<GitTag> = emptyList(),
 	val remotes: List<GitRemote> = emptyList(),
 	val stashes: List<GitStash> = emptyList(),
+	/** The one of [stashes] whose files are shown, and that is dropped or popped. See [GitStash.key]. */
+	val openStash: GitStash? = null,
 	/** Why the state could not be read the last time, or null if it was. */
 	val error: String? = null,
 ) {
