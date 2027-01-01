@@ -1265,8 +1265,9 @@ class GitViewModelTest {
 		viewModel.toggleStash(viewModel.state.value.stashes[2])
 		val opened = viewModel.state.value.openStash!!
 		assertThat(opened.hash).isEqualTo(older.hash)
-		viewModel.refresh()
-		waitForAll()
+		// The list is only read again if something else changed
+		viewModel.createTag("v1", "HEAD", "")
+		waitUntil { viewModel.state.value.tags.size == 1 }
 		assertThat(viewModel.state.value.openStash).isEqualTo(opened)
 
 		Git.open(dir).use { it.stashDrop().setStashRef(2).call() }
