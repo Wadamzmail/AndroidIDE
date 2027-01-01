@@ -582,7 +582,7 @@ class GitViewModel(
 		viewModelScope.launch {
 			val text =
 				query {
-					val bytes = history.content(dialog.path, GitVersion.WorkTree)
+					val bytes = workTree.content(dialog.path)
 					// Text in another encoding would be broken when it is written again
 					bytes?.decodeToString()?.takeIf { it.encodeToByteArray().contentEquals(bytes) }
 				}

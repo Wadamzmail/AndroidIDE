@@ -1006,11 +1006,22 @@ class GitViewModelTest {
 		assertThat(editor.state.value.choices).isEmpty()
 		waitUntil { viewModel.state.value.status.conflicted.size == 1 }
 
+		// The line ends are those on disk, also if git commits others
 		viewModel.saveFiles = null
+		write(".git/info/attributes", "a text eol=crlf\n")
+		write("a", conflicted.replace("\n", "\r\n"))
+		viewModel.loadConflicts(editor)
+		waitUntil { editor.state.value.conflicts.size == 1 }
 		viewModel.chooseSides(editor, 0, listOf(ConflictSide.THEIRS, ConflictSide.OURS))
+		// Written, but not staged
+		write(".git/index.lock", "")
+		viewModel.resolve(editor)
+		dialog<GitDialog.Failure>()
+		assertThat(File(dir, "a").readText()).isEqualTo("theirs\r\nours!\r\n")
+		File(dir, ".git/index.lock").delete()
 		viewModel.resolve(editor)
 		waitUntil { viewModel.dialogs.value.isEmpty() }
-		assertThat(File(dir, "a").readText()).isEqualTo("theirs\nours!\nnew\n")
+		assertThat(File(dir, "a").readText()).isEqualTo("theirs\r\nours!\r\n")
 	}
 
 	@Test
@@ -1063,7 +1074,12 @@ class GitViewModelTest {
 		viewModel.setRebaseMessage(editor, "typed")
 		assertThat(editor.editing.value).isNull()
 		assertThat(editor.plan.value.steps.map { it.commit.subject to it.message }).containsExactly("third" to "typed", "second" to null).inOrder()
+		viewModel.setRebaseAction(editor, 0, RebaseAction.REWORD)
+		assertThat(editor.editing.value).isEqualTo(0)
+		viewModel.setRebaseMessage(editor, null)
+		assertThat(editor.plan.value.steps.first().message).isEqualTo("typed")
 		viewModel.setRebaseAction(editor, 0, RebaseAction.PICK)
+		assertThat(editor.plan.value.steps.first().message).isNull()
 
 		viewModel.saveFiles = { false }
 		viewModel.rebaseInteractively(editor)
