@@ -452,7 +452,7 @@ private fun ResetDialog(
 			viewModel.reset(dialog, mode)
 		},
 	) {
-		Label("${dialog.branch?.name ?: dialog.head ?: Constants.HEAD} → ${dialog.commit.shortHash}  ${dialog.commit.subject}", maxLines = 2)
+		Label("${dialog.branch?.name ?: dialog.head?.take(8) ?: Constants.HEAD} → ${dialog.commit.shortHash}  ${dialog.commit.subject}", maxLines = 2)
 		Column {
 			RadioButton(stringResource(R.string.git_reset_soft_name), mode == ResetMode.SOFT, explanation = stringResource(R.string.git_reset_soft)) { mode = ResetMode.SOFT }
 			RadioButton(stringResource(R.string.git_reset_mixed_name), mode == ResetMode.MIXED, explanation = stringResource(R.string.git_reset_mixed)) { mode = ResetMode.MIXED }

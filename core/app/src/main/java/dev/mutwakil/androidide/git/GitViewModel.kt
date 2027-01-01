@@ -287,7 +287,7 @@ class GitViewModel(
 			val repo = repository ?: return
 			val status = repo.getStatus()
 			val branch = repo.branches.current()
-			val head = if (hasCommits(repo)) repo.history.commit("HEAD").shortHash else null
+			val head = if (hasCommits(repo)) repo.history.commit("HEAD").hash else null
 			val known = (status.changes + status.untracked).mapTo(HashSet()) { it.path }
 			_draft.update { draft -> draft.copy(checked = draft.checked.filterTo(LinkedHashSet()) { it in known }) }
 			_state.update { it.copy(availability = Availability.READY, status = status, branch = branch, head = head, error = null) }

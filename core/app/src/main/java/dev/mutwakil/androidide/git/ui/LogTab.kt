@@ -481,7 +481,7 @@ private class LogActions(
 		val selected = log.selected.map { it.commit }.reversed()
 		if (selected.size > 1) return menuOfSeveral(selected, isIdle, string)
 
-		val isHead = commit.shortHash == state.head
+		val isHead = commit.hash == state.head
 		val entry = log.entries.firstOrNull { it.commit.hash == commit.hash }
 		val branch = state.branch?.name
 		return buildList {

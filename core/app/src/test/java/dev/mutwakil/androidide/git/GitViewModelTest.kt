@@ -1231,7 +1231,7 @@ class GitViewModelTest {
 		viewModel.commit(push = false, watermarkText = null)
 		dialog<GitDialog.Failure>()
 		assertThat(viewModel.draft.value.message).isEqualTo("third")
-		waitUntil { first.startsWith(viewModel.state.value.head!!) }
+		waitUntil { viewModel.state.value.head == first }
 		viewModel.commit(push = false, watermarkText = null)
 		waitUntil { viewModel.draft.value.message.isEmpty() }
 	}
@@ -1242,8 +1242,14 @@ class GitViewModelTest {
 		val first = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
 		commit("second", "a" to "22")
 		viewModel.createBranch("other", null, checkout = false)
-		waitUntil { viewModel.state.value.run { branches.size == 2 && head != first.shortHash } }
+		waitUntil { viewModel.state.value.run { branches.size == 2 && head != null && head != first.hash } }
 		val shown = viewModel.state.value.run { GitDialog.Reset(first, branch, head) }
+
+		// The same branch, but another commit whose hash starts alike
+		val alike = shown.head!!.let { it.take(8) + it.drop(8).reversed() }
+		viewModel.reset(shown.copy(head = alike), ResetMode.HARD)
+		dialog<GitDialog.Failure>()
+		assertThat(File(dir, "a").readText()).isEqualTo("22")
 
 		viewModel.checkout("other")
 		viewModel.reset(shown, ResetMode.HARD)
