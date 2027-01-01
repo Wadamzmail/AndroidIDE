@@ -435,6 +435,7 @@ class GitViewModel(
 			is GitException.MoreIsStaged -> UiText(R.string.git_error_more_is_staged, error.paths.joinToString("\n"))
 			is GitException.OperationUnfinished -> UiText(R.string.git_error_unfinished)
 			is GitException.OtherHost -> UiText(R.string.git_error_other_host, error.remote)
+			is GitException.NotEncrypted -> UiText(R.string.git_error_not_encrypted, error.url)
 			is GitException.SshNotSupported -> UiText(R.string.git_error_ssh, error.url)
 			is GitException.DetachedHead -> UiText(R.string.git_error_detached_head)
 			is GitException.FileTooLarge -> UiText(R.string.git_error_file_too_large, error.path)
