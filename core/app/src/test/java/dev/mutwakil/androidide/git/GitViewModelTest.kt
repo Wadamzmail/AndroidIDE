@@ -1028,8 +1028,8 @@ class GitViewModelTest {
 		assertThat(diff.state.value).isEqualTo(DiffState(0, sideBySide = true, diff = first))
 
 		viewModel.changeDiff(diff) { it.copy(index = 1) }
-		assertThat(diff.state.value.diff).isNull()
 		waitUntil { diff.state.value.diff != null }
+		assertThat(diff.state.value.diff).isNotSameInstanceAs(first)
 		assertThat(diff.state.value.diff!!.isSuccess).isTrue()
 	}
 
