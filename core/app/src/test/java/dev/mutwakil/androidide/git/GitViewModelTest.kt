@@ -1241,7 +1241,8 @@ class GitViewModelTest {
 		commit("first", "a" to "1")
 		for (text in listOf("22", "333")) {
 			write("a", text)
-			viewModel.stash(text, includeUntracked = false)
+			// The list can have it before the file is taken back
+			succeeds { viewModel.stash(text, includeUntracked = false) }
 			waitUntil { viewModel.state.value.stashes.any { text in it.message } }
 		}
 		val log = File(dir, ".git/logs/refs/stash")
