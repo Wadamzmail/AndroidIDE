@@ -264,7 +264,11 @@ abstract class GitComponent internal constructor(
 	 */
 	protected fun deleteWithEmptyParents(file: File) {
 		if (Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)) return
-		if (!deleteFile(file)) return
+		if (deleteFile(file)) deleteEmptyParents(file)
+	}
+
+	/** Deletes the directories above [file] that have nothing in them. */
+	protected fun deleteEmptyParents(file: File) {
 		var parent = file.parentFile
 		while (parent != null && parent != rootDir && parent.list()?.isEmpty() == true) {
 			if (!parent.delete()) return

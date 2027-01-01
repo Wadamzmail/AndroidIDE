@@ -11,6 +11,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.Paths
 
 class GitBranchesTest {
 	@get:Rule
@@ -116,6 +118,40 @@ class GitBranchesTest {
 			git.repo.branches.withoutChangesOf(paths) {}
 			assertThat(git.file("a").readText()).isEqualTo("1")
 			assertThat(git.file(".git").list()!!.filter { "backup" in it }).isEmpty()
+		}
+
+	@Test
+	fun `files that others wrote while changes were discarded are never lost`() =
+		runTest {
+			git.commit("first", "a" to "1", "gone" to "1")
+			git.write("a", "mine")
+			git.file("gone").delete()
+
+			val error =
+				assertThrows(GitException.NotRestored::class.java) {
+					git.repo.branches.withoutChangesOf(listOf("a", "gone")) {
+						git.write("a", "written meanwhile")
+						git.write("gone", "written meanwhile")
+						error("moved")
+					}
+				}
+
+			for (path in listOf("a", "gone")) assertThat(git.file(path).readText()).isEqualTo("written meanwhile")
+			assertThat(File(error.backup, "files/a").readText()).isEqualTo("mine")
+		}
+
+	@Test
+	fun `links come back as links`() =
+		runTest {
+			git.commit("first", "a" to "1", "b" to "1")
+			git.run("rm", "-q", "a")
+			Files.createSymbolicLink(git.file("a").toPath(), Paths.get("b"))
+			git.run("add", "a")
+
+			assertThrows(IllegalStateException::class.java) { git.repo.branches.withoutChangesOf(listOf("a")) { error("moved") } }
+
+			assertThat(Files.readSymbolicLink(git.file("a").toPath()).toString()).isEqualTo("b")
+			assertThat(git.file("b").readText()).isEqualTo("1")
 		}
 
 	@Test

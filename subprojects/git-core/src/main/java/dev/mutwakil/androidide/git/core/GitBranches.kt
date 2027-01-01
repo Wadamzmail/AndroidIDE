@@ -15,6 +15,7 @@ import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.lib.ConfigConstants
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ObjectId
+import org.eclipse.jgit.lib.ObjectInserter
 import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.lib.StoredConfig
 import org.eclipse.jgit.revwalk.RevTag
@@ -23,7 +24,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
-import java.nio.file.StandardCopyOption
 
 /** Branches and tags. */
 class GitBranches internal constructor(
@@ -154,6 +154,7 @@ class GitBranches internal constructor(
 	/**
 	 * Discards the changes of [paths] and does [action]. If that fails, the files and the index are again what they
 	 * were. A file that was written meanwhile is left alone, and then the error tells where the discarded one is.
+	 * Nothing is overwritten for it: what is in the way is first moved to the backup, and only then looked at.
 	 */
 	internal fun withoutChangesOf(
 		paths: List<String>,
@@ -162,9 +163,19 @@ class GitBranches internal constructor(
 		fun isThere(path: String) = Files.exists(fileAt(path).toPath(), LinkOption.NOFOLLOW_LINKS)
 
 		// By content, as a file can be written twice within the precision of its time
-		fun stateOf(path: String): ObjectId? =
-			fileAt(path).takeIf { it.isFile }?.let { file ->
-				repository.newObjectInserter().use { inserter -> file.inputStream().use { inserter.idFor(Constants.OBJ_BLOB, file.length(), it) } }
+		fun stateOf(file: File): ObjectId? =
+			when {
+				Files.isSymbolicLink(file.toPath()) -> {
+					ObjectInserter.Formatter().idFor(Constants.OBJ_BLOB, Files.readSymbolicLink(file.toPath()).toString().toByteArray())
+				}
+
+				file.isFile -> {
+					repository.newObjectInserter().use { inserter -> file.inputStream().use { inserter.idFor(Constants.OBJ_BLOB, file.length(), it) } }
+				}
+
+				else -> {
+					null
+				}
 			}
 
 		// The files have a directory of their own, as they can be called like anything
@@ -177,23 +188,38 @@ class GitBranches internal constructor(
 			kept.forEach { copy(fileAt(it), File(backup, "files/$it")) }
 			if (index != null) File(backup, "index").writeBytes(index)
 			restoreToHead(paths, deleteAdded = true)
-			discarded = paths.associateWith(::stateOf)
+			discarded = paths.associateWith { stateOf(fileAt(it)) }
 			action()
 		} catch (e: Throwable) {
 			fun attempt(action: () -> Unit) = runCatching(action).onFailure(e::addSuppressed).isSuccess
 
-			fun isUntouched(path: String) = path !in discarded || discarded[path] == stateOf(path)
+			// Moves without replacing, so that a file that comes in between makes it fail
+			fun move(
+				from: File,
+				to: File,
+			) {
+				to.parentFile?.mkdirs()
+				Files.move(from.toPath(), to.toPath())
+			}
+
+			// Takes away what the discarding left there, and returns whether nothing is there then
+			fun clear(path: String): Boolean {
+				if (!isThere(path)) return true
+				if (Files.isDirectory(fileAt(path).toPath(), LinkOption.NOFOLLOW_LINKS)) return false
+				val current = File(backup, "replaced/$path")
+				if (!attempt { move(fileAt(path), current) }) return false
+				if (path !in discarded || stateOf(current) == discarded[path]) return true
+				// It was written meanwhile. If it cannot go back it is still in the backup
+				attempt { move(current, fileAt(path)) }
+				return false
+			}
 
 			val isRestored =
 				kept.map { path ->
-					val copy = File(backup, "files/$path").toPath()
-					!Files.exists(copy, LinkOption.NOFOLLOW_LINKS) ||
-						(isUntouched(path) && attempt {
-							fileAt(path).parentFile?.mkdirs()
-							Files.move(copy, fileAt(path).toPath(), StandardCopyOption.REPLACE_EXISTING)
-						})
+					val copy = File(backup, "files/$path")
+					!Files.exists(copy.toPath(), LinkOption.NOFOLLOW_LINKS) || (clear(path) && attempt { move(copy, fileAt(path)) })
 				}
-			val isDeleted = missing.filter(::isUntouched).map { attempt { deleteWithEmptyParents(fileAt(it)) } }
+			val isDeleted = missing.map { path -> clear(path).also { if (it) deleteEmptyParents(fileAt(path)) } }
 			val isIndexRestored = index == null || attempt { writeIndex(index) }
 			if (false in isRestored || false in isDeleted || !isIndexRestored) throw GitException.NotRestored(backup, e)
 			deleteTree(backup)
