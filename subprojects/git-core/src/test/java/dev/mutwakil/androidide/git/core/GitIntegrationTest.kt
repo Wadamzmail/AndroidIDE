@@ -690,13 +690,14 @@ class GitIntegrationTest {
 			assertThat(git.repo.stashes.unrestored()?.hash).isEqualTo(git.repo.stashes.list().single().hash)
 		}
 
-	private suspend fun squashConflict(): String {
+	private suspend fun squashConflict(emptiesLog: Boolean = false): String {
 		git.commit("first", "a" to "1\n", "b" to "1\n", "c" to "1\n")
 		git.repo.branches.create("feature")
 		git.commit("theirs", "a" to "2\n", "b" to "2\n")
 		git.repo.branches.checkout("main")
 		val ours = git.commit("ours", "a" to "3\n").hash
 		git.write("c", "mine\n")
+		if (emptiesLog) git.run("reflog", "expire", "--expire=now", "--all")
 		assertThat(integration.merge("feature", MergeOptions(squash = true))).isEqualTo(GitResult.Conflicts(listOf("a")))
 		assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
 		return ours
@@ -886,9 +887,12 @@ class GitIntegrationTest {
 		}
 
 	@Test
-	fun `a squashed merge that was taken back is over also if the log of HEAD was emptied after that`() =
+	fun `a squashed merge that was taken back is over also if the log of HEAD was emptied before and after that`() =
 		runTest {
-			squashConflict()
+			squashConflict(emptiesLog = true)
+			// Without conflicts, the log is all that tells
+			git.repo.workTree.resolve("a", "4\n")
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
 			git.run("reset", "--hard")
 			git.run("reflog", "expire", "--expire=now", "--all")
 			git.write("a", "new\n")

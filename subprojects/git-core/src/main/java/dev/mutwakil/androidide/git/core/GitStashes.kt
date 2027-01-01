@@ -6,6 +6,7 @@ import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitStash
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import kotlinx.coroutines.CancellationException
+import org.eclipse.jgit.api.errors.JGitInternalException
 import org.eclipse.jgit.api.errors.StashApplyFailureException
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.FileMode
@@ -16,6 +17,7 @@ import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.treewalk.TreeWalk
 import org.eclipse.jgit.treewalk.filter.TreeFilter
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 /** Changes that are put aside. */
@@ -452,7 +454,16 @@ class GitStashes internal constructor(
 		synchronized(locks.stashes) {
 			leavePending()
 			if (git.stashList().call().none { it.name == hash } || inTheWayOf(filesOf(hash)).isNotEmpty()) return false
-			if (!canStageAgain(hash) || !restore(hash, withIndex = true)) return false
+			try {
+				// JGit fails with another error if it cannot lock it, after it changed some of the files
+				repository.lockDirCache().unlock()
+				if (!canStageAgain(hash) || !restore(hash, withIndex = true)) return false
+			} catch (_: IOException) {
+				return false
+			} catch (_: JGitInternalException) {
+				// What the operation did is not undone by that
+				return false
+			}
 			dropNow(hash)
 			true
 		}

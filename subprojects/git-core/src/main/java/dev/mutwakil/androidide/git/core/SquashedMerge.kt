@@ -3,6 +3,7 @@ package dev.mutwakil.androidide.git.core
 import dev.mutwakil.androidide.git.core.models.GitResult
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ObjectId
+import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.Repository
 import java.io.File
 import java.io.FileNotFoundException
@@ -27,10 +28,11 @@ internal class SquashedMerge(
 	): GitResult {
 		clear()
 		if (merged != null) {
-			// Git goes on with a log that is there, also if it is told not to make any
-			log.parentFile?.mkdirs()
-			log.createNewFile()
-			repository.resolve(Constants.HEAD)?.let { write(it, merged) }
+			repository.resolve(Constants.HEAD)?.let { head ->
+				// Git goes on with a log that is there, also if it is told not to make any
+				if (log.length() == 0L) writeFirstMove(head)
+				write(head, merged)
+			}
 		}
 		var result: GitResult? = null
 		try {
@@ -39,6 +41,12 @@ internal class SquashedMerge(
 		} finally {
 			if (result !is GitResult.Conflicts) clear()
 		}
+	}
+
+	/** An empty log could not be told from one that was emptied after a reset. */
+	fun writeFirstMove(head: ObjectId) {
+		log.parentFile?.mkdirs()
+		log.writeText("${head.name} ${head.name} ${PersonIdent(repository).toExternalString()}\t$FIRST_MOVE\n")
 	}
 
 	fun write(
@@ -65,12 +73,17 @@ internal class SquashedMerge(
 		if (lines.size < 3 || repository.resolve(Constants.HEAD)?.name != lines[0]) return null
 		val move = lastMove()
 		// The log can be emptied meanwhile, which ends nothing. But a reset can be lost with it, which leaves no conflicts
-		val isLive = move == lines[2] || (move.isEmpty() && repository.readDirCache().hasUnmergedPaths())
+		val isLive = if (move.isEmpty()) repository.readDirCache().hasUnmergedPaths() else move == lines[2]
 		return if (isLive) ObjectId.fromString(lines[1]) else null
 	}
 
 	fun clear() {
-		if (file.delete() && log.length() == 0L) log.delete()
+		if (file.delete() && log.length() in 1..MAX_FIRST_MOVE && log.readText().run { endsWith("\t$FIRST_MOVE\n") && count { it == '\n' } == 1 }) log.delete()
+	}
+
+	private companion object {
+		const val FIRST_MOVE = "merge --squash: begun"
+		const val MAX_FIRST_MOVE = 4096
 	}
 }
 
@@ -78,6 +91,8 @@ internal class SquashedMerge(
 internal fun readLinesOrNull(file: File): List<String>? =
 	try {
 		file.readLines()
-	} catch (_: FileNotFoundException) {
+	} catch (e: FileNotFoundException) {
+		// Also thrown if it cannot be opened
+		if (file.exists()) throw e
 		null
 	}

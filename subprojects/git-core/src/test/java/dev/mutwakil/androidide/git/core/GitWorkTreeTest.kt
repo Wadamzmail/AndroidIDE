@@ -727,6 +727,39 @@ class GitWorkTreeTest {
 			assertThat(git.file("sub").readText()).isEqualTo("file\n")
 		}
 
+	@Test
+	fun `taking the submodule of a conflict with a file leaves what is in the submodule`() =
+		runTest {
+			git.commit("first", "a" to "file\n")
+			git.write("sub/new", "mine\n")
+			Git.open(git.dir).use {
+				val file = it.repository.resolve("HEAD:a")
+				it.repository.lockDirCache().apply {
+					val builder = builder()
+					val stages =
+						listOf(
+							DirCacheEntry.STAGE_1 to FileMode.REGULAR_FILE,
+							DirCacheEntry.STAGE_2 to FileMode.GITLINK,
+							DirCacheEntry.STAGE_3 to FileMode.REGULAR_FILE,
+						)
+					for ((stage, mode) in stages) {
+						builder.add(
+							DirCacheEntry("sub", stage).apply {
+								fileMode = mode
+								setObjectId(file)
+							},
+						)
+					}
+					builder.commit()
+				}
+			}
+
+			git.repo.workTree.resolveWith(listOf("sub"), GitWorkTree.ConflictSide.OURS)
+
+			submoduleInIndex()
+			assertThat(git.file("sub/new").readText()).isEqualTo("mine\n")
+		}
+
 	/** Commits a submodule with two commits, of which the second is checked out. Returns their hashes. */
 	private suspend fun commitSubmodule(): List<String> =
 		Git.init().setDirectory(git.file("sub")).call().use { sub ->
