@@ -64,6 +64,16 @@ class SourceViewsTest {
 	}
 
 	@Test
+	fun `a Kotlin file can be in any directory`() {
+		val file = source("custom/Views.kt", "package a.b\nimport android.widget.LinearLayout\nclass Other\nclass Row : LinearLayout(null)")
+		source("custom/Rows.kt", "package c\nclass Row")
+
+		assertThat(views.fileOf("a.b.Row")).isEqualTo(file)
+		assertThat(views.fileOf("b.Row")).isNull()
+		assertThat(views.superclassOf("a.b.Row")).isEqualTo(LinearLayout::class.java)
+	}
+
+	@Test
 	fun `a view that only draws has no default`() {
 		source("a/Dial.kt", "package a\nimport android.view.View\nclass Dial(c: Context) : View(c)\nclass Other : Loop()")
 		source("a/Loop.kt", "package a\nopen class Loop : Loop()")

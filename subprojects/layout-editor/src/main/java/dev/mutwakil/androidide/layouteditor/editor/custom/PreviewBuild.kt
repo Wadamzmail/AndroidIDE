@@ -33,6 +33,8 @@ internal class PreviewBuild private constructor(
 		class Success(
 			val startedAt: Long,
 			val hasCode: Boolean,
+			/** What was built. Another variant can be selected by now. */
+			val target: BuildTarget,
 		) : Result
 
 		data object Failed : Result
@@ -72,7 +74,7 @@ internal class PreviewBuild private constructor(
 				}
 			if (result?.failure == TaskExecutionResult.Failure.BUILD_IN_PROGRESS) continue
 			if (isCancelled || result?.failure == TaskExecutionResult.Failure.BUILD_CANCELLED) break
-			return if (result?.isSuccessful == true) Result.Success(startedAt, hasCode) else Result.Failed
+			return if (result?.isSuccessful == true) Result.Success(startedAt, hasCode, BuildTarget(File(module.buildDirPath), variant)) else Result.Failed
 		}
 		return Result.Cancelled
 	}
