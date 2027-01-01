@@ -5,6 +5,7 @@ import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.Repository
 import java.io.File
+import java.io.FileNotFoundException
 
 /**
  * A squashed merge that stopped with conflicts. Git writes down nothing of one, as the commit after it has one
@@ -59,15 +60,24 @@ internal class SquashedMerge(
 
 	/** The commit that is being merged, or null if none is, or if there was a commit or a reset since. */
 	fun merged(): ObjectId? {
-		if (!file.exists()) return null
-		val lines = file.readLines()
+		// It can be cleared at any time
+		val lines = readLinesOrNull(file) ?: return null
 		if (lines.size < 3 || repository.resolve(Constants.HEAD)?.name != lines[0]) return null
-		// The log can be emptied meanwhile, which ends nothing
-		if (lastMove() !in setOf(lines[2], "")) return null
-		return ObjectId.fromString(lines[1])
+		val move = lastMove()
+		// The log can be emptied meanwhile, which ends nothing. But a reset can be lost with it, which leaves no conflicts
+		val isLive = move == lines[2] || (move.isEmpty() && repository.readDirCache().hasUnmergedPaths())
+		return if (isLive) ObjectId.fromString(lines[1]) else null
 	}
 
 	fun clear() {
 		if (file.delete() && log.length() == 0L) log.delete()
 	}
 }
+
+/** The lines of a [file], or null if it is not there. */
+internal fun readLinesOrNull(file: File): List<String>? =
+	try {
+		file.readLines()
+	} catch (_: FileNotFoundException) {
+		null
+	}

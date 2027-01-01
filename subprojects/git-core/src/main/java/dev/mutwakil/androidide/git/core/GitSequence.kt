@@ -35,8 +35,7 @@ internal class GitSequence(
 	}
 
 	private fun read(): Entry? {
-		if (!file.exists()) return null
-		val lines = file.readLines()
+		val lines = readLinesOrNull(file) ?: return null
 		val kind = Kind.entries.firstOrNull { it.name == lines.firstOrNull() }
 		if (kind == null || lines.size < 4) return null
 		val (start, head, stopped) = lines.drop(1).map(ObjectId::fromString)

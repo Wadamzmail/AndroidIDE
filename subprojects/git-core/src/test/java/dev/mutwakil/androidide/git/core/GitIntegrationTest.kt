@@ -886,6 +886,18 @@ class GitIntegrationTest {
 		}
 
 	@Test
+	fun `a squashed merge that was taken back is over also if the log of HEAD was emptied after that`() =
+		runTest {
+			squashConflict()
+			git.run("reset", "--hard")
+			git.run("reflog", "expire", "--expire=now", "--all")
+			git.write("a", "new\n")
+			git.run("add", "a")
+			assertThat(integration.abort()).isEqualTo(GitResult.UpToDate)
+			assertThat(git.file("a").readText()).isEqualTo("new\n")
+		}
+
+	@Test
 	fun `a squashed merge that was taken back elsewhere is over without a log of HEAD too`() =
 		runTest {
 			git.run("config", "core.logAllRefUpdates", "false")
