@@ -11,6 +11,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Paths
 
@@ -138,6 +139,28 @@ class GitBranchesTest {
 
 			for (path in listOf("a", "gone")) assertThat(git.file(path).readText()).isEqualTo("written meanwhile")
 			assertThat(File(error.backup, "files/a").readText()).isEqualTo("mine")
+		}
+
+	@Test
+	fun `a file is only put where nothing is`() =
+		runTest {
+			git.write("from", "mine")
+			git.file("from").setExecutable(true)
+			Files.createSymbolicLink(git.file("link").toPath(), Paths.get("from"))
+			git.write("taken", "written meanwhile")
+			Files.createSymbolicLink(git.file("dangling").toPath(), Paths.get("nowhere"))
+
+			for (from in listOf("from", "link")) {
+				for (to in listOf("taken", "dangling")) {
+					assertThrows(FileAlreadyExistsException::class.java) { git.repo.branches.putNew(git.file(from), git.file(to)) }
+				}
+			}
+			assertThat(git.file("taken").readText()).isEqualTo("written meanwhile")
+			assertThat(git.file("nowhere").exists()).isFalse()
+
+			git.repo.branches.putNew(git.file("from"), git.file("new/file"))
+			assertThat(git.file("new/file").readText()).isEqualTo("mine")
+			assertThat(git.file("new/file").canExecute()).isTrue()
 		}
 
 	@Test

@@ -24,6 +24,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.StandardOpenOption
 
 /** Branches and tags. */
 class GitBranches internal constructor(
@@ -193,31 +194,27 @@ class GitBranches internal constructor(
 		} catch (e: Throwable) {
 			fun attempt(action: () -> Unit) = runCatching(action).onFailure(e::addSuppressed).isSuccess
 
-			// Moves without replacing, so that a file that comes in between makes it fail
-			fun move(
-				from: File,
-				to: File,
-			) {
-				to.parentFile?.mkdirs()
-				Files.move(from.toPath(), to.toPath())
-			}
-
 			// Takes away what the discarding left there, and returns whether nothing is there then
 			fun clear(path: String): Boolean {
 				if (!isThere(path)) return true
 				if (Files.isDirectory(fileAt(path).toPath(), LinkOption.NOFOLLOW_LINKS)) return false
 				val current = File(backup, "replaced/$path")
-				if (!attempt { move(fileAt(path), current) }) return false
+				val isMoved =
+					attempt {
+						current.parentFile?.mkdirs()
+						Files.move(fileAt(path).toPath(), current.toPath())
+					}
+				if (!isMoved) return false
 				if (path !in discarded || stateOf(current) == discarded[path]) return true
 				// It was written meanwhile. If it cannot go back it is still in the backup
-				attempt { move(current, fileAt(path)) }
+				attempt { putNew(current, fileAt(path)) }
 				return false
 			}
 
 			val isRestored =
 				kept.map { path ->
 					val copy = File(backup, "files/$path")
-					!Files.exists(copy.toPath(), LinkOption.NOFOLLOW_LINKS) || (clear(path) && attempt { move(copy, fileAt(path)) })
+					!Files.exists(copy.toPath(), LinkOption.NOFOLLOW_LINKS) || (clear(path) && attempt { putNew(copy, fileAt(path)) })
 				}
 			val isDeleted = missing.map { path -> clear(path).also { if (it) deleteEmptyParents(fileAt(path)) } }
 			val isIndexRestored = index == null || attempt { writeIndex(index) }
@@ -226,6 +223,23 @@ class GitBranches internal constructor(
 			throw e
 		}
 		deleteTree(backup)
+	}
+
+	/**
+	 * Copies a file or a link to where nothing may be. The system looks for that and makes the file in one step, which
+	 * moving a file does not promise. So if another one comes first this fails, and that one stays as it is.
+	 */
+	internal fun putNew(
+		from: File,
+		to: File,
+	) {
+		to.parentFile?.mkdirs()
+		if (Files.isSymbolicLink(from.toPath())) {
+			Files.createSymbolicLink(to.toPath(), Files.readSymbolicLink(from.toPath()))
+			return
+		}
+		Files.newOutputStream(to.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { Files.copy(from.toPath(), it) }
+		if (from.canExecute()) to.setExecutable(true)
 	}
 
 	private fun writeIndex(bytes: ByteArray) {
