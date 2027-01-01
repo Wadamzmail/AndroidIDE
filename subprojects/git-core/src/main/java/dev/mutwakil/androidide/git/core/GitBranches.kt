@@ -9,6 +9,7 @@ import kotlinx.coroutines.ensureActive
 import org.eclipse.jgit.api.CreateBranchCommand.SetupUpstreamMode
 import org.eclipse.jgit.api.ResetCommand.ResetType
 import org.eclipse.jgit.api.errors.CheckoutConflictException
+import org.eclipse.jgit.internal.storage.file.LockFile
 import org.eclipse.jgit.lib.BranchConfig
 import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.lib.ConfigConstants
@@ -150,34 +151,56 @@ class GitBranches internal constructor(
 
 	private fun remoteRefOf(name: String) = Constants.R_REMOTES + name.removePrefix(Constants.R_REMOTES)
 
-	/** Discards the changes of [paths] and does [action]. If that fails, the files are again what they were. */
+	/**
+	 * Discards the changes of [paths] and does [action]. If that fails, the files and the index are again what they
+	 * were. A file that was written meanwhile is left alone, and then the error tells where the discarded one is.
+	 */
 	internal fun withoutChangesOf(
 		paths: List<String>,
 		action: () -> Unit,
 	) {
+		fun isThere(path: String) = Files.exists(fileAt(path).toPath(), LinkOption.NOFOLLOW_LINKS)
+
+		fun stateOf(path: String) = fileAt(path).run { lastModified() to length() }
+
 		val backup = Files.createTempDirectory(repository.directory.toPath(), "checkout-backup").toFile()
-		val kept = paths.filter { Files.exists(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) }
+		val index = repository.indexFile.takeIf { it.isFile }?.readBytes()
+		val (present, missing) = paths.partition(::isThere)
+		val kept = present.filterNot { Files.isDirectory(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) }
+		var discarded = emptyMap<String, Pair<Long, Long>>()
 		try {
 			kept.forEach { copy(fileAt(it), File(backup, it)) }
 			restoreToHead(paths, deleteAdded = true)
+			discarded = paths.associateWith(::stateOf)
 			action()
 		} catch (e: Throwable) {
+			fun attempt(action: () -> Unit) = runCatching(action).onFailure(e::addSuppressed).isSuccess
+
+			fun isUntouched(path: String) = discarded[path].let { it == null || it == stateOf(path) }
+
 			val isRestored =
-				kept.all { path ->
+				kept.map { path ->
 					val copy = File(backup, path).toPath()
-					runCatching {
-						if (Files.exists(copy, LinkOption.NOFOLLOW_LINKS)) {
-							val file = fileAt(path)
-							file.parentFile?.mkdirs()
-							Files.move(copy, file.toPath(), StandardCopyOption.REPLACE_EXISTING)
-						}
-					}.onFailure(e::addSuppressed).isSuccess
+					!Files.exists(copy, LinkOption.NOFOLLOW_LINKS) ||
+						(isUntouched(path) && attempt {
+							fileAt(path).parentFile?.mkdirs()
+							Files.move(copy, fileAt(path).toPath(), StandardCopyOption.REPLACE_EXISTING)
+						})
 				}
-			if (!isRestored) throw IOException("Some files could not be restored. They are in $backup", e)
+			missing.filter(::isUntouched).forEach { attempt { deleteWithEmptyParents(fileAt(it)) } }
+			if (index != null) attempt { writeIndex(index) }
+			if (false in isRestored) throw IOException("Some files could not be restored. They are in $backup", e)
 			deleteTree(backup)
 			throw e
 		}
 		deleteTree(backup)
+	}
+
+	private fun writeIndex(bytes: ByteArray) {
+		val lock = LockFile(repository.indexFile)
+		if (!lock.lock()) throw IOException("The index is locked")
+		lock.write(bytes)
+		if (!lock.commit()) throw IOException("The index could not be written")
 	}
 
 	/** What to check out. JGit takes a short name for the tag if a tag and a branch have the same. */

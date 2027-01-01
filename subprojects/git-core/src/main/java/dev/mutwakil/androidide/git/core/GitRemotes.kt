@@ -269,7 +269,8 @@ class GitRemotes internal constructor(
 		network { job ->
 			requireSupported(request.remote, isPush = true)
 			val destination = Constants.R_HEADS + request.remoteBranch
-			val source = request.upTo?.let { exact(resolveCommit(it).name) } ?: (Constants.R_HEADS + request.branch)
+			// An expression, as JGit takes a hash alone for a ref if one is called like it
+			val source = request.upTo?.let { "${resolveCommit(it).name}^{commit}" } ?: (Constants.R_HEADS + request.branch)
 			val specs = listOfNotNull(RefSpec("$source:$destination").setForceUpdate(request.forceWithLease), Transport.REFSPEC_TAGS.takeIf { request.tags })
 			val leases = mutableListOf<RefLeaseSpec>()
 			if (request.forceWithLease) {

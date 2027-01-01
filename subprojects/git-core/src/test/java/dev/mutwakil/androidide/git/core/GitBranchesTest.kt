@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
+import java.io.IOException
 
 class GitBranchesTest {
 	@get:Rule
@@ -65,6 +67,7 @@ class GitBranchesTest {
 			git.commit("first", "a" to "1", "gone" to "1")
 			git.write("a", "mine")
 			git.write("new/b", "mine")
+			git.repo.workTree.stage(listOf("a", "new/b"))
 			git.file("gone").delete()
 
 			val paths = listOf("a", "new/b", "gone")
@@ -78,6 +81,23 @@ class GitBranchesTest {
 
 			assertThat(git.file("a").readText()).isEqualTo("mine")
 			assertThat(git.file("new/b").readText()).isEqualTo("mine")
+			assertThat(git.file("gone").exists()).isFalse()
+			assertThat(git.staged("a")).isEqualTo("mine")
+			assertThat(git.staged("new/b")).isEqualTo("mine")
+
+			// What is written meanwhile is not lost for it
+			val error = assertThrows(IOException::class.java) {
+				git.repo.branches.withoutChangesOf(paths) {
+					git.write("a", "written meanwhile")
+					error("moved")
+				}
+			}
+			assertThat(git.file("a").readText()).isEqualTo("written meanwhile")
+			val backup = git.file(".git").listFiles()!!.single { "backup" in it.name }
+			assertThat(error).hasMessageThat().contains(backup.path)
+			assertThat(File(backup, "a").readText()).isEqualTo("mine")
+			backup.deleteRecursively()
+
 			git.repo.branches.withoutChangesOf(paths) {}
 			assertThat(git.file("a").readText()).isEqualTo("1")
 			assertThat(git.file(".git").list()!!.filter { "backup" in it }).isEmpty()

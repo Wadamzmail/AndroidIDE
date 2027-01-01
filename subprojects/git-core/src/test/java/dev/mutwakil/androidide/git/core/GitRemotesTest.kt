@@ -312,6 +312,7 @@ class GitRemotesTest {
 			git.commit("two", "a" to "3\n")
 			// Not what a branch called like the commit has
 			git.repo.branches.create(one.hash, checkout = false)
+			git.repo.branches.create(one.hash.uppercase(), checkout = false)
 			remotes.push(PushRequest("origin", "main", upTo = one.hash))
 			assertThat(
 				git.repo.branches
