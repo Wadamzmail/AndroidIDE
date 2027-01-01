@@ -20,6 +20,10 @@ import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.lib.StoredConfig
 import org.eclipse.jgit.revwalk.RevTag
 import org.eclipse.jgit.revwalk.RevWalk
+import org.eclipse.jgit.treewalk.EmptyTreeIterator
+import org.eclipse.jgit.treewalk.FileTreeIterator
+import org.eclipse.jgit.treewalk.NameConflictTreeWalk
+import org.eclipse.jgit.treewalk.filter.PathFilterGroup
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -185,11 +189,14 @@ class GitBranches internal constructor(
 		val (present, missing) = paths.partition(::isThere)
 		val kept = present.filterNot { Files.isDirectory(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) }
 		var discarded = emptyMap<String, ObjectId?>()
+		var writtenMeanwhile = emptySet<String>()
 		try {
 			kept.forEach { copy(fileAt(it), File(backup, "files/$it")) }
 			if (index != null) File(backup, "index").writeBytes(index)
 			restoreToHead(paths, deleteAdded = true)
 			discarded = paths.associateWith { stateOf(fileAt(it)) }
+			// Others can have written before that as well
+			writtenMeanwhile = changedFromHead(paths)
 			action()
 		} catch (e: Throwable) {
 			fun attempt(action: () -> Unit) = runCatching(action).onFailure(e::addSuppressed).isSuccess
@@ -205,7 +212,7 @@ class GitBranches internal constructor(
 						Files.move(fileAt(path).toPath(), current.toPath())
 					}
 				if (!isMoved) return false
-				if (path !in discarded || stateOf(current) == discarded[path]) return true
+				if (path !in writtenMeanwhile && (path !in discarded || stateOf(current) == discarded[path])) return true
 				// It was written meanwhile. If it cannot go back it is still in the backup
 				attempt { putNew(current, fileAt(path)) }
 				return false
@@ -223,6 +230,20 @@ class GitBranches internal constructor(
 			throw e
 		}
 		deleteTree(backup)
+	}
+
+	/** Those of [paths] that are not on the disk as the last commit has them. */
+	private fun changedFromHead(paths: List<String>): Set<String> {
+		val wanted = paths.toSet()
+		return NameConflictTreeWalk(repository).use { walk ->
+			val head = repository.resolve(Constants.HEAD)
+			if (head == null) walk.addTree(EmptyTreeIterator()) else walk.addTree(RevWalk(repository).use { it.parseCommit(head).tree })
+			// Its ids are those of what would be committed, after the conversion of line ends
+			walk.addTree(FileTreeIterator(repository))
+			walk.isRecursive = true
+			walk.filter = PathFilterGroup.createFromStrings(paths)
+			buildSet { while (walk.next()) if (walk.pathString in wanted && !walk.idEqual(0, 1)) add(walk.pathString) }
+		}
 	}
 
 	/**

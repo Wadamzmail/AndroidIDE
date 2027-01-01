@@ -164,7 +164,14 @@
 	<string name="git_next_file">الملف التالي</string>
 	<string name="git_no_commits_match">لا توجد إيداعات تطابق المرشحات</string>
 	<string name="git_no_commits_to_push">لا توجد إيداعات للدفع</string>
-	<string name="git_push_others">ستُدفع أيضًا %1$d من الإيداعات الأقدم. مرّر لأسفل لعرضها</string>
+	<plurals name="git_push_others">
+		<item quantity="zero">لن يُدفع أي إيداع أقدم (%1$d)</item>
+		<item quantity="one">سيُدفع أيضًا إيداع أقدم (%1$d). مرّر لأسفل لعرضه</item>
+		<item quantity="two">سيُدفع أيضًا إيداعان أقدم (%1$d). مرّر لأسفل لعرضهما</item>
+		<item quantity="few">ستُدفع أيضًا %1$d إيداعات أقدم. مرّر لأسفل لعرضها</item>
+		<item quantity="many">سيُدفع أيضًا %1$d إيداعًا أقدم. مرّر لأسفل لعرضها</item>
+		<item quantity="other">سيُدفع أيضًا %1$d إيداع أقدم. مرّر لأسفل لعرضها</item>
+	</plurals>
 	<string name="git_no_conflict_markers">حذف أحد الطرفين الملف، أو لا توجد علامات تعارض في نصه. اختر النسخة التي تريد إبقاءها.</string>
 	<string name="git_no_remotes">لا توجد مستودعات بعيدة</string>
 	<string name="git_no_stashes">لا توجد تغييرات في Stash</string>

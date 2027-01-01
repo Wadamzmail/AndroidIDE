@@ -6,6 +6,7 @@ import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitResult
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import org.eclipse.jgit.lib.Repository
 import org.junit.Assert.assertThrows
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -139,6 +140,41 @@ class GitBranchesTest {
 
 			for (path in listOf("a", "gone")) assertThat(git.file(path).readText()).isEqualTo("written meanwhile")
 			assertThat(File(error.backup, "files/a").readText()).isEqualTo("mine")
+		}
+
+	@Test
+	fun `a file that is written right after changes were discarded is not taken for the discarded one`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			git.write("a", "mine")
+			var isWritten = false
+			val listener =
+				Repository.getGlobalListenerList().addIndexChangedListener {
+					if (!isWritten && git.file("a").readText() == "1") {
+						isWritten = true
+						git.write("a", "written meanwhile")
+					}
+				}
+
+			val failure = runCatching { git.repo.branches.withoutChangesOf(listOf("a")) { error("moved") } }.exceptionOrNull()
+			listener.remove()
+
+			assertThat(isWritten).isTrue()
+			assertThat(git.file("a").readText()).isEqualTo("written meanwhile")
+			assertThat(failure).isInstanceOf(GitException.NotRestored::class.java)
+			assertThat(File((failure as GitException.NotRestored).backup, "files/a").readText()).isEqualTo("mine")
+		}
+
+	@Test
+	fun `discarded changes come back also if git converts line ends`() =
+		runTest {
+			git.run("config", "core.autocrlf", "true")
+			git.commit("first", "a" to "1\r\n2\r\n")
+			git.write("a", "mine\r\n")
+
+			assertThrows(IllegalStateException::class.java) { git.repo.branches.withoutChangesOf(listOf("a")) { error("moved") } }
+
+			assertThat(git.file("a").readText()).isEqualTo("mine\r\n")
 		}
 
 	@Test

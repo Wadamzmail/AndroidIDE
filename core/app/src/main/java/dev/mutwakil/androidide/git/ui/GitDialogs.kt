@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.mutwakil.androidide.R
@@ -429,7 +430,7 @@ private fun PushDialog(
 				}
 			}
 			val others = loaded.count - commits.size
-			if (others > 0) Label(stringResource(R.string.git_push_others, others), maxLines = 2)
+			if (others > 0) Label(pluralStringResource(R.plurals.git_push_others, others, others), maxLines = 2)
 		}
 		CheckBox(stringResource(R.string.git_push_tags), tags) { tags = it }
 		CheckBox(stringResource(R.string.git_force_push) + " (--force-with-lease)", force) { force = it }
