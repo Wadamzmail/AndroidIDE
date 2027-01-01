@@ -48,9 +48,8 @@ fun StashTab(
 	modifier: Modifier = Modifier,
 ) {
 	var openKey by rememberSaveable { mutableStateOf<String?>(null) }
-	// The same stash can be in the list twice
-	val stashes = remember(state.stashes) { state.stashes.map { "${it.hash}#${it.occurrence}" to it } }
-	val open = stashes.firstOrNull { (key, _) -> key == openKey }?.second
+	// Nothing is open any more if it is not known which one that was
+	val open = state.stashes.firstOrNull { it.key == openKey }
 	val isIdle = state.status.state == GitOperationState.NONE
 	Column(modifier) {
 		Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -71,7 +70,8 @@ fun StashTab(
 			return@Column
 		}
 		LazyColumn(Modifier.fillMaxSize()) {
-			for ((key, stash) in stashes) {
+			for (stash in state.stashes) {
+				val key = stash.key
 				item(key = key) {
 					StashRow(viewModel, stash, isOpen = key == openKey, isIdle) { openKey = if (key == openKey) null else key }
 				}
