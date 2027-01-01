@@ -2,6 +2,7 @@ package dev.mutwakil.androidide.git
 
 import android.app.Application
 import android.os.Looper
+import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.git.GitUiState.Availability
 import dev.mutwakil.androidide.git.core.GitCredentialsManager
@@ -12,6 +13,7 @@ import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.LogQuery
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.eclipse.jgit.api.Git
 import org.junit.After
@@ -66,13 +68,13 @@ class GitViewModelTest {
 		waitUntil { viewModel.fileOf("a") == File(other, "a") && viewModel.state.value.availability == Availability.READY }
 	}
 
-	private fun newViewModel() =
+	private fun newViewModel(author: () -> GitAuthor? = { GitAuthor("Tester", "tester@example.com") }) =
 		GitViewModel(
 			runner = runner,
 			credentials = GitCredentialsManager(RuntimeEnvironment.getApplication()),
 			projectDir = { project ?: dir },
 			isNetworkConnected = { true },
-			author = { GitAuthor("Tester", "tester@example.com") },
+			author = author,
 		)
 
 	@After
@@ -461,12 +463,13 @@ class GitViewModelTest {
 		waitUntil { viewModel.logState.value.entries.size == 2 }
 		val (second, first) = viewModel.logState.value.entries.map { it.commit }
 
+		val jobs = viewModel.viewModelScope.coroutineContext.job.children
+		val others = jobs.toSet()
 		viewModel.selectCommit(second)
+		val reading = (jobs.toSet() - others).single()
 		viewModel.selectNext(second)
-		repeat(20) {
-			shadowOf(Looper.getMainLooper()).idle()
-			Thread.sleep(10)
-		}
+		waitUntil { reading.isCompleted }
+		assertThat(reading.isCancelled).isFalse()
 		assertThat(viewModel.logState.value.selection).containsExactly(second.hash, first.hash)
 		assertThat(viewModel.logState.value.details).isNull()
 
@@ -486,5 +489,48 @@ class GitViewModelTest {
 		}
 		assertThat(runBlocking { viewModel.query { isCommitWatermarkEnabled() }.getOrThrow() }).isFalse()
 		assertThat(viewModel.watermark.value).isFalse()
+	}
+
+	@Test
+	fun `the watermark is that of the repository, also if it could not be saved`() {
+		commit("first", "a" to "1")
+		fun saved() = runBlocking { viewModel.query { isCommitWatermarkEnabled() }.getOrThrow() }
+		val lock = File(dir, ".git/config.lock").apply { writeText("") }
+		for (enabled in listOf(false, true, false)) viewModel.setWatermark(enabled)
+		waitUntil { viewModel.watermark.value }
+		assertThat(saved()).isTrue()
+		lock.delete()
+
+		// Not in the next repository
+		val other = temp.newFolder("other").also(::initRepository)
+		viewModel.setWatermark(false)
+		switchTo(other)
+		assertThat(viewModel.watermark.value).isTrue()
+		assertThat(saved()).isTrue()
+	}
+
+	@Test
+	fun `a name that is asked for in one repository commits nothing in the next one`() {
+		var author: GitAuthor? = null
+		viewModel.onCleared()
+		viewModel = newViewModel { author }
+		write("a", "1")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.untracked.isNotEmpty() }
+		viewModel.setMessage("message")
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.dialogs.value.isNotEmpty() }
+		val identity = viewModel.dialogs.value.single() as GitDialog.Identity
+
+		val other = temp.newFolder("other").also(::initRepository)
+		File(other, "a").writeText("other")
+		switchTo(other)
+		viewModel.setMessage("message")
+		viewModel.setChecked(listOf("a"), true)
+		author = GitAuthor("Tester", "tester@example.com")
+		identity.retry()
+		waitForAll()
+		assertThat(viewModel.console.value.map { it.text }).doesNotContain("git commit")
 	}
 }

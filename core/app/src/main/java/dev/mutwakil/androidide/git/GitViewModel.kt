@@ -649,13 +649,23 @@ class GitViewModel(
 	}
 
 	fun setWatermark(enabled: Boolean) {
-		val previous = _watermark.value
+		val repo = repository ?: return
 		_watermark.value = enabled
 		viewModelScope.launch {
-			// In the order of the changes
-			watermarkWrites.withLock { query { setCommitWatermarkEnabled(enabled) } }.onFailure {
-				_watermark.compareAndSet(enabled, previous)
-				tell(R.string.git_watermark_save_failed)
+			watermarkWrites.withLock {
+				// It was changed again, which is written after this, or it is of another repository
+				if (!repo.isOpen() || _watermark.value != enabled) return@launch
+				try {
+					repo.setCommitWatermarkEnabled(enabled)
+				} catch (e: CancellationException) {
+					throw e
+				} catch (e: Exception) {
+					log.warn("Failed to save whether commits mention the IDE", e)
+					val saved = runCatching { repo.isCommitWatermarkEnabled() }.getOrDefault(true)
+					if (!repo.isOpen()) return@launch
+					_watermark.compareAndSet(enabled, saved)
+					tell(R.string.git_watermark_save_failed)
+				}
 			}
 		}
 	}
@@ -695,7 +705,7 @@ class GitViewModel(
 		val draft = _draft.value
 		val author = author()
 		if (author == null) {
-			repository?.show(GitDialog.Identity { commit(push, watermarkText) })
+			repository?.run { show(GitDialog.Identity { if (isOpen()) commit(push, watermarkText) }) }
 			return
 		}
 		val status = _state.value.status
