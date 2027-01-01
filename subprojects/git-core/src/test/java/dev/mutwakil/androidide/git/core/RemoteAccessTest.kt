@@ -151,4 +151,35 @@ class RemoteAccessTest {
 		assertThat(origin("https://Example.com/a")).isEqualTo(origin("https://example.com:443/b"))
 		assertThat(origin("https://example.com/a")).isNotEqualTo(origin("http://example.com/a"))
 	}
+
+	@Test
+	fun `what was pushed is told also if another place wants a sign-in`() =
+		runTest {
+			val server = Server { _, _ -> signIn }
+			val bare = git.newDirectory("bare.git")
+			Git
+				.init()
+				.setBare(true)
+				.setDirectory(bare)
+				.call()
+				.close()
+			git.commit("first", "a" to "1")
+			git.repo.remotes.add("origin", bare.toURI().toString())
+			val config = git.file(".git/config")
+			val before = config.readText()
+
+			fun places(vararg urls: String) = config.writeText(before + "[remote \"origin\"]\n" + urls.joinToString("") { "\tpushurl = $it\n" })
+
+			suspend fun push(branch: String) = git.repo.remotes.push(PushRequest("origin", "main", remoteBranch = branch)) as PushOutcome.Incomplete
+
+			places(server.url + "/a.git", bare.toURI().toString())
+			val outcome = push("one")
+			assertThat(outcome.pushed.single()).startsWith("one (file:")
+			assertThat((outcome.cause as GitException.AuthenticationRequired).rejected).isFalse()
+
+			// A sign-in is for the first place, and would not help
+			places(bare.toURI().toString(), server.url + "/a.git")
+			assertThat(push("two").cause).isInstanceOf(GitException.OtherHost::class.java)
+			assertThat(runCatching { git.repo.remotes.push(PushRequest("origin", "main", remoteBranch = "two")) }.exceptionOrNull()).isInstanceOf(GitException.OtherHost::class.java)
+		}
 }

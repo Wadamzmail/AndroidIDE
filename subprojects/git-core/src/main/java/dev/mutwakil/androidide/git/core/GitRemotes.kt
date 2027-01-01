@@ -304,10 +304,15 @@ class GitRemotes internal constructor(
 			} catch (e: Exception) {
 				// Stopped by the user
 				if (!job.isActive) throw e
-				val refusal = if (isAuthError(e)) access.refusalOf() else null
-				// It is all sent again after a sign-in, and then the others are up to date
-				if (isAuthError(e) && refusal == null) throw TransportException(e.message, e)
-				failures += url to (refusal ?: if (e is IOException) TransportException(e.message, e) else e)
+				failures += url to
+					when {
+						!isAuthError(e) -> if (e is IOException) TransportException(e.message, e) else e
+
+						// A sign-in is only for the first one
+						Origin.of(url) != Origin.of(urls.first()) -> GitException.OtherHost(remote)
+
+						else -> access.refusalOf() ?: GitException.AuthenticationRequired(rejected = credentials != null)
+					}
 			}
 		}
 		val (url, failure) = failures.firstOrNull() ?: return outcomeOf(results)
@@ -412,7 +417,10 @@ sealed interface PushOutcome {
 		val pushed: List<String> = emptyList(),
 	) : PushOutcome
 
-	/** The remote has several places, and [pushed] arrived at one of them, but [place] failed with [cause]. */
+	/**
+	 * The remote has several places, and [pushed] arrived at one of them, but [place] failed with [cause]. That can
+	 * be [GitException.AuthenticationRequired], and then all can be pushed again after a sign-in.
+	 */
 	data class Incomplete(
 		val pushed: List<String>,
 		val place: String,
