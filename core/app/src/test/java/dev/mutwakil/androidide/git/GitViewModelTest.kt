@@ -542,6 +542,28 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `a commit of another branch is not made a fixup`() {
+		commit("first", "a" to "1")
+		commit("parent", "a" to "22")
+		viewModel.createBranch("other", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "other" }
+		commit("theirs", "b" to "1")
+		val theirs = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("ours", "c" to "1")
+		val ours = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+
+		viewModel.fixup(theirs)
+		dialog<GitDialog.Failure>()
+		assertThat(runBlocking { viewModel.query { history.commit("HEAD").hash }.getOrThrow() }).isEqualTo(ours.hash)
+
+		viewModel.fixup(ours)
+		waitUntil { runBlocking { viewModel.query { history.commit("HEAD").subject }.getOrThrow() } == "parent" }
+		assertThat(File(dir, "c").exists()).isTrue()
+	}
+
+	@Test
 	fun `a reset only moves the branch that was shown`() {
 		commit("first", "a" to "1")
 		val first = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }

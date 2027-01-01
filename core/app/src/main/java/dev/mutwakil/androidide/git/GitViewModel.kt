@@ -1017,11 +1017,11 @@ class GitViewModel(
 		val parent = commit.parentHashes.singleOrNull() ?: return
 		val title = UiText(R.string.git_fixup)
 		run(title, "git rebase -i # fixup ${commit.shortHash}", changesFiles = true) {
-			val steps =
-				integration.rebaseSteps(parent).map {
-					if (it.commit.hash == commit.hash) it.copy(action = RebaseAction.FIXUP) else it
-				}
-			report(title, integration.rebaseInteractively(steps), UiText(R.string.git_history_changed))
+			val steps = integration.rebaseSteps(parent)
+			// The log also shows other branches, and its parent can be on this one
+			if (steps.none { it.commit.hash == commit.hash }) throw GitException.CannotEditHistory(commit.hash)
+			val changed = steps.map { if (it.commit.hash == commit.hash) it.copy(action = RebaseAction.FIXUP) else it }
+			report(title, integration.rebaseInteractively(changed), UiText(R.string.git_history_changed))
 		}
 	}
 
