@@ -578,7 +578,8 @@ class EditorBottomSheet
 		/** Half of a window that the keyboard made small can be higher than the expanded sheet may go. */
 		private fun applyHalfExpandedRatio() {
 			val container = (parent as? View)?.height?.takeIf { it > anchorOffset } ?: return
-			val ratio = (1f - anchorOffset.toFloat() / container).coerceAtMost(HALF_EXPANDED_RATIO)
+			// Half a pixel lower, as the behavior rounds the place down
+			val ratio = (1f - (anchorOffset + 0.5f) / container).coerceAtMost(HALF_EXPANDED_RATIO)
 			if (ratio == behavior.halfExpandedRatio) return
 			behavior.halfExpandedRatio = ratio
 			requestLayout()
