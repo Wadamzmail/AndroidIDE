@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<!-- For texts that git or the system made -->
+	<string name="git_accept_side">Accept %1$s</string>
+	<string name="git_conflict_number">Conflict %1$d of %2$d</string>
+	<string name="git_next_conflict">Next Conflict</string>
+	<string name="git_previous_conflict">Previous Conflict</string>
 	<string name="git_text" translatable="false">%1$s</string>
 	<!-- The name of a file -->
 	<string name="git_local_changes_file" translatable="false">local-changes</string>

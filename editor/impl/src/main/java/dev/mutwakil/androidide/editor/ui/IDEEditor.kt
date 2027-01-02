@@ -684,6 +684,18 @@ open class IDEEditor @JvmOverloads constructor(
 	 * data-race guards while also drawing inline ghost text. */
 	override fun onCreateRenderer(): EditorRenderer = GhostTextRenderer(this)
 
+	/** The marks on lines, by the number of the line. They do not move with the text. */
+	var lineMarks: Map<Int, LineMark>
+		get() = ghostRenderer?.lineMarks.orEmpty()
+		set(value) {
+			val renderer = ghostRenderer ?: return
+			val hadIcons = renderer.hasSideHintIcons()
+			renderer.lineMarks = value
+			// Icons take room from the text, which can be wrapped
+			if (renderer.hasSideHintIcons() != hadIcons && isWordwrap) rebuildLayout()
+			invalidate()
+		}
+
 	private val ghostRenderer: GhostTextRenderer?
 		get() = renderer as? GhostTextRenderer
 

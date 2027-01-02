@@ -331,6 +331,7 @@ fun TextInput(
 	isPassword: Boolean = false,
 	icon: GitIcon? = null,
 	textStyle: TextStyle = GitTheme.text,
+	transformation: VisualTransformation = VisualTransformation.None,
 	imeAction: ImeAction = ImeAction.Default,
 	onImeAction: () -> Unit = {},
 ) {
@@ -351,7 +352,7 @@ fun TextInput(
 		singleLine = singleLine,
 		interactionSource = interactions,
 		cursorBrush = SolidColor(colors.foreground),
-		visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
+		visualTransformation = if (isPassword) PasswordVisualTransformation() else transformation,
 		keyboardOptions = KeyboardOptions(keyboardType = if (isPassword) KeyboardType.Password else KeyboardType.Text, imeAction = imeAction),
 		keyboardActions = KeyboardActions { onImeAction() },
 		decorationBox = { field ->

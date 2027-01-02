@@ -4,6 +4,7 @@
 	<string name="git_abort_message">هل تريد إيقاف العملية؟ سيضيع ما تم منذ بدايتها، والتعارضات التي حللتها.</string>
 	<string name="git_accept_both">قبول الاثنين</string>
 	<string name="git_accept_none">رفض الاثنين</string>
+	<string name="git_accept_side">قبول %1$s</string>
 	<string name="git_accept_theirs">قبول تغييراتهم</string>
 	<string name="git_accept_yours">قبول تغييراتك</string>
 	<string name="git_add_remote">إضافة مستودع بعيد</string>
@@ -50,6 +51,7 @@
 	<string name="git_compare_versions">مقارنة النسختين</string>
 	<string name="git_compare_with_current">مقارنة بالحالي</string>
 	<string name="git_compare_with_local">مقارنة بالملفات المحلية</string>
+	<string name="git_conflict_number">التعارض %1$d من %2$d</string>
 	<string name="git_conflicts">التعارضات</string>
 	<string name="git_conflicts_resolved">تم حل %1$d من %2$d</string>
 	<string name="git_console">السجل النصي</string>
@@ -163,6 +165,7 @@
 	<string name="git_new_tag_at">وسم جديد عند %1$s</string>
 	<string name="git_new_tag_dots">وسم جديد…</string>
 	<string name="git_next_change">الفرق التالي</string>
+	<string name="git_next_conflict">التعارض التالي</string>
 	<string name="git_next_file">الملف التالي</string>
 	<string name="git_no_commits_match">لا توجد إيداعات تطابق المرشحات</string>
 	<string name="git_no_commits_to_push">لا توجد إيداعات للدفع</string>
@@ -187,6 +190,7 @@
 	<string name="git_paths">المسارات</string>
 	<string name="git_pick">إبقاء</string>
 	<string name="git_previous_change">الفرق السابق</string>
+	<string name="git_previous_conflict">التعارض السابق</string>
 	<string name="git_previous_file">الملف السابق</string>
 	<string name="git_pull">سحب</string>
 	<string name="git_pull_dots">سحب…</string>
