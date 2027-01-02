@@ -160,6 +160,8 @@ class JGitRepository(
 				unstaged = unstaged,
 				untracked = untracked,
 				conflicted = conflicted,
+				isOfSquash = conflicted.isNotEmpty() && workTree.hasConflictsOfSquash(),
+				stop = workTree.stop(),
 			)
 		}
 

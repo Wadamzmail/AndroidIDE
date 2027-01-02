@@ -11,7 +11,11 @@ data class GitStatus(
     val staged: List<FileChange>,
     val unstaged: List<FileChange>,
     val untracked: List<FileChange>,
-    val conflicted: List<FileChange>
+    val conflicted: List<FileChange>,
+    /** Whether the conflicts are of a squashed merge that was begun outside the app, which git has no state for. */
+    val isOfSquash: Boolean = false,
+    /** Tells one stop of a rebase from another, or null if none goes on. */
+    val stop: String? = null,
 ) {
     /** The changes of tracked files. */
     val changes: List<FileChange>

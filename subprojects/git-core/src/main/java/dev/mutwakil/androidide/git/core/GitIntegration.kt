@@ -611,6 +611,11 @@ class GitIntegration internal constructor(
 				checkCanBegin()
 				// All before the first, as `HEAD~1` is another commit after it
 				val commits = revisions.map(::resolveCommit)
+				if (kind == GitSequence.Kind.REVERT) {
+					RevWalk(repository).use { walk ->
+						commits.firstOrNull { walk.parseCommit(it).parentCount != 1 }?.let { throw GitException.CannotRevert(it.name) }
+					}
+				}
 				apply(kind, commits, start = resolveCommit(Constants.HEAD))
 			}
 		}
@@ -784,10 +789,11 @@ class GitIntegration internal constructor(
 		return resultOf(result)
 	}
 
-	/** Leaves out the commit at which a rebase stopped. */
-	suspend fun skip(): GitResult =
+	/** Leaves out the commit at which a rebase stopped. If [stop] is given, only if it still is at that one. See [GitStatus.stop]. */
+	suspend fun skip(stop: String? = null): GitResult =
 		io {
 			stashes.alone {
+				if (stop != null && stop != rebaseStop()) throw GitException.RebaseMoved()
 				checkSignature()
 				stashes.restorePending(continueRebase(RebaseCommand.Operation.SKIP))
 			}

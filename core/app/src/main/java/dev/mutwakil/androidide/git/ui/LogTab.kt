@@ -521,7 +521,7 @@ private class LogActions(
 			)
 			add(MenuItem.Separator)
 			add(MenuItem.Action(string(R.string.git_reset_branch_here), GitIcons.Revert, isIdle) { viewModel.open(GitDialog.Reset(commit, state.branch, state.head)) })
-			add(MenuItem.Action(string(R.string.git_revert_commit), enabled = isIdle) { viewModel.revert(listOf(commit)) })
+			add(MenuItem.Action(string(R.string.git_revert_commit), enabled = isIdle && commit.parentHashes.size == 1) { viewModel.revert(listOf(commit)) })
 			add(MenuItem.Action(string(R.string.git_undo_commit_dots), enabled = isIdle && isHead) { viewModel.undoCommit(commit) })
 			add(MenuItem.Separator)
 			add(MenuItem.Action(string(R.string.git_edit_commit_message_dots), GitIcons.Edit, isIdle) { viewModel.open(GitDialog.Reword(commit, state.shown)) })
@@ -566,7 +566,7 @@ private class LogActions(
 			add(MenuItem.Separator)
 			add(MenuItem.Action(string(R.string.git_cherry_pick), enabled = isIdle) { viewModel.cherryPick(commits) })
 			// The newest is reverted first
-			add(MenuItem.Action(string(R.string.git_revert_commit), enabled = isIdle) { viewModel.revert(commits.reversed()) })
+			add(MenuItem.Action(string(R.string.git_revert_commit), enabled = isIdle && commits.all { it.parentHashes.size == 1 }) { viewModel.revert(commits.reversed()) })
 			add(MenuItem.Action(string(R.string.git_squash_dots), enabled = isIdle) { viewModel.openSquash() })
 			add(MenuItem.Action(string(R.string.git_drop_commit), GitIcons.Delete, isIdle) { viewModel.dropCommits(commits) })
 			add(MenuItem.Separator)

@@ -1,5 +1,8 @@
 package dev.mutwakil.androidide.git
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.mutwakil.androidide.git.core.ConflictFile
 import dev.mutwakil.androidide.git.core.GitCredentials
 import dev.mutwakil.androidide.git.core.GitWorkTree.ConflictSide
@@ -59,7 +62,12 @@ data class GitUiState(
 	 * the other branch, and if they come out of a stash, which is what conflicts without an operation are from.
 	 */
 	val yours: ConflictSide
-		get() = if (status.state == GitOperationState.REBASING || status.state == GitOperationState.NONE) ConflictSide.THEIRS else ConflictSide.OURS
+		get() =
+			when (status.state) {
+				GitOperationState.REBASING -> ConflictSide.THEIRS
+				GitOperationState.NONE -> if (status.isOfSquash) ConflictSide.OURS else ConflictSide.THEIRS
+				else -> ConflictSide.OURS
+			}
 
 	/** The paths that the next commit has in any case. Git commits what is staged of a merge, a pick or a revert only whole. */
 	val required: Set<String>
@@ -325,7 +333,10 @@ sealed interface GitDialog {
 		val to: GitVersion,
 	) : GitDialog
 
-	data object ApplyPatch : GitDialog
+	class ApplyPatch : GitDialog {
+		/** Here and not in the state that Android saves, as a patch can be larger than that may be. */
+		var text by mutableStateOf("")
+	}
 }
 
 /** Something to tell the user once. */

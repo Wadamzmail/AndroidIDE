@@ -105,7 +105,7 @@ fun GitToolWindow(
 				}
 				TaskBar(task, viewModel::cancelTask)
 				state.error?.let { ErrorBar(it) }
-				OperationBanner(viewModel, state)
+				OperationBanner(viewModel, state, isIdle = task == null)
 				val content = Modifier.weight(1f).fillMaxWidth()
 				when (tab) {
 					GitTab.COMMIT -> CommitTab(viewModel, state, host, content)
@@ -201,7 +201,7 @@ private fun RowScope.MainActions(
 			action(R.string.git_create_patch_from_changes, GitIcons.Patch, state.head != null && !state.status.isClean) {
 				viewModel.createPatch(context.getString(R.string.git_local_changes_file), GitVersion.Commit("HEAD"), GitVersion.WorkTree)
 			}
-			action(R.string.git_apply_patch_dots) { viewModel.open(GitDialog.ApplyPatch) }
+			action(R.string.git_apply_patch_dots) { viewModel.open(GitDialog.ApplyPatch()) }
 			add(MenuItem.Separator)
 			action(R.string.git_manage_remotes) { viewModel.open(GitDialog.Remotes) }
 			action(R.string.git_credentials_clear) { host.clearCredentials() }
@@ -215,7 +215,7 @@ private fun diffOf(
 	state: GitUiState,
 ): DiffRequest {
 	val change = state.status.run { changes + untracked + conflicted }.firstOrNull { it.path == path } ?: FileChange(path, ChangeType.MODIFIED)
-	val head = if (state.head == null) GitVersion.Empty else GitVersion.Commit("HEAD")
+	val head = state.head?.let(GitVersion::Commit) ?: GitVersion.Empty
 	return DiffRequest(path, listOf(change), 0, head, GitVersion.WorkTree)
 }
 
@@ -252,6 +252,7 @@ private fun ErrorBar(error: String) {
 private fun OperationBanner(
 	viewModel: GitViewModel,
 	state: GitUiState,
+	isIdle: Boolean,
 ) {
 	val operation = state.status.state
 	if (operation == GitOperationState.NONE) return
@@ -277,10 +278,10 @@ private fun OperationBanner(
 			if (hasConflicts) {
 				Link(stringResource(R.string.git_resolve)) { viewModel.open(GitDialog.Conflicts) }
 			} else {
-				Link(stringResource(R.string.git_continue)) { viewModel.continueOperation() }
+				Link(stringResource(R.string.git_continue), enabled = isIdle) { viewModel.continueOperation() }
 			}
-			if (operation == GitOperationState.REBASING) Link(stringResource(R.string.git_skip)) { viewModel.skipCommit() }
-			Link(stringResource(R.string.git_abort)) { viewModel.abortOperation() }
+			if (operation == GitOperationState.REBASING) Link(stringResource(R.string.git_skip), enabled = isIdle) { viewModel.skipCommit() }
+			Link(stringResource(R.string.git_abort), enabled = isIdle) { viewModel.abortOperation() }
 		}
 	}
 }

@@ -66,8 +66,16 @@ sealed class GitException(
 		val hash: String,
 	) : GitException("Cannot edit the history from $hash")
 
+	/** A merge has no single parent whose state could come back, and the first commit has none. */
+	class CannotRevert(
+		val hash: String,
+	) : GitException("Cannot revert $hash")
+
 	/** The branch got or lost commits after the steps of a rebase were read, and it would lose them now. */
 	class HistoryMoved : GitException("The branch has changed")
+
+	/** A rebase has stopped at another commit than the one that was to be left out, or has ended. */
+	class RebaseMoved : GitException("The rebase is at another commit")
 
 	/** The file has other contents than those that its new text was made from. */
 	class FileChanged(

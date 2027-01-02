@@ -84,6 +84,8 @@
 	<string name="git_email">Email</string>
 	<string name="git_error_cannot_delete">Cannot delete %1$s</string>
 	<string name="git_error_cannot_edit_history">The history cannot be edited from %1$s. Its commits must be on the current branch, with no merge commit among them, and not the first commit.</string>
+	<string name="git_error_cannot_revert">%1$s cannot be reverted, as it is a merge or the first commit. Nothing was reverted.</string>
+	<string name="git_error_rebase_moved">The rebase is at another commit now. Look at its conflicts first.</string>
 	<string name="git_error_detached_head">No branch is checked out</string>
 	<string name="git_error_file_too_large">%1$s is too large to be shown</string>
 	<string name="git_error_files_not_saved">Some open files could not be saved, so nothing was done.</string>

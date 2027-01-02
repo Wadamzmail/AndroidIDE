@@ -80,6 +80,8 @@
 	<string name="git_email">البريد الإلكتروني</string>
 	<string name="git_error_cannot_delete">تعذّر حذف %1$s</string>
 	<string name="git_error_cannot_edit_history">لا يمكن تعديل التاريخ ابتداءً من %1$s. يجب أن تكون الإيداعات في الفرع الحالي، بلا إيداع دمج بينها، وألا يكون الأول.</string>
+	<string name="git_error_cannot_revert">لا يمكن التراجع عن %1$s لأنه دمج أو أول commit. لم يتم التراجع عن شيء.</string>
+	<string name="git_error_rebase_moved">وصل الـ rebase إلى commit آخر. راجع تعارضاته أولاً.</string>
 	<string name="git_error_detached_head">لا يوجد فرع محدد حاليًا</string>
 	<string name="git_error_file_too_large">حجم %1$s أكبر من أن يُعرض</string>
 	<string name="git_error_files_not_saved">تعذّر حفظ بعض الملفات المفتوحة، لذلك لم يُنفذ شيء.</string>

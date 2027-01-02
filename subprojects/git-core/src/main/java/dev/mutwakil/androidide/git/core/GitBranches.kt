@@ -203,6 +203,12 @@ class GitBranches internal constructor(
 			writtenMeanwhile = changedFromHead(paths)
 			action()
 		} catch (e: Throwable) {
+			// The files are as they were, or as others wrote them meanwhile
+			if (!isDiscarding) {
+				deleteTree(backup)
+				throw e
+			}
+
 			fun attempt(action: () -> Unit) = runCatching(action).onFailure(e::addSuppressed).isSuccess
 
 			// Takes away what the discarding left there, and returns whether nothing is there then
@@ -228,7 +234,7 @@ class GitBranches internal constructor(
 					!Files.exists(copy.toPath(), LinkOption.NOFOLLOW_LINKS) || (clear(path) && attempt { putNew(copy, fileAt(path)) })
 				}
 			val isDeleted = missing.map { path -> clear(path).also { if (it) deleteEmptyParents(fileAt(path)) } }
-			val isIndexRestored = index == null || !isDiscarding || attempt { restoreInIndex(paths, DirCache.read(File(backup, "index"), repository.fs)) }
+			val isIndexRestored = index == null || attempt { restoreInIndex(paths, DirCache.read(File(backup, "index"), repository.fs)) }
 			if (false in isRestored || false in isDeleted || !isIndexRestored) throw GitException.NotRestored(backup, e)
 			deleteTree(backup)
 			throw e

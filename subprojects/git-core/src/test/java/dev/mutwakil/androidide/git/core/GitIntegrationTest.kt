@@ -151,6 +151,71 @@ class GitIntegrationTest {
 		}
 
 	@Test
+	fun `only the commit that was shown is left out`() =
+		runTest {
+			git.commit("base", "a" to "0\n", "b" to "0\n")
+			git.repo.branches.create("feature")
+			git.commit("one", "a" to "1\n")
+			git.commit("two", "b" to "1\n")
+			git.commit("three", "a" to "11\n")
+			git.repo.branches.checkout("main")
+			git.commit("main", "a" to "222\n", "b" to "222\n")
+			git.repo.branches.checkout("feature")
+			assertThat(integration.rebase("main")).isInstanceOf(GitResult.Conflicts::class.java)
+			val first = git.repo.getStatus().stop
+
+			assertThat(integration.skip(first)).isEqualTo(GitResult.Conflicts(listOf("b")))
+			val second = git.repo.getStatus().stop
+			assertThat(runCatching { integration.skip(first) }.exceptionOrNull()).isInstanceOf(GitException.RebaseMoved::class.java)
+			assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("b")
+
+			assertThat(integration.skip(second)).isEqualTo(GitResult.Conflicts(listOf("a")))
+			assertThat(integration.skip(git.repo.getStatus().stop)).isEqualTo(GitResult.Done)
+			assertThat(git.repo.getStatus().stop).isNull()
+		}
+
+	@Test
+	fun `nothing is reverted if one of the commits cannot be`() =
+		runTest {
+			val root = git.commit("first", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "b" to "1\n")
+			git.repo.branches.checkout("main")
+			git.merge("feature")
+			val last = git.commit("last", "c" to "1\n")
+			for (other in listOf(root.hash, "HEAD~1")) {
+				val failure = runCatching { integration.revert(listOf(last.hash, other)) }.exceptionOrNull()
+				assertThat(failure).isInstanceOf(GitException.CannotRevert::class.java)
+				assertThat(git.repo.history.commit("HEAD").hash).isEqualTo(last.hash)
+			}
+		}
+
+	@Test
+	fun `conflicts of a squashed merge that git began are told from those of a stash`() =
+		runTest {
+			git.commit("first", "a" to "1\n", "gone" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to "22\n", "gone" to null)
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a" to "333\n", "gone" to "333\n")
+			runCatching { git.run("merge", "--squash", "feature") }
+			val status = git.repo.getStatus()
+			assertThat(status.conflicted.map { it.path }).containsExactly("a", "gone")
+			assertThat(status.isOfSquash).isTrue()
+
+			val message = git.file(".git/SQUASH_MSG").readText()
+			git.run("reset", "--hard")
+			git.write("a", "4444\n")
+			git.run("stash")
+			git.commit("more", "a" to "55555\n")
+			runCatching { git.run("stash", "pop") }
+			// As another git can leave it
+			git.write(".git/SQUASH_MSG", message)
+			assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("a")
+			assertThat(git.repo.getStatus().isOfSquash).isFalse()
+		}
+
+	@Test
 	fun `an interactive rebase never loses a commit made after its steps were read`() =
 		runTest {
 			git.commit("one", "a" to "1")

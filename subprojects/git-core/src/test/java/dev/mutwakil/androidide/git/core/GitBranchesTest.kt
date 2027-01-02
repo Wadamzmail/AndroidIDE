@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitResult
+import java.nio.file.attribute.BasicFileAttributes
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.eclipse.jgit.lib.Repository
@@ -72,20 +73,36 @@ class GitBranchesTest {
 			git.repo.branches.create("file")
 			git.repo.branches.checkout("main")
 			git.commit("second", "dir" to null)
-			git.commit("third", "dir/a" to "1", "dir/b/c" to "1", "dir/clean" to "1", ".gitignore" to "*.log")
+			git.commit("third", "dir/a" to "1", "dir/b/c" to "1", "dir/clean" to "1", "dir/script" to "1", ".gitignore" to "*.log")
 			git.write("dir/a", "mine")
 			git.write("dir/new", "mine")
 			git.write("dir/b/x.log", "mine")
-			val before = listOf("dir/a", "dir/b/x.log", "dir/new")
+			git.file("dir/script").setExecutable(true)
+			val before = listOf("dir/a", "dir/b/x.log", "dir/new", "dir/script")
 
 			for (mode in listOf(CheckoutMode.SAFE, CheckoutMode.FORCE)) {
 				val result = git.repo.branches.checkout("file", mode, listOf("dir/a"))
 				assertThat((result as GitResult.LocalChanges).paths).containsExactlyElementsIn(before)
-				for (path in before) assertThat(git.file(path).readText()).isEqualTo("mine")
+				for (path in before - "dir/script") assertThat(git.file(path).readText()).isEqualTo("mine")
 			}
 			assertThat(git.repo.branches.checkout("file", CheckoutMode.FORCE, before)).isEqualTo(GitResult.Done)
 			assertThat(git.file("dir").readText()).isEqualTo("file")
 			assertThat(git.repo.getStatus().isClean).isTrue()
+		}
+
+	@Test
+	fun `no file is touched if they cannot all be kept first`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			git.write("a", "mine")
+			val before = Files.readAttributes(git.file("a").toPath(), BasicFileAttributes::class.java).fileKey()
+
+			// The second copy finds the first
+			assertThrows(FileAlreadyExistsException::class.java) { git.repo.branches.withoutChangesOf(listOf("a", "a")) { error("not reached") } }
+
+			assertThat(git.file("a").readText()).isEqualTo("mine")
+			assertThat(Files.readAttributes(git.file("a").toPath(), BasicFileAttributes::class.java).fileKey()).isEqualTo(before)
+			assertThat(git.file(".git").list()!!.filter { it.startsWith("checkout-backup") }).isEmpty()
 		}
 
 	@Test

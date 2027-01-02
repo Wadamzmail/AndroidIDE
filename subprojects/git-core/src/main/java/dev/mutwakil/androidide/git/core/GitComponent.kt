@@ -348,6 +348,14 @@ abstract class GitComponent internal constructor(
 		squashing.clear()
 	}
 
+	/** Changes with each commit that a rebase takes, also if it stops at two of them one after the other. */
+	protected fun rebaseStop(): String? {
+		// Those of the steps that are done, and the number of the next patch
+		val files = listOf("rebase-merge/done", "rebase-apply/next").map { File(repository.directory, it) }
+		val done = files.firstOrNull { it.isFile }?.readBytes() ?: return null
+		return "${done.size} ${done.contentHashCode()} ${repository.resolve(Constants.HEAD)?.name}"
+	}
+
 	protected fun operationState(): GitOperationState =
 		when (repository.repositoryState) {
 			RepositoryState.MERGING, RepositoryState.MERGING_RESOLVED -> GitOperationState.MERGING

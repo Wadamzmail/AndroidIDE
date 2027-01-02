@@ -29,12 +29,33 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
+import org.eclipse.jgit.treewalk.TreeWalk
 
 /** The files on disk: committing them, taking changes back, and conflicts in them. */
 class GitWorkTree internal constructor(
 	repository: Repository,
 ) : GitComponent(repository) {
 	suspend fun state(): GitOperationState = io { operationState() }
+
+	internal suspend fun stop(): String? = io { rebaseStop() }
+
+	/**
+	 * Whether the conflicts are those of `git merge --squash`. Git only leaves its message, which can also be there from
+	 * an earlier one, so their other side has to be that of the commit in it.
+	 */
+	internal suspend fun hasConflictsOfSquash(): Boolean =
+		io {
+			val squashed = repository.readSquashCommitMsg()?.let(SQUASHED_COMMIT::find)?.let { ObjectId.fromString(it.groupValues[1]) }
+			if (squashed == null || !repository.objectDatabase.has(squashed)) return@io false
+			val tree = RevWalk(repository).use { it.parseCommit(squashed).tree }
+			val index = repository.readDirCache()
+			val theirs =
+				(0 until index.entryCount)
+					.map(index::getEntry)
+					.filter { it.stage == DirCacheEntry.STAGE_3 }
+					.associate { it.pathString to it.objectId }
+			conflictingPaths().all { path -> theirs[path] == TreeWalk.forPath(repository, path, tree)?.use { it.getObjectId(0) } }
+		}
 
 	/**
 	 * Commits the files of the request as they are on disk, and no others, even if those are staged. A merge, a
@@ -430,6 +451,9 @@ class GitWorkTree internal constructor(
 	private companion object {
 		/** Git keeps a space at the end of a pattern only after a backslash. */
 		val TRAILING_SPACES = Regex("""(?<!\\)\s+$""")
+
+		/** The first of those in the message of a squashed merge, which is the one that was merged. */
+		val SQUASHED_COMMIT = Regex("""^commit ([0-9a-f]{40})""", RegexOption.MULTILINE)
 	}
 }
 

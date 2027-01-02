@@ -20,6 +20,7 @@ import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitOperationState
+import dev.mutwakil.androidide.git.core.models.GitStatus
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.LogQuery
 import dev.mutwakil.androidide.git.core.models.PullRequest
@@ -926,6 +927,25 @@ class GitViewModelTest {
 		val text = viewModel.describe(error).get(RuntimeEnvironment.getApplication())
 		assertThat(text).contains(backup.path)
 		assertThat(text).contains("The disk is full")
+	}
+
+	@Test
+	fun `the watermark follows the config when the window is refreshed`() {
+		commit("first", "a" to "1")
+		runBlocking { viewModel.query { setCommitWatermarkEnabled(false) }.getOrThrow() }
+		viewModel.refresh()
+		waitUntil { !viewModel.watermark.value }
+		viewModel.setWatermark(true)
+		viewModel.refresh()
+		waitUntil { runBlocking { viewModel.query { isCommitWatermarkEnabled() }.getOrThrow() } }
+		assertThat(viewModel.watermark.value).isTrue()
+	}
+
+	@Test
+	fun `the branch is yours in a squashed merge that another git began`() {
+		val status = GitStatus.EMPTY.copy(hasConflicts = true)
+		assertThat(GitUiState(status = status).yours).isEqualTo(ConflictSide.THEIRS)
+		assertThat(GitUiState(status = status.copy(isOfSquash = true)).yours).isEqualTo(ConflictSide.OURS)
 	}
 
 	@Test

@@ -190,7 +190,7 @@ private class ChangeActions(
 	private val state: GitUiState,
 ) {
 	private val head: GitVersion
-		get() = if (state.head == null) GitVersion.Empty else GitVersion.Commit("HEAD")
+		get() = state.head?.let(GitVersion::Commit) ?: GitVersion.Empty
 
 	/** The files of the selected row, or the checked ones if there is none. */
 	fun rollbackTargets(

@@ -73,7 +73,9 @@ class GitHistory internal constructor(
 			// Only its reflog tells of the stashes before the last one
 			val stashes = File(repository.directory, "${Constants.LOGS}/${Constants.R_STASH}")
 			val stashesHash = if (stashes.exists()) stashes.readBytes().contentHashCode() else 0
-			"$refs\n$stashesHash\n${head?.target?.name} ${head?.objectId?.name}\n${config.lastModified()} ${config.length()}"
+			// The last branches are in it, also if another git went to one and back
+			val log = File(repository.directory, "${Constants.LOGS}/${Constants.HEAD}")
+			"$refs\n$stashesHash\n${log.lastModified()} ${log.length()}\n${head?.target?.name} ${head?.objectId?.name}\n${config.lastModified()} ${config.length()}"
 		}
 
 	/** Opens the log. The caller closes it. */

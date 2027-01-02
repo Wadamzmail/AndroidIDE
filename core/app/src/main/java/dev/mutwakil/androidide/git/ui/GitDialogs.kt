@@ -144,7 +144,7 @@ fun GitDialogContent(
 
 		is GitDialog.Compare -> CompareScreen(dialog, viewModel, close)
 
-		GitDialog.ApplyPatch -> ApplyPatchDialog(viewModel, close)
+		is GitDialog.ApplyPatch -> ApplyPatchDialog(dialog, viewModel, close)
 	}
 }
 
@@ -660,10 +660,11 @@ private fun RemoteHasMoreDialog(
 
 @Composable
 private fun ApplyPatchDialog(
+	dialog: GitDialog.ApplyPatch,
 	viewModel: GitViewModel,
 	onDismiss: () -> Unit,
 ) {
-	var patch by remember { mutableStateOf("") }
+	val patch = dialog.text
 	GitDialogFrame(
 		title = stringResource(R.string.git_apply_patch),
 		onDismiss = onDismiss,
@@ -677,7 +678,7 @@ private fun ApplyPatchDialog(
 	) {
 		TextInput(
 			patch,
-			{ patch = it },
+			{ dialog.text = it },
 			Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 320.dp),
 			stringResource(R.string.git_paste_patch),
 			singleLine = false,

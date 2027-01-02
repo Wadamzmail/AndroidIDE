@@ -114,6 +114,9 @@ class GitViewModel(
 	/** The number of the last choice for the watermark, as two of them can be the same while others were between them. */
 	private var watermarkChoice = 0
 
+	/** The choice that was written last, or could not be. */
+	private var watermarkDone = 0
+
 	/** Whether commits of this project mention the IDE, as long as the preferences allow it. */
 	val watermark: StateFlow<Boolean> = _watermark.asStateFlow()
 
@@ -293,6 +296,8 @@ class GitViewModel(
 			_state.update { it.copy(availability = Availability.READY, status = status, branch = branch, head = head, error = null) }
 			// The next commit ends the operation, and it cannot be taken back in the window while it goes on
 			if (status.state != GitOperationState.NONE && _draft.value.amend) setAmend(false)
+
+			refreshWatermark(repo)
 
 			val newFingerprint = repo.history.fingerprint()
 			if (newFingerprint == fingerprint) return
@@ -522,6 +527,8 @@ class GitViewModel(
 			is GitException.NothingToCommit -> UiText(R.string.git_error_nothing_to_commit)
 			is GitException.UnresolvedConflicts -> UiText(R.string.git_error_unresolved_conflicts, error.paths.joinToString("\n"))
 			is GitException.CannotEditHistory -> UiText(R.string.git_error_cannot_edit_history, error.hash.take(8))
+			is GitException.CannotRevert -> UiText(R.string.git_error_cannot_revert, error.hash.take(8))
+			is GitException.RebaseMoved -> UiText(R.string.git_error_rebase_moved)
 			is GitException.HeadChanged -> UiText(R.string.git_error_reset_outdated)
 			is FilesNotSaved -> UiText(R.string.git_error_files_not_saved)
 			is GitException.FileChanged -> UiText(R.string.git_error_file_changed, error.path)
@@ -863,6 +870,14 @@ class GitViewModel(
 		}
 	}
 
+	/** Reads the setting again, as git can change it too, but never over a choice that is not written yet. */
+	private suspend fun refreshWatermark(repo: GitRepository) {
+		val choice = watermarkChoice
+		if (watermarkDone != choice) return
+		val saved = repo.isCommitWatermarkEnabled()
+		if (watermarkChoice == choice) _watermark.value = saved
+	}
+
 	fun setWatermark(enabled: Boolean) {
 		val repo = repository ?: return
 		_watermark.value = enabled
@@ -881,6 +896,8 @@ class GitViewModel(
 					if (!repo.isOpen()) return@launch
 					if (choice == watermarkChoice) _watermark.value = saved
 					tell(R.string.git_watermark_save_failed)
+				} finally {
+					watermarkDone = choice
 				}
 			}
 		}
@@ -1048,8 +1065,10 @@ class GitViewModel(
 
 	fun skipCommit() {
 		val title = UiText(R.string.git_skip)
+		// The user saw the conflicts of this one only
+		val stop = _state.value.status.stop
 		run(title, "git rebase --skip", changesFiles = true) {
-			report(title, integration.skip(), UiText(R.string.git_operation_finished))
+			report(title, integration.skip(stop), UiText(R.string.git_operation_finished))
 		}
 	}
 

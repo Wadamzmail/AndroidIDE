@@ -28,6 +28,17 @@ class GitHistoryTest {
 	private suspend fun log(query: LogQuery = LogQuery()): List<LogEntry> = git.repo.history.openLog(query).use { it.next(100) }
 
 	@Test
+	fun `another git that went to a branch and back is noticed`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			git.repo.branches.create("other", checkout = false)
+			val before = git.repo.history.fingerprint()
+			git.run("checkout", "-q", "other")
+			git.run("checkout", "-q", "main")
+			assertThat(git.repo.history.fingerprint()).isNotEqualTo(before)
+		}
+
+	@Test
 	fun `a repository without commits has an empty log`() =
 		runTest {
 			git.repo.history.openLog(LogQuery()).use { log ->
