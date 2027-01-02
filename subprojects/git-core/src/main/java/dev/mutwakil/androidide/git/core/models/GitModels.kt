@@ -154,6 +154,11 @@ data class CommitRequest(
 	val author: GitAuthor? = null,
 	/** Commits without a signature even if the git config asks for one. */
 	val allowUnsigned: Boolean = false,
+	/**
+	 * If it is given, nothing is committed unless this branch is still checked out. Its last commit must be the same
+	 * too if that is amended, or if there is no branch.
+	 */
+	val expected: GitHead? = null,
 )
 
 data class MergeOptions(

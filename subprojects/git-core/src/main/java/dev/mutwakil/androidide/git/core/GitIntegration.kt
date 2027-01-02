@@ -195,6 +195,9 @@ class GitIntegration internal constructor(
 			}
 		}
 
+	/** What a rebase would change: the full name of the current branch, or the last commit if there is none. */
+	suspend fun target(): String = io { repository.fullBranch }
+
 	/** The commits from [hash] to the last one as steps of an interactive rebase, the oldest first. */
 	suspend fun rebaseSteps(hash: String): List<RebaseStep> =
 		io {
@@ -219,12 +222,20 @@ class GitIntegration internal constructor(
 
 	/**
 	 * Rewrites the commits of [steps], in their order. They must be all the commits from one of them to the
-	 * last one of the current branch, as [rebaseSteps] gives them.
+	 * last one of the current branch, as [rebaseSteps] gives them. If [target] is given, it is refused if that is
+	 * not what would be changed, as another branch can have the same commits.
 	 */
-	suspend fun rebaseInteractively(steps: List<RebaseStep>): GitResult =
+	suspend fun rebaseInteractively(
+		steps: List<RebaseStep>,
+		target: String? = null,
+	): GitResult =
 		io {
+			fun checkTarget() {
+				if (target != null && target != repository.fullBranch) throw GitException.HistoryMoved()
+			}
 			require(steps.isNotEmpty())
 			checkCanBegin()
+			checkTarget()
 			val oldest = oldestOf(steps)
 			val hashes = steps.mapTo(HashSet()) { it.commit.hash }
 			val commits = commitsSinceParentOf(oldest.hash)
@@ -232,11 +243,17 @@ class GitIntegration internal constructor(
 			val base = resolveCommit(oldest.parentHashes.single())
 			require(steps.firstOrNull { it.action != RebaseAction.DROP }?.action !in SQUASHING) { "The first commit has none before it to go into" }
 			val kept = withoutEmptyPicks(steps.filter { it.action != RebaseAction.DROP }, base)
-			if (kept.isEmpty()) return@io stashes.around { dropAll(ObjectId.fromString(commits.last().hash), base) }
+			if (kept.isEmpty()) {
+				return@io stashes.around {
+					checkTarget()
+					dropAll(ObjectId.fromString(commits.last().hash), base)
+				}
+			}
 
 			val handler = StepsHandler(kept, hashes)
 			val result =
 				stashes.around {
+					checkTarget()
 					resultOf(
 						git
 							.rebase()
@@ -638,8 +655,6 @@ class GitIntegration internal constructor(
 			}
 		}
 	}
-
-	private fun head() = GitHead(repository.fullBranch?.takeIf { it.startsWith(Constants.R_HEADS) }, repository.resolve(Constants.HEAD)?.name)
 
 	/**
 	 * As JGit does it, but that moves the branch before it finds that the index is locked. Git itself can check

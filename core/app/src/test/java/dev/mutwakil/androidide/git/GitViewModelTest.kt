@@ -21,6 +21,7 @@ import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.LogQuery
 import dev.mutwakil.androidide.git.core.models.PullRequest
 import dev.mutwakil.androidide.git.core.models.PushRequest
+import dev.mutwakil.androidide.git.core.models.RebaseAction
 import dev.mutwakil.androidide.git.core.models.ResetMode
 import dev.mutwakil.androidide.resources.R
 import io.mockk.coEvery
@@ -332,6 +333,88 @@ class GitViewModelTest {
 		dialog<GitDialog.Confirm>().decline!!.invoke()
 		waitUntil { runBlocking { viewModel.query { stashes.unrestored() }.getOrThrow() } == null }
 		waitUntil { viewModel.state.value.stashes.size == 1 }
+	}
+
+	@Test
+	fun `a project below the root of its repository is opened with the whole repository`() {
+		commit("first", "a" to "1", "app/b" to "1")
+		closeEditor()
+		project = File(dir, "app")
+		viewModel = newViewModel()
+		waitUntil { viewModel.state.value.availability == Availability.READY }
+
+		assertThat(viewModel.state.value.status.isClean).isTrue()
+		assertThat(viewModel.fileOf("app/b")!!.canonicalFile).isEqualTo(File(dir, "app/b").canonicalFile)
+		assertThat(viewModel.pathOf(File(dir.canonicalFile, "a"))).isEqualTo("a")
+	}
+
+	@Test
+	fun `a commit is only made on what was shown`() {
+		commit("first", "a" to "1")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.branches.size == 2 }
+		fun subjects(ref: String) = runBlocking { viewModel.query { history.openLog(LogQuery(refs = listOf(ref))).use { log -> log.next(9).map { it.commit.subject } } }.getOrThrow() }
+
+		fun isRefused() = assertThat(dialog<GitDialog.Failure>().message).isEqualTo(UiText(R.string.git_error_head_moved))
+		write("a", "22")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("mine")
+		for (amend in listOf(false, true)) {
+			viewModel.setAmend(amend)
+			viewModel.checkout("other")
+			viewModel.commit(push = false, watermarkText = null)
+			isRefused()
+			assertThat(subjects("refs/heads/other")).containsExactly("first")
+			waitUntil { viewModel.state.value.headLabel == "other" }
+			viewModel.checkout("main")
+			waitUntil { viewModel.state.value.headLabel == "main" }
+		}
+
+		// The commit to amend is not the last one any more, on the same branch
+		viewModel.setAmend(false)
+		viewModel.commit(push = false, watermarkText = null)
+		viewModel.setAmend(true)
+		viewModel.commit(push = false, watermarkText = null)
+		isRefused()
+		assertThat(subjects("refs/heads/main")).containsExactly("mine", "first").inOrder()
+	}
+
+	@Test
+	fun `history is only edited on the branch that its dialog was opened on`() {
+		commit("first", "a" to "1")
+		commit("second", "a" to "22")
+		commit("third", "a" to "333")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.branches.size == 2 }
+		fun tip(ref: String) = runBlocking { viewModel.query { history.commit(ref) }.getOrThrow() }
+		val (second, third) = tip("HEAD~1") to tip("HEAD")
+		val shown = viewModel.state.value.shown
+
+		viewModel.openRebaseEditor(second)
+		val editor = dialog<GitDialog.RebaseEditor>()
+		viewModel.dropCommits(listOf(third))
+		val drop = dialog<GitDialog.Confirm>()
+		// It has the same commits
+		viewModel.checkout("other")
+		waitUntil { viewModel.state.value.headLabel == "other" }
+
+		val edits =
+			listOf(
+				{ viewModel.rebaseInteractively(editor, editor.steps.dropLast(1) + editor.steps.last().copy(action = RebaseAction.DROP)) },
+				{ drop.action() },
+				{ viewModel.reword(GitDialog.Reword(third, shown), "changed") },
+				{ viewModel.squash(GitDialog.Squash(listOf(second, third), shown), "changed") },
+			)
+		for (edit in edits) {
+			edit()
+			dialog<GitDialog.Failure>()
+			assertThat(tip("refs/heads/other").hash).isEqualTo(third.hash)
+		}
+		viewModel.reword(GitDialog.Reword(third, viewModel.state.value.shown), "changed")
+		waitUntil { tip("refs/heads/other").subject == "changed" }
+		assertThat(tip("refs/heads/main").hash).isEqualTo(third.hash)
 	}
 
 	@Test

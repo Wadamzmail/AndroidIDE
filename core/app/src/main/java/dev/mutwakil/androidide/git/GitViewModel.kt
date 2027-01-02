@@ -576,18 +576,19 @@ class GitViewModel(
 	}
 
 	/**
-	 * For an operation that changes the branch that is checked out. To be called when the user asks for it. What it
-	 * returns runs [block] only if that is still checked out, as an operation that was launched before, or while the
-	 * user signed in, can have changed it.
+	 * For an operation that changes the branch that is checked out. What it returns runs [block] only if [shown] is
+	 * still checked out, as an operation that was launched before, or while the user signed in, can have changed that.
+	 * It is what the user saw when asking for it, or when a dialog for it was opened.
 	 */
 	private fun <T> onShownBranch(
 		title: UiText,
+		shown: GitHead = _state.value.shown,
 		block: suspend GitRepository.(T, (GitProgress) -> Unit) -> Unit,
 	): suspend GitRepository.(T, (GitProgress) -> Unit) -> Unit {
-		val (branch, head) = _state.value.run { branch to head }
+		val (branch, head) = shown
 		return { argument, onProgress ->
 			// Without a branch, only the commit tells where it is
-			val isSame = branches.current()?.fullName == branch?.fullName && (branch != null || head == null || history.commit("HEAD").hash == head)
+			val isSame = branches.current()?.fullName == branch && (branch != null || head == null || history.commit("HEAD").hash == head)
 			if (isSame) block(argument, onProgress) else open(GitDialog.Failure(title, UiText(R.string.git_error_head_moved)))
 		}
 	}
@@ -596,9 +597,10 @@ class GitViewModel(
 	private fun runOnBranch(
 		title: UiText,
 		command: String,
+		shown: GitHead = _state.value.shown,
 		block: suspend GitRepository.() -> Unit,
 	) {
-		val guarded = onShownBranch<Unit>(title) { _, _ -> block() }
+		val guarded = onShownBranch<Unit>(title, shown) { _, _ -> block() }
 		run(title, command, changesFiles = true) { onProgress -> guarded(Unit, onProgress) }
 	}
 
@@ -769,10 +771,11 @@ class GitViewModel(
 			repository?.run { show(GitDialog.Identity { if (isOpen()) commit(push, watermarkText) }) }
 			return
 		}
-		val (status, required) = _state.value.run { status to required }
+		val (status, required, shown) = _state.value.run { Triple(status, required, shown) }
 		val files = (status.changes + status.untracked).filter { it.path in draft.checked || it.path in required }
 		val message = withWatermark(draft.message, watermarkText.takeIf { _watermark.value })
-		run(UiText(R.string.git_task_commit), "git commit" + if (draft.amend) " --amend" else "", changesFiles = true) {
+		val title = UiText(R.string.git_task_commit)
+		run(title, "git commit" + if (draft.amend) " --amend" else "", changesFiles = true) {
 			val request =
 				CommitRequest(
 					message = message,
@@ -781,8 +784,16 @@ class GitViewModel(
 					signOff = draft.signOff,
 					author = author,
 					allowUnsigned = integration.allowUnsigned,
+					// An operation that was launched before can have checked out something else, or added the commit to amend
+					expected = shown,
 				)
-			val commit = workTree.commit(request)
+			val commit =
+				try {
+					workTree.commit(request)
+				} catch (_: GitException.HeadChanged) {
+					open(GitDialog.Failure(title, UiText(R.string.git_error_head_moved)))
+					return@run
+				}
 			runner.print("[${branches.current()?.name ?: "HEAD"} ${commit.shortHash}] ${commit.subject}")
 			if (isOpen()) _draft.update { it.without(draft) }
 			tell(R.string.git_committed, files.size, commit.subject)
@@ -1026,25 +1037,30 @@ class GitViewModel(
 	fun openRebaseEditor(commit: GitCommit) {
 		val repo = repository ?: return
 		viewModelScope.launch {
-			query { integration.rebaseSteps(commit.hash) }
-				.onSuccess { repo.show(GitDialog.RebaseEditor(it)) }
+			query { GitDialog.RebaseEditor(target = integration.target(), steps = integration.rebaseSteps(commit.hash)) }
+				.onSuccess { repo.show(it) }
 				.onFailure { fail(UiText(R.string.git_interactive_rebase), it) }
 		}
 	}
 
-	fun rebaseInteractively(steps: List<RebaseStep>) {
+	/** Does [steps], which were planned in [editor]. */
+	fun rebaseInteractively(
+		editor: GitDialog.RebaseEditor,
+		steps: List<RebaseStep>,
+	) {
 		val title = UiText(R.string.git_interactive_rebase)
 		run(title, "git rebase -i", changesFiles = true) {
-			report(title, integration.rebaseInteractively(steps), UiText(R.string.git_history_changed))
+			report(title, integration.rebaseInteractively(steps, editor.target), UiText(R.string.git_history_changed))
 		}
 	}
 
 	fun reword(
-		commit: GitCommit,
+		dialog: GitDialog.Reword,
 		message: String,
 	) {
+		val commit = dialog.commit
 		val title = UiText(R.string.git_edit_commit_message)
-		runOnBranch(title, "git rebase -i # reword ${commit.shortHash}") {
+		runOnBranch(title, "git rebase -i # reword ${commit.shortHash}", dialog.shown) {
 			report(title, integration.reword(commit.hash, message, author()), UiText(R.string.git_history_changed))
 		}
 	}
@@ -1055,15 +1071,16 @@ class GitViewModel(
 			_log.value.selected
 				.map { it.commit }
 				.reversed()
-		if (commits.size > 1) open(GitDialog.Squash(commits))
+		if (commits.size > 1) open(GitDialog.Squash(commits, _state.value.shown))
 	}
 
 	fun squash(
-		commits: List<GitCommit>,
+		dialog: GitDialog.Squash,
 		message: String,
 	) {
+		val commits = dialog.commits
 		val title = UiText(R.string.git_squash)
-		runOnBranch(title, "git rebase -i # squash ${commits.joinToString(" ") { it.shortHash }}") {
+		runOnBranch(title, "git rebase -i # squash ${commits.joinToString(" ") { it.shortHash }}", dialog.shown) {
 			report(title, integration.squash(commits.mapTo(LinkedHashSet()) { it.hash }, message), UiText(R.string.git_history_changed))
 		}
 	}
@@ -1083,8 +1100,9 @@ class GitViewModel(
 
 	fun dropCommits(commits: List<GitCommit>) {
 		val title = UiText(R.string.git_drop_commit)
+		val shown = _state.value.shown
 		confirm(title, UiText(R.string.git_drop_commit_message, commits.joinToString("\n") { it.subject }), title) {
-			runOnBranch(title, "git rebase -i # drop ${commits.joinToString(" ") { it.shortHash }}") {
+			runOnBranch(title, "git rebase -i # drop ${commits.joinToString(" ") { it.shortHash }}", shown) {
 				report(title, integration.dropCommits(commits.mapTo(LinkedHashSet()) { it.hash }), UiText(R.string.git_history_changed))
 			}
 		}

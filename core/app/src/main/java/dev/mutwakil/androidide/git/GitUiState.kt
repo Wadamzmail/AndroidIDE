@@ -4,6 +4,7 @@ import dev.mutwakil.androidide.git.core.GitCredentials
 import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitBranch
 import dev.mutwakil.androidide.git.core.models.GitCommit
+import dev.mutwakil.androidide.git.core.models.GitHead
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitRemote
 import dev.mutwakil.androidide.git.core.models.GitStash
@@ -39,6 +40,10 @@ data class GitUiState(
 		FAILED,
 		READY,
 	}
+
+	/** What was checked out when this was read, for what must not be done to anything else. */
+	val shown: GitHead
+		get() = GitHead(branch?.fullName, head)
 
 	/** The paths that the next commit has in any case. Git commits what is staged of a merge, a pick or a revert only whole. */
 	val required: Set<String>
@@ -188,15 +193,20 @@ sealed interface GitDialog {
 
 	data class RebaseEditor(
 		val steps: List<RebaseStep>,
+		/** The branch that the steps are of. */
+		val target: String,
 	) : GitDialog
 
 	data class Reword(
 		val commit: GitCommit,
+		/** What the user saw checked out when it was opened. */
+		val shown: GitHead,
 	) : GitDialog
 
 	data class Squash(
 		/** The oldest first. */
 		val commits: List<GitCommit>,
+		val shown: GitHead,
 	) : GitDialog
 
 	data class Compare(
