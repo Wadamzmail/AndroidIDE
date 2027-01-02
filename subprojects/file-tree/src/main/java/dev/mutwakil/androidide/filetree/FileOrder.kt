@@ -47,15 +47,49 @@ internal class Listing(
 	constructor(directory: File) : this(listOf(directory))
 
 	init {
-		val all = directories.flatMap { it.listFiles().orEmpty().asList() }.filterNot { it.name in HIDDEN }
-		val (first, last) = all.partition { it.isDirectory }
-		this.directories = first.sortedWith(BY_NAME)
-		files = last.sortedWith(BY_NAME)
+		val all = directories.map(DirectoryContents::of)
+		this.directories = merge(all.map { it.directories })
+		files = merge(all.map { it.files })
 	}
 
+	private fun merge(lists: List<List<File>>) = lists.filter { it.isNotEmpty() }.let { it.singleOrNull() ?: it.flatten().sortedWith(BY_NAME) }
+
 	private companion object {
-		/** Android Studio does not show these either. */
-		val HIDDEN = setOf(".git", ".DS_Store")
 		val BY_NAME = compareBy(NameOrder, File::getName)
+	}
+}
+
+/**
+ * What is in a directory, in the order in which it is shown. It is kept until the time of the directory changes, as it
+ * does when something in it is made, deleted or renamed. To read it, the system has to be asked about each of its files.
+ */
+internal class DirectoryContents private constructor(
+	private val modified: Long,
+	val directories: List<File>,
+	val files: List<File>,
+) {
+	companion object {
+		/** Android Studio does not show these either. */
+		private val HIDDEN = setOf(".git", ".DS_Store")
+
+		/** Something can change within the precision of the time, after the directory was read. */
+		private const val PRECISION = 2000L
+		private const val MAX_KEPT = 2000
+
+		private val kept =
+			object : LinkedHashMap<File, DirectoryContents>(16, 0.75f, true) {
+				override fun removeEldestEntry(eldest: Map.Entry<File, DirectoryContents>) = size > MAX_KEPT
+			}
+
+		fun of(directory: File): DirectoryContents {
+			val modified = directory.lastModified()
+			synchronized(kept) { kept[directory] }?.let { if (it.modified == modified) return it }
+			val now = System.currentTimeMillis()
+			val names = directory.list().orEmpty().filterNot { it in HIDDEN }.sortedWith(NameOrder)
+			val (directories, files) = names.map { File(directory, it) }.partition { it.isDirectory }
+			val contents = DirectoryContents(modified, directories, files)
+			synchronized(kept) { if (modified != 0L && now - modified > PRECISION) kept[directory] = contents else kept.remove(directory) }
+			return contents
+		}
 	}
 }

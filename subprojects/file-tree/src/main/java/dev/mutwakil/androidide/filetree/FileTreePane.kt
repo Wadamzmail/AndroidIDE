@@ -18,6 +18,8 @@ class FileTreePane
 		attrs: AttributeSet? = null,
 	) : LinearLayout(context, attrs) {
 		private val binding: FileTreePaneBinding
+		private var isEmpty = false
+		private var isLoading = false
 
 		var onViewChosen: (FileTreeView) -> Unit = {}
 		var onLocate: () -> Unit = {}
@@ -43,8 +45,20 @@ class FileTreePane
 			rows: List<FileTreeRow>?,
 			whenShown: () -> Unit = {},
 		) {
-			binding.progress.isVisible = rows == null
+			isEmpty = rows == null
+			showProgress()
 			list.show(rows.orEmpty(), whenShown)
+		}
+
+		/** Shows what is loading. See [FileTree.loading]. */
+		fun showLoading(ids: Set<String>) {
+			isLoading = FileTree.WHOLE in ids
+			showProgress()
+			list.showLoading(ids - FileTree.WHOLE)
+		}
+
+		private fun showProgress() {
+			binding.progress.isVisible = isEmpty || isLoading
 		}
 
 		private fun chooseView() {

@@ -53,6 +53,8 @@ import dev.mutwakil.androidide.viewmodel.EditorViewModel
 import dev.mutwakil.androidide.viewmodel.FileSearchUiState
 import dev.mutwakil.androidide.viewmodel.FileSearchViewModel
 import dev.mutwakil.androidide.viewmodel.FileTreeViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.EventBus
@@ -235,6 +237,13 @@ class FileTreeFragment : BottomSheetDialogFragment() {
 		viewLifecycleOwner.lifecycleScope.launch {
 			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
 				launch { viewModel.view.collect(pane::showView) }
+				launch {
+					viewModel.loading.collectLatest {
+						// Most directories are read before the user could see that they are
+						if (it.isNotEmpty()) delay(LOADING_DELAY)
+						pane.showLoading(it)
+					}
+				}
 				launch { viewModel.notShown.collect { flashInfo(R.string.file_tree_not_in_view) } }
 				// The list can only go to a row that it has
 				combine(viewModel.rows, viewModel.revealed) { rows, revealed -> rows to revealed }.collect { (rows, revealed) ->
@@ -297,6 +306,8 @@ class FileTreeFragment : BottomSheetDialogFragment() {
 	}
 
 	companion object {
+		private const val LOADING_DELAY = 150L
+
 		// Should be same as defined in layout/activity_editor.xml
 		const val TAG = "editor.fileTree"
 

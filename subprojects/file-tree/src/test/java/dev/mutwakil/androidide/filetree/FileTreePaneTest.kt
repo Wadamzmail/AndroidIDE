@@ -5,6 +5,7 @@ import android.os.Looper
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -101,6 +102,20 @@ class FileTreePaneTest {
 		viewOf(0).performLongClick()
 
 		assertThat(clicked).containsExactly("b.txt", "long a.txt").inOrder()
+	}
+
+	@Test
+	fun `a directory that is loading shows it in place of its arrow`() {
+		show(row("a", isExpandable = true), row("b", isExpandable = true))
+		fun isArrowShown(position: Int) = viewOf(position).findViewById<View>(R.id.chevron).isVisible
+
+		pane.showLoading(setOf("b"))
+		show(row("a", isExpandable = true), row("b", isExpandable = true))
+		assertThat(listOf(isArrowShown(0), isArrowShown(1))).containsExactly(true, false).inOrder()
+
+		pane.showLoading(emptySet())
+		show(row("a", isExpandable = true), row("b", isExpandable = true))
+		assertThat(listOf(isArrowShown(0), isArrowShown(1))).containsExactly(true, true).inOrder()
 	}
 
 	private companion object {

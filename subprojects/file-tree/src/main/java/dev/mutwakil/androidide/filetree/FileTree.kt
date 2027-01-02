@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -36,16 +37,23 @@ class FileTree(
 	private val _view = MutableStateFlow(view)
 	val view: StateFlow<FileTreeView> = _view.asStateFlow()
 
-	private val _rows = MutableStateFlow<List<FileTreeRow>?>(null)
+	private val _rows = MutableStateFlow<FileTreeRows?>(null)
 
 	/** The lines to show from top to bottom, or null before they were read. */
-	val rows: StateFlow<List<FileTreeRow>?> = _rows.asStateFlow()
+	val rows: StateFlow<FileTreeRows?> = _rows.asStateFlow()
+
+	private val _loading = MutableStateFlow(emptySet<String>())
+
+	/** The ids of the nodes that are being opened, and [WHOLE] while the view changes. */
+	val loading: StateFlow<Set<String>> = _loading.asStateFlow()
 
 	suspend fun show(view: FileTreeView) =
-		change {
-			if (_view.value != view) {
-				forget()
-				_view.value = view
+		loading(WHOLE) {
+			change {
+				if (_view.value != view) {
+					forget()
+					_view.value = view
+				}
 			}
 		}
 
@@ -66,16 +74,30 @@ class FileTree(
 
 	/** Opens or closes [node]. Nodes below it that are the only one at their place are opened with it. */
 	suspend fun toggle(node: FileTreeNode) =
-		change {
-			if (expanded.remove(node.id)) return@change
-			var next: FileTreeNode? = node
-			while (next != null && next.isExpandable) {
-				expanded += next.id
-				// The directory can have changed while it was closed
-				read -= next.id
-				next = childrenOf(next).singleOrNull()
+		loading(node.id) {
+			change {
+				if (expanded.remove(node.id)) return@change
+				var next: FileTreeNode? = node
+				while (next != null && next.isExpandable) {
+					expanded += next.id
+					// The directory can have changed while it was closed
+					read -= next.id
+					next = childrenOf(next).singleOrNull()
+				}
 			}
 		}
+
+	private suspend fun loading(
+		id: String,
+		action: suspend () -> Unit,
+	) {
+		_loading.update { it + id }
+		try {
+			action()
+		} finally {
+			_loading.update { it - id }
+		}
+	}
 
 	suspend fun collapseAll() = change { expanded.clear() }
 
@@ -111,7 +133,8 @@ class FileTree(
 		withContext(dispatcher) {
 			mutex.withLock {
 				action()
-				_rows.value = readRows()
+				val rows = FileTreeRows(readRows())
+				if (!rows.hasSameAs(_rows.value)) _rows.value = rows
 			}
 		}
 
@@ -142,4 +165,9 @@ class FileTree(
 			}
 			add(readRoots(), 0)
 		}
+
+	companion object {
+		/** Stands for the whole tree, and is the id of no node. */
+		const val WHOLE = ""
+	}
 }

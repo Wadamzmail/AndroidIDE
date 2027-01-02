@@ -23,11 +23,12 @@ import androidx.lifecycle.viewModelScope
 import dev.mutwakil.androidide.filetree.FileTree
 import dev.mutwakil.androidide.filetree.FileTreeLabels
 import dev.mutwakil.androidide.filetree.FileTreeNode
-import dev.mutwakil.androidide.filetree.FileTreeRow
+import dev.mutwakil.androidide.filetree.FileTreeRows
 import dev.mutwakil.androidide.filetree.FileTreeView
 import dev.mutwakil.androidide.preferences.internal.GeneralPreferences
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -50,11 +51,14 @@ internal class FileTreeViewModel(
 ) : AndroidViewModel(application) {
 	private val tree = MutableStateFlow<FileTree?>(null)
 
-	val rows: StateFlow<List<FileTreeRow>?> =
+	val rows: StateFlow<FileTreeRows?> =
 		tree.filterNotNull().flatMapLatest { it.rows }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
 	val view: StateFlow<FileTreeView> =
 		tree.filterNotNull().flatMapLatest { it.view }.stateIn(viewModelScope, SharingStarted.Eagerly, GeneralPreferences.fileTreeView.toView())
+
+	/** What is being read because the user asked for it. See [FileTree.loading]. */
+	val loading: Flow<Set<String>> = tree.filterNotNull().flatMapLatest { it.loading }
 
 	private val _revealed = MutableStateFlow<String?>(null)
 

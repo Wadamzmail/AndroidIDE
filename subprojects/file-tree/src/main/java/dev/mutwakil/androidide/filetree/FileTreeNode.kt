@@ -32,6 +32,24 @@ data class FileTreeRow(
 	val isExpanded: Boolean,
 )
 
+/**
+ * The lines of a [FileTree]. Unlike other lists it is only equal to itself, as whoever gets it from a flow compares it with
+ * the one before, and that would go through all rows on the UI thread.
+ */
+class FileTreeRows(
+	private val rows: List<FileTreeRow>,
+) : AbstractList<FileTreeRow>() {
+	override val size get() = rows.size
+
+	override fun get(index: Int) = rows[index]
+
+	override fun equals(other: Any?) = this === other
+
+	override fun hashCode() = System.identityHashCode(this)
+
+	internal fun hasSameAs(other: FileTreeRows?) = other != null && rows == other.rows
+}
+
 /** How a [FileTree] arranges the files, as in the Project tool window of Android Studio. */
 enum class FileTreeView {
 	/** By modules, and then by what the files are for. */

@@ -2,8 +2,10 @@ package dev.mutwakil.androidide.filetree
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -263,5 +265,43 @@ class FileTreeTest {
 			tree.toggle(tree.node("java"))
 
 			assertThat(tree.rows.value).isNotEmpty()
+		}
+
+	@Test
+	fun `a directory is loading until its files are shown`() =
+		runTest {
+			val tree = tree(FileTreeView.PROJECT)
+			tree.refresh()
+			assertThat(tree.loading.value).isEmpty()
+
+			val app = tree.node("app")
+			val opening = launch(UnconfinedTestDispatcher(testScheduler)) { tree.toggle(app) }
+			assertThat(tree.loading.value).containsExactly(app.id)
+			opening.join()
+
+			assertThat(tree.loading.value).isEmpty()
+			assertThat(tree.lines).contains("    src")
+		}
+
+	@Test
+	fun `a directory is read again when something in it changed, and only then`() {
+		val directory = File(project, "app").apply { setLastModified(1_000_000_000_000) }
+		val contents = DirectoryContents.of(directory)
+		assertThat(DirectoryContents.of(directory)).isSameInstanceAs(contents)
+
+		File(directory, "new.txt").writeText("")
+		assertThat(DirectoryContents.of(directory).files.map { it.name }).contains("new.txt")
+		// It was just changed, and the next change can have the same time
+		assertThat(DirectoryContents.of(directory)).isNotSameInstanceAs(DirectoryContents.of(directory))
+	}
+
+	@Test
+	fun `reading the same files again is no news`() =
+		runTest {
+			val tree = tree(FileTreeView.ANDROID)
+			tree.refresh()
+			val rows = tree.rows.value
+			tree.refresh()
+			assertThat(tree.rows.value).isSameInstanceAs(rows)
 		}
 }
