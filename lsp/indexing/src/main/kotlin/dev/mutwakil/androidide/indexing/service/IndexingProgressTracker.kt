@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import java.io.Closeable
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
@@ -58,7 +59,8 @@ class IndexingProgressTracker(
 	private val mutableFinishedPasses = MutableStateFlow(0L)
 
 	/**
-	 * How many times the state has returned to [IndexingState.Idle] from [IndexingState.Indexing].
+	 * How many times the state has returned to [IndexingState.Idle] from [IndexingState.Indexing], or a pass
+	 * has made sources visible that were indexed before; see [Pass.sourcesChanged].
 	 *
 	 * [state] is conflated, so a collector can miss a pass that starts and finishes between two of
 	 * its collections. This count only grows, so a collector that sees it change knows at least one
@@ -116,6 +118,11 @@ class IndexingProgressTracker(
 	inner class Pass internal constructor() : Closeable {
 		internal var hasTracked = false
 			private set
+
+		/** Counts a pass that changed which sources queries see, although it may have nothing to index. */
+		fun sourcesChanged() {
+			mutableFinishedPasses.update { it + 1 }
+		}
 
 		/**
 		 * How many sources this pass added to the total: those it tracked while not already pending,
@@ -290,7 +297,7 @@ class IndexingProgressTracker(
 			modelChanged = false
 			estimator.reset()
 			if (mutableState.value is IndexingState.Indexing) {
-				mutableFinishedPasses.value++
+				mutableFinishedPasses.update { it + 1 }
 			}
 			mutableState.value = IndexingState.Idle
 		}

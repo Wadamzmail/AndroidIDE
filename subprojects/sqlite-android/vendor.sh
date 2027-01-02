@@ -117,12 +117,14 @@ if $CHECK; then
 	grep -qF "assertEquals(\"$SQLITE_VERSION\", queryString(\"SELECT sqlite_version()\"))" "$HERE/src/androidTest/java/io/requery/android/sqlite/BuildTest.java" || { echo "BuildTest doesn't expect SQLite $SQLITE_VERSION" >&2; exit 1; }
 	echo "upstream/ is requery's sqlite-android $REQUERY_VERSION with patches:${PATCHES:- none}, SQLite $SQLITE_VERSION, and AOSP's phone-number code at ${AOSP_COMMIT:0:12}"
 else
+	# install -D makes the directories too, but only GNU's
+	put() { mkdir -p "$(dirname "$2")" && install -m 644 "$1" "$2"; }
 	rm -rf "$HERE/upstream"
-	for f in $FILES $CONSUMER_RULES; do install -D -m 644 "$SRC/requery/$f" "$HERE/upstream/requery/$f"; done
-	for f in sqlite3.c sqlite3.h sqlite3ext.h; do install -D -m 644 "$SRC/sqlite/$f" "$HERE/upstream/sqlite/$f"; done
-	for f in $AOSP_SOURCES; do install -D -m 644 "$SRC/aosp/$f" "$HERE/upstream/aosp/$f"; done
-	install -D -m 644 "$SRC/aosp/NOTICE" "$RES/$AOSP_NOTICE"
-	install -D -m 644 "$SRC/requery/LICENSE" "$RES/$NOTICE"
-	install -D -m 644 "$SRC/sqlite/LICENSE" "$RES/$SQLITE_NOTICE"
+	for f in $FILES $CONSUMER_RULES; do put "$SRC/requery/$f" "$HERE/upstream/requery/$f"; done
+	for f in sqlite3.c sqlite3.h sqlite3ext.h; do put "$SRC/sqlite/$f" "$HERE/upstream/sqlite/$f"; done
+	for f in $AOSP_SOURCES; do put "$SRC/aosp/$f" "$HERE/upstream/aosp/$f"; done
+	put "$SRC/aosp/NOTICE" "$RES/$AOSP_NOTICE"
+	put "$SRC/requery/LICENSE" "$RES/$NOTICE"
+	put "$SRC/sqlite/LICENSE" "$RES/$SQLITE_NOTICE"
 	echo "upstream/ rebuilt from requery's sqlite-android $REQUERY_VERSION with patches:${PATCHES:- none}, SQLite $SQLITE_VERSION, and AOSP's phone-number code at ${AOSP_COMMIT:0:12}"
 fi

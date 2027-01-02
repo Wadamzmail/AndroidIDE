@@ -314,6 +314,9 @@ abstract class JarIndexingService(
 		 * queries; JARs in the set that are already cached become visible immediately.
 		 */
 		index.setActiveSources(jars)
+		// Also what pruning keeps, whether or not the linking below succeeds
+		val isOtherSet = jars != activeJars
+		activeJars = jars
 
 		/*
 		 * Step 2: link each JAR's path to the identity of its classes, read again only when the JAR's
@@ -324,7 +327,8 @@ abstract class JarIndexingService(
 		 */
 		val links = identify(jars, sources.pathRecords())
 		val notIndexed = sources.linkPaths(links, clock())
-		activeJars = jars
+		// What is indexed already is visible from here on, without a job whose end would tell.
+		if (isOtherSet) pass.sourcesChanged()
 		val prebuilt = prebuilt
 		if (prebuilt != null && !pinsUpdated) updatePins(index, prebuilt)
 		val toIndex =

@@ -116,6 +116,16 @@ class JarIndexingServicePrebuiltTest {
 	}
 
 	@Test
+	fun `a shipped file with fewer rows than the manifest says falls back to a scan`() {
+		ship(identity, "p/Zz")
+		jars = setOf(jar)
+
+		TestService(prebuilt(manifest("$identity\tlib.db\t2"))).use { service ->
+			assertThat(service.refreshAndAwait().classesAt(jar)).containsExactly("Aa")
+		}
+	}
+
+	@Test
 	fun `a shipped file that cannot be imported falls back to a scan`() {
 		shipped.mkdirs()
 		File(shipped, "lib.db").writeText("not a database")
@@ -140,10 +150,30 @@ class JarIndexingServicePrebuiltTest {
 		// Keeps the tracker indexing after the import, so its work stays in the state.
 		tracker.openPass().track("other", Job(), 100)
 
-		TestService(prebuilt(manifest("$identity\tlib.db\t1000")), tracker).use { it.refreshAndAwait() }
+		TestService(prebuilt(manifest("$identity\tlib.db\t30")), tracker).use { it.refreshAndAwait() }
 
 		val state = tracker.state.value as IndexingState.Indexing
 		assertThat(state.percent).isGreaterThan(0)
+	}
+
+	@Test
+	fun `a pass that only shows what is indexed already counts as finished`() {
+		jars = setOf(jar)
+		val copy = File(jar).copyTo(File(temp.root, "phone/copy.jar")).absolutePath
+		val tracker = IndexingProgressTracker()
+
+		TestService(null, tracker).use { service ->
+			val index = service.refreshAndAwait()
+			val finished = tracker.finishedPasses.value
+			runBlocking { service.refresh().join() }
+			assertThat(tracker.finishedPasses.value).isEqualTo(finished)
+
+			jars = setOf(jar, copy)
+			runBlocking { service.refresh().join() }
+
+			assertThat(index.classesAt(copy)).containsExactly("Aa")
+			assertThat(tracker.finishedPasses.value).isEqualTo(finished + 1)
+		}
 	}
 
 	@Test

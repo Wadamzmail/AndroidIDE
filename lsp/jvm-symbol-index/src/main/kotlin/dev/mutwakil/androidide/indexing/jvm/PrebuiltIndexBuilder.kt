@@ -1,6 +1,7 @@
 package dev.mutwakil.androidide.indexing.jvm
 
 import android.content.Context
+import android.database.SQLException
 import dev.mutwakil.androidide.indexing.IndexWriteSettings
 import dev.mutwakil.androidide.indexing.SQLiteIndex
 import kotlinx.coroutines.CancellationException
@@ -73,8 +74,13 @@ object PrebuiltIndexBuilder {
 							ensureActive()
 							try {
 								libraries.importInto(index, library.identity)
-								index.setPinned(library.identity, libraries.bundle)
 								imported++
+								try {
+									index.setPinned(library.identity, libraries.bundle)
+								} catch (e: SQLException) {
+									// It is there all the same. Pruning can drop it, and then a project that needs it imports it.
+									log.warn("Prebuilt library {} is imported, but not pinned", library.file, e)
+								}
 							} catch (e: CancellationException) {
 								throw e
 							} catch (e: Exception) {

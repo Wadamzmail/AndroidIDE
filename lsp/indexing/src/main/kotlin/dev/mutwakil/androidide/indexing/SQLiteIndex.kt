@@ -24,6 +24,7 @@ import dev.mutwakil.androidide.indexing.api.packageWithAncestors
 import dev.mutwakil.androidide.indexing.api.parentPackage
 import dev.mutwakil.androidide.indexing.api.requireDeclaredFields
 import dev.mutwakil.androidide.sqlite.CoGoSQLite
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -658,7 +659,8 @@ class SQLiteIndex<T : Indexable>(
 	 * importing index derives: no `_khash`, `_sid` or `_gen` column and no SQL index. Interned values go
 	 * into the file's own `strings` table, and rows are ordered by key hash, so an import fills the primary
 	 * key in order. A `meta` table records the table name, [formatVersion] and the columns, which
-	 * [importSource] checks. An existing [file] is replaced. Returns the number of rows written.
+	 * [importSource] checks. An existing [file] is replaced, unless it is the one of this index. Returns the
+	 * number of rows written.
 	 */
 	suspend fun exportSource(
 		sourceId: String,
@@ -672,6 +674,8 @@ class SQLiteIndex<T : Indexable>(
 						require(it.moveToFirst()) { "Source $sourceId is not completely indexed" }
 						it.getLong(0)
 					}
+				val own = db.path
+				require(own == null || file.canonicalFile != File(own).canonicalFile) { "$file is the index itself" }
 				deleteDatabaseFiles(file)
 				openFile(file).use { helper ->
 					val out = helper.writableDatabase
@@ -811,7 +815,9 @@ class SQLiteIndex<T : Indexable>(
 	 *
 	 * Throws [IllegalArgumentException] for a file whose `meta` does not match, and nothing is written
 	 * then. A pass that fails or is cancelled part-way leaves no fingerprint, so the source is indexed
-	 * again by the next pass, as with [insertSource]. Returns the number of rows imported.
+	 * again by the next pass, as with [insertSource]. That includes a file with another number of rows than
+	 * [expectedRows], if given. An index that is closed meanwhile cancels the import. Returns the number of
+	 * rows imported.
 	 *
 	 * [onRows], if given, is called after each batch commits, outside the lock, with the rows imported so far.
 	 */
@@ -819,6 +825,7 @@ class SQLiteIndex<T : Indexable>(
 		sourceId: String,
 		fingerprint: String,
 		file: File,
+		expectedRows: Int? = null,
 		onRows: ((Int) -> Unit)? = null,
 	): Int =
 		withContext(Dispatchers.IO) {
@@ -837,19 +844,19 @@ class SQLiteIndex<T : Indexable>(
 					src.query("SELECT name, parent FROM $EXPORT_PACKAGES").use { c ->
 						buildList { while (c.moveToNext()) add(c.getString(0) to c.getString(1)) }
 					}
-				val pass = ifOpen("importSource", null) { beginPassLocked(sourceId, fingerprint) } ?: return@withContext 0
+				val pass = ifOpen("importSource", null) { beginPassLocked(sourceId, fingerprint) } ?: throw closedDuringImport(sourceId)
 				var rows = 0
 				src.query("SELECT ${exportColumns.joinToString(", ")} FROM $EXPORT_ROWS").use { cursor ->
 					var done = false
 					while (!done) {
 						ensureActive()
 						done =
-							ifOpen("importSource", true) {
-								importBatchLocked(cursor, strings, packages, pass).let { (count, last) ->
+							ifOpen("importSource", null) {
+								importBatchLocked(cursor, strings, packages, pass, expectedRows?.minus(rows)).let { (count, last) ->
 									rows += count
 									last
 								}
-							}
+							} ?: throw closedDuringImport(sourceId)
 						onRows?.invoke(rows)
 					}
 				}
@@ -857,16 +864,20 @@ class SQLiteIndex<T : Indexable>(
 			}
 		}
 
+	private fun closedDuringImport(sourceId: String) = CancellationException("Index $name was closed while importing $sourceId")
+
 	/**
 	 * Imports up to [IndexWriteSettings.batchSize] rows of [cursor] in one transaction under [pass]'s
 	 * generation. Once the cursor is exhausted, the same transaction writes [packages] and completes the
-	 * pass. Returns the rows written and whether the pass completed.
+	 * pass, which fails if the rows are not as many as [expectedRows] are left. Returns the rows written and
+	 * whether the pass completed.
 	 */
 	private fun importBatchLocked(
 		cursor: Cursor,
 		strings: Map<Long, String>,
 		packages: List<Pair<String, String>>,
 		pass: SourcePass,
+		expectedRows: Int?,
 	): Pair<Int, Boolean> {
 		var moved = emptyMap<String, Long>()
 		var count = 0
@@ -885,6 +896,7 @@ class SQLiteIndex<T : Indexable>(
 				count++
 			}
 			if (last) {
+				check(expectedRows == null || count == expectedRows) { "${pass.sourceId} has $count rows left to import, not $expectedRows" }
 				for ((pkg, parent) in packages) {
 					val cv =
 						ContentValues().apply {
@@ -936,7 +948,11 @@ class SQLiteIndex<T : Indexable>(
 			when {
 				cursor.isNull(col) -> stmt.bindNull(i)
 				field.name in internedFields -> stmt.bindLong(i, internedIdLocked(checkNotNull(text(field.name))))
-				field.name in codedFields -> stmt.bindLong(i, cursor.getLong(col))
+				field.name in codedFields -> {
+					// Fails for an unknown code, which could be stored but not read again
+					checkNotNull(text(field.name))
+					stmt.bindLong(i, cursor.getLong(col))
+				}
 				else -> stmt.bindString(i, cursor.getString(col))
 			}
 			i++
