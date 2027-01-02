@@ -232,7 +232,7 @@ private fun TaskBar(
 		Row(Modifier.fillMaxWidth().heightIn(min = 32.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
 			val detail = task.progress?.task?.takeIf { it.isNotBlank() }
 			Label(task.title.get(context) + if (detail == null) "…" else ": $detail", Modifier.weight(1f), GitTheme.small)
-			if (task.isCancellable) ToolButton(GitIcons.Stop, stringResource(android.R.string.cancel), onClick = onCancel)
+			if (task.isCancellable) ToolButton(GitIcons.Stop, stringResource(R.string.cancel), onClick = onCancel)
 		}
 	}
 }

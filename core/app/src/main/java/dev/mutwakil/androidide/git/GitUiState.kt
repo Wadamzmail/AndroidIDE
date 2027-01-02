@@ -54,6 +54,13 @@ data class GitUiState(
 	val shown: GitHead
 		get() = GitHead(branch?.fullName, head)
 
+	/**
+	 * The side of a conflict that has the changes of the user. To git they are "theirs" if a rebase puts them on top of
+	 * the other branch, and if they come out of a stash, which is what conflicts without an operation are from.
+	 */
+	val yours: ConflictSide
+		get() = if (status.state == GitOperationState.REBASING || status.state == GitOperationState.NONE) ConflictSide.THEIRS else ConflictSide.OURS
+
 	/** The paths that the next commit has in any case. Git commits what is staged of a merge, a pick or a revert only whole. */
 	val required: Set<String>
 		get() = if (status.state == GitOperationState.NONE) emptySet() else status.staged.mapTo(HashSet()) { it.path }

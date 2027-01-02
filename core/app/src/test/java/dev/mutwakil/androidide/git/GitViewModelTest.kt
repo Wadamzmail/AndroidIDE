@@ -361,6 +361,39 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `the changes of the user are yours, also when they come out of a stash or are rebased`() {
+		commit("first", "a" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("second", "a" to "2\n")
+
+		fun acceptYours() {
+			waitUntil { viewModel.state.value.status.conflicted.isNotEmpty() }
+			viewModel.resolveWith(listOf("a"), viewModel.state.value.yours)
+			waitUntil { viewModel.state.value.status.conflicted.isEmpty() }
+		}
+		write("a", "mine\n")
+		viewModel.checkout("main", CheckoutMode.SMART)
+		dialog<GitDialog.Failure>()
+		acceptYours()
+		assertThat(File(dir, "a").readText()).isEqualTo("mine\n")
+
+		commit("mine", "a" to "mine\n")
+		viewModel.rebase("feature")
+		dialog<GitDialog.Conflicts>()
+		acceptYours()
+		assertThat(File(dir, "a").readText()).isEqualTo("mine\n")
+		viewModel.abortOperation()
+		dialog<GitDialog.Confirm>().action()
+		waitUntil { viewModel.state.value.status.state == GitOperationState.NONE }
+
+		viewModel.merge("feature")
+		dialog<GitDialog.Conflicts>()
+		acceptYours()
+		assertThat(File(dir, "a").readText()).isEqualTo("mine\n")
+	}
+
+	@Test
 	fun `a commit is only made on what was shown`() {
 		commit("first", "a" to "1")
 		viewModel.createBranch("other", null, checkout = false)
