@@ -70,12 +70,25 @@ sealed class GitException(
 		val url: String,
 	) : GitException("SSH is not supported: $url")
 
+	/** Another branch or commit is checked out than the one that the operation was for. */
+	class HeadChanged : GitException("Another branch or commit is checked out")
+
 	class DetachedHead : GitException("No branch is checked out")
 
 	/** The remote wants a user name and a token, or refused those that it got. */
 	class AuthenticationRequired(
 		val rejected: Boolean,
 	) : GitException("Authentication required")
+
+	/** A remote on another host than the one that the user name and the token are for wants to have some. */
+	class OtherHost(
+		val remote: String,
+	) : GitException("$remote asks for a sign-in")
+
+	/** The server at [url] wants a sign-in, and others could read that on the way to it. */
+	class NotEncrypted(
+		val url: String,
+	) : GitException("No sign-in without encryption: $url")
 
 	class FileTooLarge(
 		val path: String,

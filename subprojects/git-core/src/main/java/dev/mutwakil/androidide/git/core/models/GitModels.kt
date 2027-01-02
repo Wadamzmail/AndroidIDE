@@ -63,6 +63,14 @@ data class GitRemote(
 	val pushUrl: String,
 )
 
+/** What is checked out. */
+data class GitHead(
+	/** The full name of the branch, or null if only a commit is checked out. */
+	val branch: String?,
+	/** The whole hash of the last commit, or null if the branch has none yet. */
+	val commit: String?,
+)
+
 data class GitStash(
 	val index: Int,
 	val hash: String,

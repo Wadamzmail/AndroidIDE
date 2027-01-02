@@ -455,4 +455,24 @@ class GitStashesTest {
 			assertThat(git.repo.getStatus().isMerging).isFalse()
 			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
 		}
+
+	@Test
+	fun `an operation is done also if its stash cannot be restored as the index is locked`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.write("a", "2\n")
+			val lock = git.file(".git/index.lock")
+
+			val result =
+				git.repo.stashes.around {
+					lock.writeText("")
+					GitResult.Done
+				}
+
+			assertThat((result as GitResult.StashNotRestored).outcome).isEqualTo(GitResult.Done)
+			assertThat(git.repo.stashes.unrestored()!!.hash).isEqualTo(result.hash)
+			lock.delete()
+			assertThat(git.repo.stashes.apply(result.hash, drop = true)).isEqualTo(GitResult.Done)
+			assertThat(git.file("a").readText()).isEqualTo("2\n")
+		}
 }

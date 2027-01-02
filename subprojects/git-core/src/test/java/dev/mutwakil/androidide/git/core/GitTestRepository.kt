@@ -47,6 +47,18 @@ class GitTestRepository : ExternalResource() {
 
 	fun file(path: String) = File(dir, path)
 
+	/** Runs the `git` command here, and not in a repository that the environment names. */
+	fun run(vararg arguments: String) {
+		val process =
+			ProcessBuilder("git", *arguments)
+				.directory(dir)
+				.redirectErrorStream(true)
+				.apply { environment().keys.removeIf { it.startsWith("GIT_") } }
+				.start()
+		val output = process.inputStream.bufferedReader().readText()
+		check(process.waitFor() == 0) { output }
+	}
+
 	fun write(
 		path: String,
 		text: String,

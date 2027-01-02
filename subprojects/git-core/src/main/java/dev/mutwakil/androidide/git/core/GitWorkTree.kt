@@ -5,7 +5,6 @@ import dev.mutwakil.androidide.git.core.models.CommitRequest
 import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitCommit
 import dev.mutwakil.androidide.git.core.models.GitOperationState
-import kotlinx.coroutines.sync.withLock
 import org.eclipse.jgit.api.CheckoutCommand
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.ResetCommand.ResetType
@@ -44,7 +43,7 @@ class GitWorkTree internal constructor(
 	suspend fun commit(request: CommitRequest): GitCommit =
 		io {
 			// Not with what a patch wrote that is taken back
-			operations.withLock {
+			whileAlone {
 				if (!request.allowUnsigned && GitSystemConfig.asksForSignature(repository)) throw GitException.SignatureWanted()
 				val conflicts = conflictingPaths()
 				if (conflicts.isNotEmpty()) throw GitException.UnresolvedConflicts(conflicts)
@@ -115,7 +114,7 @@ class GitWorkTree internal constructor(
 		deleteAdded: Boolean = false,
 	) {
 		io {
-			operations.withLock {
+			whileAlone {
 				val tracked = changes.filter { it.type != FileChangeType.UNTRACKED }
 				restoreToHead(tracked.flatMap { listOfNotNull(it.path, it.oldPath) }, deleteAdded)
 			}
@@ -125,7 +124,7 @@ class GitWorkTree internal constructor(
 	/** Deletes files from the disk. */
 	suspend fun delete(paths: Collection<String>) {
 		io {
-			operations.withLock {
+			whileAlone {
 				for (path in paths) deleteFile(fileAt(path))
 			}
 		}
@@ -133,13 +132,13 @@ class GitWorkTree internal constructor(
 
 	/** Adds files that are not tracked to the index, so that they show as new. */
 	suspend fun add(paths: List<String>) {
-		io { operations.withLock { stage(paths) } }
+		io { whileAlone { stage(paths) } }
 	}
 
 	/** Adds [paths] to the `.gitignore` of the repository, unless they are in it. */
 	suspend fun ignore(paths: Collection<String>) {
 		io {
-			operations.withLock {
+			whileAlone {
 				val file = File(rootDir, Constants.DOT_GIT_IGNORE)
 				checkIsOwnFile(file)
 				val content = if (file.exists()) file.readText() else ""
@@ -168,7 +167,7 @@ class GitWorkTree internal constructor(
 		side: ConflictSide,
 	) {
 		io {
-			operations.withLock {
+			whileAlone {
 				val others = paths - conflictingPaths().toSet()
 				require(others.isEmpty()) { "Not in conflict: ${others.joinToString()}" }
 				val stage = if (side == ConflictSide.OURS) DirCacheEntry.STAGE_2 else DirCacheEntry.STAGE_3
@@ -223,7 +222,7 @@ class GitWorkTree internal constructor(
 
 	/** Marks files as resolved, as they are on disk. */
 	suspend fun markResolved(paths: Collection<String>) {
-		io { operations.withLock { stage(paths.toList()) } }
+		io { whileAlone { stage(paths.toList()) } }
 	}
 
 	/** Writes the merged text of a conflicting file, and marks it resolved. */
@@ -232,7 +231,7 @@ class GitWorkTree internal constructor(
 		text: String,
 	) {
 		io {
-			operations.withLock {
+			whileAlone {
 				val file = fileAt(path)
 				checkIsOwnFile(file)
 				file.writeText(text)
@@ -247,7 +246,7 @@ class GitWorkTree internal constructor(
 		revision: String,
 	) {
 		io {
-			operations.withLock {
+			whileAlone {
 				val commit = resolveCommit(revision)
 				if (existsIn(commit, path)) {
 					if (modeIn(commit, path) == FileMode.GITLINK) throw GitException.IsSubmodule(path)
@@ -269,7 +268,7 @@ class GitWorkTree internal constructor(
 	suspend fun applyPatch(patch: ByteArray) {
 		io {
 			// If two overlap, the one that fails would take the other back
-			operations.withLock { applyNow(patch) }
+			whileAlone { applyNow(patch) }
 		}
 	}
 
@@ -414,7 +413,7 @@ class GitWorkTree internal constructor(
 
 	/** Takes everything back to the last commit. */
 	suspend fun discardAll() {
-		io { operations.withLock { git.reset().setMode(ResetType.HARD).call() } }
+		io { whileAlone { git.reset().setMode(ResetType.HARD).call() } }
 	}
 
 	enum class ConflictSide { OURS, THEIRS }
@@ -425,13 +424,30 @@ class GitWorkTree internal constructor(
 	}
 }
 
-/** Replaces the last commit with one that has another message, and nothing else changed. */
+/** Throws if the [result] is that HEAD did not move away from [from]. JGit tells the same if it is locked and if it is elsewhere. */
+internal fun checkMoved(
+	repository: Repository,
+	update: RefUpdate,
+	result: RefUpdate.Result,
+	from: ObjectId?,
+) {
+	if (result in MOVED) return
+	if (repository.resolve(Constants.HEAD) != from) throw GitException.HistoryMoved()
+	val cause = IOException("${update.ref.leaf.name}: $result")
+	val lock = File(repository.directory, update.ref.leaf.name + Constants.LOCK_SUFFIX)
+	throw if (result == RefUpdate.Result.LOCK_FAILURE) GitException.Locked(lock, cause) else cause
+}
+
+private val MOVED = setOf(RefUpdate.Result.NEW, RefUpdate.Result.FORCED, RefUpdate.Result.FAST_FORWARD, RefUpdate.Result.NO_CHANGE)
+
+/** Replaces the last commit, which must be [expected] if that is given, with one that has another message, and nothing else changed. */
 internal fun replaceHead(
 	repository: Repository,
 	message: String,
 	committer: PersonIdent,
+	expected: ObjectId? = null,
 ): ObjectId {
-	val head = repository.resolve(Constants.HEAD) ?: throw GitException.NothingToCommit()
+	val head = expected ?: repository.resolve(Constants.HEAD) ?: throw GitException.NothingToCommit()
 	val old = RevWalk(repository).use { it.parseCommit(head) }
 	val builder =
 		CommitBuilder().apply {
@@ -450,8 +466,6 @@ internal fun replaceHead(
 	update.setExpectedOldObjectId(head)
 	update.setRefLogMessage("commit (amend): ${message.lineSequence().first()}", false)
 	val result = update.forceUpdate()
-	check(result == RefUpdate.Result.FORCED || result == RefUpdate.Result.NO_CHANGE) {
-		"The branch was not updated: $result"
-	}
+	checkMoved(repository, update, result, head)
 	return id
 }

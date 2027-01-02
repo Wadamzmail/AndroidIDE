@@ -4,6 +4,7 @@ import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.errors.JGitInternalException
@@ -39,9 +40,28 @@ abstract class GitComponent internal constructor(
 	protected val repository: Repository,
 ) {
 	protected val git = Git(repository)
+	internal val squashing = SquashedMerge(repository)
+	internal val sequence = GitSequence(repository)
 
 	/** To be held by what changes files on disk. See [RepositoryLocks.operations]. */
 	internal val operations = RepositoryLocks.of(repository).operations
+
+	/** Runs [block] while nothing else changes files on disk. */
+	internal suspend inline fun <T> whileAlone(block: () -> T): T =
+		operations.withLock {
+			forgetEnded()
+			try {
+				block()
+			} finally {
+				forgetEnded()
+			}
+		}
+
+	/** What is staged after a squashed merge was taken back is not of it, and nothing waits for a pick that was. */
+	internal fun forgetEnded() {
+		sequence.forgetEnded()
+		if (squashing.isKnown && operationState() == GitOperationState.NONE) squashing.clear() else squashing.keepLive()
+	}
 
 	protected val rootDir: File
 		get() = repository.workTree
@@ -62,6 +82,8 @@ abstract class GitComponent internal constructor(
 			} catch (e: JGitInternalException) {
 				val lock = generateSequence<Throwable>(e) { it.cause }.take(5).filterIsInstance<LockFailedException>().firstOrNull()
 				throw if (lock == null) e else GitException.Locked(lock.file, e)
+			} catch (e: LockFailedException) {
+				throw GitException.Locked(e.file, e)
 			}
 		}
 
@@ -278,6 +300,7 @@ abstract class GitComponent internal constructor(
 		repository.writeCherryPickHead(null)
 		repository.writeRevertHead(null)
 		repository.writeSquashCommitMsg(null)
+		squashing.clear()
 	}
 
 	protected fun operationState(): GitOperationState =
@@ -292,6 +315,7 @@ abstract class GitComponent internal constructor(
 			RepositoryState.REBASING_MERGE, RepositoryState.APPLY,
 			-> GitOperationState.REBASING
 
-			else -> GitOperationState.NONE
+			// Nothing is left of one that was taken back elsewhere
+			else -> if (squashing.merged() != null && (conflictingPaths().isNotEmpty() || stagedPaths().isNotEmpty())) GitOperationState.MERGING else GitOperationState.NONE
 		}
 }

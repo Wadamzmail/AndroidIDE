@@ -63,6 +63,8 @@ class JGitRepository(
 	override val stashes = GitStashes(repository, history)
 	override val branches = GitBranches(repository, stashes)
 	override val workTree = GitWorkTree(repository)
+	override val integration = GitIntegration(repository, stashes)
+	override val remotes = GitRemotes(repository, integration, stashes)
 
 	override val gitDir: File
 		get() = repository.directory ?: File(rootDir, ".git")
@@ -360,14 +362,7 @@ class JGitRepository(
 	override suspend fun setCommitWatermarkEnabled(enabled: Boolean) =
 		withContext(Dispatchers.IO) {
 			configMutex.withLock {
-				repository.config.load()
-				repository.config.setBoolean(
-					CONFIG_SECTION_COTG,
-					null,
-					CONFIG_KEY_WATERMARK,
-					enabled,
-				)
-				repository.config.save()
+				repository.changeConfig { setBoolean(CONFIG_SECTION_COTG, null, CONFIG_KEY_WATERMARK, enabled) }
 			}
 		}
 
@@ -377,19 +372,28 @@ class JGitRepository(
 		authorEmail: String?,
 	): GitCommit? =
 		withContext(Dispatchers.IO) {
-			val commitCommand = git.commit().setMessage(message)
-
-			if (!authorName.isNullOrBlank() && !authorEmail.isNullOrBlank()) {
-				val author = PersonIdent(authorName, authorEmail)
-				commitCommand.apply {
-					setAuthor(author)
-					setCommitter(author)
-				}
-			}
-
-			val revCommit = commitCommand.call()
-			revCommit?.toGitCommit(false)
+			// Not between what a reset checks and what it does
+			RepositoryLocks.of(repository).operations.withLock { commitNow(message, authorName, authorEmail) }
 		}
+
+	private fun commitNow(
+		message: String,
+		authorName: String?,
+		authorEmail: String?,
+	): GitCommit? {
+		val commitCommand = git.commit().setMessage(message)
+
+		if (!authorName.isNullOrBlank() && !authorEmail.isNullOrBlank()) {
+			val author = PersonIdent(authorName, authorEmail)
+			commitCommand.apply {
+				setAuthor(author)
+				setCommitter(author)
+			}
+		}
+
+		val revCommit = commitCommand.call()
+		return revCommit?.toGitCommit(false)
+	}
 
 	private fun RevCommit.toGitCommit(hasBeenPushed: Boolean): GitCommit {
 		val author = authorIdent
@@ -470,13 +474,15 @@ class JGitRepository(
 				pullCommand.setProgressMonitor(progressMonitor)
 			}
 
-			pullCommand.call()
+			stashes.alone { pullCommand.call() }
 		}
 
 	override suspend fun merge(branchName: String): MergeResult =
 		withContext(Dispatchers.IO) {
-			val branchRef = repository.findRef(branchName) ?: throw IllegalArgumentException("Branch $branchName not found")
-			git.merge().include(branchRef).call()
+			stashes.alone {
+				val branchRef = repository.findRef(branchName) ?: throw IllegalArgumentException("Branch $branchName not found")
+				git.merge().include(branchRef).call()
+			}
 		}
 
 	override suspend fun abortMerge(): Unit =
@@ -512,7 +518,8 @@ class JGitRepository(
 				configureExistingBranchCheckout(command, branchName)
 			}
 
-			command.call()
+			// Not while another operation merges into the branch
+			stashes.alone { repository.withConfigRestored { command.call() } }
 			Repository.shortenRefName(repository.fullBranch)
 		}
 
