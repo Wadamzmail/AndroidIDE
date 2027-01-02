@@ -1223,6 +1223,7 @@ class GitViewModelTest {
 		waitUntil { viewModel.state.value.headLabel == "release" }
 		commit("second", "b" to "1")
 		viewModel.checkout("work")
+		waitUntil { viewModel.state.value.headLabel == "work" }
 		waitUntil { viewModel.state.value.otherRefs.toSet() == setOf("main", "release", "refs/tags/release") }
 
 		succeeds { viewModel.merge("refs/tags/release") }
@@ -1243,6 +1244,7 @@ class GitViewModelTest {
 		waitUntil { viewModel.state.value.headLabel == "refs/tags/release" }
 		commit("second", "b" to "1")
 		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
 		waitUntil { viewModel.state.value.otherRefs.toSet() == setOf("release", "refs/heads/refs/tags/release", "refs/tags/release") }
 
 		succeeds { viewModel.merge("refs/tags/release") }
@@ -1250,13 +1252,14 @@ class GitViewModelTest {
 		succeeds { viewModel.createBranch("from-tag", "refs/tags/release", checkout = true) }
 		assertThat(File(dir, "b").exists()).isFalse()
 		viewModel.checkout("refs/tags/release")
-		waitForAll()
+		waitUntil { viewModel.state.value.branch == null }
 		assertThat(File(dir, "b").exists()).isFalse()
 		viewModel.merge("refs/heads/refs/tags/release")
 		waitUntil { File(dir, "b").exists() }
 
 		// And one that is called like the full name of that one
 		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
 		viewModel.createBranch("refs/heads/refs/tags/release", "main", checkout = false)
 		viewModel.merge("refs/heads/refs/tags/release")
 		waitForAll()
