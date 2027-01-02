@@ -10,6 +10,7 @@ import dev.mutwakil.androidide.actions.ActionMenu
 import dev.mutwakil.androidide.actions.markInvisible
 import dev.mutwakil.androidide.actions.requireFile
 import dev.mutwakil.androidide.adapters.EditorBottomSheetTabAdapter
+import dev.mutwakil.androidide.filetree.FileTreeNode
 import dev.mutwakil.androidide.git.DiffRequest
 import dev.mutwakil.androidide.git.GitDialog
 import dev.mutwakil.androidide.git.GitFileMenu
@@ -79,8 +80,11 @@ class GitFileAction(
 			val git = data.git()
 			val file = data.requireFile()
 			if (git.state.value.availability != Availability.READY) return null
-			val path = git.pathOf(file) ?: if (git.isRoot(file)) "" else return null
-			return GitFileMenu(git.state.value, path, file.isDirectory, File(file, GITIGNORE).exists())
+			// A row can stand for the directories of all source sets
+			val files = data[FileTreeNode::class.java]?.takeIf { !it.isWhole }?.covers ?: listOf(file)
+			val paths = files.mapNotNull { git.pathOf(it) ?: if (git.isRoot(it)) "" else null }
+			if (paths.isEmpty()) return null
+			return GitFileMenu(git.state.value, paths, file.isDirectory, File(file, GITIGNORE).exists())
 		}
 
 		override fun prepare(data: ActionData) {
@@ -109,7 +113,7 @@ class GitFileAction(
 				}
 
 				GitFileMenu.Action.IGNORE -> {
-					git.ignore(listOf(menu.path))
+					git.ignore(menu.untracked.map { change -> menu.paths.first { change.path == it || change.path.startsWith("$it/") } }.distinct())
 				}
 
 				GitFileMenu.Action.DIFF -> {
@@ -119,11 +123,11 @@ class GitFileAction(
 				}
 
 				GitFileMenu.Action.HISTORY -> {
-					git.open(GitDialog.FileHistory(menu.path))
+					git.open(GitDialog.FileHistory(menu.paths.single()))
 				}
 
 				GitFileMenu.Action.ANNOTATE -> {
-					git.open(GitDialog.Blame(menu.path))
+					git.open(GitDialog.Blame(menu.paths.single()))
 				}
 
 				GitFileMenu.Action.ROLLBACK -> {

@@ -31,7 +31,7 @@ class GitFileMenuTest {
 		path: String,
 		isDirectory: Boolean = false,
 		hasGitignore: Boolean = false,
-	) = GitFileMenu(state, path, isDirectory, hasGitignore).actions
+	) = GitFileMenu(state, listOf(path), isDirectory, hasGitignore).actions
 
 	@Test
 	fun `a file has what can be done with it`() {
@@ -43,15 +43,21 @@ class GitFileMenuTest {
 
 	@Test
 	fun `a directory has what is in it, and not in one whose name begins the same`() {
-		val menu = GitFileMenu(state, "src", isDirectory = true, hasGitignore = true)
+		val menu = GitFileMenu(state, listOf("src"), isDirectory = true, hasGitignore = true)
 		assertThat(menu.changed.map { it.path }).containsExactly("src/new", "src/a")
 		assertThat(menu.untracked.map { it.path }).containsExactly("src/b")
 		assertThat(actions("lib", isDirectory = true)).containsExactly(Action.RESOLVE, Action.CREATE_GITIGNORE)
 	}
 
 	@Test
+	fun `a row for several directories has what is in all of them`() {
+		val menu = GitFileMenu(state, listOf("src", "srcs"), isDirectory = true, hasGitignore = true)
+		assertThat(menu.untracked.map { it.path }).containsExactly("src/b", "srcs/c")
+	}
+
+	@Test
 	fun `the repository has all, and cannot be ignored`() {
-		val menu = GitFileMenu(state, "", isDirectory = true, hasGitignore = true)
+		val menu = GitFileMenu(state, listOf(""), isDirectory = true, hasGitignore = true)
 		assertThat(menu.untracked).hasSize(2)
 		assertThat(menu.actions).doesNotContain(Action.IGNORE)
 		assertThat(menu.actions).doesNotContain(Action.CREATE_GITIGNORE)

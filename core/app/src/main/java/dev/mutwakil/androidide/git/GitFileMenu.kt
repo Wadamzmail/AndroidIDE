@@ -3,10 +3,10 @@ package dev.mutwakil.androidide.git
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.FileChange
 
-/** What git can do with the file or the directory at [path], which is empty for the repository itself. */
+/** What git can do with the file or the directories at [paths]. That of the repository itself is empty. */
 internal class GitFileMenu(
 	private val state: GitUiState,
-	val path: String,
+	val paths: List<String>,
 	private val isDirectory: Boolean,
 	private val hasGitignore: Boolean,
 ) {
@@ -14,7 +14,7 @@ internal class GitFileMenu(
 
 	private val status = state.status
 
-	private fun List<FileChange>.here() = filter { path.isEmpty() || it.path == path || it.path.startsWith("$path/") }
+	private fun List<FileChange>.here() = filter { change -> paths.any { it.isEmpty() || change.path == it || change.path.startsWith("$it/") } }
 
 	val untracked = status.untracked.here()
 	val conflicted = status.conflicted.here()
@@ -22,7 +22,7 @@ internal class GitFileMenu(
 	/** Of files that git knows. One that is staged and changed again is in both lists. */
 	val changed = status.changes.here().distinctBy { it.path }
 
-	private val isTracked = !isDirectory && state.head != null && untracked.isEmpty() && status.staged.none { it.path == path && it.type == ChangeType.ADDED }
+	private val isTracked = !isDirectory && state.head != null && untracked.isEmpty() && status.staged.none { it.path in paths && it.type == ChangeType.ADDED }
 
 	val actions: List<Action> =
 		buildList {
@@ -31,7 +31,7 @@ internal class GitFileMenu(
 			if (untracked.isNotEmpty()) {
 				add(Action.ADD)
 				// The whole repository cannot be ignored
-				if (path.isNotEmpty()) add(Action.IGNORE)
+				if ("" !in paths) add(Action.IGNORE)
 			}
 			if (isDirectory && !hasGitignore) add(Action.CREATE_GITIGNORE)
 			if (changed.isNotEmpty() || untracked.isNotEmpty()) add(Action.DIFF)
