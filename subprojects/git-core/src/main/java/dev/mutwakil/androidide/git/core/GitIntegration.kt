@@ -789,11 +789,11 @@ class GitIntegration internal constructor(
 		return resultOf(result)
 	}
 
-	/** Leaves out the commit at which a rebase stopped. If [stop] is given, only if it still is at that one. See [GitStatus.stop]. */
-	suspend fun skip(stop: String? = null): GitResult =
+	/** Leaves out the commit at which a rebase stopped. Only if it still is at [stop], which is that of the status. */
+	suspend fun skip(stop: String): GitResult =
 		io {
 			stashes.alone {
-				if (stop != null && stop != rebaseStop()) throw GitException.RebaseMoved()
+				if (stop != rebaseStop()) throw GitException.RebaseMoved()
 				checkSignature()
 				stashes.restorePending(continueRebase(RebaseCommand.Operation.SKIP))
 			}

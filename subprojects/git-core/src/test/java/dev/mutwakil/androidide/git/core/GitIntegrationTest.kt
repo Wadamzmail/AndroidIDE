@@ -145,7 +145,7 @@ class GitIntegrationTest {
 	fun `skipping leaves the commit out`() =
 		runTest {
 			conflictingRebase()
-			assertThat(integration.skip()).isEqualTo(GitResult.Done)
+			assertThat(integration.skip(git.repo.getStatus().stop!!)).isEqualTo(GitResult.Done)
 			assertThat(git.subjects()).containsExactly("main", "base").inOrder()
 			assertThat(git.file("b").readText()).isEqualTo("local")
 		}
@@ -162,15 +162,15 @@ class GitIntegrationTest {
 			git.commit("main", "a" to "222\n", "b" to "222\n")
 			git.repo.branches.checkout("feature")
 			assertThat(integration.rebase("main")).isInstanceOf(GitResult.Conflicts::class.java)
-			val first = git.repo.getStatus().stop
+			val first = git.repo.getStatus().stop!!
 
 			assertThat(integration.skip(first)).isEqualTo(GitResult.Conflicts(listOf("b")))
-			val second = git.repo.getStatus().stop
+			val second = git.repo.getStatus().stop!!
 			assertThat(runCatching { integration.skip(first) }.exceptionOrNull()).isInstanceOf(GitException.RebaseMoved::class.java)
 			assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("b")
 
 			assertThat(integration.skip(second)).isEqualTo(GitResult.Conflicts(listOf("a")))
-			assertThat(integration.skip(git.repo.getStatus().stop)).isEqualTo(GitResult.Done)
+			assertThat(integration.skip(git.repo.getStatus().stop!!)).isEqualTo(GitResult.Done)
 			assertThat(git.repo.getStatus().stop).isNull()
 		}
 
@@ -950,7 +950,7 @@ class GitIntegrationTest {
 					),
 				)
 			assertThat(stopped).isEqualTo(GitResult.Conflicts(listOf("a")))
-			assertThat(integration.skip()).isEqualTo(GitResult.Done)
+			assertThat(integration.skip(git.repo.getStatus().stop!!)).isEqualTo(GitResult.Done)
 
 			assertThat(git.subjects()).containsExactly("new two", "base").inOrder()
 		}

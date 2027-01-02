@@ -1064,7 +1064,7 @@ class GitViewModel(
 	}
 
 	/** @param stop The stop of the status that the user saw, as the rebase can be at another one by now. */
-	fun skipCommit(stop: String?) {
+	fun skipCommit(stop: String) {
 		val title = UiText(R.string.git_skip)
 		run(title, "git rebase --skip", changesFiles = true) {
 			report(title, integration.skip(stop), UiText(R.string.git_operation_finished))

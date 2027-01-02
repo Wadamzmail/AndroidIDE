@@ -945,7 +945,7 @@ class GitViewModelTest {
 		fun conflicted() = viewModel.state.value.status.conflicted.map { it.path }
 		viewModel.rebase("main")
 		waitUntil { conflicted() == listOf("a") }
-		val onScreen = viewModel.state.value.status.stop
+		val onScreen = viewModel.state.value.status.stop!!
 		viewModel.skipCommit(onScreen)
 		waitUntil { conflicted() == listOf("b") }
 		viewModel.dialogs.value.forEach(viewModel::close)

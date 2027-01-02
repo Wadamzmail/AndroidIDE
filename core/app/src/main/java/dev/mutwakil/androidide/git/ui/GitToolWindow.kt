@@ -280,7 +280,11 @@ private fun OperationBanner(
 			} else {
 				Link(stringResource(R.string.git_continue), enabled = isIdle) { viewModel.continueOperation() }
 			}
-			if (operation == GitOperationState.REBASING) Link(stringResource(R.string.git_skip), enabled = isIdle) { viewModel.skipCommit(state.status.stop) }
+			if (operation == GitOperationState.REBASING) {
+				// Not known if the rebase moved on while the status was read, which is then read again
+				val stop = state.status.stop
+				Link(stringResource(R.string.git_skip), enabled = isIdle && stop != null) { if (stop != null) viewModel.skipCommit(stop) }
+			}
 			Link(stringResource(R.string.git_abort), enabled = isIdle) { viewModel.abortOperation() }
 		}
 	}
