@@ -142,6 +142,8 @@ sealed interface GitDialog {
 		val message: UiText,
 		val confirm: UiText,
 		val action: () -> Unit,
+		/** What the user chose by closing it, if that is anything. */
+		val decline: (() -> Unit)? = null,
 	) : GitDialog
 
 	data class Failure(

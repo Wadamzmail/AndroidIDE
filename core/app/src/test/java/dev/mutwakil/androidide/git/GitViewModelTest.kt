@@ -14,12 +14,15 @@ import dev.mutwakil.androidide.git.core.GitRepository
 import dev.mutwakil.androidide.git.core.GitRepositoryManager
 import dev.mutwakil.androidide.git.core.GitRepositoryWatcher
 import dev.mutwakil.androidide.git.core.models.ChangeType
+import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.LogQuery
+import dev.mutwakil.androidide.git.core.models.PullRequest
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.ResetMode
+import dev.mutwakil.androidide.resources.R
 import io.mockk.coEvery
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
@@ -30,6 +33,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.api.ResetCommand
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -305,6 +309,68 @@ class GitViewModelTest {
 		waitUntil { viewModel.state.value.availability == Availability.NO_REPOSITORY }
 		viewModel.initRepository()
 		waitUntil { viewModel.state.value.availability == Availability.READY }
+	}
+
+	@Test
+	fun `changes that an operation left in the stash are offered until there is an answer`() {
+		commit("first", "a" to "1\n", "b" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("second", "a" to "2\n2\n")
+		write("a", "local change\n")
+		viewModel.checkout("main", CheckoutMode.SMART)
+		// They conflict, so they stay in the stash
+		dialog<GitDialog.Failure>()
+		closeEditor()
+		Git.open(dir).use { it.reset().setMode(ResetCommand.ResetType.HARD).call() }
+
+		viewModel = newViewModel()
+		dialog<GitDialog.Confirm>()
+		closeEditor()
+
+		viewModel = newViewModel()
+		dialog<GitDialog.Confirm>().decline!!.invoke()
+		waitUntil { runBlocking { viewModel.query { stashes.unrestored() }.getOrThrow() } == null }
+		waitUntil { viewModel.state.value.stashes.size == 1 }
+	}
+
+	@Test
+	fun `only files in the repository have a path in it`() {
+		waitUntil { viewModel.state.value.availability == Availability.READY }
+		assertThat(viewModel.pathOf(File(dir, "..a/b"))).isEqualTo("..a/b")
+		for (file in listOf(dir, dir.parentFile!!, File(dir.parentFile, "other"))) assertThat(viewModel.pathOf(file)).isNull()
+	}
+
+	@Test
+	fun `what changes the current branch is not done on another one`() {
+		commit("first", "a" to "1")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("theirs", "b" to "1")
+		val theirs = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+		viewModel.createBranch("other", "main", checkout = false)
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+
+		val operations =
+			listOf(
+				{ viewModel.merge("feature") },
+				{ viewModel.rebase("feature") },
+				{ viewModel.cherryPick(listOf(theirs)) },
+				{ viewModel.pull(PullRequest(".", "feature")) },
+			)
+		for (operation in operations) {
+			// It waits for the checkout, which the user does not see yet
+			viewModel.checkout("other")
+			operation()
+			assertThat(dialog<GitDialog.Failure>().message).isEqualTo(UiText(R.string.git_error_head_moved))
+			assertThat(File(dir, "b").exists()).isFalse()
+			waitUntil { viewModel.state.value.headLabel == "other" }
+			viewModel.checkout("main")
+			waitUntil { viewModel.state.value.headLabel == "main" }
+		}
+		viewModel.merge("feature")
+		waitUntil { File(dir, "b").exists() }
 	}
 
 	@Test

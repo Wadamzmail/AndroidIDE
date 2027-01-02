@@ -82,6 +82,7 @@
 	<string name="git_error_detached_head">لا يوجد فرع محدد حاليًا</string>
 	<string name="git_error_file_too_large">حجم %1$s أكبر من أن يُعرض</string>
 	<string name="git_error_files_not_saved">تعذّر حفظ بعض الملفات المفتوحة، لذلك لم يُنفذ شيء.</string>
+	<string name="git_error_head_moved">تغيّر الفرع الحالي قبل تنفيذ العملية، فلم يتغيّر شيء. راجع الفرع الحالي ثم حاول من جديد.</string>
 	<string name="git_error_history_moved">تغيّر الفرع بعد قراءة الإيداعات. افتح نافذة rebase من جديد.</string>
 	<string name="git_error_locked">المستودع مقفل: %1$s\nقد يكون هناك أمر git آخر يعمل. إن لم يكن، فقد توقف أمر في منتصفه. احذف ملف ‎.lock وحاول مرة أخرى.</string>
 	<string name="git_error_no_remote">لا يوجد مستودع بعيد لهذا المشروع</string>

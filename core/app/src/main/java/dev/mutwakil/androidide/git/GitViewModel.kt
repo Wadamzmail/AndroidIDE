@@ -215,16 +215,29 @@ class GitViewModel(
 	private suspend fun offerUnrestored(repo: GitRepository) {
 		val stash =
 			try {
-				repo.stashes.unrestored()?.also { repo.stashes.forgetUnrestored(it.hash) }
+				repo.stashes.unrestored()
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: Exception) {
 				log.warn("Failed to look for changes that were not restored", e)
 				null
 			} ?: return
-		confirm(UiText(R.string.git_stash), UiText(R.string.git_stash_unrestored, stash.message), UiText(R.string.git_stash_pop)) {
-			applyStash(stash, drop = true)
+		// It is asked again the next time if there is no answer, or if the changes cannot be restored
+		fun forget() {
+			viewModelScope.launch {
+				query { stashes.forgetUnrestored(stash.hash) }
+				refresh()
+			}
 		}
+		repo.show(
+			GitDialog.Confirm(
+				UiText(R.string.git_stash),
+				UiText(R.string.git_stash_unrestored, stash.message),
+				UiText(R.string.git_stash_pop),
+				action = { if (repo.isOpen()) applyStash(stash, drop = true) },
+				decline = { if (repo.isOpen()) forget() },
+			),
+		)
 	}
 
 	private suspend fun isIn(
@@ -318,7 +331,7 @@ class GitViewModel(
 			?.let { root -> file.toRelativeStringOrNull(root) }
 
 	private fun File.toRelativeStringOrNull(root: File): String? =
-		relativeToOrNull(root)?.invariantSeparatorsPath?.takeIf { it.isNotEmpty() && !it.startsWith("../") }
+		relativeToOrNull(root)?.invariantSeparatorsPath?.takeIf { it.isNotEmpty() && it != ".." && !it.startsWith("../") }
 
 	// Log
 
@@ -563,6 +576,33 @@ class GitViewModel(
 		}
 	}
 
+	/**
+	 * For an operation that changes the branch that is checked out. To be called when the user asks for it. What it
+	 * returns runs [block] only if that is still checked out, as an operation that was launched before, or while the
+	 * user signed in, can have changed it.
+	 */
+	private fun <T> onShownBranch(
+		title: UiText,
+		block: suspend GitRepository.(T, (GitProgress) -> Unit) -> Unit,
+	): suspend GitRepository.(T, (GitProgress) -> Unit) -> Unit {
+		val (branch, head) = _state.value.run { branch to head }
+		return { argument, onProgress ->
+			// Without a branch, only the commit tells where it is
+			val isSame = branches.current()?.fullName == branch?.fullName && (branch != null || head == null || history.commit("HEAD").hash == head)
+			if (isSame) block(argument, onProgress) else open(GitDialog.Failure(title, UiText(R.string.git_error_head_moved)))
+		}
+	}
+
+	/** As [run], for what changes the branch that is checked out and the files. */
+	private fun runOnBranch(
+		title: UiText,
+		command: String,
+		block: suspend GitRepository.() -> Unit,
+	) {
+		val guarded = onShownBranch<Unit>(title) { _, _ -> block() }
+		run(title, command, changesFiles = true) { onProgress -> guarded(Unit, onProgress) }
+	}
+
 	private suspend fun storedCredentials(): GitCredentials? =
 		withContext(Dispatchers.IO) {
 			val username = credentials.getUsername()
@@ -644,7 +684,7 @@ class GitViewModel(
 		message: UiText,
 		confirm: UiText,
 		action: () -> Unit,
-	) = show(GitDialog.Confirm(title, message, confirm) { if (isOpen()) action() })
+	) = show(GitDialog.Confirm(title, message, confirm, { if (isOpen()) action() }))
 
 	/** [paths] for the console, where a few of them are enough. */
 	private fun names(paths: List<String>): String = paths.joinToString(" ", limit = 5)
@@ -960,7 +1000,7 @@ class GitViewModel(
 				"--squash".takeIf { options.squash },
 				"--no-commit".takeIf { !options.commit },
 			)
-		run(title, (listOf("git merge") + flags + source).joinToString(" "), changesFiles = true) {
+		runOnBranch(title, (listOf("git merge") + flags + source).joinToString(" ")) {
 			val into = branches.current()?.name ?: "HEAD"
 			report(title, integration.merge(source, options), UiText(R.string.git_merge_success, source, into))
 		}
@@ -968,7 +1008,7 @@ class GitViewModel(
 
 	fun rebase(onto: String) {
 		val title = UiText(R.string.git_rebase)
-		run(title, "git rebase $onto", changesFiles = true) {
+		runOnBranch(title, "git rebase $onto") {
 			report(title, integration.rebase(onto), UiText(R.string.git_rebased, branches.current()?.name ?: "HEAD", onto))
 		}
 	}
@@ -1007,7 +1047,7 @@ class GitViewModel(
 		message: String,
 	) {
 		val title = UiText(R.string.git_edit_commit_message)
-		run(title, "git rebase -i # reword ${commit.shortHash}", changesFiles = true) {
+		runOnBranch(title, "git rebase -i # reword ${commit.shortHash}") {
 			report(title, integration.reword(commit.hash, message, author()), UiText(R.string.git_history_changed))
 		}
 	}
@@ -1026,7 +1066,7 @@ class GitViewModel(
 		message: String,
 	) {
 		val title = UiText(R.string.git_squash)
-		run(title, "git rebase -i # squash ${commits.joinToString(" ") { it.shortHash }}", changesFiles = true) {
+		runOnBranch(title, "git rebase -i # squash ${commits.joinToString(" ") { it.shortHash }}") {
 			report(title, integration.squash(commits.mapTo(LinkedHashSet()) { it.hash }, message), UiText(R.string.git_history_changed))
 		}
 	}
@@ -1035,7 +1075,7 @@ class GitViewModel(
 	fun fixup(commit: GitCommit) {
 		val parent = commit.parentHashes.singleOrNull() ?: return
 		val title = UiText(R.string.git_fixup)
-		run(title, "git rebase -i # fixup ${commit.shortHash}", changesFiles = true) {
+		runOnBranch(title, "git rebase -i # fixup ${commit.shortHash}") {
 			val steps = integration.rebaseSteps(parent)
 			// The log also shows other branches, and its parent can be on this one
 			if (steps.none { it.commit.hash == commit.hash }) throw GitException.CannotEditHistory(commit.hash)
@@ -1047,7 +1087,7 @@ class GitViewModel(
 	fun dropCommits(commits: List<GitCommit>) {
 		val title = UiText(R.string.git_drop_commit)
 		confirm(title, UiText(R.string.git_drop_commit_message, commits.joinToString("\n") { it.subject }), title) {
-			run(title, "git rebase -i # drop ${commits.joinToString(" ") { it.shortHash }}", changesFiles = true) {
+			runOnBranch(title, "git rebase -i # drop ${commits.joinToString(" ") { it.shortHash }}") {
 				report(title, integration.dropCommits(commits.mapTo(LinkedHashSet()) { it.hash }), UiText(R.string.git_history_changed))
 			}
 		}
@@ -1071,14 +1111,14 @@ class GitViewModel(
 
 	fun cherryPick(commits: List<GitCommit>) {
 		val title = UiText(R.string.git_cherry_pick)
-		run(title, "git cherry-pick ${commits.joinToString(" ") { it.shortHash }}", changesFiles = true) {
+		runOnBranch(title, "git cherry-pick ${commits.joinToString(" ") { it.shortHash }}") {
 			report(title, integration.cherryPick(commits.map { it.hash }), UiText(R.string.git_cherry_picked, commits.size))
 		}
 	}
 
 	fun revert(commits: List<GitCommit>) {
 		val title = UiText(R.string.git_revert_commit)
-		run(title, "git revert ${commits.joinToString(" ") { it.shortHash }}", changesFiles = true) {
+		runOnBranch(title, "git revert ${commits.joinToString(" ") { it.shortHash }}") {
 			report(title, integration.revert(commits.map { it.hash }), UiText(R.string.git_reverted, commits.size))
 		}
 	}
@@ -1169,10 +1209,12 @@ class GitViewModel(
 	fun pull(request: PullRequest) {
 		val title = UiText(R.string.git_pull)
 		val option = if (request.rebase) "--rebase " else ""
-		runOnline(title, "git pull $option${request.remote} ${request.remoteBranch}", changesFiles = true) { credentials, onProgress ->
-			val result = remotes.pull(request, credentials, onProgress)
-			report(title, result, UiText(R.string.git_updated, branches.current()?.name.orEmpty()))
-		}
+		val pull =
+			onShownBranch<GitCredentials?>(title) { credentials, onProgress ->
+				val result = remotes.pull(request, credentials, onProgress)
+				report(title, result, UiText(R.string.git_updated, branches.current()?.name.orEmpty()))
+			}
+		runOnline(title, "git pull $option${request.remote} ${request.remoteBranch}", changesFiles = true, block = pull)
 	}
 
 	fun push(request: PushRequest) {
