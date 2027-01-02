@@ -39,7 +39,6 @@ import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.RebaseAction
 import dev.mutwakil.androidide.git.core.models.RebaseStep
 import dev.mutwakil.androidide.git.core.models.ResetMode
-import dev.mutwakil.androidide.git.core.models.isTracked
 import dev.mutwakil.androidide.preferences.internal.GitPreferences
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.resources.R
@@ -770,10 +769,8 @@ class GitViewModel(
 			repository?.run { show(GitDialog.Identity { if (isOpen()) commit(push, watermarkText) }) }
 			return
 		}
-		val status = _state.value.status
-		val isMerge = status.state != GitOperationState.NONE
-		// Git commits a merge only whole
-		val files = (status.changes + status.untracked).filter { it.path in draft.checked || (isMerge && it.type.isTracked) }
+		val (status, required) = _state.value.run { status to required }
+		val files = (status.changes + status.untracked).filter { it.path in draft.checked || it.path in required }
 		val message = withWatermark(draft.message, watermarkText.takeIf { _watermark.value })
 		run(UiText(R.string.git_task_commit), "git commit" + if (draft.amend) " --amend" else "", changesFiles = true) {
 			val request =

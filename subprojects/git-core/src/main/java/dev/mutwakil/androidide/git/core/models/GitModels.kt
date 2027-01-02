@@ -210,6 +210,3 @@ data class GitProgress(
 	/** From 0 to 1, or null while the amount of work is not known. */
 	val fraction: Float?,
 )
-
-val ChangeType.isTracked: Boolean
-	get() = this != ChangeType.UNTRACKED

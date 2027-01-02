@@ -335,6 +335,35 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `a merge is committed without changes that are not its own and not checked`() {
+		commit("first", "a" to "1", "mine" to "1", "checked" to "1")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("theirs", "a" to "22")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("ours", "b" to "1")
+		for (path in listOf("mine", "checked")) write(path, "changed")
+		Git.open(dir).use {
+			it
+				.merge()
+				.include(it.repository.findRef("feature"))
+				.setCommit(false)
+				.call()
+		}
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.run { required == setOf("a") && status.unstaged.size == 2 } }
+
+		viewModel.setChecked(listOf("checked"), true)
+		viewModel.setMessage("merged")
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.state.value.run { status.state == GitOperationState.NONE && status.changes.size == 1 } }
+		assertThat(viewModel.state.value.status.changes.map { it.path }).containsExactly("mine")
+		assertThat(File(dir, "mine").readText()).isEqualTo("changed")
+		Git.open(dir).use { assertThat(it.repository.parseCommit(it.repository.resolve("HEAD")).parentCount).isEqualTo(2) }
+	}
+
+	@Test
 	fun `only files in the repository have a path in it`() {
 		waitUntil { viewModel.state.value.availability == Availability.READY }
 		assertThat(viewModel.pathOf(File(dir, "..a/b"))).isEqualTo("..a/b")

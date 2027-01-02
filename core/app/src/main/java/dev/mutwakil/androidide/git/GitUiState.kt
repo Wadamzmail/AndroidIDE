@@ -4,6 +4,7 @@ import dev.mutwakil.androidide.git.core.GitCredentials
 import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitBranch
 import dev.mutwakil.androidide.git.core.models.GitCommit
+import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitRemote
 import dev.mutwakil.androidide.git.core.models.GitStash
 import dev.mutwakil.androidide.git.core.models.GitStatus
@@ -38,6 +39,10 @@ data class GitUiState(
 		FAILED,
 		READY,
 	}
+
+	/** The paths that the next commit has in any case. Git commits what is staged of a merge, a pick or a revert only whole. */
+	val required: Set<String>
+		get() = if (status.state == GitOperationState.NONE) emptySet() else status.staged.mapTo(HashSet()) { it.path }
 
 	/** The name of the branch, or the commit that is checked out without one. */
 	val headLabel: String
