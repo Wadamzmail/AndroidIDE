@@ -233,6 +233,20 @@ class GitIntegrationTest {
 		}
 
 	@Test
+	fun `a file in place of a directory is a conflict of the squashed merge too`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to "22\n", "dir" to "theirs\n")
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a" to "333\n", "dir/file" to "ours\n")
+			runCatching { git.run("merge", "--squash", "feature") }
+			val status = git.repo.getStatus()
+			assertThat(status.conflicted.map { it.path }).containsExactly("a", "dir~feature")
+			assertThat(status.isOfSquash).isTrue()
+		}
+
+	@Test
 	fun `an interactive rebase never loses a commit made after its steps were read`() =
 		runTest {
 			git.commit("one", "a" to "1")

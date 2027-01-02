@@ -874,7 +874,15 @@ class GitViewModel(
 	private suspend fun refreshWatermark(repo: GitRepository) {
 		val choice = watermarkChoice
 		if (watermarkDone != choice) return
-		val saved = repo.isCommitWatermarkEnabled()
+		val saved =
+			try {
+				repo.isCommitWatermarkEnabled()
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				log.warn("Failed to read again whether commits get a watermark", e)
+				return
+			}
 		if (watermarkChoice == choice) _watermark.value = saved
 	}
 

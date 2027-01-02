@@ -57,7 +57,9 @@ class GitWorkTree internal constructor(
 					.map(index::getEntry)
 					.filter { it.stage == DirCacheEntry.STAGE_3 }
 					.associate { it.pathString to it.objectId }
-			conflictingPaths().all { path -> theirs[path] == TreeWalk.forPath(repository, path, tree)?.use { it.getObjectId(0) } }
+			fun idOf(path: String) = TreeWalk.forPath(repository, path, tree)?.use { it.getObjectId(0) }
+			// A file whose name is that of a directory on the other side is called `name~branch`
+			conflictingPaths().all { path -> theirs[path] == idOf(path) || theirs[path] == idOf(path.substringBeforeLast('~')) }
 		}
 
 	/**

@@ -957,6 +957,14 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `a watermark that cannot be read does not stop the rest from being read`() {
+		commit("first", "a" to "1")
+		File(dir, ".git/config").appendText("[cotg]\n\tcommit-watermark = nonsense\n")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.branches.size == 2 }
+	}
+
+	@Test
 	fun `the watermark follows the config when the window is refreshed`() {
 		commit("first", "a" to "1")
 		runBlocking { viewModel.query { setCommitWatermarkEnabled(false) }.getOrThrow() }

@@ -60,6 +60,7 @@ class JGitRepository(
 
 	override suspend fun getStatus(): GitStatus =
 		withContext(Dispatchers.IO) {
+			val stop = workTree.stop()
 			val jgitStatus = git.status().call()
 
 			val staged = mutableListOf<FileChange>()
@@ -161,7 +162,8 @@ class JGitRepository(
 				untracked = untracked,
 				conflicted = conflicted,
 				isOfSquash = conflicted.isNotEmpty() && workTree.hasConflictsOfSquash(),
-				stop = workTree.stop(),
+				// Not known if the rebase went on meanwhile, as the conflicts can be those of the stop before
+				stop = stop.takeIf { it == workTree.stop() },
 			)
 		}
 
