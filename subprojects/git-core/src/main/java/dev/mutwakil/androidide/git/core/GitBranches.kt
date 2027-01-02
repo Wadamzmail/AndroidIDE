@@ -9,7 +9,7 @@ import kotlinx.coroutines.ensureActive
 import org.eclipse.jgit.api.CreateBranchCommand.SetupUpstreamMode
 import org.eclipse.jgit.api.ResetCommand.ResetType
 import org.eclipse.jgit.api.errors.CheckoutConflictException
-import org.eclipse.jgit.internal.storage.file.LockFile
+import org.eclipse.jgit.dircache.DirCache
 import org.eclipse.jgit.lib.BranchConfig
 import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.lib.ConfigConstants
@@ -158,7 +158,7 @@ class GitBranches internal constructor(
 
 	/**
 	 * Discards the changes of [paths] and does [action]. If that fails, the files and the index are again what they
-	 * were. A file that was written meanwhile is left alone, and then the error tells where the discarded one is.
+	 * were. What others staged meanwhile stays, except in [paths]. A file that was written meanwhile is left alone, and then the error tells where the discarded one is.
 	 * Nothing is overwritten for it: what is in the way is first moved to the backup, and only then looked at.
 	 */
 	internal fun withoutChangesOf(
@@ -190,9 +190,11 @@ class GitBranches internal constructor(
 		val kept = present.filterNot { Files.isDirectory(fileAt(it).toPath(), LinkOption.NOFOLLOW_LINKS) }
 		var discarded = emptyMap<String, ObjectId?>()
 		var writtenMeanwhile = emptySet<String>()
+		var isDiscarding = false
 		try {
 			kept.forEach { copy(fileAt(it), File(backup, "files/$it")) }
 			if (index != null) File(backup, "index").writeBytes(index)
+			isDiscarding = true
 			restoreToHead(paths, deleteAdded = true)
 			discarded = paths.associateWith { stateOf(fileAt(it)) }
 			// Others can have written before that as well
@@ -224,7 +226,7 @@ class GitBranches internal constructor(
 					!Files.exists(copy.toPath(), LinkOption.NOFOLLOW_LINKS) || (clear(path) && attempt { putNew(copy, fileAt(path)) })
 				}
 			val isDeleted = missing.map { path -> clear(path).also { if (it) deleteEmptyParents(fileAt(path)) } }
-			val isIndexRestored = index == null || attempt { writeIndex(index) }
+			val isIndexRestored = index == null || !isDiscarding || attempt { restoreInIndex(paths, DirCache.read(File(backup, "index"), repository.fs)) }
 			if (false in isRestored || false in isDeleted || !isIndexRestored) throw GitException.NotRestored(backup, e)
 			deleteTree(backup)
 			throw e
@@ -263,11 +265,31 @@ class GitBranches internal constructor(
 		if (from.canExecute()) to.setExecutable(true)
 	}
 
-	private fun writeIndex(bytes: ByteArray) {
-		val lock = LockFile(repository.indexFile)
-		if (!lock.lock()) throw IOException("The index is locked")
-		lock.write(bytes)
-		if (!lock.commit()) throw IOException("The index could not be written")
+	/** Gives [paths], and what is in them, the entries that they have in [saved], and leaves all others alone. */
+	private fun restoreInIndex(
+		paths: List<String>,
+		saved: DirCache,
+	) {
+		fun parentsOf(path: String) = generateSequence(path) { it.substringBeforeLast('/', "").ifEmpty { null } }
+
+		fun entriesOf(index: DirCache) = (0 until index.entryCount).map(index::getEntry)
+		val wanted = paths.toSet()
+		val index = repository.lockDirCache()
+		try {
+			val restored = entriesOf(saved).filter { entry -> parentsOf(entry.pathString).any { it in wanted } }
+			val restoredPaths = restored.mapTo(HashSet()) { it.pathString }
+			val others = entriesOf(index).filterNot { it.pathString in wanted || it.pathString in restoredPaths }
+			// An index with a file and a directory of the same name is broken
+			val otherPaths = others.mapTo(HashSet()) { it.pathString }
+			if (otherPaths.any { path -> parentsOf(path).any { it in restoredPaths } } || restoredPaths.any { path -> parentsOf(path).any { it in otherPaths } }) {
+				throw IOException("Something else was staged in place of ${paths.joinToString()}")
+			}
+			val builder = index.builder()
+			(others + restored).forEach(builder::add)
+			if (!builder.commit()) throw IOException("The index could not be written")
+		} finally {
+			index.unlock()
+		}
 	}
 
 	/** What to check out. JGit takes a short name for the tag if a tag and a branch have the same. */

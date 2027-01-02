@@ -311,7 +311,8 @@ private fun CommitMessage(
 			GitButton(stringResource(if (draft.amend) R.string.git_amend_commit else R.string.commit), primary = true, enabled = canCommit) {
 				viewModel.commit(push = false, host.watermark)
 			}
-			GitButton(stringResource(R.string.git_commit_and_push), enabled = canCommit) { viewModel.commit(push = true, host.watermark) }
+			// Without a branch there is nothing to push
+			GitButton(stringResource(R.string.git_commit_and_push), enabled = canCommit && state.branch != null) { viewModel.commit(push = true, host.watermark) }
 		}
 	}
 }

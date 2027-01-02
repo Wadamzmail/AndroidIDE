@@ -81,7 +81,7 @@ fun BranchesPopup(
 							leave { state.branch?.let { viewModel.open(GitDialog.Push(it.name)) } }
 						}
 						PopupAction(GitIcons.Add, stringResource(R.string.git_new_branch_dots), isIdle) {
-							leave { viewModel.open(GitDialog.NewBranch(null, state.headLabel)) }
+							leave { viewModel.open(state.newBranch) }
 						}
 						PopupAction(GitIcons.History, stringResource(R.string.git_checkout_revision_dots), isIdle) {
 							leave { viewModel.open(GitDialog.CheckoutRevision) }

@@ -58,11 +58,21 @@ data class GitUiState(
 	val required: Set<String>
 		get() = if (status.state == GitOperationState.NONE) emptySet() else status.staged.mapTo(HashSet()) { it.path }
 
+	/** The dialog for a branch that starts at the commit that is shown, also if another one is checked out meanwhile. */
+	val newBranch: GitDialog.NewBranch
+		get() = GitDialog.NewBranch(head, headLabel)
+
+	/** As [newBranch], or null before the first commit. */
+	val newTag: GitDialog.NewTag?
+		get() = head?.let { GitDialog.NewTag(it, headLabel) }
+
 	/** What the current branch can be merged or rebased with. A tag has its full name if the short one can be that of another ref. */
 	val otherRefs: List<String>
 		get() {
 			val names = branches.mapTo(HashSet()) { it.name }
-			return branches.filterNot { it.isCurrent }.map(::revisionOf) + tags.map { if (it.name in names || it.name.startsWith(Constants.R_REFS) || ObjectId.isId(it.name)) Constants.R_TAGS + it.name else it.name }
+
+			fun isAmbiguous(name: String) = name in names || ObjectId.isId(name) || OTHER_REF.matches(name)
+			return branches.filterNot { it.isCurrent }.map(::revisionOf) + tags.map { if (isAmbiguous(it.name)) Constants.R_TAGS + it.name else it.name }
 		}
 
 	/** The short name if only [branch] has it, and else the full one. */
@@ -72,6 +82,11 @@ data class GitUiState(
 	/** The name of the branch, or the commit that is checked out without one. */
 	val headLabel: String
 		get() = branch?.name ?: head.orEmpty().take(8)
+
+	private companion object {
+		/** What git looks for before tags: refs as `HEAD` and `FETCH_HEAD`, and names as `heads/main`. */
+		val OTHER_REF = Regex("[A-Z_]+|(refs|heads|tags|remotes)/.*")
+	}
 }
 
 data class LogUiState(

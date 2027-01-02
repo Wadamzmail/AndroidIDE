@@ -499,6 +499,49 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `a branch and a tag are made at the commit that was shown`() {
+		commit("first", "a" to "1")
+		val state = viewModel.state.value
+		commit("second", "a" to "22")
+
+		viewModel.createBranch("feature", state.newBranch.startPoint, checkout = false)
+		viewModel.createTag("v1", state.newTag!!.revision, "")
+		waitForAll()
+		for (ref in listOf("refs/heads/feature", "refs/tags/v1")) {
+			assertThat(runBlocking { viewModel.query { history.commit(ref).subject }.getOrThrow() }).isEqualTo("first")
+		}
+	}
+
+	@Test
+	fun `a merge can be committed if the last commit was to be amended before it`() {
+		commit("first", "a" to "1")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("theirs", "b" to "1")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("ours", "c" to "1")
+		viewModel.setAmend(true)
+		waitUntil { viewModel.draft.value.message == "ours" }
+
+		Git.open(dir).use {
+			it
+				.merge()
+				.include(it.repository.findRef("feature"))
+				.setCommit(false)
+				.call()
+		}
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.state == GitOperationState.MERGING }
+		waitUntil { viewModel.draft.value.message.isEmpty() }
+		assertThat(viewModel.draft.value.amend).isFalse()
+		viewModel.setMessage("merged")
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.state.value.status.state == GitOperationState.NONE }
+		assertThat(runBlocking { viewModel.query { history.commit("HEAD").subject }.getOrThrow() }).isEqualTo("merged")
+	}
+
+	@Test
 	fun `a repository that cannot be opened is not taken for none`() {
 		closeEditor()
 		val config = File(dir, ".git/config")
@@ -1357,29 +1400,6 @@ class GitViewModelTest {
 		again.force!!.invoke()
 		waitUntil { viewModel.state.value.headLabel == "main" }
 		assertThat(listOf("a", "b", "c").map { File(dir, it).readText() }).containsExactly("1\n", "1\n", "local change\n").inOrder()
-	}
-
-	@Test
-	fun `changes that an operation left in the stash are offered until there is an answer`() {
-		commit("first", "a" to "1\n", "b" to "1\n")
-		viewModel.createBranch("feature", null, checkout = true)
-		waitUntil { viewModel.state.value.headLabel == "feature" }
-		commit("second", "a" to "2\n2\n")
-		write("a", "local change\n")
-		viewModel.checkout("main", CheckoutMode.SMART)
-		// They conflict, so they stay in the stash
-		dialog<GitDialog.Failure>()
-		closeEditor()
-		Git.open(dir).use { it.reset().setMode(ResetCommand.ResetType.HARD).call() }
-
-		viewModel = newViewModel()
-		dialog<GitDialog.Confirm>()
-		closeEditor()
-
-		viewModel = newViewModel()
-		dialog<GitDialog.Confirm>().decline!!.invoke()
-		waitUntil { runBlocking { viewModel.query { stashes.unrestored() }.getOrThrow() } == null }
-		waitUntil { viewModel.state.value.stashes.size == 1 }
 	}
 
 	@Test

@@ -291,6 +291,8 @@ class GitViewModel(
 			val known = (status.changes + status.untracked).mapTo(HashSet()) { it.path }
 			_draft.update { draft -> draft.copy(checked = draft.checked.filterTo(LinkedHashSet()) { it in known }) }
 			_state.update { it.copy(availability = Availability.READY, status = status, branch = branch, head = head, error = null) }
+			// The next commit ends the operation, and it cannot be taken back in the window while it goes on
+			if (status.state != GitOperationState.NONE && _draft.value.amend) setAmend(false)
 
 			val newFingerprint = repo.history.fingerprint()
 			if (newFingerprint == fingerprint) return

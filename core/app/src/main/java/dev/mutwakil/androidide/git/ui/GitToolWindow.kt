@@ -194,8 +194,8 @@ private fun RowScope.MainActions(
 			action(R.string.git_merge_dots, GitIcons.Merge, isIdle && state.head != null) { viewModel.open(GitDialog.Merge(null)) }
 			action(R.string.git_rebase_dots, enabled = isIdle && branch != null) { viewModel.open(GitDialog.Rebase(null)) }
 			add(MenuItem.Separator)
-			action(R.string.git_new_branch_dots, GitIcons.Branch, isIdle) { viewModel.open(GitDialog.NewBranch(null, state.headLabel)) }
-			action(R.string.git_new_tag_dots, enabled = state.head != null) { viewModel.open(GitDialog.NewTag("HEAD", state.headLabel)) }
+			action(R.string.git_new_branch_dots, GitIcons.Branch, isIdle) { viewModel.open(state.newBranch) }
+			action(R.string.git_new_tag_dots, enabled = state.head != null) { state.newTag?.let(viewModel::open) }
 			action(R.string.git_checkout_revision_dots, enabled = isIdle) { viewModel.open(GitDialog.CheckoutRevision) }
 			add(MenuItem.Separator)
 			action(R.string.git_create_patch_from_changes, GitIcons.Patch, state.head != null && !state.status.isClean) {

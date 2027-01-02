@@ -123,6 +123,48 @@ class GitBranchesTest {
 		}
 
 	@Test
+	fun `what others staged while changes were discarded stays`() =
+		runTest {
+			git.commit("first", "a" to "1", "b" to "1", "dir/c" to "1")
+			git.write("a", "mine")
+			git.repo.workTree.stage(listOf("a"))
+
+			assertThrows(IllegalStateException::class.java) {
+				git.repo.branches.withoutChangesOf(listOf("a")) {
+					git.write("b", "theirs")
+					git.write("dir/new", "theirs")
+					git.run("add", "b", "dir/new")
+					error("moved")
+				}
+			}
+
+			assertThat(git.staged("a")).isEqualTo("mine")
+			assertThat(git.file("a").readText()).isEqualTo("mine")
+			for (path in listOf("b", "dir/new")) assertThat(git.staged(path)).isEqualTo("theirs")
+			assertThat(git.staged("dir/c")).isEqualTo("1")
+			assertThat(git.file(".git").list()!!.filter { "backup" in it }).isEmpty()
+		}
+
+	@Test
+	fun `a file is not staged next to a directory of its name that others staged meanwhile`() =
+		runTest {
+			git.commit("first", "b" to "1")
+			git.write("a", "mine")
+			git.repo.workTree.stage(listOf("a"))
+
+			assertThrows(GitException.NotRestored::class.java) {
+				git.repo.branches.withoutChangesOf(listOf("a")) {
+					git.write("a/x", "theirs")
+					git.run("add", "a/x")
+					error("moved")
+				}
+			}
+
+			val index = org.eclipse.jgit.api.Git.open(git.dir).use { it.repository.readDirCache() }
+			assertThat((0 until index.entryCount).map { index.getEntry(it).pathString }).containsExactly("a/x", "b")
+		}
+
+	@Test
 	fun `files that others wrote while changes were discarded are never lost`() =
 		runTest {
 			git.commit("first", "a" to "1", "gone" to "1")
