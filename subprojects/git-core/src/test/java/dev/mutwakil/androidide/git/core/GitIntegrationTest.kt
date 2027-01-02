@@ -204,12 +204,29 @@ class GitIntegrationTest {
 			assertThat(status.isOfSquash).isTrue()
 
 			val message = git.file(".git/SQUASH_MSG").readText()
+			val written = git.file(".git/SQUASH_MSG").lastModified()
 			git.run("reset", "--hard")
+
+			// The second is what the squashed merge had too
+			for (mine in listOf("4444\n", "22\n")) {
+				git.write("a", mine)
+				git.run("stash")
+				git.commit("more", "a" to "5$mine")
+				runCatching { git.run("stash", "pop") }
+				// As another git can leave it
+				git.write(".git/SQUASH_MSG", message)
+				git.file(".git/SQUASH_MSG").setLastModified(written - 2000)
+				assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("a")
+				assertThat(git.repo.getStatus().isOfSquash).isFalse()
+				git.run("reset", "--hard")
+			}
+
+			// Also if the time does not tell it, as when the log of HEAD is gone
 			git.write("a", "4444\n")
 			git.run("stash")
-			git.commit("more", "a" to "55555\n")
+			git.commit("last", "a" to "666666\n")
 			runCatching { git.run("stash", "pop") }
-			// As another git can leave it
+			git.file(".git/logs/HEAD").delete()
 			git.write(".git/SQUASH_MSG", message)
 			assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("a")
 			assertThat(git.repo.getStatus().isOfSquash).isFalse()

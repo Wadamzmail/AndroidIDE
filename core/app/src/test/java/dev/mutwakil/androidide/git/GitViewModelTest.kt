@@ -930,6 +930,33 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `only the commit of a rebase that was on the screen is skipped`() {
+		commit("first", "a" to "1\n", "b" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("one", "a" to "22\n")
+		commit("two", "b" to "22\n")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("main", "a" to "333\n", "b" to "333\n")
+		viewModel.checkout("feature")
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+
+		fun conflicted() = viewModel.state.value.status.conflicted.map { it.path }
+		viewModel.rebase("main")
+		waitUntil { conflicted() == listOf("a") }
+		val onScreen = viewModel.state.value.status.stop
+		viewModel.skipCommit(onScreen)
+		waitUntil { conflicted() == listOf("b") }
+		viewModel.dialogs.value.forEach(viewModel::close)
+
+		// The state is that of the second already, and the button still that of the first
+		viewModel.skipCommit(onScreen)
+		assertThat(dialog<GitDialog.Failure>().message).isEqualTo(UiText(R.string.git_error_rebase_moved))
+		assertThat(conflicted()).containsExactly("b")
+	}
+
+	@Test
 	fun `the watermark follows the config when the window is refreshed`() {
 		commit("first", "a" to "1")
 		runBlocking { viewModel.query { setCommitWatermarkEnabled(false) }.getOrThrow() }

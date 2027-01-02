@@ -41,12 +41,15 @@ class GitWorkTree internal constructor(
 
 	/**
 	 * Whether the conflicts are those of `git merge --squash`. Git only leaves its message, which can also be there from
-	 * an earlier one, so their other side has to be that of the commit in it.
+	 * an earlier one. So HEAD must not have moved since, as it does with the commit that ends one, and the other side of
+	 * the conflicts has to be that of the commit in the message.
 	 */
 	internal suspend fun hasConflictsOfSquash(): Boolean =
 		io {
 			val squashed = repository.readSquashCommitMsg()?.let(SQUASHED_COMMIT::find)?.let { ObjectId.fromString(it.groupValues[1]) }
 			if (squashed == null || !repository.objectDatabase.has(squashed)) return@io false
+			val written = File(repository.directory, Constants.SQUASH_MSG).lastModified()
+			if (File(repository.directory, "${Constants.LOGS}/${Constants.HEAD}").lastModified() > written) return@io false
 			val tree = RevWalk(repository).use { it.parseCommit(squashed).tree }
 			val index = repository.readDirCache()
 			val theirs =

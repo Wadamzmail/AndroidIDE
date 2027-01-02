@@ -280,7 +280,7 @@ private fun OperationBanner(
 			} else {
 				Link(stringResource(R.string.git_continue), enabled = isIdle) { viewModel.continueOperation() }
 			}
-			if (operation == GitOperationState.REBASING) Link(stringResource(R.string.git_skip), enabled = isIdle) { viewModel.skipCommit() }
+			if (operation == GitOperationState.REBASING) Link(stringResource(R.string.git_skip), enabled = isIdle) { viewModel.skipCommit(state.status.stop) }
 			Link(stringResource(R.string.git_abort), enabled = isIdle) { viewModel.abortOperation() }
 		}
 	}
