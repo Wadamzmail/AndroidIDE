@@ -1417,6 +1417,8 @@
 	<string name="file_tree_find_in_files">Find in files…</string>
 	<string name="file_tree_find_in">Find in %1$s</string>
 	<string name="file_tree_reload">Reload from disk</string>
+	<string name="file_tree_commit">Commit…</string>
+	<string name="file_tree_create_gitignore">Create .gitignore</string>
 	<string name="file_tree_name_taken">There is a file with this name already</string>
 	<string name="file_tree_paste_failed">Could not paste it here</string>
 </resources>

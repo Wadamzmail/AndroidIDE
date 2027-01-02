@@ -1,8 +1,10 @@
 package dev.mutwakil.androidide.git
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.git.core.ConflictFile
 import dev.mutwakil.androidide.git.core.GitCredentials
 import dev.mutwakil.androidide.git.core.GitWorkTree.ConflictSide
@@ -349,4 +351,14 @@ sealed interface GitEvent {
 		val name: String,
 		val patch: ByteArray,
 	) : GitEvent
+}
+
+/** The tabs of the git window. */
+enum class GitTab(
+	@param:StringRes val title: Int,
+) {
+	COMMIT(R.string.commit),
+	LOG(R.string.git_log),
+	STASH(R.string.git_stash),
+	CONSOLE(R.string.git_console),
 }

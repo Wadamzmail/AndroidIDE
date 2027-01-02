@@ -17,16 +17,19 @@
 package dev.mutwakil.androidide.fragments.sidebar
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowInsetsCompat.Type.statusBars
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -34,6 +37,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.blankj.utilcode.util.SizeUtils
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import dev.mutwakil.androidide.activities.editor.EditorHandlerActivity
 import dev.mutwakil.androidide.adapters.FileSearchAdapter
 import dev.mutwakil.androidide.databinding.LayoutEditorFileTreeBinding
 import dev.mutwakil.androidide.eventbus.events.filetree.FileClickEvent
@@ -42,6 +46,9 @@ import dev.mutwakil.androidide.eventbus.events.filetree.PluginFilesChangedEvent
 import dev.mutwakil.androidide.events.ListProjectFilesRequestEvent
 import dev.mutwakil.androidide.events.RevealInFileTreeEvent
 import dev.mutwakil.androidide.filetree.FileTreeNode
+import dev.mutwakil.androidide.git.GitViewModel
+import dev.mutwakil.androidide.git.core.models.ChangeType
+import dev.mutwakil.androidide.git.ui.gitColors
 import dev.mutwakil.androidide.interfaces.IEditorHandler
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.resources.R
@@ -53,21 +60,33 @@ import dev.mutwakil.androidide.viewmodel.EditorViewModel
 import dev.mutwakil.androidide.viewmodel.FileSearchUiState
 import dev.mutwakil.androidide.viewmodel.FileSearchViewModel
 import dev.mutwakil.androidide.viewmodel.FileTreeViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import org.greenrobot.eventbus.ThreadMode.MAIN
 import java.io.File
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class FileTreeFragment : BottomSheetDialogFragment() {
 	private var binding: LayoutEditorFileTreeBinding? = null
 
 	private val viewModel by viewModels<FileTreeViewModel>(ownerProducer = { requireActivity() })
+	private val gitViewModel: GitViewModel by activityViewModel()
 	private val searchViewModel by viewModels<FileSearchViewModel>()
+
+	/** Git is asked what changed when the tree comes into view, and not with each file that is saved. */
+	private val drawerListener =
+		object : DrawerLayout.SimpleDrawerListener() {
+			override fun onDrawerOpened(drawerView: View) = gitViewModel.refresh()
+		}
+	private var drawer: DrawerLayout? = null
 	private val editorViewModel by activityViewModels<EditorViewModel>()
 	private var searchAdapter: FileSearchAdapter? = null
 
@@ -95,11 +114,15 @@ class FileTreeFragment : BottomSheetDialogFragment() {
 		setupSearch()
 		setupTree()
 		listProjectFiles()
+		gitViewModel.refresh()
+		drawer = (activity as? EditorHandlerActivity)?.binding?.editorDrawerLayout?.also { it.addDrawerListener(drawerListener) }
 	}
 
 	override fun onDestroyView() {
 		super.onDestroyView()
 		EventBus.getDefault().unregister(this)
+		drawer?.removeDrawerListener(drawerListener)
+		drawer = null
 
 		binding = null
 		searchAdapter = null
@@ -244,6 +267,14 @@ class FileTreeFragment : BottomSheetDialogFragment() {
 						if (it.isNotEmpty()) delay(LOADING_DELAY)
 						pane.showLoading(it)
 					}
+				}
+				launch {
+					val isDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+					val colors = gitColors(isDark).let { colors -> ChangeType.entries.associateWith { colors.of(it).toArgb() } }
+					gitViewModel.changedFiles
+						.map { files -> files.mapValues { colors.getValue(it.value) } }
+						.flowOn(Dispatchers.Default)
+						.collect(pane.list::showColors)
 				}
 				launch { viewModel.notShown.collect { flashInfo(R.string.file_tree_not_in_view) } }
 				// The list can only go to a row that it has

@@ -172,6 +172,8 @@ private val Light =
 			),
 	)
 
+fun gitColors(isDark: Boolean) = if (isDark) Dark else Light
+
 private val LocalGitColors = staticCompositionLocalOf { Dark }
 
 object GitTheme {
@@ -211,7 +213,7 @@ object GitTheme {
 /** Shows [content] in the colors of Android Studio, light or dark as the IDE is. */
 @Composable
 fun GitTheme(content: @Composable () -> Unit) {
-	val colors = if (isSystemInDarkTheme()) Dark else Light
+	val colors = gitColors(isSystemInDarkTheme())
 	val scheme = if (colors.isDark) darkColorScheme() else lightColorScheme()
 	MaterialTheme(
 		colorScheme =

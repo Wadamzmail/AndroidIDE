@@ -19,6 +19,9 @@
 .gradle/
 /build/
 
+# What AndroidIDE keeps about the project
+.androidide/
+
 # Local configuration file (sdk path, etc)
 local.properties
 
