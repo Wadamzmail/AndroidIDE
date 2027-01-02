@@ -18,7 +18,6 @@ package dev.mutwakil.androidide.fragments.sidebar
 
 import android.content.Context
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -33,51 +32,39 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.transition.ChangeBounds
-import androidx.transition.TransitionManager
 import com.blankj.utilcode.util.SizeUtils
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.unnamed.b.atv.model.TreeNode
-import com.unnamed.b.atv.model.TreeNode.TreeNodeClickListener
-import com.unnamed.b.atv.model.TreeNode.TreeNodeLongClickListener
-import com.unnamed.b.atv.view.AndroidTreeView
 import dev.mutwakil.androidide.adapters.FileSearchAdapter
-import dev.mutwakil.androidide.adapters.viewholders.FileTreeViewHolder
 import dev.mutwakil.androidide.databinding.LayoutEditorFileTreeBinding
 import dev.mutwakil.androidide.eventbus.events.filetree.FileClickEvent
 import dev.mutwakil.androidide.eventbus.events.filetree.FileLongClickEvent
 import dev.mutwakil.androidide.eventbus.events.filetree.PluginFilesChangedEvent
-import dev.mutwakil.androidide.events.CollapseTreeNodeRequestEvent
-import dev.mutwakil.androidide.events.ExpandTreeNodeRequestEvent
 import dev.mutwakil.androidide.events.ListProjectFilesRequestEvent
+import dev.mutwakil.androidide.events.RevealInFileTreeEvent
+import dev.mutwakil.androidide.filetree.FileTreeNode
+import dev.mutwakil.androidide.interfaces.IEditorHandler
 import dev.mutwakil.androidide.projects.IProjectManager
 import dev.mutwakil.androidide.resources.R
-import dev.mutwakil.androidide.resources.R.drawable
-import dev.mutwakil.androidide.tasks.TaskExecutor.executeAsync
-import dev.mutwakil.androidide.tasks.callables.FileTreeCallable
-import dev.mutwakil.androidide.tasks.callables.FileTreeCallable.SortFileName
-import dev.mutwakil.androidide.tasks.callables.FileTreeCallable.SortFolder
 import dev.mutwakil.androidide.utils.FileMatch
 import dev.mutwakil.androidide.utils.KeyboardUtils
 import dev.mutwakil.androidide.utils.doOnApplyWindowInsets
+import dev.mutwakil.androidide.utils.flashInfo
 import dev.mutwakil.androidide.viewmodel.EditorViewModel
 import dev.mutwakil.androidide.viewmodel.FileSearchUiState
 import dev.mutwakil.androidide.viewmodel.FileSearchViewModel
 import dev.mutwakil.androidide.viewmodel.FileTreeViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import org.greenrobot.eventbus.ThreadMode.MAIN
 import java.io.File
-import java.util.Arrays
 
-class FileTreeFragment :
-	BottomSheetDialogFragment(),
-	TreeNodeClickListener,
-	TreeNodeLongClickListener {
+class FileTreeFragment : BottomSheetDialogFragment() {
 	private var binding: LayoutEditorFileTreeBinding? = null
-	private var fileTreeView: AndroidTreeView? = null
 
 	private val viewModel by viewModels<FileTreeViewModel>(ownerProducer = { requireActivity() })
 	private val searchViewModel by viewModels<FileSearchViewModel>()
@@ -106,6 +93,7 @@ class FileTreeFragment :
 	) {
 		super.onViewCreated(view, savedInstanceState)
 		setupSearch()
+		setupTree()
 		listProjectFiles()
 	}
 
@@ -113,11 +101,8 @@ class FileTreeFragment :
 		super.onDestroyView()
 		EventBus.getDefault().unregister(this)
 
-		saveTreeState()
-
 		binding = null
 		searchAdapter = null
-		fileTreeView = null
 	}
 
 	private fun setupSearch() {
@@ -172,7 +157,7 @@ class FileTreeFragment :
 	private fun renderSearch(state: FileSearchUiState) {
 		val binding = binding ?: return
 		val isSearching = state !is FileSearchUiState.Inactive
-		binding.treeContainer.isVisible = !isSearching
+		binding.tree.isVisible = !isSearching
 		binding.searchResults.isVisible = isSearching
 
 		when (state) {
@@ -239,115 +224,55 @@ class FileTreeFragment :
 		EventBus.getDefault().post(event)
 	}
 
-	fun saveTreeState() {
-		viewModel.saveState(fileTreeView)
-	}
+	private fun setupTree() {
+		val pane = binding!!.tree
+		val owner = viewLifecycleOwner
+		pane.list.onClick = ::openNode
+		pane.list.onLongClick = ::showActionsFor
+		pane.onViewChosen = viewModel::show
+		pane.onCollapseAll = viewModel::collapseAll
+		pane.onLocate = {
+			(activity as? IEditorHandler)?.getCurrentEditor()?.file?.let { viewModel.reveal(it, tellIfNotShown = true) }
+		}
 
-	override fun onClick(
-		node: TreeNode,
-		p2: Any,
-	) {
-		val file = p2 as File
-		if (!file.exists()) {
-			return
-		}
-		if (file.isDirectory) {
-			if (node.isExpanded) {
-				collapseNode(node)
-			} else {
-				setLoading(node)
-				listNode(node) { expandNode(node) }
-			}
-		}
-		postFileClick(file)
-	}
-
-	private fun updateChevron(node: TreeNode) {
-		if (node.viewHolder is FileTreeViewHolder) {
-			(node.viewHolder as FileTreeViewHolder).updateChevron(node.isExpanded)
-		}
-	}
-
-	private fun expandNode(
-		node: TreeNode,
-		animate: Boolean = true,
-	) {
-		if (fileTreeView == null) {
-			return
-		}
-		if (animate) {
-			TransitionManager.beginDelayedTransition(binding!!.root, ChangeBounds())
-		}
-		fileTreeView!!.expandNode(node)
-		updateChevron(node)
-	}
-
-	private fun collapseNode(
-		node: TreeNode,
-		animate: Boolean = true,
-		includeSubnodes: Boolean = false,
-	) {
-		if (fileTreeView == null) {
-			return
-		}
-		if (animate) {
-			TransitionManager.beginDelayedTransition(binding!!.root, ChangeBounds())
-		}
-		fileTreeView!!.collapseNode(node, includeSubnodes)
-		updateChevron(node)
-	}
-
-	private fun setLoading(node: TreeNode) {
-		if (node.viewHolder is FileTreeViewHolder) {
-			(node.viewHolder as FileTreeViewHolder).setLoading(true)
-		}
-	}
-
-	private fun listNode(
-		node: TreeNode,
-		whenDone: Runnable,
-	) {
-		node.children.clear()
-		node.isExpanded = false
-		executeAsync({
-			listFilesForNode(node.value.listFiles() ?: return@executeAsync null, node)
-			var temp = node
-			while (temp.size() == 1) {
-				temp = temp.childAt(0)
-				if (!temp.value.isDirectory) {
-					break
+		viewLifecycleOwner.lifecycleScope.launch {
+			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+				launch { viewModel.view.collect(pane::showView) }
+				launch {
+					viewModel.loading.collectLatest {
+						// Most directories are read before the user could see that they are
+						if (it.isNotEmpty()) delay(LOADING_DELAY)
+						pane.showLoading(it)
+					}
 				}
-				listFilesForNode(temp.value.listFiles() ?: continue, temp)
-				temp.isExpanded = true
+				launch { viewModel.notShown.collect { flashInfo(R.string.file_tree_not_in_view) } }
+				// The list can only go to a row that it has
+				combine(viewModel.rows, viewModel.revealed) { rows, revealed -> rows to revealed }.collect { (rows, revealed) ->
+					pane.showRows(rows) {
+						// It can be known before its row comes. A list that is gone by now must not take it from the next one
+						if (revealed != null && pane.list.has(revealed) && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && viewModel.takeRevealed(revealed)) {
+							pane.list.select(revealed)
+							pane.list.scrollTo(revealed)
+						}
+					}
+				}
 			}
-			null
-		}) {
-			whenDone.run()
 		}
 	}
 
-	private fun listFilesForNode(
-		files: Array<File>,
-		parent: TreeNode,
-	) {
-		Arrays.sort(files, SortFileName())
-		Arrays.sort(files, SortFolder())
-		for (file in files) {
-			val node = TreeNode(file)
-			node.viewHolder = FileTreeViewHolder(context)
-			parent.addChild(node, false)
-		}
+	private fun openNode(node: FileTreeNode) {
+		binding?.tree?.list?.select(node.id)
+		if (node.isExpandable) viewModel.toggle(node)
+		node.file?.takeIf { it.exists() }?.let(::postFileClick)
 	}
 
-	override fun onLongClick(
-		node: TreeNode,
-		value: Any,
-	): Boolean {
-		val event = FileLongClickEvent((value as File))
+	private fun showActionsFor(node: FileTreeNode) {
+		val file = node.file ?: return
+		binding?.tree?.list?.select(node.id)
+		val event = FileLongClickEvent(file)
 		event.put(Context::class.java, requireContext())
-		event.put(TreeNode::class.java, node)
+		event.put(FileTreeNode::class.java, node)
 		EventBus.getDefault().post(event)
-		return true
 	}
 
 	@Suppress("unused", "UNUSED_PARAMETER")
@@ -375,108 +300,17 @@ class FileTreeFragment :
 
 	@Suppress("unused")
 	@Subscribe(threadMode = MAIN)
-	fun onGetExpandTreeNodeRequest(event: ExpandTreeNodeRequestEvent) {
-		if (!isVisible || context == null) {
-			return
-		} else {
-			event.node
-		}
-		expandNode(event.node)
-	}
-
-	@Suppress("unused")
-	@Subscribe(threadMode = MAIN)
-	fun onGetCollapseTreeNodeRequest(event: CollapseTreeNodeRequestEvent) {
-		if (!isVisible || context == null) {
-			return
-		} else {
-			event.node
-		}
-		collapseNode(event.node, event.includeSubnodes)
-
-		setLoading(event.node)
-		listNode(event.node) { expandNode(event.node) }
-	}
+	fun onRevealRequested(event: RevealInFileTreeEvent) = viewModel.reveal(event.file)
 
 	fun listProjectFiles() {
-		if (binding == null) {
-			// Fragment has been destroyed
-			return
-		}
-		val projectDirPath = IProjectManager.getInstance().projectDirPath
-		val projectDir = File(projectDirPath)
-		val rootNode = TreeNode(File(""))
-		rootNode.viewHolder = FileTreeViewHolder(requireContext())
-
-		val projectRoot = TreeNode.root(projectDir)
-		projectRoot.viewHolder = FileTreeViewHolder(context)
-		rootNode.addChild(projectRoot, false)
-
-		binding!!.horizontalCroll.visibility = View.GONE
-		binding!!.horizontalCroll.visibility = View.VISIBLE
-		executeAsync(FileTreeCallable(context, projectRoot, projectDir)) {
-			if (binding == null) {
-				// Fragment has been destroyed
-				return@executeAsync
-			}
-			binding!!.horizontalCroll.visibility = View.VISIBLE
-			binding!!.loading.visibility = View.GONE
-			val tree = createTreeView(rootNode)
-			if (tree != null) {
-				tree.setUseAutoToggle(false)
-				tree.setDefaultNodeClickListener(this@FileTreeFragment)
-				tree.setDefaultNodeLongClickListener(this@FileTreeFragment)
-				binding!!.horizontalCroll.removeAllViews()
-				val view = tree.view
-				binding!!.horizontalCroll.addView(view)
-				view.post { tryRestoreState(rootNode) }
-			}
-		}
-	}
-
-	private fun createTreeView(node: TreeNode): AndroidTreeView? =
-		if (context == null) {
-			null
-		} else {
-			AndroidTreeView(context, node, drawable.bg_ripple).also { fileTreeView = it }
-		}
-
-	private fun tryRestoreState(
-		rootNode: TreeNode,
-		state: String? = viewModel.savedState,
-	) {
-		if (!TextUtils.isEmpty(state) && fileTreeView != null) {
-			fileTreeView!!.collapseAll()
-			val openNodes =
-				state!!.split(AndroidTreeView.NODES_PATH_SEPARATOR.toRegex()).dropLastWhile { it.isEmpty() }
-			restoreNodeState(rootNode, HashSet(openNodes))
-		}
-
-		if (rootNode.children.isNotEmpty()) {
-			rootNode.childAt(0)?.let { projectRoot -> expandNode(projectRoot, false) }
-		}
-	}
-
-	private fun restoreNodeState(
-		root: TreeNode,
-		openNodes: Set<String>,
-	) {
-		val children = root.children
-		var i = 0
-		val childrenSize = children.size
-		while (i < childrenSize) {
-			val node = children[i]
-			if (openNodes.contains(node.path)) {
-				listNode(node) {
-					expandNode(node, false)
-					restoreNodeState(node, openNodes)
-				}
-			}
-			i++
-		}
+		// Fragment has been destroyed
+		if (binding == null) return
+		viewModel.open(File(IProjectManager.getInstance().projectDirPath))
 	}
 
 	companion object {
+		private const val LOADING_DELAY = 150L
+
 		// Should be same as defined in layout/activity_editor.xml
 		const val TAG = "editor.fileTree"
 

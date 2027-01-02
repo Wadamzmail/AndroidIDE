@@ -21,13 +21,11 @@ import android.content.Context
 import android.view.LayoutInflater
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.requireFile
-import dev.mutwakil.androidide.adapters.viewholders.FileTreeViewHolder
 import dev.mutwakil.androidide.preferences.databinding.LayoutDialogTextInputBinding
 import dev.mutwakil.androidide.resources.R
 import dev.mutwakil.androidide.utils.DialogUtils
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.utils.flashSuccess
-import com.unnamed.b.atv.model.TreeNode
 import java.io.File
 
 /**
@@ -47,7 +45,6 @@ class NewFolderAction(context: Context, override val order: Int) :
   override suspend fun execAction(data: ActionData) {
     val context = data.requireActivity()
     val currentDir = data.requireFile()
-    val lastHeld = data.getTreeNode()
     val binding = LayoutDialogTextInputBinding.inflate(LayoutInflater.from(context))
     val builder = DialogUtils.newMaterialDialogBuilder(context)
     binding.name.editText!!.setHint(R.string.folder_name)
@@ -75,14 +72,7 @@ class NewFolderAction(context: Context, override val order: Int) :
       }
 
       flashSuccess(R.string.msg_folder_created)
-      if (lastHeld != null) {
-        val node = TreeNode(newDir)
-        node.viewHolder = FileTreeViewHolder(context)
-        lastHeld.addChild(node)
-        requestExpandNode(lastHeld)
-      } else {
-        requestFileListing()
-      }
+      revealInFileTree(newDir)
     }
     builder.setNegativeButton(android.R.string.cancel, null)
     builder.create().show()

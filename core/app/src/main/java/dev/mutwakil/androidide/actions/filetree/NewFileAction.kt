@@ -22,7 +22,6 @@ import android.content.DialogInterface
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
-import com.unnamed.b.atv.model.TreeNode
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.FileActionManager
 import dev.mutwakil.androidide.actions.observers.FileActionObserver
@@ -72,8 +71,6 @@ class NewFileAction(
     FileActionObserver {
     private val fileActionManager: FileActionManager = get()
 
-    private var currentNode: TreeNode? = null
-
     override val id: String = "ide.editor.fileTree.newFile"
 
     companion object {
@@ -92,9 +89,8 @@ class NewFileAction(
     override suspend fun execAction(data: ActionData) {
         val context = data.requireActivity()
         val file = data.requireFile()
-        val node = data.getTreeNode()
         try {
-            createNewFile(context, node, file, false)
+            createNewFile(context, file, false)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -105,12 +101,11 @@ class NewFileAction(
 
     private fun createNewFile(
         context: Context,
-        node: TreeNode?,
         file: File,
         forceUnknownType: Boolean,
     ) {
         if (forceUnknownType) {
-            createNewEmptyFile(context, node, file)
+            createNewEmptyFile(context, file)
             return
         }
 
@@ -137,12 +132,12 @@ class NewFileAction(
 
         when (sourceDialogFor(projectDir, file.absolutePath)) {
             SourceDialog.CPP -> {
-                createNativeSource(context, node, file)
+                createNativeSource(context, file)
                 return
             }
 
             SourceDialog.JAVA -> {
-                createJavaClass(context, node, file)
+                createJavaClass(context, file)
                 return
             }
 
@@ -150,31 +145,30 @@ class NewFileAction(
         }
 
         if (isLayoutRes && file.name == "layout") {
-            createLayoutRes(context, node, file)
+            createLayoutRes(context, file)
             return
         }
 
         if (isMenuRes && file.name == "menu") {
-            createMenuRes(context, node, file)
+            createMenuRes(context, file)
             return
         }
 
         if (isDrawableRes && file.name == "drawable") {
-            createDrawableRes(context, node, file)
+            createDrawableRes(context, file)
             return
         }
 
         if (isRes && file.name == "res") {
-            createNewResource(context, node, file)
+            createNewResource(context, file)
             return
         }
 
-        createNewEmptyFile(context, node, file)
+        createNewEmptyFile(context, file)
     }
 
     private fun createJavaClass(
         context: Context,
-        node: TreeNode?,
         file: File,
     ) {
         val builder = DialogUtils.newMaterialDialogBuilder(context)
@@ -215,7 +209,7 @@ class NewFileAction(
         builder.setPositiveButton(R.string.text_create) { dialogInterface, _ ->
             dialogInterface.dismiss()
             try {
-                doCreateSourceFile(binding, file, context, node)
+                doCreateSourceFile(binding, file, context)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -234,7 +228,6 @@ class NewFileAction(
         binding: LayoutCreateFileJavaBinding,
         file: File,
         context: Context,
-        node: TreeNode?,
     ) {
         if (binding.name.isErrorEnabled) {
             flashError(R.string.msg_invalid_name)
@@ -274,7 +267,6 @@ class NewFileAction(
         when (id) {
             binding.typeClass.id -> {
                 createFile(
-                    node,
                     sourceFileDirectory,
                     fileName,
                     ProjectWriter.createClass(pkgName, className, language),
@@ -283,7 +275,6 @@ class NewFileAction(
 
             binding.typeInterface.id -> {
                 createFile(
-                    node,
                     sourceFileDirectory,
                     fileName,
                     ProjectWriter.createInterface(pkgName, className, language),
@@ -292,7 +283,6 @@ class NewFileAction(
 
             binding.typeEnum.id -> {
                 createFile(
-                    node,
                     sourceFileDirectory,
                     fileName,
                     ProjectWriter.createEnum(pkgName, className, language),
@@ -307,7 +297,6 @@ class NewFileAction(
                         .findModuleForFile(file)
                         ?.hasExternalDependency(appCompat.group, appCompat.artifact)
                 createFile(
-                    node,
                     sourceFileDirectory,
                     fileName,
                     ProjectWriter.createActivity(
@@ -320,7 +309,7 @@ class NewFileAction(
             }
 
             else -> {
-                createFile(node, sourceFileDirectory, name, "")
+                createFile(sourceFileDirectory, name, "")
             }
         }
 
@@ -334,7 +323,6 @@ class NewFileAction(
 
     private fun createNativeSource(
         context: Context,
-        node: TreeNode?,
         directory: File,
     ) {
         val binding = LayoutCreateFileCppBinding.inflate(LayoutInflater.from(context))
@@ -376,7 +364,7 @@ class NewFileAction(
 
         dialog.show()
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-            doCreateNativeSource(context, binding, dialog, directory, node)
+            doCreateNativeSource(context, binding, dialog, directory)
         }
         refreshNativeDialog(context, binding, dialog)
     }
@@ -416,7 +404,6 @@ class NewFileAction(
         binding: LayoutCreateFileCppBinding,
         dialog: AlertDialog,
         directory: File,
-        node: TreeNode?,
     ) {
         val files = NativeSourceBuilder.createFiles(
             nativeName(binding),
@@ -429,7 +416,7 @@ class NewFileAction(
             result
                 .onSuccess {
                     dialog.dismiss()
-                    onFilesCreated(node)
+                    onFilesCreated(it.firstOrNull())
                 }.onFailure { error ->
                     createButton.isEnabled = true
                     if (error is FileAlreadyExistsException) {
@@ -467,12 +454,10 @@ class NewFileAction(
 
     private fun createLayoutRes(
         context: Context,
-        node: TreeNode?,
         file: File,
     ) {
         createNewFileWithContent(
             context,
-            node,
             Environment.mkdirIfNotExists(file),
             ProjectWriter.createLayout(),
             ".xml",
@@ -507,12 +492,10 @@ class NewFileAction(
 
     private fun createMenuRes(
         context: Context,
-        node: TreeNode?,
         file: File,
     ) {
         createNewFileWithContent(
             context,
-            node,
             Environment.mkdirIfNotExists(file),
             ProjectWriter.createMenu(),
             ".xml",
@@ -521,12 +504,10 @@ class NewFileAction(
 
     private fun createDrawableRes(
         context: Context,
-        node: TreeNode?,
         file: File,
     ) {
         createNewFileWithContent(
             context,
-            node,
             Environment.mkdirIfNotExists(file),
             ProjectWriter.createDrawable(),
             ".xml",
@@ -535,7 +516,6 @@ class NewFileAction(
 
     private fun createNewResource(
         context: Context,
-        node: TreeNode?,
         file: File,
     ) {
         val labels =
@@ -550,10 +530,10 @@ class NewFileAction(
         builder
             .setItems(labels) { _, position ->
                 when (position) {
-                    0 -> createDrawableRes(context, node, File(file, "drawable"))
-                    1 -> createLayoutRes(context, node, File(file, "layout"))
-                    2 -> createMenuRes(context, node, File(file, "menu"))
-                    3 -> createNewFile(context, node, file, true)
+                    0 -> createDrawableRes(context, File(file, "drawable"))
+                    1 -> createLayoutRes(context, File(file, "layout"))
+                    2 -> createMenuRes(context, File(file, "menu"))
+                    3 -> createNewFile(context, file, true)
                 }
             }.create()
             .show()
@@ -561,24 +541,21 @@ class NewFileAction(
 
     private fun createNewEmptyFile(
         context: Context,
-        node: TreeNode?,
         file: File,
     ) {
-        createNewFileWithContent(context, node, file, "")
+        createNewFileWithContent(context, file, "")
     }
 
     private fun createNewFileWithContent(
         context: Context,
-        node: TreeNode?,
         file: File,
         content: String,
     ) {
-        createNewFileWithContent(context, node, file, content, null)
+        createNewFileWithContent(context, file, content, null)
     }
 
     private fun createNewFileWithContent(
         context: Context,
-        node: TreeNode?,
         folder: File,
         content: String,
         extension: String?,
@@ -611,7 +588,7 @@ class NewFileAction(
             }
 
             try {
-                createFile(node, folder, name, content)
+                createFile(folder, name, content)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -626,7 +603,6 @@ class NewFileAction(
     }
 
     private fun createFile(
-        node: TreeNode?,
         directory: File,
         name: String,
         content: String,
@@ -635,7 +611,6 @@ class NewFileAction(
             flashError(R.string.msg_invalid_name)
             return
         }
-        this.currentNode = node
         fileActionManager.createFile(directory, name, content, this)
     }
 
@@ -650,17 +625,12 @@ class NewFileAction(
         message: String,
         createdFile: File?,
     ) {
-        onFilesCreated(currentNode)
+        onFilesCreated(createdFile)
     }
 
-    private fun onFilesCreated(node: TreeNode?) {
+    private fun onFilesCreated(file: File?) {
         flashSuccess(R.string.msg_file_created)
-        if (node != null) {
-            requestCollapseNode(node, false)
-            requestExpandNode(node)
-        } else {
-            requestFileListing()
-        }
+        if (file != null) revealInFileTree(file) else requestFileListing()
     }
 
     override fun onActionFailure(errorMessage: String) {

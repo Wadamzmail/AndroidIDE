@@ -1390,4 +1390,22 @@
 	<string name="msg_sdk_sources_failed">Could not download the sources of %1$s. Try again; it continues where it stopped if possible.</string>
 	<string name="msg_sdk_sources_busy">Still downloading the sources of %1$s. Try again when that has finished.</string>
 	<string name="download">Download</string>
+
+	<!-- File tree -->
+	<string name="file_tree_view_android" translatable="false">Android</string>
+	<string name="file_tree_view_project">Project</string>
+	<string name="file_tree_select_opened_file">Select opened file</string>
+	<string name="file_tree_collapse_all">Collapse all</string>
+	<string name="file_tree_expanded">Expanded</string>
+	<string name="file_tree_collapsed">Collapsed</string>
+	<string name="file_tree_gradle_scripts">Gradle Scripts</string>
+	<string name="file_tree_project_script">Project: %1$s</string>
+	<string name="file_tree_module_script">Module: %1$s</string>
+	<string name="file_tree_project_settings">Project Settings</string>
+	<string name="file_tree_project_properties">Project Properties</string>
+	<string name="file_tree_gradle_version">Gradle Version</string>
+	<string name="file_tree_version_catalog">Version Catalog</string>
+	<string name="file_tree_local_properties">SDK Location</string>
+	<string name="file_tree_shrinker_rules">ProGuard Rules for %1$s</string>
+	<string name="file_tree_not_in_view">The current view does not show this file</string>
 </resources>

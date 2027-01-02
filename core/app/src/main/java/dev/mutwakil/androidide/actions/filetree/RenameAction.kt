@@ -27,6 +27,7 @@ import dev.mutwakil.androidide.preferences.databinding.LayoutDialogTextInputBind
 import dev.mutwakil.androidide.utils.DialogUtils
 import dev.mutwakil.androidide.utils.flashError
 import dev.mutwakil.androidide.viewmodel.FileManagerViewModel
+import java.io.File
 
 /**
  * Action to rename the selected file.
@@ -43,10 +44,14 @@ class RenameAction(
 	) {
 	override val id: String = "ide.editor.fileTree.rename"
 
+	override fun prepare(data: ActionData) {
+		super.prepare(data)
+		hideForPart(data)
+	}
+
 	override suspend fun execAction(data: ActionData) {
 		val context = data.requireActivity()
 		val file = data.requireFile()
-		val lastHeld = data.getTreeNode()
 		val binding = LayoutDialogTextInputBinding.inflate(LayoutInflater.from(context))
 		val builder = DialogUtils.newMaterialDialogBuilder(context)
 		binding.name.editText!!.hint =
@@ -80,14 +85,7 @@ class RenameAction(
 			fileManagerViewModel.renameFile(file, name, context) { renamed ->
 				if (!renamed) return@renameFile
 
-				val parent = lastHeld?.parent
-
-				if (parent != null) {
-					requestCollapseNode(parent, false)
-					requestExpandNode(parent)
-				} else {
-					requestFileListing()
-				}
+				revealInFileTree(File(file.parentFile, name))
 			}
 		}
 

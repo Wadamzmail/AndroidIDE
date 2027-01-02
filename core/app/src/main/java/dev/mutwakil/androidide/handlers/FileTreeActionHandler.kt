@@ -20,7 +20,6 @@ package dev.mutwakil.androidide.handlers
 import android.content.Context
 import android.net.Uri
 import androidx.core.view.GravityCompat
-import com.unnamed.b.atv.model.TreeNode
 import dev.mutwakil.androidide.actions.ActionData
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TREE
 import dev.mutwakil.androidide.actions.ActionMenu
@@ -31,10 +30,8 @@ import dev.mutwakil.androidide.activities.editor.EditorHandlerActivity
 import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.eventbus.events.filetree.FileClickEvent
 import dev.mutwakil.androidide.eventbus.events.filetree.FileLongClickEvent
-import dev.mutwakil.androidide.events.CollapseTreeNodeRequestEvent
-import dev.mutwakil.androidide.events.ExpandTreeNodeRequestEvent
 import dev.mutwakil.androidide.events.FileContextMenuItemClickEvent
-import dev.mutwakil.androidide.events.ListProjectFilesRequestEvent
+import dev.mutwakil.androidide.filetree.FileTreeNode
 import dev.mutwakil.androidide.fragments.sheets.OptionsListFragment
 import dev.mutwakil.androidide.models.SheetOption
 import dev.mutwakil.androidide.plugins.extensions.FileTabMenuItem
@@ -53,8 +50,6 @@ import java.io.File
  */
 @Suppress("unused")
 class FileTreeActionHandler : BaseEventHandler() {
-	private var lastHeld: TreeNode? = null
-
 	companion object {
 		const val TAG_FILE_OPTIONS_FRAGMENT = "file_options_fragment"
 		const val MB_10: Long = 10 * 1024 * 1024
@@ -104,15 +99,15 @@ class FileTreeActionHandler : BaseEventHandler() {
 			return
 		}
 
-		this.lastHeld = event[TreeNode::class.java]
 		val context = event[Context::class.java]!! as EditorHandlerActivity
-		createFileOptionsFragment(context, event.file)
+		createFileOptionsFragment(context, event.file, event[FileTreeNode::class.java])
 			.show(context.supportFragmentManager, TAG_FILE_OPTIONS_FRAGMENT)
 	}
 
 	private fun createFileOptionsFragment(
 		context: EditorHandlerActivity,
 		file: File,
+		node: FileTreeNode?,
 	): OptionsListFragment {
 		val fragment = OptionsListFragment()
 		val registry = ActionsRegistry.getInstance()
@@ -121,7 +116,7 @@ class FileTreeActionHandler : BaseEventHandler() {
 		data.apply {
 			put(Context::class.java, context)
 			put(File::class.java, file)
-			put(TreeNode::class.java, lastHeld)
+			if (node != null) put(FileTreeNode::class.java, node)
 		}
 
 		for (action in actions.values) {
@@ -171,28 +166,5 @@ class FileTreeActionHandler : BaseEventHandler() {
 		}
 
 		registry.executeAction(action, data)
-	}
-
-	private fun requestFileListing() {
-		EventBus.getDefault().post(ListProjectFilesRequestEvent())
-	}
-
-	private fun requestExpandHeldNode() {
-		requestExpandNode(lastHeld!!)
-	}
-
-	private fun requestCollapseHeldNode() {
-		requestCollapseNode(lastHeld!!, true)
-	}
-
-	private fun requestExpandNode(node: TreeNode) {
-		EventBus.getDefault().post(ExpandTreeNodeRequestEvent(node))
-	}
-
-	private fun requestCollapseNode(
-		node: TreeNode,
-		includeSubnodes: Boolean,
-	) {
-		EventBus.getDefault().post(CollapseTreeNodeRequestEvent(node, includeSubnodes))
 	}
 }

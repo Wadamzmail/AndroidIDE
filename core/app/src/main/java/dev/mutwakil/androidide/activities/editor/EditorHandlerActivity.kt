@@ -23,6 +23,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.KeyEvent
@@ -34,6 +36,7 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.graphics.drawable.DrawableWrapperCompat
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.widget.PopupMenu
 import androidx.drawerlayout.widget.DrawerLayout
@@ -82,10 +85,10 @@ import dev.mutwakil.androidide.eventbus.events.preferences.PreferenceChangeEvent
 import dev.mutwakil.androidide.events.PluginLanguagesChangedEvent
 import dev.mutwakil.androidide.floating.model.DockingManager
 import dev.mutwakil.androidide.floating.window.OverlayDialogs
+import dev.mutwakil.androidide.filetree.FileIcons
 import dev.mutwakil.androidide.fragments.sidebar.EditorSidebarFragment
 import dev.mutwakil.androidide.interfaces.IEditorHandler
 import dev.mutwakil.androidide.lsp.PluginLanguageSupport
-import dev.mutwakil.androidide.models.FileExtension
 import dev.mutwakil.androidide.models.OpenedFile
 import dev.mutwakil.androidide.models.OpenedFilesCache
 import dev.mutwakil.androidide.models.Range
@@ -1460,13 +1463,13 @@ open class EditorHandlerActivity :
 					name = "*$name"
 				}
 
-				names[index] = name to FileExtension.Factory.forFile(file, file.isDirectory).icon
+				names[index] = name to FileIcons.of(file.name, file.isDirectory)
 			}
 
 			withContext(Dispatchers.Main) {
 				names.forEach { index, (name, iconId) ->
 					val tab = content.tabs.getTabAt(index) ?: return@forEach
-					tab.icon = ResourcesCompat.getDrawable(resources, iconId, theme)
+					tab.icon = ResourcesCompat.getDrawable(resources, iconId, theme)?.let(::FileTabIcon)
 					tab.text = name
 				}
 			}
@@ -1477,6 +1480,15 @@ open class EditorHandlerActivity :
 		private const val MENU_CLOSE_PLUGIN_TAB = 1
 		private const val MENU_UNDOCK_PLUGIN_TAB = 2
 	}
+}
+
+/** An icon with its own colors. The tabs tint the icons that they get, which is right for those of plugins. */
+private class FileTabIcon(
+	icon: Drawable,
+) : DrawableWrapperCompat(icon) {
+	override fun setTintList(tint: ColorStateList?) = Unit
+
+	override fun setTint(tintColor: Int) = Unit
 }
 
 private fun dismissible(
