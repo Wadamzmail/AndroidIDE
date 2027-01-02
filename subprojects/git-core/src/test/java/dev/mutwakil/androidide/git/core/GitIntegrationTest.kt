@@ -29,6 +29,7 @@ import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 
 class GitIntegrationTest {
 	@get:Rule
@@ -1051,11 +1052,26 @@ class GitIntegrationTest {
 		runTest {
 			squashConflict()
 			git.run("reflog", "expire", "--expire=now", "--all")
-			val directory = git.file(".git").apply { setWritable(false) }
-			// Not for root, who can write everywhere
-			assumeFalse(directory.canWrite())
-			assertThat(runCatching { git.repo.workTree.resolve("a", "merged\n") }.isFailure).isTrue()
-			directory.setWritable(true)
+			val directory = git.file(".git")
+			try {
+				Git.open(git.dir).use {
+					val squashing = SquashedMerge(it.repository)
+					val failure =
+						runCatching {
+							squashing.beginLog {
+								// It has the lock by now, so only the files themselves cannot be written
+								squashing.merged().also { directory.setWritable(false) }
+							}
+						}
+					// Not for root, who can write everywhere
+					assumeFalse(directory.canWrite())
+					assertThat(failure.exceptionOrNull()).isInstanceOf(IOException::class.java)
+				}
+			} finally {
+				directory.setWritable(true)
+				git.file(".git/HEAD.lock").delete()
+			}
+			assertThat(git.file(".git/logs/HEAD").length()).isEqualTo(0)
 
 			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
 			assertThat(integration.abort()).isEqualTo(GitResult.Done)

@@ -193,22 +193,33 @@ class GitRemotesTest {
 		runTest {
 			git.commit("base", "a" to "1\n")
 			remotes.add("origin", bare.toURI().toString())
-			val other = Git.open(git.dir)
-			val isHeld = CountDownLatch(1)
-			val holder =
-				thread {
-					synchronized(RepositoryLocks.of(other.repository).config) {
-						isHeld.countDown()
-						// The push is done, and waits for the config
-						while (!File(bare, "refs/heads/main").exists()) Thread.sleep(5)
-						Thread.sleep(300)
-						other.repository.changeConfig { track("main", "origin", "chosen") }
+			Git.open(git.dir).use { other ->
+				val isHeld = CountDownLatch(1)
+				val holder =
+					thread {
+						synchronized(RepositoryLocks.of(other.repository).config) {
+							isHeld.countDown()
+							try {
+								// The push is done, and waits for the config
+								val end = System.nanoTime() + 20_000_000_000
+								while (!File(bare, "refs/heads/main").exists() && System.nanoTime() < end) Thread.sleep(5)
+								Thread.sleep(300)
+								other.repository.changeConfig { track("main", "origin", "chosen") }
+							} catch (_: InterruptedException) {
+								// The push failed
+							}
+						}
 					}
+				var isPushed = false
+				try {
+					isHeld.await()
+					remotes.push(PushRequest("origin", "main"))
+					isPushed = true
+				} finally {
+					if (!isPushed) holder.interrupt()
+					holder.join()
 				}
-			isHeld.await()
-			remotes.push(PushRequest("origin", "main"))
-			holder.join()
-			other.close()
+			}
 
 			assertThat(git.file(".git/config").readText()).contains("merge = refs/heads/chosen")
 		}
