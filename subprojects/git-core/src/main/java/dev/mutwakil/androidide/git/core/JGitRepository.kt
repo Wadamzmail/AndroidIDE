@@ -38,15 +38,27 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * JGit-based implementation of the [GitRepository] interface.
+ * JGit-based implementation of the [GitRepository] interface, for the repository that has [directory] in it.
  */
 class JGitRepository(
-	override val rootDir: File,
+	directory: File,
 ) : GitRepository {
 	companion object {
 		private const val CONFIG_SECTION_COTG = "cotg"
 		private const val CONFIG_KEY_WATERMARK = "commit-watermark"
+
+		/** [directory], or the first one above it that has a repository. JGit would guess it from where the data is, which a `.git` file can lead away from. */
+		private fun rootOf(directory: File): File =
+			generateSequence(directory.absoluteFile) { it.parentFile }
+				.firstOrNull { root ->
+					File(root, Constants.DOT_GIT).exists() &&
+						FileRepositoryBuilder().apply { root.parentFile?.let(::addCeilingDirectory) }.findGitDir(root).gitDir != null
+				}
+				?: directory
 	}
+
+	/** The root of the repository, which can be above the directory that it was opened for. */
+	override val rootDir: File = rootOf(directory)
 
 	private val log = LoggerFactory.getLogger(JGitRepository::class.java)
 	private val configMutex = Mutex()

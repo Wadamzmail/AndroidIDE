@@ -1,48 +1,39 @@
 package dev.mutwakil.androidide.git.core
 
-import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import org.eclipse.jgit.transport.CredentialsProvider
 import java.io.File
+import java.io.IOException
 
 /**
  * Utility class for detecting and opening Git repositories.
  */
 object GitRepositoryManager {
-	/**
-	 * Checks if a directory is a Git repository.
-	 */
-	suspend fun isRepository(dir: File): Boolean =
+	/** The directory with the data of the repository that [dir] is in, or null if it is in none. */
+	suspend fun gitDirOf(dir: File): File? =
 		withContext(Dispatchers.IO) {
-			try {
-				FileRepositoryBuilder()
-					.readEnvironment()
-					.findGitDir(dir)
-					.build()
-					.use { repository ->
-						repository.objectDatabase.exists()
-					}
-			} catch (e: Exception) {
-				Log.e("GitRepositoryManager", "Error checking Git repository: ${e.message}")
-				false
-			}
+			FileRepositoryBuilder().readEnvironment().findGitDir(dir).gitDir
 		}
 
 	/**
-	 * Opens a Git repository at the given directory.
-	 * Returns null if no repository is found.
+	 * Opens the repository that [dir] is in, or returns null if it is in none.
+	 *
+	 * @throws IOException If there is one that cannot be opened.
 	 */
 	suspend fun openRepository(dir: File): GitRepository? =
 		withContext(Dispatchers.IO) {
-			if (isRepository(dir)) {
-				JGitRepository(dir)
-			} else {
-				null
-			}
+			if (gitDirOf(dir) != null) return@withContext JGitRepository(dir)
+			// JGit skips those that it cannot read. Git takes an empty directory for none too
+			generateSequence(dir.canonicalFile) { it.parentFile }
+				.map { File(it, Constants.DOT_GIT) }
+				.firstOrNull { it.isFile || (it.isDirectory && it.list()?.isEmpty() != true) }
+				?.let { throw IOException("$it is there, but is not a valid repository") }
+			null
 		}
 
 	/**

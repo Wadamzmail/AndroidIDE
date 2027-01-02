@@ -92,7 +92,8 @@ class GitBottomSheetViewModel(
 	private val _initError = MutableSharedFlow<Throwable>(extraBufferCapacity = 1)
 	val initError: SharedFlow<Throwable> = _initError.asSharedFlow()
 
-	private var initJob: Job? = null
+	internal var initJob: Job? = null
+		private set
 	private var pullResetJob: Job? = null
 	private var pushResetJob: Job? = null
 	private var watermarkWriteJob: Job? = null
@@ -102,6 +103,9 @@ class GitBottomSheetViewModel(
 	internal var repoWatcher: GitRepositoryWatcher? = null
 	var currentRepository: GitRepository? = repository
 		private set
+
+	/** The project that [currentRepository] was opened for. The root of that can be above it. */
+	private var openedFor: File? = repository?.rootDir
 
 	init {
 		EventBus.getDefault().register(this)
@@ -155,7 +159,7 @@ class GitBottomSheetViewModel(
 	/**
 	 * Initializes or re-initializes the Git repository for the currently open project.
 	 *
-	 * When [force] is true or if the repository's root directory does not match the active
+	 * When [force] is true or if the repository was not opened for the active
 	 * project directory from [IProjectManager], any previously opened repository is closed
 	 * and a new instance is initialized.
 	 */
@@ -182,13 +186,13 @@ class GitBottomSheetViewModel(
 						return@launch
 					}
 					val projectDir = File(projectDirPath)
-					val currentRoot = currentRepository?.rootDir
-					if (force || currentRepository == null || currentRoot?.canonicalPath != projectDir.canonicalPath) {
+					if (force || currentRepository == null || openedFor?.canonicalPath != projectDir.canonicalPath) {
 						val previousRepo = currentRepository
 						currentRepository = null
 						stopRepoWatcher()
 						previousRepo?.close()
 						currentRepository = GitRepositoryManager.openRepository(projectDir)
+						openedFor = projectDir
 						_isGitRepository.value = currentRepository != null
 						startRepoWatcher(currentRepository)
 					}
@@ -344,8 +348,7 @@ class GitBottomSheetViewModel(
 
 					val repository = currentRepository ?: return@withGuardedGitOperation
 
-					val projectDir = File(IProjectManager.getInstance().projectDirPath)
-					val filesToStage = selectedPaths.map { File(projectDir, it) }
+					val filesToStage = selectedPaths.map { File(repository.rootDir, it) }
 
 					repository.stageFiles(filesToStage)
 
@@ -809,8 +812,7 @@ class GitBottomSheetViewModel(
 			withGuardedGitOperation {
 				try {
 					val repository = currentRepository ?: return@withGuardedGitOperation
-					val projectDir = File(IProjectManager.getInstance().projectDirPath)
-					repository.stageFiles(listOf(File(projectDir, path)))
+					repository.stageFiles(listOf(File(repository.rootDir, path)))
 					refreshStatus(force = true)
 				} catch (e: CancellationException) {
 					throw e

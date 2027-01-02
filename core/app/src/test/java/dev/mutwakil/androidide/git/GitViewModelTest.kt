@@ -1,0 +1,961 @@
+package dev.mutwakil.androidide.git
+
+import android.app.Application
+import android.os.Looper
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.git.GitUiState.Availability
+import dev.mutwakil.androidide.git.core.GitCredentialsManager
+import dev.mutwakil.androidide.git.core.GitRepository
+import dev.mutwakil.androidide.git.core.GitRepositoryManager
+import dev.mutwakil.androidide.git.core.GitRepositoryWatcher
+import dev.mutwakil.androidide.git.core.models.ChangeType
+import dev.mutwakil.androidide.git.core.models.CheckoutMode
+import dev.mutwakil.androidide.git.core.models.GitAuthor
+import dev.mutwakil.androidide.git.core.models.GitOperationState
+import dev.mutwakil.androidide.git.core.models.GitVersion
+import dev.mutwakil.androidide.git.core.models.LogQuery
+import dev.mutwakil.androidide.git.core.models.PullRequest
+import dev.mutwakil.androidide.git.core.models.PushRequest
+import dev.mutwakil.androidide.git.core.models.RebaseAction
+import dev.mutwakil.androidide.git.core.models.ResetMode
+import dev.mutwakil.androidide.resources.R
+import io.mockk.coEvery
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.api.ResetCommand
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+import java.io.IOException
+import java.util.Collections
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
+class GitViewModelTest {
+	@get:Rule
+	val temp = TemporaryFolder()
+
+	private val runner = GitTaskRunner()
+	private val dir by lazy { temp.newFolder("project") }
+	private var store = ViewModelStore()
+	private lateinit var viewModel: GitViewModel
+	private var project: File? = null
+
+	@Before
+	fun createRepository() {
+		initRepository(dir)
+		viewModel = newViewModel()
+	}
+
+	private fun initRepository(dir: File) {
+		Git
+			.init()
+			.setDirectory(dir)
+			.setInitialBranch("main")
+			.call()
+			.use {
+				// Whoever runs the tests may have asked git for signatures that JGit cannot make
+				it.repository.config.setBoolean("commit", null, "gpgsign", false)
+				it.repository.config.setString("gpg", null, "format", "openpgp")
+				it.repository.config.save()
+			}
+	}
+
+	/** Opens another project that has a repository. */
+	private fun switchTo(other: File) {
+		project = other
+		viewModel.refresh()
+		waitUntil { viewModel.fileOf("a") == File(other, "a") && viewModel.state.value.availability == Availability.READY }
+	}
+
+	/** In a store of its own, as the one of an editor. */
+	private fun newViewModel(author: () -> GitAuthor? = { GitAuthor("Tester", "tester@example.com") }): GitViewModel {
+		store = ViewModelStore()
+		val factory =
+			viewModelFactory {
+				initializer {
+					GitViewModel(
+						runner = runner,
+						credentials = GitCredentialsManager(RuntimeEnvironment.getApplication()),
+						projectDir = { project ?: dir },
+						isNetworkConnected = { true },
+						author = author,
+					)
+				}
+			}
+		return ViewModelProvider(store, factory)[GitViewModel::class.java]
+	}
+
+	/** Ends the view model as closing the editor does, with all that runs in its scope. */
+	@After
+	fun closeEditor() = store.clear()
+
+	private fun write(
+		path: String,
+		text: String,
+	) = File(dir, path).apply { parentFile?.mkdirs() }.writeText(text)
+
+	private fun waitUntil(condition: () -> Boolean) {
+		val end = System.nanoTime() + 20_000_000_000
+		while (true) {
+			shadowOf(Looper.getMainLooper()).idle()
+			if (condition()) return
+			check(System.nanoTime() < end) { "Timed out in ${viewModel.state.value}, ${viewModel.dialogs.value}, ${viewModel.console.value}" }
+			Thread.sleep(10)
+		}
+	}
+
+	/** Waits for all operations that were launched, also those that have not begun. */
+	private fun waitForAll() {
+		val isDone = AtomicBoolean()
+		runner.afterAll { isDone.set(true) }
+		waitUntil(isDone::get)
+	}
+
+	private fun commit(
+		message: String,
+		vararg files: Pair<String, String>,
+	) {
+		files.forEach { (path, text) -> write(path, text) }
+		val paths = files.map { it.first }
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.run { changes + untracked }.map { it.path }.containsAll(paths) }
+		viewModel.setChecked(paths, true)
+		viewModel.setMessage(message)
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil {
+			viewModel.state.value.status.run { changes + untracked }.none { it.path in paths } &&
+				viewModel.draft.value.message.isEmpty() && viewModel.task.value == null
+		}
+	}
+
+	private inline fun <reified T : GitDialog> dialog(): T {
+		waitUntil { viewModel.dialogs.value.any { it is T } }
+		return viewModel.dialogs.value.filterIsInstance<T>().single().also(viewModel::close)
+	}
+
+	@Test
+	fun `only checked files are committed`() {
+		write("a", "1")
+		write("b", "1")
+		commit("first", "a" to "1")
+
+		assertThat(viewModel.state.value.status.untracked.map { it.path }).containsExactly("b")
+		assertThat(viewModel.draft.value.checked).isEmpty()
+		assertThat(viewModel.state.value.headLabel).isEqualTo("main")
+		assertThat(viewModel.console.value.map { it.text }).contains("git commit")
+	}
+
+	@Test
+	fun `amending takes the last message, and gives it back`() {
+		commit("first", "a" to "1")
+		viewModel.setAmend(true)
+		waitUntil { viewModel.draft.value.message == "first" }
+		viewModel.setAmend(false)
+		waitUntil { viewModel.draft.value.message.isEmpty() }
+	}
+
+	@Test
+	fun `a checkout over local changes offers to stash them`() {
+		commit("first", "a" to "1\n", "b" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("second", "a" to "2\n2\n")
+		write("a", "local change\n")
+
+		viewModel.checkout("main")
+		val refused = dialog<GitDialog.LocalChanges>()
+		assertThat(refused.paths).containsExactly("a")
+		assertThat(viewModel.state.value.headLabel).isEqualTo("feature")
+
+		refused.force!!.invoke()
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		assertThat(File(dir, "a").readText()).isEqualTo("1\n")
+	}
+
+	@Test
+	fun `a merge with conflicts is shown, resolved and finished`() {
+		commit("base", "a" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("theirs", "a" to "theirs\n")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("ours", "a" to "ours!\n")
+
+		viewModel.merge("feature")
+		dialog<GitDialog.Conflicts>()
+		waitUntil {
+			viewModel.state.value.status.conflicted
+				.isNotEmpty()
+		}
+		assertThat(viewModel.state.value.status.state).isEqualTo(GitOperationState.MERGING)
+		assertThat(
+			viewModel.state.value.status.conflicted
+				.single()
+				.type,
+		).isEqualTo(ChangeType.CONFLICTED)
+
+		viewModel.resolve("a", "both\n")
+		waitUntil {
+			viewModel.state.value.status.conflicted
+				.isEmpty()
+		}
+		viewModel.continueOperation()
+		waitUntil { viewModel.state.value.status.state == GitOperationState.NONE && viewModel.state.value.status.isClean }
+	}
+
+	@Test
+	fun `committing a cherry-pick with conflicts goes on with the next one`() {
+		commit("base", "a" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("one", "a" to "theirs\n")
+		commit("two", "b" to "1\n")
+		viewModel.showLog()
+		waitUntil { viewModel.logState.value.entries.size == 3 }
+		val picked = viewModel.logState.value.entries.take(2).map { it.commit }.reversed()
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("ours", "a" to "ours!\n")
+
+		viewModel.cherryPick(picked)
+		dialog<GitDialog.Conflicts>()
+		viewModel.resolve("a", "both\n")
+		waitUntil { viewModel.state.value.status.run { state == GitOperationState.CHERRY_PICKING && conflicted.isEmpty() } }
+		viewModel.setMessage("one")
+		viewModel.commit(push = false, watermarkText = null)
+
+		waitUntil { File(dir, "b").exists() && viewModel.state.value.status.state == GitOperationState.NONE }
+	}
+
+	@Test
+	fun `the log follows the repository and its filters`() {
+		commit("Add parser", "a" to "1")
+		viewModel.showLog()
+		waitUntil { viewModel.logState.value.entries.size == 1 }
+		commit("Fix it", "a" to "22")
+		waitUntil { viewModel.logState.value.entries.size == 2 }
+
+		viewModel.setLogQuery(LogQuery(text = "parser"))
+		waitUntil { viewModel.logState.value.run { !isLoading && entries.map { it.commit.subject } == listOf("Add parser") } }
+		viewModel.selectCommit(
+			viewModel.logState.value.entries
+				.single()
+				.commit,
+		)
+		waitUntil { viewModel.logState.value.details != null }
+		assertThat(
+			viewModel.logState.value.details!!
+				.changes
+				.map { it.path },
+		).containsExactly("a")
+	}
+
+	@Test
+	fun `nothing is done when the open files cannot be saved`() {
+		commit("first", "a" to "1")
+		viewModel.saveFiles = { false }
+		viewModel.createBranch("feature", null, checkout = true)
+		dialog<GitDialog.Failure>()
+		assertThat(viewModel.state.value.headLabel).isEqualTo("main")
+	}
+
+	@Test
+	fun `operations go on when the editor is closed`() {
+		commit("first", "a" to "1")
+		val gate = CompletableDeferred<Unit>()
+		viewModel.saveFiles = {
+			gate.await()
+			true
+		}
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.task.value != null }
+
+		closeEditor()
+		gate.complete(Unit)
+
+		waitUntil { File(dir, ".git/HEAD").readText().trim() == "ref: refs/heads/feature" }
+	}
+
+	@Test
+	fun `a project without a repository can get one`() {
+		closeEditor()
+		File(dir, ".git").deleteRecursively()
+		viewModel = newViewModel()
+		waitUntil { viewModel.state.value.availability == Availability.NO_REPOSITORY }
+		viewModel.initRepository()
+		waitUntil { viewModel.state.value.availability == Availability.READY }
+	}
+
+	@Test
+	fun `changes that an operation left in the stash are offered until there is an answer`() {
+		commit("first", "a" to "1\n", "b" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("second", "a" to "2\n2\n")
+		write("a", "local change\n")
+		viewModel.checkout("main", CheckoutMode.SMART)
+		// They conflict, so they stay in the stash
+		dialog<GitDialog.Failure>()
+		closeEditor()
+		Git.open(dir).use { it.reset().setMode(ResetCommand.ResetType.HARD).call() }
+
+		viewModel = newViewModel()
+		dialog<GitDialog.Confirm>()
+		closeEditor()
+
+		viewModel = newViewModel()
+		dialog<GitDialog.Confirm>().decline!!.invoke()
+		waitUntil { runBlocking { viewModel.query { stashes.unrestored() }.getOrThrow() } == null }
+		waitUntil { viewModel.state.value.stashes.size == 1 }
+	}
+
+	@Test
+	fun `a project below the root of its repository is opened with the whole repository`() {
+		commit("first", "a" to "1", "app/b" to "1")
+		closeEditor()
+		project = File(dir, "app")
+		viewModel = newViewModel()
+		waitUntil { viewModel.state.value.availability == Availability.READY }
+
+		assertThat(viewModel.state.value.status.isClean).isTrue()
+		assertThat(viewModel.fileOf("app/b")!!.canonicalFile).isEqualTo(File(dir, "app/b").canonicalFile)
+		assertThat(viewModel.pathOf(File(dir.canonicalFile, "a"))).isEqualTo("a")
+	}
+
+	@Test
+	fun `a commit is only made on what was shown`() {
+		commit("first", "a" to "1")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.branches.size == 2 }
+		fun subjects(ref: String) = runBlocking { viewModel.query { history.openLog(LogQuery(refs = listOf(ref))).use { log -> log.next(9).map { it.commit.subject } } }.getOrThrow() }
+
+		fun isRefused() = assertThat(dialog<GitDialog.Failure>().message).isEqualTo(UiText(R.string.git_error_head_moved))
+		write("a", "22")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("mine")
+		for (amend in listOf(false, true)) {
+			viewModel.setAmend(amend)
+			viewModel.checkout("other")
+			viewModel.commit(push = false, watermarkText = null)
+			isRefused()
+			assertThat(subjects("refs/heads/other")).containsExactly("first")
+			waitUntil { viewModel.state.value.headLabel == "other" }
+			viewModel.checkout("main")
+			waitUntil { viewModel.state.value.headLabel == "main" }
+		}
+
+		// The commit to amend is not the last one any more, on the same branch
+		viewModel.setAmend(false)
+		viewModel.commit(push = false, watermarkText = null)
+		viewModel.setAmend(true)
+		viewModel.commit(push = false, watermarkText = null)
+		isRefused()
+		assertThat(subjects("refs/heads/main")).containsExactly("mine", "first").inOrder()
+	}
+
+	@Test
+	fun `history is only edited on the branch that its dialog was opened on`() {
+		commit("first", "a" to "1")
+		commit("second", "a" to "22")
+		commit("third", "a" to "333")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.branches.size == 2 }
+		fun tip(ref: String) = runBlocking { viewModel.query { history.commit(ref) }.getOrThrow() }
+		val (second, third) = tip("HEAD~1") to tip("HEAD")
+		val shown = viewModel.state.value.shown
+
+		viewModel.openRebaseEditor(second)
+		val editor = dialog<GitDialog.RebaseEditor>()
+		viewModel.dropCommits(listOf(third))
+		val drop = dialog<GitDialog.Confirm>()
+		// It has the same commits
+		viewModel.checkout("other")
+		waitUntil { viewModel.state.value.headLabel == "other" }
+
+		val edits =
+			listOf(
+				{ viewModel.rebaseInteractively(editor, editor.steps.dropLast(1) + editor.steps.last().copy(action = RebaseAction.DROP)) },
+				{ drop.action() },
+				{ viewModel.reword(GitDialog.Reword(third, shown), "changed") },
+				{ viewModel.squash(GitDialog.Squash(listOf(second, third), shown), "changed") },
+			)
+		for (edit in edits) {
+			edit()
+			dialog<GitDialog.Failure>()
+			assertThat(tip("refs/heads/other").hash).isEqualTo(third.hash)
+		}
+		viewModel.reword(GitDialog.Reword(third, viewModel.state.value.shown), "changed")
+		waitUntil { tip("refs/heads/other").subject == "changed" }
+		assertThat(tip("refs/heads/main").hash).isEqualTo(third.hash)
+	}
+
+	@Test
+	fun `a merge is committed without changes that are not its own and not checked`() {
+		commit("first", "a" to "1", "mine" to "1", "checked" to "1")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("theirs", "a" to "22")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("ours", "b" to "1")
+		for (path in listOf("mine", "checked")) write(path, "changed")
+		Git.open(dir).use {
+			it
+				.merge()
+				.include(it.repository.findRef("feature"))
+				.setCommit(false)
+				.call()
+		}
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.run { required == setOf("a") && status.unstaged.size == 2 } }
+
+		viewModel.setChecked(listOf("checked"), true)
+		viewModel.setMessage("merged")
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.state.value.run { status.state == GitOperationState.NONE && status.changes.size == 1 } }
+		assertThat(viewModel.state.value.status.changes.map { it.path }).containsExactly("mine")
+		assertThat(File(dir, "mine").readText()).isEqualTo("changed")
+		Git.open(dir).use { assertThat(it.repository.parseCommit(it.repository.resolve("HEAD")).parentCount).isEqualTo(2) }
+	}
+
+	@Test
+	fun `only files in the repository have a path in it`() {
+		waitUntil { viewModel.state.value.availability == Availability.READY }
+		assertThat(viewModel.pathOf(File(dir, "..a/b"))).isEqualTo("..a/b")
+		for (file in listOf(dir, dir.parentFile!!, File(dir.parentFile, "other"))) assertThat(viewModel.pathOf(file)).isNull()
+	}
+
+	@Test
+	fun `what changes the current branch is not done on another one`() {
+		commit("first", "a" to "1")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("theirs", "b" to "1")
+		val theirs = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+		viewModel.createBranch("other", "main", checkout = false)
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+
+		val operations =
+			listOf(
+				{ viewModel.merge("feature") },
+				{ viewModel.rebase("feature") },
+				{ viewModel.cherryPick(listOf(theirs)) },
+				{ viewModel.pull(PullRequest(".", "feature")) },
+			)
+		for (operation in operations) {
+			// It waits for the checkout, which the user does not see yet
+			viewModel.checkout("other")
+			operation()
+			assertThat(dialog<GitDialog.Failure>().message).isEqualTo(UiText(R.string.git_error_head_moved))
+			assertThat(File(dir, "b").exists()).isFalse()
+			waitUntil { viewModel.state.value.headLabel == "other" }
+			viewModel.checkout("main")
+			waitUntil { viewModel.state.value.headLabel == "main" }
+		}
+		viewModel.merge("feature")
+		waitUntil { File(dir, "b").exists() }
+	}
+
+	@Test
+	fun `a repository that cannot be opened is not taken for none`() {
+		closeEditor()
+		val config = File(dir, ".git/config")
+		val head = File(dir, ".git/HEAD")
+		for (file in listOf(config, head)) {
+			val content = file.readText()
+			file.writeText("[broken")
+			viewModel = newViewModel()
+			waitUntil { viewModel.state.value.availability !in listOf(Availability.LOADING, Availability.READY) }
+			assertThat(viewModel.state.value.availability).isEqualTo(Availability.FAILED)
+			assertThat(viewModel.state.value.error).isNotEmpty()
+
+			file.writeText(content)
+			viewModel.refresh()
+			waitUntil { viewModel.state.value.availability == Availability.READY }
+			assertThat(viewModel.state.value.error).isNull()
+			closeEditor()
+		}
+	}
+
+	@Test
+	fun `a project in a repository that cannot be opened is not taken for one without`() {
+		closeEditor()
+		val inner = File(dir, "projects/inner").apply { mkdirs() }
+		project = inner
+		val head = File(dir, ".git/HEAD")
+		val content = head.readText()
+		head.writeText("[broken")
+		viewModel = newViewModel()
+		waitUntil { viewModel.state.value.availability !in listOf(Availability.LOADING, Availability.READY) }
+		assertThat(viewModel.state.value.availability).isEqualTo(Availability.FAILED)
+		assertThat(viewModel.state.value.error).contains(File(dir, ".git").canonicalPath)
+
+		head.writeText(content)
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.availability == Availability.READY }
+	}
+
+	/** Waits when it is asked for the watermark, and counts the watchers. */
+	private class Waiting(
+		repository: GitRepository,
+	) : GitRepository by repository {
+		private val repository = repository
+		val isAsked = CompletableDeferred<Unit>()
+		val watchers = AtomicInteger()
+
+		override suspend fun isCommitWatermarkEnabled(): Boolean {
+			isAsked.complete(Unit)
+			awaitCancellation()
+		}
+
+		override fun createWatcher(
+			scope: CoroutineScope,
+			debounceDelay: Duration,
+			context: CoroutineContext,
+			onGitStateChanged: suspend () -> Unit,
+		): GitRepositoryWatcher {
+			watchers.incrementAndGet()
+			return repository.createWatcher(scope, debounceDelay, context, onGitStateChanged)
+		}
+	}
+
+	@Test
+	fun `nothing is watched if the editor is closed while the repository is opened`() {
+		closeEditor()
+		val waiting = Waiting(runBlocking { GitRepositoryManager.openRepository(dir)!! })
+		mockkObject(GitRepositoryManager)
+		try {
+			coEvery { GitRepositoryManager.openRepository(any()) } returns waiting
+			viewModel = newViewModel()
+			waitUntil { waiting.isAsked.isCompleted }
+			closeEditor()
+			waitForAll()
+			assertThat(waiting.watchers.get()).isEqualTo(0)
+		} finally {
+			unmockkObject(GitRepositoryManager)
+		}
+	}
+
+	@Test
+	fun `one operation waits for another, and a cancelled one stops`() =
+		runBlocking {
+			val gate = CompletableDeferred<Unit>()
+			val order = mutableListOf<String>()
+			val title = UiText(0)
+			val first =
+				runner.launch(title, "first", isCancellable = true) {
+					gate.await()
+					order += "first"
+				}
+			val second = runner.launch(title, "second") { order += "second" }
+			waitUntil { runner.running.value?.isCancellable == true }
+			assertThat(order).isEmpty()
+
+			runner.cancel()
+			first.join()
+			second.join()
+
+			assertThat(order).containsExactly("second")
+			assertThat(runner.running.value).isNull()
+		}
+
+	@Test
+	fun `operations run in the order in which they were given`() {
+		val order = Collections.synchronizedList(mutableListOf<Int>())
+		for (i in 0 until 500) {
+			if (i % 2 == 0) runner.launch(UiText(0), "$i") { order += i } else runner.afterAll { order += i }
+		}
+		waitUntil { order.size == 500 }
+		assertThat(order).isInOrder()
+	}
+
+	@Test
+	fun `nothing that was asked or typed in one repository is done in the next one`() {
+		commit("first", "a" to "1")
+		write("a", "changed")
+		val other = temp.newFolder("other").also(::initRepository)
+		File(other, "a").writeText("other")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("message")
+		viewModel.deleteFiles(viewModel.state.value.status.changes)
+		waitUntil { viewModel.dialogs.value.isNotEmpty() }
+		val confirm = viewModel.dialogs.value.single() as GitDialog.Confirm
+
+		switchTo(other)
+
+		assertThat(viewModel.dialogs.value).isEmpty()
+		assertThat(viewModel.draft.value).isEqualTo(CommitDraft())
+		confirm.action()
+		waitForAll()
+		assertThat(viewModel.console.value.map { it.text }).doesNotContain("rm a")
+		assertThat(File(other, "a").exists()).isTrue()
+	}
+
+	@Test
+	fun `an operation that ends after the project was closed asks nothing in the next one`() {
+		commit("first", "a" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("second", "a" to "2\n2\n")
+		write("a", "local change\n")
+		val gate = CompletableDeferred<Unit>()
+		viewModel.saveFiles = { gate.await().let { true } }
+		viewModel.checkout("main")
+		waitUntil { viewModel.task.value != null }
+
+		switchTo(temp.newFolder("other").also(::initRepository))
+		gate.complete(Unit)
+
+		waitUntil { viewModel.task.value == null }
+		assertThat(viewModel.console.value.last().text).isEqualTo("a")
+		assertThat(viewModel.dialogs.value).isEmpty()
+	}
+
+	@Test
+	fun `a project in another one has its own repository, or that of the other one`() {
+		commit("first", "a" to "1")
+		val nested = File(dir, "nested").apply { mkdirs() }
+		project = nested
+		viewModel.setMessage("message")
+		write("b", "1")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.untracked.isNotEmpty() }
+		assertThat(viewModel.fileOf("a")).isEqualTo(File(dir, "a"))
+		assertThat(viewModel.draft.value.message).isEqualTo("message")
+
+		initRepository(nested)
+		switchTo(nested)
+	}
+
+	@Test
+	fun `a message that is typed during a commit stays`() {
+		commit("first", "a" to "1")
+		write("a", "changed")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("second")
+		viewModel.setAmend(true)
+		val gate = CompletableDeferred<Unit>()
+		viewModel.saveFiles = { gate.await().let { true } }
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.task.value != null }
+
+		viewModel.setMessage("third")
+		gate.complete(Unit)
+
+		waitUntil { viewModel.task.value == null }
+		assertThat(viewModel.draft.value).isEqualTo(CommitDraft(message = "third"))
+	}
+
+	@Test
+	fun `open files are saved before they are added or made a patch of`() {
+		commit("first", "a" to "1")
+		var saved = false
+		viewModel.saveFiles = { saved }
+		write("b", "1")
+		val head = GitVersion.Commit("HEAD")
+
+		viewModel.addToGit(listOf("b"))
+		dialog<GitDialog.Failure>()
+		viewModel.createPatch("a", head, GitVersion.WorkTree)
+		dialog<GitDialog.Failure>()
+		Git.open(dir).use { assertThat(it.status().call().added).isEmpty() }
+
+		// Nothing is read from the disk for this one
+		viewModel.createPatch("a", head, head)
+		waitForAll()
+		assertThat(viewModel.dialogs.value).isEmpty()
+
+		saved = true
+		viewModel.addToGit(listOf("b"))
+		waitUntil { Git.open(dir).use { it.status().call().added } == setOf("b") }
+	}
+
+	@Test
+	fun `a refused push is only updated on its branch, and asks again for a part of it`() {
+		val remote = temp.newFolder("remote")
+		Git.init().setBare(true).setInitialBranch("main").setDirectory(remote).call().close()
+		commit("first", "a" to "1")
+		viewModel.saveRemote(null, "origin", remote.toURI().toString())
+		viewModel.push(PushRequest("origin", "main"))
+		waitUntil { Git.open(remote).use { it.repository.resolve("main") } != null }
+		Git.cloneRepository().setURI(remote.toURI().toString()).setDirectory(temp.newFolder("clone")).call().use {
+			it.repository.config.setString("gpg", null, "format", "openpgp")
+			File(it.repository.workTree, "theirs").writeText("1")
+			it.add().addFilepattern("theirs").call()
+			it.commit().setMessage("theirs").setSign(false).call()
+			it.push().call()
+		}
+		commit("second", "b" to "1")
+		fun tip(dir: File, name: String = "main") = Git.open(dir).use { it.repository.resolve(name).name }
+
+		val second = tip(dir)
+		viewModel.push(PushRequest("origin", "main", upTo = second))
+		val refused = dialog<GitDialog.RemoteHasMore>().request
+
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		viewModel.updateAndPush(refused, rebase = true)
+		dialog<GitDialog.Failure>()
+		assertThat(tip(dir, "feature")).isEqualTo(second)
+
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		viewModel.updateAndPush(refused, rebase = true)
+		assertThat(dialog<GitDialog.Push>()).isEqualTo(GitDialog.Push("main", remote = "origin", remoteBranch = "main"))
+		assertThat(File(dir, "theirs").exists()).isTrue()
+		assertThat(tip(remote)).isNotEqualTo(tip(dir))
+
+		viewModel.push(refused.copy(upTo = null))
+		waitUntil { tip(remote) == tip(dir) }
+	}
+
+	@Test
+	fun `details are only shown of the commit that is selected`() {
+		commit("first", "a" to "1")
+		commit("second", "b" to "1")
+		viewModel.showLog()
+		waitUntil { viewModel.logState.value.entries.size == 2 }
+		val (second, first) = viewModel.logState.value.entries.map { it.commit }
+
+		val jobs = viewModel.viewModelScope.coroutineContext.job.children
+		val others = jobs.toSet()
+		// It can be read at once. If not, it only goes on when this thread is idle
+		lateinit var reading: Job
+		do {
+			viewModel.clearSelection()
+			viewModel.selectCommit(second)
+			reading = (jobs.toSet() - others).singleOrNull() ?: continue
+		} while (viewModel.logState.value.details != null)
+		viewModel.selectNext(second)
+		waitUntil { reading.isCompleted }
+		assertThat(reading.isCancelled).isFalse()
+		assertThat(viewModel.logState.value.selection).containsExactly(second.hash, first.hash)
+		assertThat(viewModel.logState.value.details).isNull()
+
+		viewModel.selectCommit(first)
+		waitUntil { viewModel.logState.value.details?.commit == first }
+	}
+
+	@Test
+	fun `the last choice for the watermark is the one that is saved`() {
+		commit("first", "a" to "1")
+		for (i in 0..20) viewModel.setWatermark(i % 2 == 1)
+		viewModel.setWatermark(false)
+		// Until all are written
+		repeat(150) {
+			shadowOf(Looper.getMainLooper()).idle()
+			Thread.sleep(10)
+		}
+		assertThat(runBlocking { viewModel.query { isCommitWatermarkEnabled() }.getOrThrow() }).isFalse()
+		assertThat(viewModel.watermark.value).isFalse()
+	}
+
+	@Test
+	fun `the watermark is that of the repository, also if it could not be saved`() {
+		commit("first", "a" to "1")
+		fun saved() = runBlocking { viewModel.query { isCommitWatermarkEnabled() }.getOrThrow() }
+		val lock = File(dir, ".git/config.lock").apply { writeText("") }
+		for (enabled in listOf(false, true, false)) viewModel.setWatermark(enabled)
+		waitUntil { viewModel.watermark.value }
+		assertThat(saved()).isTrue()
+		lock.delete()
+
+		// Not in the next repository
+		val other = temp.newFolder("other").also(::initRepository)
+		viewModel.setWatermark(false)
+		switchTo(other)
+		assertThat(viewModel.watermark.value).isTrue()
+		assertThat(saved()).isTrue()
+	}
+
+	/** Lets the first write of the watermark fail, when [mayFail] is completed. */
+	private class FailingOnce(
+		repository: GitRepository,
+	) : GitRepository by repository {
+		private val repository = repository
+		private val isFirst = AtomicBoolean(true)
+		val hasBegun = CompletableDeferred<Unit>()
+		val mayFail = CompletableDeferred<Unit>()
+
+		override suspend fun setCommitWatermarkEnabled(enabled: Boolean) {
+			if (isFirst.getAndSet(false)) {
+				hasBegun.complete(Unit)
+				mayFail.await()
+				throw IOException("The first write fails")
+			}
+			repository.setCommitWatermarkEnabled(enabled)
+		}
+	}
+
+	@Test
+	fun `a choice for the watermark is saved if an equal one before it could not be`() {
+		commit("first", "a" to "1")
+		val failing = FailingOnce(runBlocking { GitRepositoryManager.openRepository(dir)!! })
+		mockkObject(GitRepositoryManager)
+		try {
+			coEvery { GitRepositoryManager.openRepository(any()) } returns failing
+			closeEditor()
+			viewModel = newViewModel()
+			viewModel.refresh()
+			waitUntil { viewModel.state.value.availability == Availability.READY }
+
+			viewModel.setWatermark(false)
+			waitUntil { failing.hasBegun.isCompleted }
+			viewModel.setWatermark(true)
+			viewModel.setWatermark(false)
+			failing.mayFail.complete(Unit)
+
+			waitUntil { runBlocking { !failing.isCommitWatermarkEnabled() } }
+			assertThat(viewModel.watermark.value).isFalse()
+		} finally {
+			unmockkObject(GitRepositoryManager)
+		}
+	}
+
+	@Test
+	fun `a name that is asked for in one repository commits nothing in the next one`() {
+		var author: GitAuthor? = null
+		closeEditor()
+		viewModel = newViewModel { author }
+		write("a", "1")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.untracked.isNotEmpty() }
+		viewModel.setMessage("message")
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.dialogs.value.isNotEmpty() }
+		val identity = viewModel.dialogs.value.single() as GitDialog.Identity
+
+		val other = temp.newFolder("other").also(::initRepository)
+		File(other, "a").writeText("other")
+		switchTo(other)
+		viewModel.setMessage("message")
+		viewModel.setChecked(listOf("a"), true)
+		author = GitAuthor("Tester", "tester@example.com")
+		identity.retry()
+		waitForAll()
+		assertThat(viewModel.console.value.map { it.text }).doesNotContain("git commit")
+	}
+
+	@Test
+	fun `a commit of another branch is not made a fixup`() {
+		commit("first", "a" to "1")
+		commit("parent", "a" to "22")
+		viewModel.createBranch("other", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "other" }
+		commit("theirs", "b" to "1")
+		val theirs = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("ours", "c" to "1")
+		val ours = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+
+		viewModel.fixup(theirs)
+		dialog<GitDialog.Failure>()
+		assertThat(runBlocking { viewModel.query { history.commit("HEAD").hash }.getOrThrow() }).isEqualTo(ours.hash)
+
+		viewModel.fixup(ours)
+		// HEAD is at the parent during the rebase too
+		waitUntil { runBlocking { viewModel.query { history.commit("HEAD").run { subject == "parent" && hash != theirs.parentHashes.single() } }.getOrThrow() } }
+		assertThat(File(dir, "c").exists()).isTrue()
+	}
+
+	@Test
+	fun `patches that no screen takes do not hold up the next operations`() {
+		commit("first", "a" to "1")
+		repeat(70) { viewModel.createPatch("$it", GitVersion.Empty, GitVersion.Commit("HEAD")) }
+		waitForAll()
+		viewModel.createTag("v1", "HEAD", "")
+		waitUntil { viewModel.state.value.tags.size == 1 }
+	}
+
+	@Test
+	fun `the details of another commit are not shown for the selected one`() {
+		commit("first", "a" to "1")
+		commit("second", "b" to "1")
+		viewModel.setLogQuery(LogQuery(refs = listOf("HEAD")))
+		waitUntil { viewModel.logState.value.entries.size == 2 }
+		val (second, first) = viewModel.logState.value.entries.map { it.commit }
+		viewModel.selectCommit(second)
+		waitUntil { viewModel.logState.value.details?.commit == second }
+
+		viewModel.selectCommit(first)
+		assertThat(viewModel.logState.value.details?.commit).isNotEqualTo(second)
+		waitUntil { viewModel.logState.value.details?.commit == first }
+		viewModel.selectCommit(first)
+		assertThat(viewModel.logState.value.details?.commit).isEqualTo(first)
+	}
+
+	@Test
+	fun `an undo only takes back the commit on the branch that was shown`() {
+		commit("first", "a" to "1")
+		commit("second", "a" to "22")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.branches.size == 2 }
+		val second = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+
+		viewModel.checkout("other")
+		viewModel.undoCommit(second)
+		dialog<GitDialog.Failure>()
+		assertThat(runBlocking { viewModel.query { history.commit("HEAD").hash }.getOrThrow() }).isEqualTo(second.hash)
+	}
+
+	@Test
+	fun `a reset only moves the branch that was shown`() {
+		commit("first", "a" to "1")
+		val first = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+		commit("second", "a" to "22")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.run { branches.size == 2 && head != null && head != first.hash } }
+		val shown = viewModel.state.value.run { GitDialog.Reset(first, branch, head) }
+
+		// The same branch, but another commit whose hash starts alike
+		val alike = shown.head!!.let { it.take(8) + it.drop(8).reversed() }
+		viewModel.reset(shown.copy(head = alike), ResetMode.HARD)
+		dialog<GitDialog.Failure>()
+		assertThat(File(dir, "a").readText()).isEqualTo("22")
+
+		viewModel.checkout("other")
+		viewModel.reset(shown, ResetMode.HARD)
+		dialog<GitDialog.Failure>()
+		assertThat(File(dir, "a").readText()).isEqualTo("22")
+
+		viewModel.checkout("main")
+		viewModel.reset(shown, ResetMode.HARD)
+		waitUntil { File(dir, "a").readText() == "1" }
+		assertThat(viewModel.dialogs.value.filterIsInstance<GitDialog.Failure>()).isEmpty()
+	}
+}

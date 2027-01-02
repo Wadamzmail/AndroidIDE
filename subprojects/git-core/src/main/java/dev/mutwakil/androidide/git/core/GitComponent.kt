@@ -1,6 +1,7 @@
 package dev.mutwakil.androidide.git.core
 
 import dev.mutwakil.androidide.git.core.models.GitAuthor
+import dev.mutwakil.androidide.git.core.models.GitHead
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +94,9 @@ abstract class GitComponent internal constructor(
 	/** The commit of a branch, a tag, a hash or anything else that git takes. */
 	protected fun resolveCommit(revision: String): ObjectId =
 		repository.resolve("${branchRef(revision)?.name ?: revision}^{commit}") ?: throw GitException.UnknownRevision(revision)
+
+	/** What is checked out now. */
+	protected fun head() = GitHead(repository.fullBranch?.takeIf { it.startsWith(Constants.R_HEADS) }, repository.resolve(Constants.HEAD)?.name)
 
 	protected fun identityOf(author: GitAuthor?): PersonIdent =
 		if (author == null || author.name.isBlank() || author.email.isBlank()) {

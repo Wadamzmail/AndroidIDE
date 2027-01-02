@@ -27,6 +27,24 @@ class GitWorkTreeTest {
 	val git = GitTestRepository()
 
 	@Test
+	fun `a repository is opened at its root, also if its data is elsewhere`() =
+		runTest {
+			git.commit("first", "a" to "1", "app/b" to "1")
+			JGitRepository(git.file("app")).use { repo ->
+				assertThat(repo.rootDir.canonicalFile).isEqualTo(git.dir.canonicalFile)
+				assertThat(repo.getStatus().isClean).isTrue()
+			}
+
+			// As of a submodule
+			git.run("init", "-q", "--separate-git-dir", git.newDirectory("data").path)
+			assertThat(git.file(".git").isFile).isTrue()
+			JGitRepository(git.file("app")).use { repo ->
+				assertThat(repo.rootDir.canonicalFile).isEqualTo(git.dir.canonicalFile)
+				assertThat(repo.getStatus().isClean).isTrue()
+			}
+		}
+
+	@Test
 	fun `only the chosen files are committed, also if others are staged`() =
 		runTest {
 			git.commit("first", "a" to "1", "b" to "1", "c" to "gone")

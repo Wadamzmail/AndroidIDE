@@ -44,6 +44,11 @@ class GitWorkTree internal constructor(
 		io {
 			// Not with what a patch wrote that is taken back
 			whileAlone {
+				request.expected?.let { expected ->
+					val head = head()
+					val needsSameCommit = request.amend || expected.branch == null
+					if (head.branch != expected.branch || (needsSameCommit && head.commit != expected.commit)) throw GitException.HeadChanged()
+				}
 				if (!request.allowUnsigned && GitSystemConfig.asksForSignature(repository)) throw GitException.SignatureWanted()
 				val conflicts = conflictingPaths()
 				if (conflicts.isNotEmpty()) throw GitException.UnresolvedConflicts(conflicts)
