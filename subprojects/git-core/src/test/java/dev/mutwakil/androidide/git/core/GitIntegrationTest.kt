@@ -247,6 +247,27 @@ class GitIntegrationTest {
 		}
 
 	@Test
+	fun `a file with a tilde in its name is not taken for another one`() =
+		runTest {
+			git.commit("first", "a~save" to "1\n", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a~save" to "22\n", "a" to "stash\n")
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a~save" to "333\n")
+			runCatching { git.run("merge", "--squash", "feature") }
+			val message = git.file(".git/SQUASH_MSG").readText()
+			git.run("reset", "--hard")
+			git.write("a~save", "stash\n")
+			git.run("stash")
+			git.commit("more", "a~save" to "55555\n")
+			runCatching { git.run("stash", "pop") }
+			git.file(".git/logs/HEAD").delete()
+			git.write(".git/SQUASH_MSG", message)
+			assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("a~save")
+			assertThat(git.repo.getStatus().isOfSquash).isFalse()
+		}
+
+	@Test
 	fun `an interactive rebase never loses a commit made after its steps were read`() =
 		runTest {
 			git.commit("one", "a" to "1")

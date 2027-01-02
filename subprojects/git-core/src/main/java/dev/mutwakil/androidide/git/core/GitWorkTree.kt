@@ -59,7 +59,10 @@ class GitWorkTree internal constructor(
 					.associate { it.pathString to it.objectId }
 			fun idOf(path: String) = TreeWalk.forPath(repository, path, tree)?.use { it.getObjectId(0) }
 			// A file whose name is that of a directory on the other side is called `name~branch`
-			conflictingPaths().all { path -> theirs[path] == idOf(path) || theirs[path] == idOf(path.substringBeforeLast('~')) }
+			conflictingPaths().all { path ->
+				val id = idOf(path)
+				theirs[path] == id || (id == null && theirs[path] == idOf(path.substringBeforeLast('~')))
+			}
 		}
 
 	/**
