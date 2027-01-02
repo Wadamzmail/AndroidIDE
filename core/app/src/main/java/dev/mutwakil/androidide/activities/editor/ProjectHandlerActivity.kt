@@ -869,10 +869,17 @@ abstract class ProjectHandlerActivity :
 		return createFindInProjectDialog(moduleDirs, manager.projectDir, mode)
 	}
 
+	/** Asks for a text, and looks for it in the files of [directory]. */
+	fun findInDirectory(directory: File) {
+		createFindInProjectDialog(emptyList(), directory, SearchMode.FIND, isOnlyRoot = true)?.show()
+	}
+
+	/** @param isOnlyRoot Whether [projectRoot] is the only directory to choose, and so is not asked for. */
 	protected open fun createFindInProjectDialog(
 		moduleDirs: List<File>,
 		projectRoot: File,
 		mode: SearchMode,
+		isOnlyRoot: Boolean = false,
 	): AlertDialog? {
 		val isReplace = mode == SearchMode.REPLACE
 		val srcDirs = mutableListOf<File>()
@@ -881,7 +888,8 @@ abstract class ProjectHandlerActivity :
 		binding.replacement.isVisible = isReplace
 		binding.matchCase.isChecked = isReplace
 		binding.wholeWord.isChecked = false
-		binding.projectFiles.isChecked = isReplace
+		binding.projectFiles.isChecked = isReplace || isOnlyRoot
+		for (view in listOf(binding.modulesLabel, binding.modulesContainer, binding.projectFiles)) view.isVisible = !isOnlyRoot
 
 		for (i in moduleDirs.indices) {
 			val module = moduleDirs[i]
@@ -903,6 +911,7 @@ abstract class ProjectHandlerActivity :
 
 		val builder = newMaterialDialogBuilder(this)
 		builder.setTitle(if (isReplace) string.menu_replace_project else string.menu_find_project)
+		if (isOnlyRoot) builder.setTitle(getString(string.file_tree_find_in, projectRoot.name))
 		builder.setView(binding.root)
 		builder.setCancelable(false)
 		builder.setPositiveButton(if (isReplace) string.btn_find_matches else string.menu_find) { dialog, _ ->

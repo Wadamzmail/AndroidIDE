@@ -1314,4 +1314,15 @@
 	<string name="msg_sdk_sources_failed">تعذر تنزيل مصادر %1$s. حاول مرة أخرى، وسيُتابع من حيث توقف إن أمكن.</string>
 	<string name="msg_sdk_sources_busy">لا يزال تنزيل مصادر %1$s جاريًا. حاول مرة أخرى بعد انتهائه.</string>
 	<string name="download">تنزيل</string>
+	<string name="file_tree_cut">قص</string>
+	<string name="file_tree_paste">لصق</string>
+	<string name="file_tree_duplicate">تكرار</string>
+	<string name="file_tree_absolute_path">المسار الكامل</string>
+	<string name="file_tree_path_from_project">المسار من المشروع</string>
+	<string name="file_tree_open_in_terminal">فتح في الطرفية</string>
+	<string name="file_tree_find_in_files">بحث في الملفات…</string>
+	<string name="file_tree_find_in">بحث في %1$s</string>
+	<string name="file_tree_reload">إعادة التحميل من القرص</string>
+	<string name="file_tree_name_taken">يوجد ملف بهذا الاسم بالفعل</string>
+	<string name="file_tree_paste_failed">تعذر اللصق هنا</string>
 </resources>

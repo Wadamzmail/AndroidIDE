@@ -21,6 +21,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.view.GravityCompat
 import dev.mutwakil.androidide.actions.ActionData
+import dev.mutwakil.androidide.actions.ActionItem
 import dev.mutwakil.androidide.actions.ActionItem.Location.EDITOR_FILE_TREE
 import dev.mutwakil.androidide.actions.ActionMenu
 import dev.mutwakil.androidide.actions.ActionsRegistry
@@ -109,9 +110,6 @@ class FileTreeActionHandler : BaseEventHandler() {
 		file: File,
 		node: FileTreeNode?,
 	): OptionsListFragment {
-		val fragment = OptionsListFragment()
-		val registry = ActionsRegistry.getInstance()
-		val actions = registry.getActions(EDITOR_FILE_TREE)
 		val data = ActionData()
 		data.apply {
 			put(Context::class.java, context)
@@ -119,18 +117,7 @@ class FileTreeActionHandler : BaseEventHandler() {
 			if (node != null) put(FileTreeNode::class.java, node)
 		}
 
-		for (action in actions.values) {
-			check(action !is ActionMenu) { "File tree actions do not support action menus" }
-
-			action.prepare(data)
-			if (!action.enabled || !action.visible) {
-				continue
-			}
-
-			fragment.addOption(
-				SheetOption(action.id, action.icon, action.label, file).apply { this.extra = data },
-			)
-		}
+		val fragment = optionsFor(ActionsRegistry.getInstance().getActions(EDITOR_FILE_TREE).values, data)
 
 		IDEApplication
 			.getPluginManager()
@@ -145,6 +132,26 @@ class FileTreeActionHandler : BaseEventHandler() {
 		return fragment
 	}
 
+	private fun optionsFor(
+		actions: Collection<ActionItem>,
+		data: ActionData,
+	): OptionsListFragment {
+		val fragment = OptionsListFragment()
+		for (action in actions) {
+			action.prepare(data)
+			if (!action.enabled || !action.visible) continue
+			val label = if (action is ActionMenu) "${action.label}…" else action.label
+			fragment.addOption(SheetOption(action.id, action.icon, label, FileTreeOption(action, data)))
+		}
+		return fragment
+	}
+
+	/** The actions of a menu are only known to it, and not to the registry. */
+	private class FileTreeOption(
+		val action: ActionItem,
+		val data: ActionData,
+	)
+
 	@Subscribe(threadMode = MAIN)
 	internal fun onFileOptionClicked(event: FileContextMenuItemClickEvent) {
 		val option = event.option
@@ -153,18 +160,13 @@ class FileTreeActionHandler : BaseEventHandler() {
 			runCatching { extra.action() }.onFailure { log.error("Plugin file menu action failed", it) }
 			return
 		}
-		if (option.extra !is ActionData) {
+		if (extra !is FileTreeOption) return
+		val (action, data) = extra.action to extra.data
+		if (action is ActionMenu) {
+			val context = data[Context::class.java] as EditorHandlerActivity
+			optionsFor(action.children, data).show(context.supportFragmentManager, TAG_FILE_OPTIONS_FRAGMENT)
 			return
 		}
-
-		val data = option.extra!! as ActionData
-		val registry = ActionsRegistry.getInstance() as DefaultActionsRegistry
-		val action = registry.findAction(EDITOR_FILE_TREE, option.id)
-
-		checkNotNull(action) {
-			"Invalid FileContextMenuItemClickEvent received. No action item registered with id '${option.id}'"
-		}
-
-		registry.executeAction(action, data)
+		(ActionsRegistry.getInstance() as DefaultActionsRegistry).executeAction(action, data)
 	}
 }

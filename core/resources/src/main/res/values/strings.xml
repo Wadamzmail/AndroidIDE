@@ -1408,4 +1408,15 @@
 	<string name="file_tree_local_properties">SDK Location</string>
 	<string name="file_tree_shrinker_rules">ProGuard Rules for %1$s</string>
 	<string name="file_tree_not_in_view">The current view does not show this file</string>
+	<string name="file_tree_cut">Cut</string>
+	<string name="file_tree_paste">Paste</string>
+	<string name="file_tree_duplicate">Duplicate</string>
+	<string name="file_tree_absolute_path">Absolute path</string>
+	<string name="file_tree_path_from_project">Path from the project</string>
+	<string name="file_tree_open_in_terminal">Open in terminal</string>
+	<string name="file_tree_find_in_files">Find in files…</string>
+	<string name="file_tree_find_in">Find in %1$s</string>
+	<string name="file_tree_reload">Reload from disk</string>
+	<string name="file_tree_name_taken">There is a file with this name already</string>
+	<string name="file_tree_paste_failed">Could not paste it here</string>
 </resources>
