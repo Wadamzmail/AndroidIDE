@@ -51,7 +51,8 @@ class FileTreeViewModelTest {
 		val model = model()
 		model.open(project)
 		model.reveal(file)
-		waitFor { model.revealed.value != null }
+		// The rows come on a way of their own, so either can be first
+		waitFor { model.revealed.value != null && "start.md" in model.names() }
 
 		val id = model.revealed.value!!
 		assertThat(model.names()).containsExactly("Demo", "docs", "guide", "start.md").inOrder()

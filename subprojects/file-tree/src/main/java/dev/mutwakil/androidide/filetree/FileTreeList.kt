@@ -108,6 +108,9 @@ class FileTreeList
 			for (node in changed) positions[node]?.let { adapter.notifyItemChanged(it, STATE) }
 		}
 
+		/** Whether a row for the node with [id] is shown. */
+		fun has(id: String): Boolean = id in positions
+
 		fun scrollTo(id: String) {
 			val position = positions[id] ?: return
 			val first = layoutManager.findFirstCompletelyVisibleItemPosition()

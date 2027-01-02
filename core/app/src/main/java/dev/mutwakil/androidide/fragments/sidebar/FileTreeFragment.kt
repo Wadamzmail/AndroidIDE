@@ -249,8 +249,8 @@ class FileTreeFragment : BottomSheetDialogFragment() {
 				// The list can only go to a row that it has
 				combine(viewModel.rows, viewModel.revealed) { rows, revealed -> rows to revealed }.collect { (rows, revealed) ->
 					pane.showRows(rows) {
-						// A list that is gone by now must not take it from the next one
-						if (revealed != null && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && viewModel.takeRevealed(revealed)) {
+						// It can be known before its row comes. A list that is gone by now must not take it from the next one
+						if (revealed != null && pane.list.has(revealed) && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && viewModel.takeRevealed(revealed)) {
 							pane.list.select(revealed)
 							pane.list.scrollTo(revealed)
 						}
