@@ -10,11 +10,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.git.GitUiState.Availability
 import dev.mutwakil.androidide.git.core.GitCredentialsManager
+import dev.mutwakil.androidide.git.core.GitException
 import dev.mutwakil.androidide.git.core.GitRepository
 import dev.mutwakil.androidide.git.core.GitRepositoryManager
 import dev.mutwakil.androidide.git.core.GitRepositoryWatcher
+import dev.mutwakil.androidide.git.core.GitWorkTree.ConflictSide
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
+import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitVersion
@@ -31,6 +34,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.eclipse.jgit.api.Git
@@ -394,6 +398,7 @@ class GitViewModelTest {
 
 		viewModel.openRebaseEditor(second)
 		val editor = dialog<GitDialog.RebaseEditor>()
+		editor.plan.update { it.withAction(1, RebaseAction.DROP) }
 		viewModel.dropCommits(listOf(third))
 		val drop = dialog<GitDialog.Confirm>()
 		// It has the same commits
@@ -402,7 +407,7 @@ class GitViewModelTest {
 
 		val edits =
 			listOf(
-				{ viewModel.rebaseInteractively(editor, editor.steps.dropLast(1) + editor.steps.last().copy(action = RebaseAction.DROP)) },
+				{ viewModel.rebaseInteractively(editor) },
 				{ drop.action() },
 				{ viewModel.reword(GitDialog.Reword(third, shown), "changed") },
 				{ viewModel.squash(GitDialog.Squash(listOf(second, third), shown), "changed") },
@@ -957,5 +962,171 @@ class GitViewModelTest {
 		viewModel.reset(shown, ResetMode.HARD)
 		waitUntil { File(dir, "a").readText() == "1" }
 		assertThat(viewModel.dialogs.value.filterIsInstance<GitDialog.Failure>()).isEmpty()
+	}
+
+	@Test
+	fun `a merge editor keeps the choices until they are written`() {
+		commit("base", "a" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("theirs", "a" to "theirs\n")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("ours", "a" to "ours!\n")
+		viewModel.merge("feature")
+		dialog<GitDialog.Conflicts>()
+		val conflicted = File(dir, "a").readText()
+
+		// Larger than what is read
+		write("a", "x".repeat(5 * 1024 * 1024))
+		val editor = GitDialog.MergeEditor("a")
+		viewModel.open(editor)
+		waitUntil { editor.state.value.file != null }
+		assertThat(editor.state.value.file!!.exceptionOrNull()).isInstanceOf(GitException.FileTooLarge::class.java)
+
+		write("a", conflicted)
+		viewModel.loadConflicts(editor)
+		waitUntil { editor.state.value.conflicts.size == 1 }
+		assertThat(editor.state.value.isResolved).isFalse()
+		viewModel.chooseSides(editor, 0, listOf(ConflictSide.THEIRS, ConflictSide.OURS))
+
+		viewModel.saveFiles = { false }
+		viewModel.resolve(editor)
+		dialog<GitDialog.Failure>()
+		assertThat(viewModel.dialogs.value).containsExactly(editor)
+		assertThat(editor.state.value.isResolved).isTrue()
+
+		// Also what the editor of the app saves just before
+		viewModel.saveFiles = { write("a", conflicted + "new\n").let { true } }
+		viewModel.resolve(editor)
+		dialog<GitDialog.Failure>()
+		waitUntil { editor.state.value.conflicts.isNotEmpty() }
+		assertThat(File(dir, "a").readText()).isEqualTo(conflicted + "new\n")
+		assertThat(editor.state.value.choices).isEmpty()
+		waitUntil { viewModel.state.value.status.conflicted.size == 1 }
+
+		// The line ends are those on disk, also if git commits others
+		viewModel.saveFiles = null
+		write(".git/info/attributes", "a text eol=crlf\n")
+		write("a", conflicted.replace("\n", "\r\n"))
+		viewModel.loadConflicts(editor)
+		waitUntil { editor.state.value.conflicts.size == 1 }
+		viewModel.chooseSides(editor, 0, listOf(ConflictSide.THEIRS, ConflictSide.OURS))
+		// Written, but not staged
+		write(".git/index.lock", "")
+		viewModel.resolve(editor)
+		dialog<GitDialog.Failure>()
+		assertThat(File(dir, "a").readText()).isEqualTo("theirs\r\nours!\r\n")
+		File(dir, ".git/index.lock").delete()
+		viewModel.resolve(editor)
+		waitUntil { viewModel.dialogs.value.isEmpty() }
+		assertThat(File(dir, "a").readText()).isEqualTo("theirs\r\nours!\r\n")
+	}
+
+	@Test
+	fun `a diff is read again only if it takes more than what was read`() {
+		commit("first", "a" to "1\n", "b" to "1\n")
+		write("a", "changed\n")
+		write("b", "other\n")
+		val changes = listOf(FileChange("a", ChangeType.MODIFIED), FileChange("b", ChangeType.MODIFIED))
+		val diff = GitDialog.Diff(DiffRequest("", changes, 0, GitVersion.Commit("HEAD"), GitVersion.WorkTree))
+		viewModel.open(diff)
+		waitUntil { diff.state.value.diff != null }
+		val first = diff.state.value.diff!!
+		assertThat(first.getOrThrow().toString()).contains("changed")
+
+		viewModel.changeDiff(diff) { it.copy(sideBySide = true) }
+		assertThat(diff.state.value).isEqualTo(DiffState(0, sideBySide = true, diff = first))
+
+		viewModel.changeDiff(diff) { it.copy(index = 1) }
+		waitUntil { diff.state.value.diff != null }
+		assertThat(diff.state.value.diff!!.getOrThrow().toString()).contains("other")
+
+		// One that is opened over another does not stop it
+		val under = GitDialog.Diff(diff.request)
+		viewModel.open(under)
+		viewModel.open(GitDialog.Diff(diff.request.copy(index = 1)))
+		waitUntil { under.state.value.diff != null }
+	}
+
+	@Test
+	fun `a file is only shown as added by the commit that did`() {
+		commit("first", "a" to "1\n")
+		commit("second", "a" to "2\n2\n")
+		val (second, first) = runBlocking { viewModel.query { history.fileHistory("a") }.getOrThrow() }
+
+		// As at the end of a history that is longer than what is read
+		viewModel.openRevision(second, null)
+		dialog<GitDialog.Diff>().request.let {
+			assertThat(it.changes).containsExactly(FileChange("a", ChangeType.MODIFIED))
+			assertThat(it.from).isEqualTo(GitVersion.Commit(first.commit.hash))
+		}
+		viewModel.openRevision(first, null)
+		assertThat(dialog<GitDialog.Diff>().request.changes).containsExactly(FileChange("a", ChangeType.ADDED))
+	}
+
+	@Test
+	fun `a planned rebase is kept if it cannot be done`() {
+		commit("first", "a" to "1")
+		commit("second", "b" to "1")
+		commit("third", "c" to "1")
+		viewModel.openRebaseEditor(runBlocking { viewModel.query { history.commit("HEAD~1") }.getOrThrow() })
+		waitUntil { viewModel.dialogs.value.isNotEmpty() }
+		val editor = viewModel.dialogs.value.single() as GitDialog.RebaseEditor
+		viewModel.moveRebaseStep(editor, 1, 0)
+		viewModel.setRebaseAction(editor, 0, RebaseAction.REWORD)
+		assertThat(editor.editing.value).isEqualTo(0)
+		viewModel.setRebaseMessage(editor, "typed")
+		assertThat(editor.editing.value).isNull()
+		assertThat(editor.plan.value.steps.map { it.commit.subject to it.message }).containsExactly("third" to "typed", "second" to null).inOrder()
+		viewModel.setRebaseAction(editor, 0, RebaseAction.REWORD)
+		assertThat(editor.editing.value).isEqualTo(0)
+		viewModel.setRebaseMessage(editor, null)
+		assertThat(editor.plan.value.steps.first().message).isEqualTo("typed")
+		viewModel.setRebaseAction(editor, 0, RebaseAction.PICK)
+		assertThat(editor.plan.value.steps.first().message).isNull()
+
+		viewModel.saveFiles = { false }
+		viewModel.rebaseInteractively(editor)
+		dialog<GitDialog.Failure>()
+		assertThat(viewModel.dialogs.value).containsExactly(editor)
+
+		// Another branch with the same commits
+		viewModel.saveFiles = null
+		Git.open(dir).use { it.checkout().setCreateBranch(true).setName("other").call() }
+		viewModel.rebaseInteractively(editor)
+		dialog<GitDialog.Failure>()
+		assertThat(viewModel.dialogs.value).containsExactly(editor)
+		Git.open(dir).use { it.checkout().setName("main").call() }
+
+		viewModel.rebaseInteractively(editor)
+		waitUntil { viewModel.dialogs.value.isEmpty() }
+		assertThat(runBlocking { viewModel.query { history.commit("HEAD").subject }.getOrThrow() }).isEqualTo("second")
+	}
+
+	@Test
+	fun `a planned rebase is kept if a file is in the way`() {
+		commit("first", "a" to "1", "b" to "1")
+		File(dir, "b").delete()
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("b"), true)
+		viewModel.setMessage("second")
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.draft.value.message.isEmpty() && viewModel.task.value == null }
+		write("b", "not tracked")
+		viewModel.openRebaseEditor(runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() })
+		waitUntil { viewModel.dialogs.value.isNotEmpty() }
+		val editor = viewModel.dialogs.value.single() as GitDialog.RebaseEditor
+		viewModel.setRebaseAction(editor, 0, RebaseAction.DROP)
+
+		viewModel.rebaseInteractively(editor)
+		assertThat(dialog<GitDialog.LocalChanges>().paths).containsExactly("b")
+		assertThat(viewModel.dialogs.value).containsExactly(editor)
+
+		File(dir, "b").delete()
+		viewModel.rebaseInteractively(editor)
+		waitUntil { viewModel.dialogs.value.isEmpty() }
+		assertThat(File(dir, "b").readText()).isEqualTo("1")
 	}
 }

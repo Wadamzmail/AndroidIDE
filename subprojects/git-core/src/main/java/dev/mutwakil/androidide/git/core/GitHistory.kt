@@ -58,7 +58,7 @@ class GitHistory internal constructor(
 	repository: Repository,
 ) : GitComponent(repository) {
 	companion object {
-		private const val MAX_FILE_SIZE = 4L * 1024 * 1024
+		internal const val MAX_FILE_SIZE = 4L * 1024 * 1024
 
 		/** Commits past this many are taken for pushed. */
 		private const val MAX_UNPUSHED = 2000

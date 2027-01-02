@@ -63,6 +63,11 @@ sealed class GitException(
 	/** The branch got or lost commits after the steps of a rebase were read, and it would lose them now. */
 	class HistoryMoved : GitException("The branch has changed")
 
+	/** The file has other contents than those that its new text was made from. */
+	class FileChanged(
+		val path: String,
+	) : GitException("$path has changed")
+
 	class NoRemote : GitException("The repository has no remote")
 
 	/** The app cannot connect over SSH. */

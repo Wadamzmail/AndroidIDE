@@ -1,7 +1,10 @@
 package dev.mutwakil.androidide.git
 
+import dev.mutwakil.androidide.git.core.ConflictFile
 import dev.mutwakil.androidide.git.core.GitCredentials
+import dev.mutwakil.androidide.git.core.GitWorkTree.ConflictSide
 import dev.mutwakil.androidide.git.core.models.FileChange
+import dev.mutwakil.androidide.git.core.models.FileDiff
 import dev.mutwakil.androidide.git.core.models.GitBranch
 import dev.mutwakil.androidide.git.core.models.GitCommit
 import dev.mutwakil.androidide.git.core.models.GitHead
@@ -15,6 +18,8 @@ import dev.mutwakil.androidide.git.core.models.LogEntry
 import dev.mutwakil.androidide.git.core.models.LogQuery
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.RebaseStep
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** What the git tool window knows of the repository of the open project. */
 data class GitUiState(
@@ -90,6 +95,39 @@ data class DiffRequest(
 	val from: GitVersion,
 	val to: GitVersion,
 )
+
+/** What a diff shows, and how. */
+data class DiffState(
+	/** Of the change in [DiffRequest.changes]. */
+	val index: Int,
+	val sideBySide: Boolean = false,
+	val wholeFile: Boolean = false,
+	val ignoreWhitespace: Boolean = false,
+	/** Null while it is read. */
+	val diff: Result<FileDiff>? = null,
+)
+
+/** A file with conflicts, and what the user chose for them. */
+data class MergeState(
+	/** Null while it is read. It is null inside if the file has no text. */
+	val file: Result<ConflictFile?>? = null,
+	/** What the file had when it was read. */
+	val text: String? = null,
+	/** The sides to keep of each conflict, by its number. */
+	val choices: Map<Int, List<ConflictSide>> = emptyMap(),
+) {
+	val conflicts: List<ConflictFile.Conflict>
+		get() = file?.getOrNull()?.conflicts.orEmpty()
+
+	val isResolved: Boolean
+		get() = conflicts.isNotEmpty() && choices.size == conflicts.size
+
+	/** The text of the file with the choices. */
+	fun resolve(): String {
+		val lines = conflicts.mapIndexed { i, conflict -> choices.getValue(i).flatMap { if (it == ConflictSide.OURS) conflict.ours else conflict.theirs } }
+		return file!!.getOrThrow()!!.resolve(lines)
+	}
+}
 
 /** The dialogs of the tool window. They are kept here, so that they outlive the views. */
 sealed interface GitDialog {
@@ -177,11 +215,18 @@ sealed interface GitDialog {
 
 	data class MergeEditor(
 		val path: String,
-	) : GitDialog
+	) : GitDialog {
+		val state = MutableStateFlow(MergeState())
+	}
 
 	data class Diff(
 		val request: DiffRequest,
-	) : GitDialog
+	) : GitDialog {
+		val state = MutableStateFlow(DiffState(request.index.coerceIn(request.changes.indices)))
+
+		/** What reads the diff. Each dialog has its own, as another one can be opened over this one. */
+		internal var loading: Job? = null
+	}
 
 	data class FileHistory(
 		val path: String,
@@ -195,7 +240,12 @@ sealed interface GitDialog {
 		val steps: List<RebaseStep>,
 		/** The branch that the steps are of. */
 		val target: String,
-	) : GitDialog
+	) : GitDialog {
+		val plan = MutableStateFlow(RebasePlan(steps))
+
+		/** The index of the step whose message is being edited. */
+		val editing = MutableStateFlow<Int?>(null)
+	}
 
 	data class Reword(
 		val commit: GitCommit,

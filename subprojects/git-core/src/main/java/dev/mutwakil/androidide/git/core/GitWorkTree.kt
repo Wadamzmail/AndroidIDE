@@ -230,14 +230,36 @@ class GitWorkTree internal constructor(
 		io { whileAlone { stage(paths.toList()) } }
 	}
 
-	/** Writes the merged text of a conflicting file, and marks it resolved. */
+	/** The bytes of a file as they are on disk, or null if there is none of its own there, as for a link. */
+	suspend fun content(path: String): ByteArray? =
+		io {
+			val file = fileAt(path)
+			when {
+				isBehindLink(file) || Files.isSymbolicLink(file.toPath()) || !file.isFile -> null
+				file.length() > GitHistory.MAX_FILE_SIZE -> throw GitException.FileTooLarge(path)
+				else -> file.readBytes()
+			}
+		}
+
+	/**
+	 * Writes the merged text of a conflicting file, and marks it resolved. If [from] is given, the text was made
+	 * from that, and nothing is written if the file has other contents by now. It can also have the merged text
+	 * already, if it could not be staged the last time.
+	 */
 	suspend fun resolve(
 		path: String,
 		text: String,
+		from: String? = null,
 	) {
 		io {
 			whileAlone {
 				val file = fileAt(path)
+				if (from != null) {
+					val isOwn = !isBehindLink(file) && !Files.isSymbolicLink(file.toPath()) && file.isFile
+					// One of another size is not read, as it can be large by now
+					val expected = listOf(from, text).map { it.encodeToByteArray() }.filter { isOwn && it.size.toLong() == file.length() }
+					if (expected.isEmpty() || file.readBytes().let { current -> expected.none(current::contentEquals) }) throw GitException.FileChanged(path)
+				}
 				checkIsOwnFile(file)
 				file.writeText(text)
 				stage(listOf(path))

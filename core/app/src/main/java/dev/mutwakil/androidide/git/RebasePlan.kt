@@ -23,10 +23,11 @@ data class RebasePlan(
 		return copy(steps = steps.toMutableList().apply { add(to, removeAt(from)) })
 	}
 
+	/** A message that was given for another action is not kept. */
 	fun withAction(
 		index: Int,
 		action: RebaseAction,
-	): RebasePlan = change(index) { it.copy(action = action, message = null) }
+	): RebasePlan = change(index) { if (it.action == action) it else it.copy(action = action, message = null) }
 
 	fun withMessage(
 		index: Int,
