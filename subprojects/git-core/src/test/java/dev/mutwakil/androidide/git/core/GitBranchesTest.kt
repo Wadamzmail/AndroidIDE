@@ -66,6 +66,29 @@ class GitBranchesTest {
 		}
 
 	@Test
+	fun `a file can come in place of a directory with changes, and all that would be lost is told before`() =
+		runTest {
+			git.commit("first", "dir" to "file")
+			git.repo.branches.create("file")
+			git.repo.branches.checkout("main")
+			git.commit("second", "dir" to null)
+			git.commit("third", "dir/a" to "1", "dir/b/c" to "1", "dir/clean" to "1", ".gitignore" to "*.log")
+			git.write("dir/a", "mine")
+			git.write("dir/new", "mine")
+			git.write("dir/b/x.log", "mine")
+			val before = listOf("dir/a", "dir/b/x.log", "dir/new")
+
+			for (mode in listOf(CheckoutMode.SAFE, CheckoutMode.FORCE)) {
+				val result = git.repo.branches.checkout("file", mode, listOf("dir/a"))
+				assertThat((result as GitResult.LocalChanges).paths).containsExactlyElementsIn(before)
+				for (path in before) assertThat(git.file(path).readText()).isEqualTo("mine")
+			}
+			assertThat(git.repo.branches.checkout("file", CheckoutMode.FORCE, before)).isEqualTo(GitResult.Done)
+			assertThat(git.file("dir").readText()).isEqualTo("file")
+			assertThat(git.repo.getStatus().isClean).isTrue()
+		}
+
+	@Test
 	fun `discarded changes come back if what they were discarded for fails`() =
 		runTest {
 			git.commit("first", "a" to "1", "gone" to "1", "index" to "1")

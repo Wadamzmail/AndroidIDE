@@ -107,6 +107,7 @@ fun CommitTab(
 						ChangeTreeRow(
 							row = row,
 							draft = draft,
+							required = state.required,
 							selected = row.key == selectedKey,
 							showDirectory = !byDirectory,
 							actions = actions,
@@ -127,6 +128,7 @@ fun CommitTab(
 private fun ChangeTreeRow(
 	row: ChangeRow,
 	draft: CommitDraft,
+	required: Set<String>,
 	selected: Boolean,
 	showDirectory: Boolean,
 	actions: ChangeActions,
@@ -158,7 +160,9 @@ private fun ChangeTreeRow(
 			Expander(row, onToggle)
 			if (!isConflict) {
 				val paths = row.changes.map { it.path }
-				val checked = paths.count { it in draft.checked }
+				val checked = paths.count { it in draft.checked || it in required }
+				// The others are committed in any case
+				val free = paths - required
 				TreeCheckBox(
 					when (checked) {
 						0 -> ToggleableState.Off
@@ -166,7 +170,8 @@ private fun ChangeTreeRow(
 						else -> ToggleableState.Indeterminate
 					},
 					row.label,
-				) { onCheck(paths, checked != paths.size) }
+					enabled = free.isNotEmpty(),
+				) { onCheck(free, checked != paths.size) }
 			}
 			ChangeRowContent(row, showDirectory, onToggle)
 			if (isConflict && row.kind == ChangeRow.Kind.GROUP) {

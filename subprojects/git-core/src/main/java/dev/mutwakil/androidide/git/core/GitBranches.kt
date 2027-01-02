@@ -10,6 +10,7 @@ import org.eclipse.jgit.api.CreateBranchCommand.SetupUpstreamMode
 import org.eclipse.jgit.api.ResetCommand.ResetType
 import org.eclipse.jgit.api.errors.CheckoutConflictException
 import org.eclipse.jgit.dircache.DirCache
+import org.eclipse.jgit.dircache.DirCacheIterator
 import org.eclipse.jgit.lib.BranchConfig
 import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.lib.ConfigConstants
@@ -23,6 +24,7 @@ import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.treewalk.EmptyTreeIterator
 import org.eclipse.jgit.treewalk.FileTreeIterator
 import org.eclipse.jgit.treewalk.NameConflictTreeWalk
+import org.eclipse.jgit.treewalk.filter.PathFilter
 import org.eclipse.jgit.treewalk.filter.PathFilterGroup
 import java.io.File
 import java.io.IOException
@@ -234,6 +236,29 @@ class GitBranches internal constructor(
 		deleteTree(backup)
 	}
 
+	/**
+	 * The files that are in the way of a checkout. JGit only names the directory if a file comes in place of one. Then
+	 * these are all in it that the last commit does not have like that, also ignored ones, as they would be lost.
+	 */
+	private fun filesOf(conflict: CheckoutConflictException): List<String> =
+		conflict.conflictingPaths
+			.orEmpty()
+			.flatMap { path ->
+				val isDirectory = Files.isDirectory(fileAt(path).toPath(), LinkOption.NOFOLLOW_LINKS)
+				if (isDirectory) changedIn(path).ifEmpty { listOf(path) } else listOf(path)
+			}.distinct()
+
+	private fun changedIn(directory: String): List<String> =
+		NameConflictTreeWalk(repository).use { walk ->
+			val head = repository.resolve(Constants.HEAD)
+			if (head == null) walk.addTree(EmptyTreeIterator()) else walk.addTree(RevWalk(repository).use { it.parseCommit(head).tree })
+			walk.addTree(DirCacheIterator(repository.readDirCache()))
+			walk.addTree(FileTreeIterator(repository))
+			walk.isRecursive = true
+			walk.filter = PathFilter.create(directory)
+			buildList { while (walk.next()) if (!walk.idEqual(0, 1) || !walk.idEqual(0, 2)) add(walk.pathString) }
+		}
+
 	/** Those of [paths] that are not on the disk as the last commit has them. */
 	private fun changedFromHead(paths: List<String>): Set<String> {
 		val wanted = paths.toSet()
@@ -347,7 +372,7 @@ class GitBranches internal constructor(
 							run()
 							GitResult.Done
 						} catch (e: CheckoutConflictException) {
-							GitResult.LocalChanges(e.conflictingPaths.orEmpty())
+							GitResult.LocalChanges(filesOf(e))
 						}
 					}
 				}
@@ -359,7 +384,7 @@ class GitBranches internal constructor(
 							GitResult.Done
 						} catch (e: CheckoutConflictException) {
 							// Files that are not tracked are not stashed
-							GitResult.LocalChanges(e.conflictingPaths.orEmpty())
+							GitResult.LocalChanges(filesOf(e))
 						}
 					}
 				}
@@ -372,14 +397,14 @@ class GitBranches internal constructor(
 									run()
 									return@alone GitResult.Done
 								} catch (e: CheckoutConflictException) {
-									e.conflictingPaths.orEmpty()
+									filesOf(e)
 								}
 							if (!discard.containsAll(inTheWay)) return@alone GitResult.LocalChanges(inTheWay)
 							return@alone try {
 								withoutChangesOf(inTheWay, ::run)
 								GitResult.Done
 							} catch (e: CheckoutConflictException) {
-								GitResult.LocalChanges(e.conflictingPaths.orEmpty())
+								GitResult.LocalChanges(filesOf(e))
 							}
 						}
 						run()
