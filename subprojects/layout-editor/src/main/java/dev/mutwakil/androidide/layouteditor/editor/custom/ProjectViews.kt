@@ -69,7 +69,7 @@ object ProjectViews {
 		built: PreviewBuild.Result.Success? = null,
 	) {
 		sources = SourceViews(sourceRoots(layoutFile))
-		val outputs = BuildOutput.find(layoutFile, PreviewBuild.targetOf(layoutFile))
+		val outputs = BuildOutput.find(layoutFile, built?.target ?: PreviewBuild.targetOf(layoutFile))
 		// If the newest one cannot be loaded, such as after a build that failed, an older one may be.
 		for ((i, output) in outputs.withIndex()) {
 			val finished = built.takeIf { i == 0 }

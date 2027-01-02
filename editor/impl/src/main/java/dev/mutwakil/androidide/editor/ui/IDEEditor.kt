@@ -1129,6 +1129,9 @@ open class IDEEditor @JvmOverloads constructor(
 
 			dismissInlineSuggestion()
 
+			// A window that is open closes by itself, and cancels its request.
+			if (!isShowingDocumentation) documentationRequest?.cancel()
+
 			if (_diagnosticWindow?.isShowing == true) {
 				_diagnosticWindow?.dismiss()
 			}

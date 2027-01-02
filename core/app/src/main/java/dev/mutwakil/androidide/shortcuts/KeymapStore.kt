@@ -36,17 +36,26 @@ class KeymapStore(
 	// Null until the first load, and again after a failed read so the next reload retries.
 	private var loaded: UserKeymapContent? = null
 
+	// The last report with problems, until the user was told of them.
+	private var unshown: KeymapLoadReport? = null
+
 	/**
 	 * Re-reads [userFile] and rebuilds the keymap when its content differs from the last load; the
 	 * first call always loads. Content, not modified time, decides: an edit can keep both the time
 	 * and the length. Does disk I/O on the calling thread, so keep it off the main thread.
 	 *
 	 * @return The report of the reload, or null when the content is unchanged or the file's location
-	 * is not known yet.
+	 * is not known yet. Problems are reported again until [markShown] is called with their report.
 	 */
 	@Synchronized
 	fun reloadIfChanged(): KeymapLoadReport? {
 		val userFile = userFileProvider() ?: return null
+		val report = load(userFile) ?: return unshown
+		unshown = report.takeIf { it.problems.isNotEmpty() }
+		return report
+	}
+
+	private fun load(userFile: File): KeymapLoadReport? {
 		val current =
 			try {
 				if (userFile.exists()) UserKeymapContent.Present(userFile.readText()) else UserKeymapContent.Absent
@@ -75,10 +84,10 @@ class KeymapStore(
 		return report
 	}
 
-	/** Makes the next [reloadIfChanged] load the file again, for a report that could not be shown. */
+	/** Ends the repetition of [report], after the user has seen it. A newer report is still pending. */
 	@Synchronized
-	fun reloadNextTime() {
-		loaded = null
+	fun markShown(report: KeymapLoadReport) {
+		if (unshown === report) unshown = null
 	}
 }
 

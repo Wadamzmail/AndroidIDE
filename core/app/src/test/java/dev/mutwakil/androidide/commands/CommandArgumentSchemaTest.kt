@@ -24,6 +24,7 @@ import dev.mutwakil.androidide.commands.CommandParameterType.OneOf
 import dev.mutwakil.androidide.commands.CommandParameterType.Text
 import dev.mutwakil.androidide.commands.CommandParameterType.WholeNumber
 import org.junit.Test
+import java.math.BigDecimal
 
 class CommandArgumentSchemaTest {
 	private val schema =
@@ -86,6 +87,9 @@ class CommandArgumentSchemaTest {
 		assertThat(schema.validate(mapOf("destination" to "x", "count" to -1e20))).isInstanceOf(Invalid::class.java)
 		assertThat(schema.validate(mapOf("destination" to "x", "count" to 9.223372036854775807E18)))
 			.isInstanceOf(Invalid::class.java)
+		for (number in listOf("-9223372036854775809", "9223372036854775808", "1.5", "1e9000")) {
+			assertThat(schema.validate(mapOf("destination" to "x", "count" to BigDecimal(number)))).isInstanceOf(Invalid::class.java)
+		}
 	}
 
 	@Test

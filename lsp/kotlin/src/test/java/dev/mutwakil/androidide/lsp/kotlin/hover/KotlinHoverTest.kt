@@ -155,6 +155,7 @@ class KotlinHoverTest : KtLspTest() {
 			"package kotlin.collections\n/** Ints. */\nfun Iterable<Int>.sum(): Int = 0\n/** Longs. */\nfun Iterable<Long>.sum(): Long = 0\n" +
 				"/** An array. */\nfun Array<out Int>.sum(): Int = 0"
 		assertThat(documentationOf("val a = listOf(1L).su|m()", "Sum.kt", sum)).isEqualTo("Longs.")
+		assertThat(documentationOf("val a = listOf(1L).su|m()", "Sum.kt", sum.substringBefore("/** Longs."))).isEmpty()
 
 		val map =
 			"package kotlin.collections\n/** With index. */\nfun <T, R> Iterable<T>.map(transform: (Int, T) -> R): List<R> = TODO()\n" +

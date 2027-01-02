@@ -10,6 +10,7 @@ import com.google.gson.JsonPrimitive
 import dev.mutwakil.androidide.commands.Command
 import dev.mutwakil.androidide.commands.CommandArgumentValidation
 import org.slf4j.LoggerFactory
+import java.math.BigDecimal
 
 /**
  * One thing wrong with a keymap file, worded for the user.
@@ -174,11 +175,18 @@ class KeymapFileParser(
 		val primitive = value.asJsonPrimitive
 		return when {
 			primitive.isBoolean -> primitive.asBoolean
-			// A large whole number does not survive a Double.
-			primitive.isNumber -> primitive.asString.toLongOrNull() ?: primitive.asDouble
+			// Exact, as a large whole number does not survive a Double.
+			primitive.isNumber -> exactNumber(primitive.asBigDecimal)
 			else -> primitive.asString
 		}
 	}
+
+	private fun exactNumber(number: BigDecimal): Number =
+		try {
+			number.longValueExact()
+		} catch (_: ArithmeticException) {
+			number
+		}
 
 	private fun validateArguments(
 		commandId: String,

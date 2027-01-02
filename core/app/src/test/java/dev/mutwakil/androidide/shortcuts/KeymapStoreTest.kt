@@ -179,10 +179,17 @@ class KeymapStoreTest {
 	fun reportThatCouldNotBeShownIsGivenAgain() {
 		writeFile("not json", 1_000L)
 		val store = newStore()
-		store.reloadIfChanged()
+		val report = store.reloadIfChanged()!!
+		// A new screen can come first too, and the old report can end late
+		val again = store.reloadIfChanged()
+		writeFile("not json either", 2_000L)
+		val newer = store.reloadIfChanged()!!
+		store.markShown(report)
 
-		store.reloadNextTime()
-
-		assertThat(store.reloadIfChanged()!!.problems).isNotEmpty()
+		assertThat(again).isSameInstanceAs(report)
+		assertThat(newer.problems).isNotEmpty()
+		assertThat(store.reloadIfChanged()).isSameInstanceAs(newer)
+		store.markShown(newer)
+		assertThat(store.reloadIfChanged()).isNull()
 	}
 }

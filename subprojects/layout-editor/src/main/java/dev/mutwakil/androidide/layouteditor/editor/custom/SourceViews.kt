@@ -14,7 +14,23 @@ internal class SourceViews(
 
 	private val sources = HashMap<String, Source?>()
 
-	fun fileOf(className: String): File? = sourceOf(className)?.file
+	/** The files of classes by their names, wherever in the roots they are. */
+	private val files =
+		lazy {
+			val found = HashMap<String, File>()
+			for (file in roots.asSequence().flatMap(File::walkTopDown).filter(::isSource)) {
+				val text = withoutComments(file)
+				val packageName = packageOf(text)
+				for (match in CLASS.findAll(text)) {
+					val name = match.groupValues[1]
+					found.putIfAbsent(if (packageName.isEmpty()) name else "$packageName.$name", file)
+				}
+			}
+			found
+		}
+
+	/** Reads every source once if the class is not in a directory of its package, so this is not for the main thread. */
+	fun fileOf(className: String): File? = sourceOf(className)?.file ?: files.value[className]
 
 	/** The closest superclass of [className] that the IDE has, or `null` if it has none but [View]. */
 	fun superclassOf(className: String): Class<*>? {
@@ -22,7 +38,10 @@ internal class SourceViews(
 
 		fun closest(name: String): Class<*>? {
 			if (!visited.add(name)) return null
-			val source = sourceOf(name) ?: return null
+			val source =
+				sourceOf(name)
+					?: (if (files.isInitialized()) files.value[name] else null)?.let { Source(it, withoutComments(it)) }
+					?: return null
 			return supertypesOf(name, source.text).firstNotNullOfOrNull { type ->
 				candidates(type, name.substringBeforeLast('.', ""), source.text).firstNotNullOfOrNull { ideClass(it) ?: closest(it) }
 			}
@@ -45,10 +64,10 @@ internal class SourceViews(
 					dir
 						.listFiles()
 						.orEmpty()
-						.filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
+						.filter(::isSource)
 						.sortedByDescending { it.nameWithoutExtension == simpleName }
 						.asSequence()
-				}.map { Source(it, it.readText().replace(COMMENT, " ")) }
+				}.map { Source(it, withoutComments(it)) }
 				.firstOrNull { declaration.containsMatchIn(it.text) && packageOf(it.text) == packageName }
 		}
 
@@ -70,6 +89,12 @@ internal class SourceViews(
 		private val IMPORT = Regex("^\\s*import\\s+([\\w.]*\\w(?:\\.\\*)?)(?:\\s+as\\s+(\\w+))?", RegexOption.MULTILINE)
 		private val TYPE = Regex("\\s*([\\w.]+)")
 		private val EXTENDS = Regex("\\bextends\\s+([\\w.]+)")
+
+		private val CLASS = Regex("\\bclass\\s+(\\w+)")
+
+		private fun isSource(file: File) = file.isFile && (file.extension == "kt" || file.extension == "java")
+
+		private fun withoutComments(file: File): String = file.readText().replace(COMMENT, " ")
 
 		private fun packageOf(text: String): String = PACKAGE.find(text)?.groupValues?.get(1).orEmpty()
 

@@ -344,6 +344,17 @@ class HoverWindowTest {
 	}
 
 	@Test
+	fun `a caret that moves before the mouse has rested shows nothing`() {
+		val asked = connectServer()
+		moveMouseTo(0, 1)
+
+		editor.setSelection(1, 0)
+		editor.setSelection(0, 0)
+
+		assertThat(waitUntil(1_500) { asked.isNotEmpty() || editor.isShowingDocumentation }).isFalse()
+	}
+
+	@Test
 	fun `the mouse leaves alone what the user opened`() {
 		connectServer()
 		editor.quickDocumentation()

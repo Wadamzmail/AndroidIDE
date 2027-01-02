@@ -277,6 +277,14 @@ class AddWhenBranchesActionTest : KtLspTest() {
 	}
 
 	@Test
+	fun `falls back to else when a class without a package is hidden`() {
+		assertBecomes(
+			"enum class Color { RED }\nfun f(c: Color, Color: String) = when (c) {|}",
+			"enum class Color { RED }\nfun f(c: Color, Color: String) = when (c) {\n\telse -> TODO()\n}",
+		)
+	}
+
+	@Test
 	fun `falls back to else when the package is hidden too`() {
 		createSourceFile("Other.kt", "package other\nenum class Color { RED }")
 		assertBecomes(
