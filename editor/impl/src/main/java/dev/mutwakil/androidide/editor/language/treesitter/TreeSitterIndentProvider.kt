@@ -108,9 +108,8 @@ class TreeSitterIndentProvider(
           content.documentVersion
         )
 
-        (document.tree?.copy() ?: return defaultIndents).use { copiedTree ->
-          parser.parseString(copiedTree, content.toString())
-        }
+        // Not with the old tree, whose nodes are where they were before the edits
+        parser.parseString(content.toString())
       }
 
       if (tree == null) {

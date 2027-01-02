@@ -246,6 +246,8 @@ class IDEApplication :
 			} else {
 				logger.info("Device in Direct Boot Mode: postponing initialization...")
 				registerReceiver(deviceUnlockReceiver, IntentFilter(Intent.ACTION_USER_UNLOCKED))
+				// Unlocked before the receiver was there. If it runs too, only one of the two loads.
+				if (isUserUnlocked) CredentialProtectedApplicationLoader.load(instance)
 			}
 		}
 	}

@@ -98,7 +98,7 @@ public final class Environment {
 		return new File(projectDir, ".androidide");
 	}
 
-	public static void init(Context context) {
+	public static synchronized void init(Context context) {
 		if (isInitialized.get()) {
 			return;
 		}

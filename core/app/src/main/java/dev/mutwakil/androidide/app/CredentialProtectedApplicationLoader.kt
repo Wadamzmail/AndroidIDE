@@ -117,11 +117,9 @@ internal object CredentialProtectedApplicationLoader : ApplicationLoader {
 			// Load termux application
 			TermuxApplicationLoader.load(app)
 
-			if (DevOpsPreferences.dumpLogs) {
-				startLogcatReader()
-			}
 			withContext(Dispatchers.Main) {
-				AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
+				// On the main thread like onPrefChanged, which would else find no reader to stop in between.
+				if (DevOpsPreferences.dumpLogs) startLogcatReader()
 
 				AppCompatDelegate.setDefaultNightMode(GeneralPreferences.uiMode)
 
