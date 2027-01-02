@@ -42,6 +42,7 @@ class CutFileAction(
 	override fun prepare(data: ActionData) {
 		super.prepare(data)
 		if (visible && data.requireFile().isProject()) markInvisible()
+		hideForPart(data)
 	}
 
 	override suspend fun execAction(data: ActionData) = FileClipboard.set(data.requireFile(), isCut = true)
@@ -56,6 +57,7 @@ class CopyFileAction(
 	override fun prepare(data: ActionData) {
 		super.prepare(data)
 		if (visible && data.requireFile().isProject()) markInvisible()
+		hideForPart(data)
 	}
 
 	override suspend fun execAction(data: ActionData) = FileClipboard.set(data.requireFile(), isCut = false)
@@ -94,6 +96,7 @@ class DuplicateAction(
 	override fun prepare(data: ActionData) {
 		super.prepare(data)
 		if (visible && data.requireFile().isProject()) markInvisible()
+		hideForPart(data)
 	}
 
 	override suspend fun execAction(data: ActionData) {
