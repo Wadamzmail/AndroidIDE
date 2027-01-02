@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import dev.mutwakil.androidide.git.core.PatchLines
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.GitRefKind
 
@@ -53,6 +54,8 @@ data class GitColors(
 	val diffModified: Color,
 	val diffModifiedStrong: Color,
 	val diffDeleted: Color,
+	/** Behind the deleted lines of a patch. */
+	val patchDeleted: Color,
 	val lineNumber: Color,
 	val head: Color,
 	val localBranch: Color,
@@ -69,6 +72,16 @@ data class GitColors(
 			ChangeType.DELETED -> deleted
 			ChangeType.UNTRACKED -> untracked
 			ChangeType.CONFLICTED -> conflict
+		}
+
+	/** Behind a line of a patch. */
+	fun of(kind: PatchLines.Kind): Color? =
+		when (kind) {
+			PatchLines.Kind.ADDED -> diffAdded
+			PatchLines.Kind.DELETED -> patchDeleted
+			PatchLines.Kind.HUNK -> diffModified
+			PatchLines.Kind.FILE -> hover
+			PatchLines.Kind.OTHER -> null
 		}
 
 	fun of(kind: GitRefKind): Color =
@@ -107,6 +120,7 @@ private val Dark =
 		diffModified = Color(0xFF2B3A4D),
 		diffModifiedStrong = Color(0xFF385570),
 		diffDeleted = Color(0xFF484A4A),
+		patchDeleted = Color(0xFF4F2F33),
 		lineNumber = Color(0xFF868A91),
 		head = Color(0xFFF5D273),
 		localBranch = Color(0xFF5FAD65),
@@ -153,6 +167,7 @@ private val Light =
 		diffModified = Color(0xFFDFEBF9),
 		diffModifiedStrong = Color(0xFFB4D0F2),
 		diffDeleted = Color(0xFFDFE1E5),
+		patchDeleted = Color(0xFFFFDCDD),
 		lineNumber = Color(0xFF6C707E),
 		head = Color(0xFFFFAF0F),
 		localBranch = Color(0xFF369650),
@@ -171,6 +186,8 @@ private val Light =
 				Color(0xFF88ADF7),
 			),
 	)
+
+fun gitColors(isDark: Boolean) = if (isDark) Dark else Light
 
 private val LocalGitColors = staticCompositionLocalOf { Dark }
 
@@ -211,7 +228,7 @@ object GitTheme {
 /** Shows [content] in the colors of Android Studio, light or dark as the IDE is. */
 @Composable
 fun GitTheme(content: @Composable () -> Unit) {
-	val colors = if (isSystemInDarkTheme()) Dark else Light
+	val colors = gitColors(isSystemInDarkTheme())
 	val scheme = if (colors.isDark) darkColorScheme() else lightColorScheme()
 	MaterialTheme(
 		colorScheme =

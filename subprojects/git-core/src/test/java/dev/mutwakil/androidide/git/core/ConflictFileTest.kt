@@ -56,4 +56,12 @@ class ConflictFileTest {
 			.containsExactly(Conflict(listOf("ours", "======="), listOf("theirs"), "HEAD", "feature"))
 		assertThat(ConflictFile.parse(lines.dropLast(1).joinToString("\n", postfix = "\n>>>>>>> feature")).conflicts).isEmpty()
 	}
+
+	@Test
+	fun `the lines of conflicts are found`() {
+		val lines = (text + "<<<<<<< A\n1\n||||||| base\n0\n=======\n2\n>>>>>>> B").lines()
+		assertThat(ConflictFile.find(lines)).containsExactly(ConflictFile.Place(1, 3, 3, 6), ConflictFile.Place(8, 10, 12, 14)).inOrder()
+		assertThat(ConflictFile.labelOf(lines[6])).isEqualTo("feature")
+		assertThat(ConflictFile.labelOf(lines[3])).isEmpty()
+	}
 }

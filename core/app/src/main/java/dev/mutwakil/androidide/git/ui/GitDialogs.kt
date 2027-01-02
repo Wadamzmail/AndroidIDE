@@ -24,6 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.git.GitDialog
@@ -31,6 +37,7 @@ import dev.mutwakil.androidide.git.GitUiState
 import dev.mutwakil.androidide.git.GitViewModel
 import dev.mutwakil.androidide.git.PushPreview
 import dev.mutwakil.androidide.git.core.GitCredentials
+import dev.mutwakil.androidide.git.core.PatchLines
 import dev.mutwakil.androidide.git.core.models.GitRemote
 import dev.mutwakil.androidide.git.core.models.MergeOptions
 import dev.mutwakil.androidide.git.core.models.MergeOptions.FastForward
@@ -665,6 +672,7 @@ private fun ApplyPatchDialog(
 	onDismiss: () -> Unit,
 ) {
 	val patch = dialog.text
+	val colors = GitTheme.colors
 	GitDialogFrame(
 		title = stringResource(R.string.git_apply_patch),
 		onDismiss = onDismiss,
@@ -683,6 +691,27 @@ private fun ApplyPatchDialog(
 			stringResource(R.string.git_paste_patch),
 			singleLine = false,
 			textStyle = GitTheme.code,
+			transformation = remember(colors) { PatchColors(colors) },
 		)
+	}
+}
+
+/** Puts the colors of a patch behind its lines. */
+internal class PatchColors(
+	private val colors: GitColors,
+) : VisualTransformation {
+	override fun filter(text: AnnotatedString): TransformedText {
+		val lines = text.text.split("\n")
+		val kinds = PatchLines.kindsOf(lines)
+		val colored =
+			buildAnnotatedString {
+				append(text)
+				var start = 0
+				lines.forEachIndexed { i, line ->
+					colors.of(kinds[i])?.let { addStyle(SpanStyle(background = it), start, start + line.length) }
+					start += line.length + 1
+				}
+			}
+		return TransformedText(colored, OffsetMapping.Identity)
 	}
 }

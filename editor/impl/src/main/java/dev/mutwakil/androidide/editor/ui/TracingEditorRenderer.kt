@@ -29,6 +29,7 @@ import dev.mutwakil.androidide.editor.BuildConfig
 import io.github.rosemoe.sora.graphics.TextRow
 import io.github.rosemoe.sora.lang.styling.CodeBlock
 import io.github.rosemoe.sora.lang.styling.Spans
+import io.github.rosemoe.sora.lang.styling.line.LineAnchorStyle
 import io.github.rosemoe.sora.util.LongArrayList
 import io.github.rosemoe.sora.util.MutableInt
 import io.github.rosemoe.sora.widget.CodeEditor
@@ -48,6 +49,16 @@ open class TracingEditorRenderer(
 	private companion object {
 		private val log = LoggerFactory.getLogger(TracingEditorRenderer::class.java)
 	}
+
+	/** By the number of their line. The styles of the language, such as those of breakpoints, go before them. */
+	internal var lineMarks: Map<Int, LineMark> = emptyMap()
+
+	override fun <T : LineAnchorStyle> getLineStyle(
+		line: Int,
+		type: Class<T>,
+	): T? = super.getLineStyle(line, type) ?: lineMarks[line]?.styleOf(line, type)
+
+	override fun hasSideHintIcons() = super.hasSideHintIcons() || lineMarks.values.any { it.hasIcon }
 
 	override fun draw(canvas: Canvas) =
 		trace("draw") {

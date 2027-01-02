@@ -34,6 +34,14 @@ data class ConflictFile(
 			}.joinToString("\n")
 	}
 
+	/** The lines of a conflict, by their number. [base] is where the common version starts, or [separator] without one. */
+	data class Place(
+		val start: Int,
+		val base: Int,
+		val separator: Int,
+		val end: Int,
+	)
+
 	companion object {
 		private const val OURS = '<'
 		private const val BASE = '|'
@@ -56,31 +64,44 @@ data class ConflictFile(
 		fun parse(text: String): ConflictFile {
 			val lines = text.split("\n")
 			val parts = mutableListOf<Part>()
-			var plain = mutableListOf<String>()
+			var next = 0
+			for (place in find(lines)) {
+				if (place.start > next) parts += Text(lines.subList(next, place.start).toList())
+				val width = lines[place.start].widthOf(OURS)
+				parts +=
+					Conflict(
+						ours = lines.subList(place.start + 1, place.base).toList(),
+						theirs = lines.subList(place.separator + 1, place.end).toList(),
+						oursLabel = lines[place.start].label(width),
+						theirsLabel = lines[place.end].label(width),
+					)
+				next = place.end + 1
+			}
+			if (next < lines.size) parts += Text(lines.subList(next, lines.size).toList())
+			return ConflictFile(parts)
+		}
+
+		/** Where the conflicts are in [lines]. */
+		fun find(lines: List<String>): List<Place> {
+			val places = mutableListOf<Place>()
 			var i = 0
 			while (i < lines.size) {
 				val width = lines[i].widthOf(OURS)
 				val end = if (width >= MIN_WIDTH && lines[i].isMarker(OURS, width)) endOfConflict(lines, i, width) else null
 				if (end == null) {
-					plain += lines[i++]
+					i++
 					continue
 				}
-				if (plain.isNotEmpty()) parts += Text(plain)
-				plain = mutableListOf()
 				val separator = (i + 1 until end).first { lines[it].isMarker(SEPARATOR, width) }
 				val base = (i + 1 until separator).firstOrNull { lines[it].isMarker(BASE, width) } ?: separator
-				parts +=
-					Conflict(
-						ours = lines.subList(i + 1, base).toList(),
-						theirs = lines.subList(separator + 1, end).toList(),
-						oursLabel = lines[i].label(width),
-						theirsLabel = lines[end].label(width),
-					)
+				places += Place(i, base, separator, end)
 				i = end + 1
 			}
-			if (plain.isNotEmpty()) parts += Text(plain)
-			return ConflictFile(parts)
+			return places
 		}
+
+		/** The name that the marker in [line] has after it, such as that of a branch. */
+		fun labelOf(line: String) = line.label(line.widthOf(line.firstOrNull() ?: ' '))
 
 		private fun endOfConflict(
 			lines: List<String>,

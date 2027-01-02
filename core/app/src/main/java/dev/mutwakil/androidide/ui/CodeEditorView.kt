@@ -17,6 +17,10 @@
 
 package dev.mutwakil.androidide.ui
 
+import androidx.compose.ui.platform.ComposeView
+import dev.mutwakil.androidide.git.EditorGitMarks
+import dev.mutwakil.androidide.git.ui.ConflictBar
+import dev.mutwakil.androidide.git.ui.GitTheme
 import dev.mutwakil.androidide.plugins.manager.services.PluginWorkspaceEvents
 import dev.mutwakil.androidide.lsp.PluginLanguageSupport
 import io.github.rosemoe.sora.lang.EmptyLanguage
@@ -98,6 +102,11 @@ private var openedFile: File = file
 
 private val fontSizeSync: EditorFontSizeSync
 
+private val gitMarks: EditorGitMarks
+
+/** Only made for a file with conflicts. */
+private var conflictBar: ComposeView? = null
+
 private val codeEditorScope = CoroutineScope(
 	Dispatchers.Default + CoroutineName("CodeEditorView"))
 
@@ -164,6 +173,9 @@ init {
 		save = { EditorPreferences.fontSize = it },
 	)
 
+	gitMarks = EditorGitMarks(binding.editor, file)
+	gitMarks.onChange = ::showConflictBar
+
 	_searchLayout = EditorSearchLayout(context, binding.editor).apply {
 			onSearchModeChanged = { isActive ->
 				(this@CodeEditorView.context as? BaseEditorActivity)
@@ -204,8 +216,18 @@ fun updateFile(file: File) {
 	val editor = _binding?.editor ?: return
 	editor.file = file
 	openedFile = file
+	gitMarks.setFile(file)
 	editor.isEditable = !isGeneratedCompletionFile(file)
 	postRead(file)
+}
+
+private fun showConflictBar() {
+	val hasConflicts = gitMarks.conflicts.isNotEmpty()
+	if (conflictBar == null && hasConflicts) {
+		conflictBar = ComposeView(context).apply { setContent { GitTheme { ConflictBar(gitMarks) } } }
+		addView(conflictBar, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+	}
+	conflictBar?.isVisible = hasConflicts
 }
 
 /**
