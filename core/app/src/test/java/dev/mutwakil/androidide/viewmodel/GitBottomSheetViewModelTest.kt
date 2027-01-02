@@ -85,13 +85,14 @@ class GitBottomSheetViewModelTest {
 
 	@Test
 	fun `a project below the root of its repository is opened once`() {
-		waitUntil { viewModel.isGitRepository.value }
-		val opened = viewModel.currentRepository
+		waitUntil { viewModel.initJob?.isCompleted == true }
+		val (opened, first) = viewModel.currentRepository to viewModel.initJob
+		assertThat(opened).isNotNull()
+
+		// Not while the first one runs, as nothing would be compared then
 		viewModel.initializeRepository()
-		repeat(30) {
-			shadowOf(Looper.getMainLooper()).idle()
-			Thread.sleep(10)
-		}
+		assertThat(viewModel.initJob).isNotSameInstanceAs(first)
+		waitUntil { viewModel.initJob?.isCompleted == true }
 		assertThat(viewModel.currentRepository).isSameInstanceAs(opened)
 	}
 }

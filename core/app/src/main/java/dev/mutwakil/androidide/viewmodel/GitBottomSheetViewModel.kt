@@ -92,7 +92,8 @@ class GitBottomSheetViewModel(
 	private val _initError = MutableSharedFlow<Throwable>(extraBufferCapacity = 1)
 	val initError: SharedFlow<Throwable> = _initError.asSharedFlow()
 
-	private var initJob: Job? = null
+	internal var initJob: Job? = null
+		private set
 	private var pullResetJob: Job? = null
 	private var pushResetJob: Job? = null
 	private var watermarkWriteJob: Job? = null
