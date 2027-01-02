@@ -365,7 +365,8 @@ class GitViewModelTest {
 		commit("first", "a" to "1\n")
 		viewModel.createBranch("feature", null, checkout = true)
 		waitUntil { viewModel.state.value.headLabel == "feature" }
-		commit("second", "a" to "2\n")
+		// Of another length, as git can take a file of the same length and time for unchanged
+		commit("second", "a" to "22\n")
 
 		fun acceptYours() {
 			waitUntil { viewModel.state.value.status.conflicted.isNotEmpty() }
