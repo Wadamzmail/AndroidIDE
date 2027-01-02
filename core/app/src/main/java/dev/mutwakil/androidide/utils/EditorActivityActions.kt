@@ -47,11 +47,18 @@ import dev.mutwakil.androidide.actions.file.CloseFileAction
 import dev.mutwakil.androidide.actions.file.CloseOtherFilesAction
 import dev.mutwakil.androidide.actions.file.FormatCodeAction
 import dev.mutwakil.androidide.actions.file.SaveFileAction
+import dev.mutwakil.androidide.actions.filetree.CopyFileAction
 import dev.mutwakil.androidide.actions.filetree.CopyPathAction
+import dev.mutwakil.androidide.actions.filetree.CutFileAction
 import dev.mutwakil.androidide.actions.filetree.DeleteAction
+import dev.mutwakil.androidide.actions.filetree.DuplicateAction
+import dev.mutwakil.androidide.actions.filetree.FindInDirectoryAction
 import dev.mutwakil.androidide.actions.filetree.NewFileAction
 import dev.mutwakil.androidide.actions.filetree.NewFolderAction
+import dev.mutwakil.androidide.actions.filetree.OpenInTerminalAction
 import dev.mutwakil.androidide.actions.filetree.OpenWithAction
+import dev.mutwakil.androidide.actions.filetree.PasteFileAction
+import dev.mutwakil.androidide.actions.filetree.ReloadAction
 import dev.mutwakil.androidide.actions.filetree.RenameAction
 import dev.mutwakil.androidide.actions.text.RedoAction
 import dev.mutwakil.androidide.actions.text.UndoAction
@@ -108,12 +115,19 @@ class EditorActivityActions {
 			registry.registerAction(CloseAllFilesAction(context, order++))
 
 			// file tree actions
-			registry.registerAction(CopyPathAction(context, order++))
-			registry.registerAction(DeleteAction(context, order++))
 			registry.registerAction(NewFileAction(context, order++))
 			registry.registerAction(NewFolderAction(context, order++))
-			registry.registerAction(OpenWithAction(context, order++))
+			registry.registerAction(CutFileAction(context, order++))
+			registry.registerAction(CopyFileAction(context, order++))
+			registry.registerAction(PasteFileAction(context, order++))
+			registry.registerAction(DuplicateAction(context, order++))
+			registry.registerAction(CopyPathAction(context, order++))
+			registry.registerAction(FindInDirectoryAction(context, order++))
 			registry.registerAction(RenameAction(context, order++))
+			registry.registerAction(DeleteAction(context, order++))
+			registry.registerAction(OpenWithAction(context, order++))
+			registry.registerAction(OpenInTerminalAction(context, order++))
+			registry.registerAction(ReloadAction(context, order++))
 
 			// plugin contributions
 			order = registerPluginActions(context, registry, order)
