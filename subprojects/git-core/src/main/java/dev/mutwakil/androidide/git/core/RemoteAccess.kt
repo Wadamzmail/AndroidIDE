@@ -32,7 +32,14 @@ internal data class Origin(
 	private val isAddress: Boolean
 		get() = ':' in host || host.all { it.isDigit() || it == '.' }
 
+	override fun toString(): String {
+		val name = if (':' in host) "[$host]" else host
+		return if (port == portOf(scheme)) "$scheme://$name" else "$scheme://$name:$port"
+	}
+
 	companion object {
+		private fun portOf(scheme: String) = if (scheme == "https") 443 else 80
+
 		fun of(uri: URIish): Origin? = of(uri.scheme, uri.host, uri.port)
 
 		fun of(url: URL): Origin? = of(url.protocol, url.host, url.port)
@@ -44,8 +51,7 @@ internal data class Origin(
 		): Origin? {
 			if (scheme == null || host.isNullOrEmpty()) return null
 			val name = scheme.lowercase()
-			val usedPort = if (port > 0) port else if (name == "https") 443 else 80
-			return Origin(name, host.lowercase().removeSurrounding("[", "]"), usedPort)
+			return Origin(name, host.lowercase().removeSurrounding("[", "]"), if (port > 0) port else portOf(name))
 		}
 	}
 }
@@ -57,9 +63,14 @@ internal data class Origin(
 internal class RemoteAccess(
 	private val remote: String,
 	private val uri: URIish?,
-	credentials: GitCredentials?,
+	private val credentials: GitCredentials?,
 ) {
 	private val origin = uri?.let(Origin::of)
+
+	/** Where the remote is. */
+	val server: String
+		get() = origin?.toString().orEmpty()
+
 	private val provider = credentials?.let(::Provider)
 
 	/** Why the credentials were not given. */
@@ -89,6 +100,8 @@ internal class RemoteAccess(
 	private fun refusalFor(asking: Origin?): GitException? =
 		when {
 			asking == null || asking != origin -> GitException.OtherHost(remote)
+			// The config was changed since the user typed them
+			credentials?.server != null && credentials.server != server -> GitException.OtherHost(remote)
 			!asking.isPrivate -> notEncrypted()
 			else -> null
 		}

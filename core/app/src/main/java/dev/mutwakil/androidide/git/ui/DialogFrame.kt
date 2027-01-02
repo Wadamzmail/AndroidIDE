@@ -51,7 +51,7 @@ fun GitDialogFrame(
 	confirm: String?,
 	onConfirm: () -> Unit,
 	canConfirm: Boolean = true,
-	dismiss: String? = stringResource(android.R.string.cancel),
+	dismiss: String? = stringResource(R.string.cancel),
 	buttons: @Composable () -> Unit = {},
 	content: @Composable ColumnScope.() -> Unit,
 ) {

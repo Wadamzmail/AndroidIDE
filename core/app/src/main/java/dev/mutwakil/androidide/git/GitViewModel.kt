@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.eclipse.jgit.lib.Constants
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -113,6 +114,9 @@ class GitViewModel(
 	/** The number of the last choice for the watermark, as two of them can be the same while others were between them. */
 	private var watermarkChoice = 0
 
+	/** The choice that was written last, or could not be. */
+	private var watermarkDone = 0
+
 	/** Whether commits of this project mention the IDE, as long as the preferences allow it. */
 	val watermark: StateFlow<Boolean> = _watermark.asStateFlow()
 
@@ -127,8 +131,17 @@ class GitViewModel(
 	val task = runner.running
 	val console = runner.console
 
-	/** Writes what is only in the editor yet to the disk. Returns whether all of it is there. */
+	/**
+	 * Writes what is only in the editor yet to the disk. Returns whether all of it is there. As long as there is a
+	 * project, nothing that needs the files is done without this. What goes on after that has none to save.
+	 */
+	@Volatile
 	var saveFiles: (suspend () -> Boolean)? = null
+
+	@Volatile
+	private var isClosed = false
+
+	private suspend fun areFilesSaved(): Boolean = saveFiles?.invoke() ?: isClosed
 
 	@Volatile
 	private var repository: GitRepository? = null
@@ -152,6 +165,7 @@ class GitViewModel(
 	override fun onCleared() {
 		super.onCleared()
 		EventBus.getDefault().unregister(this)
+		isClosed = true
 		saveFiles = null
 		closeRepository()
 	}
@@ -280,6 +294,10 @@ class GitViewModel(
 			val known = (status.changes + status.untracked).mapTo(HashSet()) { it.path }
 			_draft.update { draft -> draft.copy(checked = draft.checked.filterTo(LinkedHashSet()) { it in known }) }
 			_state.update { it.copy(availability = Availability.READY, status = status, branch = branch, head = head, error = null) }
+			// The next commit ends the operation, and it cannot be taken back in the window while it goes on
+			if (status.state != GitOperationState.NONE && _draft.value.amend) setAmend(false)
+
+			refreshWatermark(repo)
 
 			val newFingerprint = repo.history.fingerprint()
 			if (newFingerprint == fingerprint) return
@@ -290,7 +308,15 @@ class GitViewModel(
 			val stashes = repo.stashes.list()
 			if (repository !== repo) return
 			_state.update {
-				it.copy(branches = branches, recentBranches = recent, tags = tags, remotes = remotes, stashes = stashes)
+				it.copy(
+					branches = branches,
+					recentBranches = recent,
+					tags = tags,
+					remotes = remotes,
+					stashes = stashes,
+					// Closed for good once it is not in the list, or a later one could get its key
+					openStash = stashes.firstOrNull { stash -> stash.key == it.openStash?.key },
+				)
 			}
 			fingerprint = newFingerprint
 			if (isLogShown) reloadLog()
@@ -311,10 +337,18 @@ class GitViewModel(
 			false
 		}
 
-	/** Reads something for a dialog. The caller shows the failure. */
-	suspend fun <T> query(block: suspend GitRepository.() -> T): Result<T> {
+	/**
+	 * Reads something for a dialog. The caller shows the failure.
+	 *
+	 * @param readsFiles Whether open files are to be saved before, as it reads them from the disk.
+	 */
+	suspend fun <T> query(
+		readsFiles: Boolean = false,
+		block: suspend GitRepository.() -> T,
+	): Result<T> {
 		val repo = repository ?: return Result.failure(IllegalStateException("No repository"))
 		return try {
+			if (readsFiles && !areFilesSaved()) throw FilesNotSaved()
 			Result.success(repo.block())
 		} catch (e: CancellationException) {
 			throw e
@@ -323,6 +357,8 @@ class GitViewModel(
 			Result.failure(e)
 		}
 	}
+
+	private class FilesNotSaved : Exception("Open files could not be saved")
 
 	fun fileOf(path: String): File? = repository?.let { File(it.rootDir, path) }
 
@@ -491,12 +527,16 @@ class GitViewModel(
 			is GitException.NothingToCommit -> UiText(R.string.git_error_nothing_to_commit)
 			is GitException.UnresolvedConflicts -> UiText(R.string.git_error_unresolved_conflicts, error.paths.joinToString("\n"))
 			is GitException.CannotEditHistory -> UiText(R.string.git_error_cannot_edit_history, error.hash.take(8))
+			is GitException.CannotRevert -> UiText(R.string.git_error_cannot_revert, error.hash.take(8))
+			is GitException.RebaseMoved -> UiText(R.string.git_error_rebase_moved)
 			is GitException.HeadChanged -> UiText(R.string.git_error_reset_outdated)
+			is FilesNotSaved -> UiText(R.string.git_error_files_not_saved)
 			is GitException.FileChanged -> UiText(R.string.git_error_file_changed, error.path)
 			is GitException.HistoryMoved -> UiText(R.string.git_error_history_moved)
 			is GitException.NoRemote -> UiText(R.string.git_error_no_remote)
 			is GitException.SignatureWanted -> UiText(R.string.git_error_signature_wanted)
 			is GitException.StashLeft -> UiText(R.string.git_error_stash_left, reasonOf(error), error.stash)
+			is GitException.NotRestored -> UiText(R.string.git_error_not_restored, reasonOf(error), error.backup.path)
 			is GitException.FilesInTheWay -> UiText(R.string.git_error_files_in_the_way, error.paths.joinToString("\n"))
 			is GitException.MoreIsStaged -> UiText(R.string.git_error_more_is_staged, error.paths.joinToString("\n"))
 			is GitException.OperationUnfinished -> UiText(R.string.git_error_unfinished)
@@ -536,7 +576,7 @@ class GitViewModel(
 		dialog.loading =
 			viewModelScope.launch {
 				val diff =
-					query {
+					query(readsFiles = GitVersion.WorkTree in listOf(request.from, request.to)) {
 						history.diff(
 							path = change.path,
 							from = if (change.type == ChangeType.ADDED || change.type == ChangeType.UNTRACKED) GitVersion.Empty else request.from,
@@ -580,7 +620,7 @@ class GitViewModel(
 		dialog.state.value = MergeState()
 		viewModelScope.launch {
 			val text =
-				query {
+				query(readsFiles = true) {
 					val bytes = workTree.content(dialog.path)
 					// Text in another encoding would be broken when it is written again
 					bytes?.decodeToString()?.takeIf { it.encodeToByteArray().contentEquals(bytes) }
@@ -641,7 +681,7 @@ class GitViewModel(
 	): Job? {
 		val repo = repository ?: return null
 		return runner.launch(title, command, isCancellable) { onProgress ->
-			if (readsFiles && saveFiles?.invoke() == false) {
+			if (readsFiles && !areFilesSaved()) {
 				open(GitDialog.Failure(title, UiText(R.string.git_error_files_not_saved)))
 				return@launch
 			}
@@ -689,7 +729,11 @@ class GitViewModel(
 				if (given != null) credentials.saveCredentialsIfNeeded(given.username, given.token)
 			} catch (e: GitException.AuthenticationRequired) {
 				runner.print(e.message.orEmpty(), ConsoleLine.Kind.ERROR)
-				show(GitDialog.Credentials(e.rejected) { if (isOpen()) runOnline(title, command, changesFiles, it, block) })
+				show(
+					GitDialog.Credentials(e.rejected, e.server) {
+						if (isOpen()) runOnline(title, command, changesFiles, it.copy(server = e.server), block)
+					},
+				)
 			}
 		}
 	}
@@ -736,14 +780,14 @@ class GitViewModel(
 
 	/**
 	 * Tells the user how an operation ended. If local changes were in the way of a checkout in [mode], [again]
-	 * runs it in another one.
+	 * runs it in another one, in which only the changes that the user saw can be lost.
 	 */
 	private fun GitRepository.report(
 		title: UiText,
 		result: GitResult,
 		done: UiText,
 		mode: CheckoutMode = CheckoutMode.SAFE,
-		again: ((CheckoutMode) -> Unit)? = null,
+		again: ((CheckoutMode, lost: List<String>) -> Unit)? = null,
 	) {
 		when (result) {
 			GitResult.Done -> {
@@ -773,8 +817,8 @@ class GitViewModel(
 					GitDialog.LocalChanges(
 						paths = result.paths,
 						// Files that are not tracked are in the way of a smart checkout too
-						smart = again?.takeIf { mode == CheckoutMode.SAFE }?.let { { if (isOpen()) it(CheckoutMode.SMART) } },
-						force = again?.let { { if (isOpen()) it(CheckoutMode.FORCE) } },
+						smart = again?.takeIf { mode == CheckoutMode.SAFE }?.let { { if (isOpen()) it(CheckoutMode.SMART, emptyList()) } },
+						force = again?.let { { if (isOpen()) it(CheckoutMode.FORCE, result.paths) } },
 					),
 				)
 			}
@@ -826,6 +870,22 @@ class GitViewModel(
 		}
 	}
 
+	/** Reads the setting again, as git can change it too, but never over a choice that is not written yet. */
+	private suspend fun refreshWatermark(repo: GitRepository) {
+		val choice = watermarkChoice
+		if (watermarkDone != choice) return
+		val saved =
+			try {
+				repo.isCommitWatermarkEnabled()
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				log.warn("Failed to read again whether commits get a watermark", e)
+				return
+			}
+		if (watermarkChoice == choice) _watermark.value = saved
+	}
+
 	fun setWatermark(enabled: Boolean) {
 		val repo = repository ?: return
 		_watermark.value = enabled
@@ -844,6 +904,8 @@ class GitViewModel(
 					if (!repo.isOpen()) return@launch
 					if (choice == watermarkChoice) _watermark.value = saved
 					tell(R.string.git_watermark_save_failed)
+				} finally {
+					watermarkDone = choice
 				}
 			}
 		}
@@ -1009,10 +1071,11 @@ class GitViewModel(
 		}
 	}
 
-	fun skipCommit() {
+	/** @param stop The stop of the status that the user saw, as the rebase can be at another one by now. */
+	fun skipCommit(stop: String) {
 		val title = UiText(R.string.git_skip)
 		run(title, "git rebase --skip", changesFiles = true) {
-			report(title, integration.skip(), UiText(R.string.git_operation_finished))
+			report(title, integration.skip(stop), UiText(R.string.git_operation_finished))
 		}
 	}
 
@@ -1038,13 +1101,14 @@ class GitViewModel(
 	fun checkout(
 		name: String,
 		mode: CheckoutMode = CheckoutMode.SAFE,
+		lost: List<String> = emptyList(),
 	) {
 		val title = UiText(R.string.git_checkout)
 		val force = if (mode == CheckoutMode.FORCE) "--force " else ""
 		run(title, "git checkout $force$name", changesFiles = true) {
-			val result = branches.checkout(name, mode)
-			val label = branches.current()?.name ?: name
-			report(title, result, UiText(R.string.git_checked_out, label), mode) { checkout(name, it) }
+			val result = branches.checkout(name, mode, lost)
+			val label = branches.current()?.name ?: name.removePrefix(Constants.R_TAGS)
+			report(title, result, UiText(R.string.git_checked_out, label), mode) { otherMode, paths -> checkout(name, otherMode, paths) }
 		}
 	}
 
@@ -1053,12 +1117,15 @@ class GitViewModel(
 		startPoint: String?,
 		checkout: Boolean,
 		mode: CheckoutMode = CheckoutMode.SAFE,
+		lost: List<String> = emptyList(),
 	) {
 		val title = UiText(R.string.git_new_branch)
 		val command = if (checkout) "git checkout -b $name" else "git branch $name"
 		run(title, listOfNotNull(command, startPoint).joinToString(" "), changesFiles = checkout) {
-			val result = branches.create(name, startPoint, checkout, mode)
-			report(title, result, UiText(R.string.git_branch_created, name), mode) { createBranch(name, startPoint, checkout = true, mode = it) }
+			val result = branches.create(name, startPoint, checkout, mode, lost)
+			report(title, result, UiText(R.string.git_branch_created, name), mode) { otherMode, paths ->
+				createBranch(name, startPoint, checkout = true, otherMode, paths)
+			}
 		}
 	}
 
@@ -1147,14 +1214,14 @@ class GitViewModel(
 			)
 		runOnBranch(title, (listOf("git merge") + flags + source).joinToString(" ")) {
 			val into = branches.current()?.name ?: "HEAD"
-			report(title, integration.merge(source, options), UiText(R.string.git_merge_success, source, into))
+			report(title, integration.merge(source, options), UiText(R.string.git_merge_success, source.removePrefix(Constants.R_TAGS), into))
 		}
 	}
 
 	fun rebase(onto: String) {
 		val title = UiText(R.string.git_rebase)
 		runOnBranch(title, "git rebase $onto") {
-			report(title, integration.rebase(onto), UiText(R.string.git_rebased, branches.current()?.name ?: "HEAD", onto))
+			report(title, integration.rebase(onto), UiText(R.string.git_rebased, branches.current()?.name ?: "HEAD", onto.removePrefix(Constants.R_TAGS)))
 		}
 	}
 
@@ -1306,7 +1373,10 @@ class GitViewModel(
 	) {
 		val title = UiText(if (drop) R.string.git_stash_pop else R.string.git_stash_apply)
 		run(title, "git stash ${if (drop) "pop" else "apply"} stash@{${stash.index}}", changesFiles = true) {
-			when (val result = stashes.apply(stash, drop)) {
+			val result = stashes.apply(stash, drop)
+			// Some of it is in the files now, and the user is told that the rest is still in the stash
+			if (result is GitResult.Conflicts || result is GitResult.StashNotRestored) stashes.forgetUnrestored(stash.hash)
+			when (result) {
 				GitResult.Done -> tell(R.string.git_stash_applied)
 				is GitResult.Conflicts -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_conflicts)))
 				is GitResult.StashNotRestored -> open(GitDialog.Failure(title, UiText(R.string.git_error_stash_staged, result.message)))
@@ -1323,6 +1393,12 @@ class GitViewModel(
 			}
 		}
 	}
+
+	/** Shows the files of [stash], or hides them if they are shown. */
+	fun toggleStash(stash: GitStash) =
+		_state.update { state ->
+			state.copy(openStash = state.stashes.firstOrNull { it.key == stash.key && it.key != state.openStash?.key })
+		}
 
 	fun dropStash(stash: GitStash) {
 		val title = UiText(R.string.git_stash_drop)
@@ -1383,6 +1459,24 @@ class GitViewModel(
 			reportPush(title, outcome, done, request)
 		}
 	}
+
+	/** Reads what a push would send. */
+	suspend fun previewPush(
+		source: String,
+		remote: String,
+		remoteBranch: String,
+	): Result<PushPreview> =
+		query {
+			val tip = history.commit(source).hash
+			val remoteTip = remotes.lastFetched(remote, remoteBranch)
+			PushPreview(remote, remoteBranch, history.commitsBetween(remoteTip, tip), tip, remoteTip, history.countBetween(remoteTip, tip))
+		}
+
+	/** The next commits of [preview], after the first [skip]. */
+	suspend fun olderToPush(
+		preview: PushPreview,
+		skip: Int,
+	): Result<List<GitCommit>> = query { history.commitsBetween(preview.remoteTip, preview.tip, skip = skip) }
 
 	/** Gets the commits that a push was refused for, and shows what there is to push then. */
 	fun updateAndPush(

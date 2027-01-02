@@ -29,12 +29,41 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
+import org.eclipse.jgit.treewalk.TreeWalk
 
 /** The files on disk: committing them, taking changes back, and conflicts in them. */
 class GitWorkTree internal constructor(
 	repository: Repository,
 ) : GitComponent(repository) {
 	suspend fun state(): GitOperationState = io { operationState() }
+
+	internal suspend fun stop(): String? = io { rebaseStop() }
+
+	/**
+	 * Whether the conflicts are those of `git merge --squash`. Git only leaves its message, which can also be there from
+	 * an earlier one. So HEAD must not have moved since, as it does with the commit that ends one, and the other side of
+	 * the conflicts has to be that of the commit in the message.
+	 */
+	internal suspend fun hasConflictsOfSquash(): Boolean =
+		io {
+			val squashed = repository.readSquashCommitMsg()?.let(SQUASHED_COMMIT::find)?.let { ObjectId.fromString(it.groupValues[1]) }
+			if (squashed == null || !repository.objectDatabase.has(squashed)) return@io false
+			val written = File(repository.directory, Constants.SQUASH_MSG).lastModified()
+			if (File(repository.directory, "${Constants.LOGS}/${Constants.HEAD}").lastModified() > written) return@io false
+			val tree = RevWalk(repository).use { it.parseCommit(squashed).tree }
+			val index = repository.readDirCache()
+			val theirs =
+				(0 until index.entryCount)
+					.map(index::getEntry)
+					.filter { it.stage == DirCacheEntry.STAGE_3 }
+					.associate { it.pathString to it.objectId }
+			fun idOf(path: String) = TreeWalk.forPath(repository, path, tree)?.use { it.getObjectId(0) }
+			// A file whose name is that of a directory on the other side is called `name~branch`
+			conflictingPaths().all { path ->
+				val id = idOf(path)
+				theirs[path] == id || (id == null && theirs[path] == idOf(path.substringBeforeLast('~')))
+			}
+		}
 
 	/**
 	 * Commits the files of the request as they are on disk, and no others, even if those are staged. A merge, a
@@ -312,29 +341,11 @@ class GitWorkTree internal constructor(
 				headers.filter { it.changeType != ChangeType.DELETE && it.newMode == FileMode.SYMLINK }.forEach { makeLink(fileAt(it.newPath)) }
 			}
 		} catch (e: Throwable) {
-			if (!restore(before, backup, e)) {
-				e.addSuppressed(IOException("The files that could not be restored are in $backup"))
-				throw e
-			}
+			if (!restore(before, backup, e)) throw GitException.NotRestored(backup, e)
 			deleteTree(backup)
 			throw e
 		}
 		deleteTree(backup)
-	}
-
-	private fun copy(
-		from: File,
-		to: File,
-	) {
-		to.parentFile?.mkdirs()
-		Files.copy(from.toPath(), to.toPath(), StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS)
-	}
-
-	/** Deletes links and not what they lead to, which `deleteRecursively` does not. */
-	private fun deleteTree(directory: File) {
-		runCatching {
-			Files.walk(directory.toPath()).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
-		}
 	}
 
 	/**
@@ -448,6 +459,9 @@ class GitWorkTree internal constructor(
 	private companion object {
 		/** Git keeps a space at the end of a pattern only after a backslash. */
 		val TRAILING_SPACES = Regex("""(?<!\\)\s+$""")
+
+		/** The first of those in the message of a squashed merge, which is the one that was merged. */
+		val SQUASHED_COMMIT = Regex("""^commit ([0-9a-f]{40})""", RegexOption.MULTILINE)
 	}
 }
 

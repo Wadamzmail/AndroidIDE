@@ -35,13 +35,6 @@ import dev.mutwakil.androidide.git.core.ConflictFile
 import dev.mutwakil.androidide.git.core.GitWorkTree.ConflictSide
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 
-/**
- * The side of a conflict that has the changes of the user. A rebase puts them on top of the other branch, so
- * to git they are "theirs" then.
- */
-private fun yoursIn(state: GitUiState): ConflictSide =
-	if (state.status.state == GitOperationState.REBASING) ConflictSide.THEIRS else ConflictSide.OURS
-
 private fun ConflictSide.other() = if (this == ConflictSide.OURS) ConflictSide.THEIRS else ConflictSide.OURS
 
 /** The files with conflicts, and ways to resolve each of them. */
@@ -56,7 +49,7 @@ fun ConflictsDialog(
 	val conflicted = state.status.conflicted
 	var selected by remember { mutableStateOf<String?>(null) }
 	val current = conflicted.firstOrNull { it.path == selected } ?: conflicted.firstOrNull()
-	val yours = yoursIn(state)
+	val yours = state.yours
 
 	GitDialogFrame(
 		title = stringResource(R.string.git_conflicts),
@@ -111,7 +104,7 @@ fun MergeEditor(
 	val task by viewModel.task.collectAsStateWithLifecycle()
 	val conflicts = merge.conflicts
 	val choices = merge.choices
-	val yours = yoursIn(state)
+	val yours = state.yours
 
 	GitScreen(path.substringAfterLast('/'), onDismiss, actions = {
 		GitButton(stringResource(R.string.git_apply), primary = true, enabled = merge.isResolved && task == null) { viewModel.resolve(dialog) }

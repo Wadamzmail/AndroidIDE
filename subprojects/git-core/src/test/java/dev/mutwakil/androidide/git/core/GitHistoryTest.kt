@@ -28,6 +28,17 @@ class GitHistoryTest {
 	private suspend fun log(query: LogQuery = LogQuery()): List<LogEntry> = git.repo.history.openLog(query).use { it.next(100) }
 
 	@Test
+	fun `another git that went to a branch and back is noticed`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			git.repo.branches.create("other", checkout = false)
+			val before = git.repo.history.fingerprint()
+			git.run("checkout", "-q", "other")
+			git.run("checkout", "-q", "main")
+			assertThat(git.repo.history.fingerprint()).isNotEqualTo(before)
+		}
+
+	@Test
 	fun `a repository without commits has an empty log`() =
 		runTest {
 			git.repo.history.openLog(LogQuery()).use { log ->
@@ -150,6 +161,9 @@ class GitHistoryTest {
 			git.commit("two", "a" to "3")
 			assertThat(git.repo.history.commitsBetween("main", "feature").map { it.subject }).containsExactly("two", "one").inOrder()
 			assertThat(git.repo.history.commitsBetween("feature", "main")).isEmpty()
+			assertThat(git.repo.history.countBetween("main", "feature")).isEqualTo(2)
+			val pages = (0..2).map { skip -> git.repo.history.commitsBetween("main", "feature", limit = 1, skip = skip).map { it.subject } }
+			assertThat(pages).containsExactly(listOf("two"), listOf("one"), emptyList<String>()).inOrder()
 		}
 
 	@Test

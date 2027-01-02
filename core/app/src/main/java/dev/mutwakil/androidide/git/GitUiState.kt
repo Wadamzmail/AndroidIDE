@@ -1,5 +1,8 @@
 package dev.mutwakil.androidide.git
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.mutwakil.androidide.git.core.ConflictFile
 import dev.mutwakil.androidide.git.core.GitCredentials
 import dev.mutwakil.androidide.git.core.GitWorkTree.ConflictSide
@@ -20,6 +23,8 @@ import dev.mutwakil.androidide.git.core.models.PushRequest
 import dev.mutwakil.androidide.git.core.models.RebaseStep
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.ObjectId
 
 /** What the git tool window knows of the repository of the open project. */
 data class GitUiState(
@@ -34,6 +39,8 @@ data class GitUiState(
 	val tags: List<GitTag> = emptyList(),
 	val remotes: List<GitRemote> = emptyList(),
 	val stashes: List<GitStash> = emptyList(),
+	/** The one of [stashes] whose files are shown, and that is dropped or popped. See [GitStash.key]. */
+	val openStash: GitStash? = null,
 	/** Why the state could not be read the last time, or null if it was. */
 	val error: String? = null,
 ) {
@@ -50,13 +57,51 @@ data class GitUiState(
 	val shown: GitHead
 		get() = GitHead(branch?.fullName, head)
 
+	/**
+	 * The side of a conflict that has the changes of the user. To git they are "theirs" if a rebase puts them on top of
+	 * the other branch, and if they come out of a stash, which is what conflicts without an operation are from.
+	 */
+	val yours: ConflictSide
+		get() =
+			when (status.state) {
+				GitOperationState.REBASING -> ConflictSide.THEIRS
+				GitOperationState.NONE -> if (status.isOfSquash) ConflictSide.OURS else ConflictSide.THEIRS
+				else -> ConflictSide.OURS
+			}
+
 	/** The paths that the next commit has in any case. Git commits what is staged of a merge, a pick or a revert only whole. */
 	val required: Set<String>
 		get() = if (status.state == GitOperationState.NONE) emptySet() else status.staged.mapTo(HashSet()) { it.path }
 
+	/** The dialog for a branch that starts at the commit that is shown, also if another one is checked out meanwhile. */
+	val newBranch: GitDialog.NewBranch
+		get() = GitDialog.NewBranch(head, headLabel)
+
+	/** As [newBranch], or null before the first commit. */
+	val newTag: GitDialog.NewTag?
+		get() = head?.let { GitDialog.NewTag(it, headLabel) }
+
+	/** What the current branch can be merged or rebased with. A tag has its full name if the short one can be that of another ref. */
+	val otherRefs: List<String>
+		get() {
+			val names = branches.mapTo(HashSet()) { it.name }
+
+			fun isAmbiguous(name: String) = name in names || ObjectId.isId(name) || OTHER_REF.matches(name)
+			return branches.filterNot { it.isCurrent }.map(::revisionOf) + tags.map { if (isAmbiguous(it.name)) Constants.R_TAGS + it.name else it.name }
+		}
+
+	/** The short name if only [branch] has it, and else the full one. */
+	fun revisionOf(branch: GitBranch): String =
+		if (branch.isRemote && branches.count { it.name == branch.name } == 1 && !branch.name.startsWith(Constants.R_REFS)) branch.name else branch.revision
+
 	/** The name of the branch, or the commit that is checked out without one. */
 	val headLabel: String
 		get() = branch?.name ?: head.orEmpty().take(8)
+
+	private companion object {
+		/** What git looks for before tags: refs as `HEAD` and `FETCH_HEAD`, and names as `heads/main`. */
+		val OTHER_REF = Regex("[A-Z_]+|(refs|heads|tags|remotes)/.*")
+	}
 }
 
 data class LogUiState(
@@ -95,6 +140,27 @@ data class DiffRequest(
 	val from: GitVersion,
 	val to: GitVersion,
 )
+
+/** What a push would send, as it was shown to the user. */
+data class PushPreview(
+	val remote: String,
+	val remoteBranch: String,
+	/** The newest ones. There can be more, see [count] and [GitViewModel.olderToPush]. */
+	val commits: List<GitCommit>,
+	/** The last commit to push. */
+	val tip: String,
+	/** What the remote branch had when it was fetched last, or null if it is new. */
+	val remoteTip: String?,
+	/** How many commits are pushed. */
+	val count: Int = commits.size,
+) {
+	/** A push of exactly this. */
+	fun request(
+		branch: String,
+		forceWithLease: Boolean,
+		tags: Boolean,
+	) = PushRequest(remote, branch, remoteBranch, forceWithLease, tags, upTo = tip, lease = remoteTip ?: PushRequest.NO_COMMIT)
+}
 
 /** What a diff shows, and how. */
 data class DiffState(
@@ -176,6 +242,8 @@ sealed interface GitDialog {
 
 	data class Credentials(
 		val rejected: Boolean,
+		/** Who asks for them. They go to nobody else. */
+		val server: String,
 		val retry: (GitCredentials) -> Unit,
 	) : GitDialog
 
@@ -265,7 +333,10 @@ sealed interface GitDialog {
 		val to: GitVersion,
 	) : GitDialog
 
-	data object ApplyPatch : GitDialog
+	class ApplyPatch : GitDialog {
+		/** Here and not in the state that Android saves, as a patch can be larger than that may be. */
+		var text by mutableStateOf("")
+	}
 }
 
 /** Something to tell the user once. */

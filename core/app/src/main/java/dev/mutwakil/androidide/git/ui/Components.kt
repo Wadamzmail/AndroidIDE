@@ -202,15 +202,16 @@ fun GitButton(
 fun Link(
 	text: String,
 	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
 	onClick: () -> Unit,
 ) {
 	Label(
 		text,
 		modifier
 			.clip(Rounded)
-			.clickable(role = Role.Button, onClick = onClick)
+			.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
 			.padding(horizontal = 4.dp, vertical = 8.dp),
-		color = GitTheme.colors.link,
+		color = if (enabled) GitTheme.colors.link else GitTheme.colors.disabled,
 	)
 }
 

@@ -15,7 +15,6 @@ import org.eclipse.jgit.api.errors.CheckoutConflictException
 import org.eclipse.jgit.api.errors.TransportException
 import org.eclipse.jgit.lib.BranchConfig
 import org.eclipse.jgit.lib.Constants
-import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.lib.RefUpdate
 import org.eclipse.jgit.lib.Repository
@@ -35,6 +34,8 @@ import kotlin.math.roundToInt
 data class GitCredentials(
 	val username: String,
 	val token: String,
+	/** The only server that they are for, as of [GitException.AuthenticationRequired], or null for that of the remote. */
+	val server: String? = null,
 ) {
 	override fun toString() = "GitCredentials($username)"
 }
@@ -138,7 +139,7 @@ class GitRemotes internal constructor(
 		credentials: GitCredentials? = null,
 		onProgress: (GitProgress) -> Unit = {},
 	) {
-		network(credentials) { job ->
+		network { job ->
 			val names = remote?.let(::listOf) ?: repository.remoteNames.toList()
 			if (names.isEmpty()) throw GitException.NoRemote()
 			names.forEach { requireSupported(it, isPush = false) }
@@ -156,9 +157,8 @@ class GitRemotes internal constructor(
 							.setProgressMonitor(CoroutineProgressMonitor(job, onProgress))
 							.call()
 					}
-				} catch (e: TransportException) {
-					if (!isTrusted && isAuthError(e)) throw GitException.OtherHost(name)
-					throw e
+				} catch (e: GitException.AuthenticationRequired) {
+					throw if (isTrusted) e else GitException.OtherHost(name)
 				}
 			}
 		}
@@ -188,7 +188,7 @@ class GitRemotes internal constructor(
 		} catch (e: CancellationException) {
 			throw e
 		} catch (e: Exception) {
-			if (e is TransportException && isAuthError(e)) access.refusalOf()?.let { throw it }
+			if (e is TransportException && isAuthError(e)) throw access.refusalOf() ?: GitException.AuthenticationRequired(rejected = credentials != null, access.server)
 			// Here already, as a stash that stays puts this into an error of its own
 			throw withoutUsers(e)
 		}
@@ -200,7 +200,7 @@ class GitRemotes internal constructor(
 		credentials: GitCredentials? = null,
 		onProgress: (GitProgress) -> Unit = {},
 	): GitResult =
-		network(credentials) { job ->
+		network { job ->
 			requireSupported(request.remote, isPush = false)
 
 			fun check() {
@@ -249,23 +249,35 @@ class GitRemotes internal constructor(
 			}
 		}
 
+	/** The last commit of a remote branch as of the last fetch, or null if it is not known. */
+	suspend fun lastFetched(
+		remote: String,
+		branch: String,
+	): String? = io { tipOf(remote, branch) }
+
+	private fun tipOf(
+		remote: String,
+		branch: String,
+	): String? = repository.exactRef("${Constants.R_REMOTES}$remote/$branch")?.objectId?.name
+
 	/** Sends commits. A branch that tracks nothing tracks the one that it was pushed to from then on. */
 	suspend fun push(
 		request: PushRequest,
 		credentials: GitCredentials? = null,
 		onProgress: (GitProgress) -> Unit = {},
 	): PushOutcome =
-		network(credentials) { job ->
+		network { job ->
 			requireSupported(request.remote, isPush = true)
 			val destination = Constants.R_HEADS + request.remoteBranch
-			val source = request.upTo?.let { resolveCommit(it).name } ?: (Constants.R_HEADS + request.branch)
+			// An expression, as JGit takes a hash alone for a ref if one is called like it
+			val source = request.upTo?.let { "${resolveCommit(it).name}^{commit}" } ?: (Constants.R_HEADS + request.branch)
 			val specs = listOfNotNull(RefSpec("$source:$destination").setForceUpdate(request.forceWithLease), Transport.REFSPEC_TAGS.takeIf { request.tags })
 			val leases = mutableListOf<RefLeaseSpec>()
 			if (request.forceWithLease) {
 				// Refused if the remote has commits that were never fetched
-				val known = repository.resolve("${Constants.R_REMOTES}${request.remote}/${request.remoteBranch}")
-				// The zero id is for a branch that must not exist. Without any, JGit checks nothing
-				leases.add(RefLeaseSpec(destination, (known ?: ObjectId.zeroId()).name))
+				// Without any, JGit checks nothing
+				val known = request.lease ?: tipOf(request.remote, request.remoteBranch) ?: PushRequest.NO_COMMIT
+				leases.add(RefLeaseSpec(destination, known))
 			}
 			send(job, request.remote, specs, leases, credentials, onProgress) { update ->
 				// Also if only a tag was refused, or another place could not be reached
@@ -318,7 +330,7 @@ class GitRemotes internal constructor(
 						// A sign-in is only for the first one
 						Origin.of(url) != Origin.of(urls.first()) -> GitException.OtherHost(remote)
 
-						else -> access.refusalOf() ?: GitException.AuthenticationRequired(rejected = credentials != null)
+						else -> access.refusalOf() ?: GitException.AuthenticationRequired(rejected = credentials != null, access.server)
 					}
 			}
 		}
@@ -353,7 +365,7 @@ class GitRemotes internal constructor(
 		credentials: GitCredentials?,
 		onProgress: (GitProgress) -> Unit,
 	): PushOutcome =
-		network(credentials) { job ->
+		network { job ->
 			requireSupported(remote, isPush = true)
 			send(job, remote, listOf(RefSpec(spec)), emptyList(), credentials, onProgress)
 		}
@@ -381,10 +393,7 @@ class GitRemotes internal constructor(
 		if (ssh != null) throw GitException.SshNotSupported(ssh.toString())
 	}
 
-	private suspend fun <T> network(
-		credentials: GitCredentials?,
-		block: suspend (Job) -> T,
-	): T =
+	private suspend fun <T> network(block: suspend (Job) -> T): T =
 		io {
 			val job = coroutineContext.job
 			try {
@@ -394,7 +403,6 @@ class GitRemotes internal constructor(
 			} catch (e: Exception) {
 				// JGit throws whatever it was doing when the monitor told it to stop
 				ensureActive()
-				if (e is TransportException && isAuthError(e)) throw GitException.AuthenticationRequired(rejected = credentials != null)
 				throw withoutUsers(e)
 			}
 		}

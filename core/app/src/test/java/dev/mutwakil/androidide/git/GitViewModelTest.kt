@@ -20,6 +20,7 @@ import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitAuthor
 import dev.mutwakil.androidide.git.core.models.GitOperationState
+import dev.mutwakil.androidide.git.core.models.GitStatus
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import dev.mutwakil.androidide.git.core.models.LogQuery
 import dev.mutwakil.androidide.git.core.models.PullRequest
@@ -39,6 +40,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.ResetCommand
+import org.eclipse.jgit.transport.URIish
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -111,7 +113,7 @@ class GitViewModelTest {
 					)
 				}
 			}
-		return ViewModelProvider(store, factory)[GitViewModel::class.java]
+		return ViewModelProvider(store, factory)[GitViewModel::class.java].also { it.saveFiles = { true } }
 	}
 
 	/** Ends the view model as closing the editor does, with all that runs in its scope. */
@@ -138,6 +140,13 @@ class GitViewModelTest {
 		val isDone = AtomicBoolean()
 		runner.afterAll { isDone.set(true) }
 		waitUntil(isDone::get)
+	}
+
+	/** Waits for [run], which has to succeed. */
+	private fun succeeds(run: () -> Unit) {
+		run()
+		waitForAll()
+		assertThat(viewModel.dialogs.value.filterIsInstance<GitDialog.Failure>()).isEmpty()
 	}
 
 	private fun commit(
@@ -353,6 +362,40 @@ class GitViewModelTest {
 	}
 
 	@Test
+	fun `the changes of the user are yours, also when they come out of a stash or are rebased`() {
+		commit("first", "a" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		// Of another length, as git can take a file of the same length and time for unchanged
+		commit("second", "a" to "22\n")
+
+		fun acceptYours() {
+			waitUntil { viewModel.state.value.status.conflicted.isNotEmpty() }
+			viewModel.resolveWith(listOf("a"), viewModel.state.value.yours)
+			waitUntil { viewModel.state.value.status.conflicted.isEmpty() }
+		}
+		write("a", "mine\n")
+		viewModel.checkout("main", CheckoutMode.SMART)
+		dialog<GitDialog.Failure>()
+		acceptYours()
+		assertThat(File(dir, "a").readText()).isEqualTo("mine\n")
+
+		commit("mine", "a" to "mine\n")
+		viewModel.rebase("feature")
+		dialog<GitDialog.Conflicts>()
+		acceptYours()
+		assertThat(File(dir, "a").readText()).isEqualTo("mine\n")
+		viewModel.abortOperation()
+		dialog<GitDialog.Confirm>().action()
+		waitUntil { viewModel.state.value.status.state == GitOperationState.NONE }
+
+		viewModel.merge("feature")
+		dialog<GitDialog.Conflicts>()
+		acceptYours()
+		assertThat(File(dir, "a").readText()).isEqualTo("mine\n")
+	}
+
+	@Test
 	fun `a commit is only made on what was shown`() {
 		commit("first", "a" to "1")
 		viewModel.createBranch("other", null, checkout = false)
@@ -488,6 +531,49 @@ class GitViewModelTest {
 		}
 		viewModel.merge("feature")
 		waitUntil { File(dir, "b").exists() }
+	}
+
+	@Test
+	fun `a branch and a tag are made at the commit that was shown`() {
+		commit("first", "a" to "1")
+		val state = viewModel.state.value
+		commit("second", "a" to "22")
+
+		viewModel.createBranch("feature", state.newBranch.startPoint, checkout = false)
+		viewModel.createTag("v1", state.newTag!!.revision, "")
+		waitForAll()
+		for (ref in listOf("refs/heads/feature", "refs/tags/v1")) {
+			assertThat(runBlocking { viewModel.query { history.commit(ref).subject }.getOrThrow() }).isEqualTo("first")
+		}
+	}
+
+	@Test
+	fun `a merge can be committed if the last commit was to be amended before it`() {
+		commit("first", "a" to "1")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("theirs", "b" to "1")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("ours", "c" to "1")
+		viewModel.setAmend(true)
+		waitUntil { viewModel.draft.value.message == "ours" }
+
+		Git.open(dir).use {
+			it
+				.merge()
+				.include(it.repository.findRef("feature"))
+				.setCommit(false)
+				.call()
+		}
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.state == GitOperationState.MERGING }
+		waitUntil { viewModel.draft.value.message.isEmpty() }
+		assertThat(viewModel.draft.value.amend).isFalse()
+		viewModel.setMessage("merged")
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.state.value.status.state == GitOperationState.NONE }
+		assertThat(runBlocking { viewModel.query { history.commit("HEAD").subject }.getOrThrow() }).isEqualTo("merged")
 	}
 
 	@Test
@@ -743,8 +829,16 @@ class GitViewModelTest {
 		assertThat(File(dir, "theirs").exists()).isTrue()
 		assertThat(tip(remote)).isNotEqualTo(tip(dir))
 
-		viewModel.push(refused.copy(upTo = null))
-		waitUntil { tip(remote) == tip(dir) }
+		// Only what was shown is pushed, also if there are others by then
+		val preview = runBlocking { viewModel.previewPush("refs/heads/main", "origin", "main").getOrThrow() }
+		assertThat(preview.commits.map { it.subject }).containsExactly("second")
+		assertThat(preview.count).isEqualTo(1)
+		val older = runBlocking { listOf(0, 1).map { viewModel.olderToPush(preview, skip = it).getOrThrow().size } }
+		assertThat(older).containsExactly(1, 0).inOrder()
+		commit("third", "c" to "1")
+		viewModel.push(preview.request("main", forceWithLease = false, tags = false))
+		waitUntil { tip(remote) == preview.tip }
+		assertThat(tip(dir)).isNotEqualTo(preview.tip)
 	}
 
 	@Test
@@ -823,6 +917,70 @@ class GitViewModelTest {
 			}
 			repository.setCommitWatermarkEnabled(enabled)
 		}
+	}
+
+	@Test
+	fun `the error of changes that could not be put back tells where they are, and what failed`() {
+		val backup = File(dir, ".git/checkout-backup1")
+		val error = GitException.NotRestored(backup, IOException("JGit failed", IOException("The disk is full")))
+
+		val text = viewModel.describe(error).get(RuntimeEnvironment.getApplication())
+		assertThat(text).contains(backup.path)
+		assertThat(text).contains("The disk is full")
+	}
+
+	@Test
+	fun `only the commit of a rebase that was on the screen is skipped`() {
+		commit("first", "a" to "1\n", "b" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("one", "a" to "22\n")
+		commit("two", "b" to "22\n")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		commit("main", "a" to "333\n", "b" to "333\n")
+		viewModel.checkout("feature")
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+
+		fun conflicted() = viewModel.state.value.status.conflicted.map { it.path }
+		viewModel.rebase("main")
+		waitUntil { conflicted() == listOf("a") }
+		val onScreen = viewModel.state.value.status.stop!!
+		viewModel.skipCommit(onScreen)
+		waitUntil { conflicted() == listOf("b") }
+		viewModel.dialogs.value.forEach(viewModel::close)
+
+		// The state is that of the second already, and the button still that of the first
+		viewModel.skipCommit(onScreen)
+		assertThat(dialog<GitDialog.Failure>().message).isEqualTo(UiText(R.string.git_error_rebase_moved))
+		assertThat(conflicted()).containsExactly("b")
+	}
+
+	@Test
+	fun `a watermark that cannot be read does not stop the rest from being read`() {
+		commit("first", "a" to "1")
+		File(dir, ".git/config").appendText("[cotg]\n\tcommit-watermark = nonsense\n")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.branches.size == 2 }
+	}
+
+	@Test
+	fun `the watermark follows the config when the window is refreshed`() {
+		commit("first", "a" to "1")
+		runBlocking { viewModel.query { setCommitWatermarkEnabled(false) }.getOrThrow() }
+		viewModel.refresh()
+		waitUntil { !viewModel.watermark.value }
+		viewModel.setWatermark(true)
+		viewModel.refresh()
+		waitUntil { runBlocking { viewModel.query { isCommitWatermarkEnabled() }.getOrThrow() } }
+		assertThat(viewModel.watermark.value).isTrue()
+	}
+
+	@Test
+	fun `the branch is yours in a squashed merge that another git began`() {
+		val status = GitStatus.EMPTY.copy(hasConflicts = true)
+		assertThat(GitUiState(status = status).yours).isEqualTo(ConflictSide.THEIRS)
+		assertThat(GitUiState(status = status.copy(isOfSquash = true)).yours).isEqualTo(ConflictSide.OURS)
 	}
 
 	@Test
@@ -939,32 +1097,6 @@ class GitViewModelTest {
 	}
 
 	@Test
-	fun `a reset only moves the branch that was shown`() {
-		commit("first", "a" to "1")
-		val first = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
-		commit("second", "a" to "22")
-		viewModel.createBranch("other", null, checkout = false)
-		waitUntil { viewModel.state.value.run { branches.size == 2 && head != null && head != first.hash } }
-		val shown = viewModel.state.value.run { GitDialog.Reset(first, branch, head) }
-
-		// The same branch, but another commit whose hash starts alike
-		val alike = shown.head!!.let { it.take(8) + it.drop(8).reversed() }
-		viewModel.reset(shown.copy(head = alike), ResetMode.HARD)
-		dialog<GitDialog.Failure>()
-		assertThat(File(dir, "a").readText()).isEqualTo("22")
-
-		viewModel.checkout("other")
-		viewModel.reset(shown, ResetMode.HARD)
-		dialog<GitDialog.Failure>()
-		assertThat(File(dir, "a").readText()).isEqualTo("22")
-
-		viewModel.checkout("main")
-		viewModel.reset(shown, ResetMode.HARD)
-		waitUntil { File(dir, "a").readText() == "1" }
-		assertThat(viewModel.dialogs.value.filterIsInstance<GitDialog.Failure>()).isEmpty()
-	}
-
-	@Test
 	fun `a merge editor keeps the choices until they are written`() {
 		commit("base", "a" to "1\n")
 		viewModel.createBranch("feature", null, checkout = true)
@@ -1006,7 +1138,7 @@ class GitViewModelTest {
 		waitUntil { viewModel.state.value.status.conflicted.size == 1 }
 
 		// The line ends are those on disk, also if git commits others
-		viewModel.saveFiles = null
+		viewModel.saveFiles = { true }
 		write(".git/info/attributes", "a text eol=crlf\n")
 		write("a", conflicted.replace("\n", "\r\n"))
 		viewModel.loadConflicts(editor)
@@ -1092,7 +1224,7 @@ class GitViewModelTest {
 		assertThat(viewModel.dialogs.value).containsExactly(editor)
 
 		// Another branch with the same commits
-		viewModel.saveFiles = null
+		viewModel.saveFiles = { true }
 		Git.open(dir).use { it.checkout().setCreateBranch(true).setName("other").call() }
 		viewModel.rebaseInteractively(editor)
 		dialog<GitDialog.Failure>()
@@ -1128,5 +1260,264 @@ class GitViewModelTest {
 		viewModel.rebaseInteractively(editor)
 		waitUntil { viewModel.dialogs.value.isEmpty() }
 		assertThat(File(dir, "b").readText()).isEqualTo("1")
+	}
+
+	@Test
+	fun `files are only taken for saved without an editor if the project is closed`() {
+		commit("first", "a" to "1")
+		viewModel.saveFiles = null
+		viewModel.createBranch("feature", null, checkout = true)
+		dialog<GitDialog.Failure>()
+		assertThat(viewModel.state.value.headLabel).isEqualTo("main")
+
+		// Waits behind another operation until then
+		val gate = CompletableDeferred<Unit>()
+		runner.launch(UiText(0), "first") { gate.await() }
+		viewModel.createBranch("feature", null, checkout = true)
+		closeEditor()
+		gate.complete(Unit)
+		waitUntil { File(dir, ".git/HEAD").readText().trim() == "ref: refs/heads/feature" }
+	}
+
+	@Test
+	fun `a commit is only made on the branch and the commit that were shown`() {
+		commit("first", "a" to "1")
+		write("a", "changed")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("second")
+
+		viewModel.createBranch("feature", null, checkout = true)
+		viewModel.commit(push = false, watermarkText = null)
+		dialog<GitDialog.Failure>()
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		assertThat(viewModel.draft.value).isEqualTo(CommitDraft("second", setOf("a")))
+
+		viewModel.commit(push = false, watermarkText = null)
+		viewModel.setMessage("amended")
+		viewModel.setAmend(true)
+		viewModel.commit(push = false, watermarkText = null)
+		dialog<GitDialog.Failure>()
+		val log = runBlocking { viewModel.query { history.openLog(LogQuery(refs = listOf("HEAD"))).use { it.next(9) } }.getOrThrow() }
+		assertThat(log.map { it.commit.subject }).containsExactly("second", "first").inOrder()
+	}
+
+	@Test
+	fun `a tag is not taken for the branch of the same name`() {
+		commit("first", "a" to "1")
+		viewModel.createTag("release", "HEAD", "")
+		viewModel.createBranch("work", null, checkout = false)
+		viewModel.createBranch("release", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "release" }
+		commit("second", "b" to "1")
+		viewModel.checkout("work")
+		waitUntil { viewModel.state.value.headLabel == "work" }
+		waitUntil { viewModel.state.value.otherRefs.toSet() == setOf("main", "release", "refs/tags/release") }
+
+		succeeds { viewModel.merge("refs/tags/release") }
+		assertThat(File(dir, "b").exists()).isFalse()
+		viewModel.checkout("refs/tags/release")
+		waitUntil { viewModel.state.value.branch == null }
+		assertThat(File(dir, "b").exists()).isFalse()
+		viewModel.merge("release")
+		waitUntil { File(dir, "b").exists() }
+	}
+
+	@Test
+	fun `a tag is not taken for a branch that is called like its full name`() {
+		commit("first", "a" to "1")
+		viewModel.createTag("release", "HEAD", "")
+		viewModel.createBranch("release", null, checkout = false)
+		viewModel.createBranch("refs/tags/release", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "refs/tags/release" }
+		commit("second", "b" to "1")
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		waitUntil { viewModel.state.value.otherRefs.toSet() == setOf("release", "refs/heads/refs/tags/release", "refs/tags/release") }
+
+		succeeds { viewModel.merge("refs/tags/release") }
+		succeeds { viewModel.rebase("refs/tags/release") }
+		succeeds { viewModel.createBranch("from-tag", "refs/tags/release", checkout = true) }
+		assertThat(File(dir, "b").exists()).isFalse()
+		viewModel.checkout("refs/tags/release")
+		waitUntil { viewModel.state.value.branch == null }
+		assertThat(File(dir, "b").exists()).isFalse()
+		viewModel.merge("refs/heads/refs/tags/release")
+		waitUntil { File(dir, "b").exists() }
+
+		// And one that is called like the full name of that one
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		viewModel.createBranch("refs/heads/refs/tags/release", "main", checkout = false)
+		viewModel.merge("refs/heads/refs/tags/release")
+		waitForAll()
+		assertThat(File(dir, "b").exists()).isTrue()
+		viewModel.checkout("refs/heads/refs/heads/refs/tags/release")
+		waitUntil { viewModel.state.value.headLabel == "refs/heads/refs/tags/release" }
+		viewModel.checkout("refs/heads/refs/tags/release")
+		waitUntil { viewModel.state.value.headLabel == "refs/tags/release" }
+	}
+
+	@Test
+	fun `a commit without a branch is only made on the commit that was shown`() {
+		commit("first", "a" to "1")
+		commit("second", "b" to "1")
+		val (second, first) = runBlocking { viewModel.query { history.openLog(LogQuery()).use { log -> log.next(9).map { it.commit.hash } } }.getOrThrow() }
+		viewModel.checkout(second)
+		waitUntil { viewModel.state.value.branch == null }
+		write("a", "changed")
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.status.changes.isNotEmpty() }
+		viewModel.setChecked(listOf("a"), true)
+		viewModel.setMessage("third")
+
+		viewModel.checkout(first)
+		viewModel.commit(push = false, watermarkText = null)
+		dialog<GitDialog.Failure>()
+		assertThat(viewModel.draft.value.message).isEqualTo("third")
+		waitUntil { viewModel.state.value.head == first }
+		viewModel.commit(push = false, watermarkText = null)
+		waitUntil { viewModel.draft.value.message.isEmpty() }
+	}
+
+	@Test
+	fun `a stash is not open again after another copy of it is stored`() {
+		commit("first", "a" to "1")
+		for (text in listOf("22", "333")) {
+			write("a", text)
+			// The list can have it before the file is taken back
+			succeeds { viewModel.stash(text, includeUntracked = false) }
+			waitUntil { viewModel.state.value.stashes.any { text in it.message } }
+		}
+		val log = File(dir, ".git/logs/refs/stash")
+
+		val older = viewModel.state.value.stashes[1]
+
+		// What git stash store does, within the same second, as the time tells them apart otherwise
+		fun store() {
+			val last = log.readLines().last { it.isNotEmpty() }.split(" ")[1]
+			log.appendText("$last ${older.hash} Tester <tester@example.com> ${older.storedAt / 1000} +0000\tagain\n")
+			write(".git/refs/stash", older.hash + "\n")
+		}
+
+		fun refreshTo(count: Int) {
+			viewModel.refresh()
+			waitUntil { viewModel.state.value.stashes.size == count }
+		}
+		store()
+		refreshTo(3)
+		viewModel.toggleStash(viewModel.state.value.stashes[2])
+		val opened = viewModel.state.value.openStash!!
+		assertThat(opened.hash).isEqualTo(older.hash)
+		// The list is only read again if something else changed
+		viewModel.createTag("v1", "HEAD", "")
+		waitUntil { viewModel.state.value.tags.size == 1 }
+		assertThat(viewModel.state.value.openStash).isEqualTo(opened)
+
+		Git.open(dir).use { it.stashDrop().setStashRef(2).call() }
+		refreshTo(2)
+		// Drop and Pop need an open one
+		assertThat(viewModel.state.value.openStash).isNull()
+		store()
+		refreshTo(3)
+		assertThat(viewModel.state.value.stashes.map { it.key }).contains(opened.key)
+		assertThat(viewModel.state.value.openStash).isNull()
+	}
+
+	@Test
+	fun `a reset only moves the branch that was shown`() {
+		commit("first", "a" to "1")
+		val first = runBlocking { viewModel.query { history.commit("HEAD") }.getOrThrow() }
+		commit("second", "a" to "22")
+		viewModel.createBranch("other", null, checkout = false)
+		waitUntil { viewModel.state.value.run { branches.size == 2 && head != null && head != first.hash } }
+		val shown = viewModel.state.value.run { GitDialog.Reset(first, branch, head) }
+
+		// The same branch, but another commit whose hash starts alike
+		val alike = shown.head!!.let { it.take(8) + it.drop(8).reversed() }
+		viewModel.reset(shown.copy(head = alike), ResetMode.HARD)
+		dialog<GitDialog.Failure>()
+		assertThat(File(dir, "a").readText()).isEqualTo("22")
+
+		viewModel.checkout("other")
+		viewModel.reset(shown, ResetMode.HARD)
+		dialog<GitDialog.Failure>()
+		assertThat(File(dir, "a").readText()).isEqualTo("22")
+
+		viewModel.checkout("main")
+		viewModel.reset(shown, ResetMode.HARD)
+		waitUntil { File(dir, "a").readText() == "1" }
+		assertThat(viewModel.dialogs.value.filterIsInstance<GitDialog.Failure>()).isEmpty()
+	}
+
+	@Test
+	fun `open files are saved before they are compared`() {
+		commit("first", "a" to "1\n")
+		viewModel.saveFiles = { write("a", "typed\n").let { true } }
+		val head = GitVersion.Commit("HEAD")
+		fun open(to: GitVersion) =
+			GitDialog.Diff(DiffRequest("", listOf(FileChange("a", ChangeType.MODIFIED)), 0, head, to)).also {
+				viewModel.open(it)
+				waitUntil { it.state.value.diff != null }
+			}
+		open(head)
+		assertThat(File(dir, "a").readText()).isEqualTo("1\n")
+		assertThat(open(GitVersion.WorkTree).state.value.diff!!.getOrThrow().toString()).contains("typed")
+		assertThat(File(dir, "a").readText()).isEqualTo("typed\n")
+
+		viewModel.saveFiles = { false }
+		assertThat(open(GitVersion.WorkTree).state.value.diff!!.isFailure).isTrue()
+	}
+
+	@Test
+	fun `a forced checkout only loses the changes that were shown`() {
+		commit("first", "a" to "1\n", "b" to "1\n", "c" to "1\n")
+		viewModel.createBranch("feature", null, checkout = true)
+		waitUntil { viewModel.state.value.headLabel == "feature" }
+		commit("second", "a" to "2\n2\n", "b" to "2\n2\n")
+		write("a", "local change\n")
+		write("c", "local change\n")
+		viewModel.checkout("main")
+		val refused = dialog<GitDialog.LocalChanges>()
+		assertThat(refused.paths).containsExactly("a")
+
+		// One more is in the way by now
+		write("b", "local change\n")
+		refused.force!!.invoke()
+		val again = dialog<GitDialog.LocalChanges>()
+		assertThat(again.paths).containsExactly("a", "b")
+		assertThat(File(dir, "a").readText()).isEqualTo("local change\n")
+
+		again.force!!.invoke()
+		waitUntil { viewModel.state.value.headLabel == "main" }
+		assertThat(listOf("a", "b", "c").map { File(dir, it).readText() }).containsExactly("1\n", "1\n", "local change\n").inOrder()
+	}
+
+	@Test
+	fun `full names are those of the refs that have them`() {
+		commit("first", "a" to "1")
+		// JGit does not make a branch that a tag is called like, but one can come first
+		viewModel.createBranch("release", null, checkout = true)
+		viewModel.createTag("refs/heads/release", "HEAD", "")
+		waitUntil { viewModel.state.value.headLabel == "release" }
+		commit("second", "b" to "1")
+		viewModel.createBranch("refs/remotes/origin/release", null, checkout = false)
+		viewModel.checkout("main")
+		waitUntil { viewModel.state.value.run { headLabel == "main" && tags.size == 1 && branches.size == 3 && branches.any { it.name == "main" && it.isCurrent } } }
+		assertThat(viewModel.state.value.otherRefs).containsExactly("release", "refs/heads/refs/remotes/origin/release", "refs/tags/refs/heads/release")
+
+		succeeds { viewModel.merge("refs/tags/refs/heads/release") }
+		assertThat(File(dir, "b").exists()).isFalse()
+
+		Git.open(dir).use {
+			// JGit would take the branch for it
+			write(".git/refs/remotes/origin/release", it.repository.resolve("refs/heads/main").name + "\n")
+			it.remoteAdd().setName("origin").setUri(URIish("https://example.com/a.git")).call()
+		}
+		viewModel.checkout("refs/remotes/origin/release")
+		waitUntil { viewModel.state.value.headLabel != "main" }
+		assertThat(viewModel.state.value.headLabel).isEqualTo("origin-release")
+		assertThat(File(dir, "b").exists()).isFalse()
 	}
 }

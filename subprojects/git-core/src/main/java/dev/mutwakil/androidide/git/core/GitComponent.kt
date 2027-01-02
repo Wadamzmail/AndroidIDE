@@ -29,6 +29,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 
 /** The next commit finishes these, wherever it is made. */
 internal val CARRIED_ALONG = setOf(GitOperationState.MERGING, GitOperationState.CHERRY_PICKING, GitOperationState.REVERTING)
@@ -88,12 +89,33 @@ abstract class GitComponent internal constructor(
 			}
 		}
 
-	/** The branch [name], local or of a remote. JGit takes a tag of the same name first. */
-	protected fun branchRef(name: String): Ref? = repository.exactRef(Constants.R_HEADS + name) ?: repository.exactRef(Constants.R_REMOTES + name)
+	/**
+	 * The branch [name], local or of a remote. JGit takes a tag of the same name first. The full name of a ref that
+	 * exists is always that one, although a branch can be called `refs/tags/name`.
+	 */
+	protected fun branchRef(name: String): Ref? {
+		if (isFullName(name)) return repository.exactRef(name).takeIf { name.startsWith(Constants.R_HEADS) || name.startsWith(Constants.R_REMOTES) }
+		return repository.exactRef(Constants.R_HEADS + name) ?: repository.exactRef(Constants.R_REMOTES + name)
+	}
 
-	/** The commit of a branch, a tag, a hash or anything else that git takes. */
+	protected fun isFullName(name: String): Boolean = name.startsWith(Constants.R_REFS) && repository.exactRef(name) != null
+
+	/** The commit of a branch, a tag, a hash or anything else that git takes. A whole hash is always that of a commit. */
 	protected fun resolveCommit(revision: String): ObjectId =
-		repository.resolve("${branchRef(revision)?.name ?: revision}^{commit}") ?: throw GitException.UnknownRevision(revision)
+		repository.resolve("${if (ObjectId.isId(revision)) revision else branchRef(revision)?.name ?: revision}^{commit}") ?: throw GitException.UnknownRevision(revision)
+
+	/**
+	 * The [revision] for commands of JGit, which takes even a whole hash for a branch if one is called like it.
+	 * A hash means the same in capitals, or with a single one, and the first of these is taken that no ref is
+	 * called like.
+	 */
+	protected fun exact(revision: String): String {
+		if (!ObjectId.isId(revision)) return revision
+		val spellings =
+			sequenceOf(revision, revision.uppercase()) +
+				revision.indices.asSequence().map { revision.replaceRange(it, it + 1, revision[it].uppercase()) }
+		return spellings.firstOrNull { repository.findRef(it) == null } ?: throw GitException.UnknownRevision(revision)
+	}
 
 	/** What is checked out now. */
 	protected fun head() = GitHead(repository.fullBranch?.takeIf { it.startsWith(Constants.R_HEADS) }, repository.resolve(Constants.HEAD)?.name)
@@ -148,6 +170,21 @@ abstract class GitComponent internal constructor(
 		if (deleteAdded) added.forEach { deleteWithEmptyParents(fileAt(it)) }
 		if (files.isNotEmpty()) git.checkout().addPaths(files).call()
 		for (path in submodules) fileAt(path).mkdirs()
+	}
+
+	protected fun copy(
+		from: File,
+		to: File,
+	) {
+		to.parentFile?.mkdirs()
+		Files.copy(from.toPath(), to.toPath(), StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS)
+	}
+
+	/** Deletes links and not what they lead to, which `deleteRecursively` does not. */
+	protected fun deleteTree(directory: File) {
+		runCatching {
+			Files.walk(directory.toPath()).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
+		}
 	}
 
 	/** Takes changes of files that the last commit has out of the index, and leaves the disk alone. */
@@ -227,7 +264,11 @@ abstract class GitComponent internal constructor(
 	 */
 	protected fun deleteWithEmptyParents(file: File) {
 		if (Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)) return
-		if (!deleteFile(file)) return
+		if (deleteFile(file)) deleteEmptyParents(file)
+	}
+
+	/** Deletes the directories above [file] that have nothing in them. */
+	protected fun deleteEmptyParents(file: File) {
 		var parent = file.parentFile
 		while (parent != null && parent != rootDir && parent.list()?.isEmpty() == true) {
 			if (!parent.delete()) return
@@ -305,6 +346,14 @@ abstract class GitComponent internal constructor(
 		repository.writeRevertHead(null)
 		repository.writeSquashCommitMsg(null)
 		squashing.clear()
+	}
+
+	/** Changes with each commit that a rebase takes, also if it stops at two of them one after the other. */
+	protected fun rebaseStop(): String? {
+		// Those of the steps that are done, and the number of the next patch
+		val files = listOf("rebase-merge/done", "rebase-apply/next").map { File(repository.directory, it) }
+		val done = files.firstOrNull { it.isFile }?.readBytes() ?: return null
+		return "${done.size} ${done.contentHashCode()} ${repository.resolve(Constants.HEAD)?.name}"
 	}
 
 	protected fun operationState(): GitOperationState =

@@ -11,7 +11,8 @@ import dev.mutwakil.androidide.shortcuts.KeymapFileParser
 import dev.mutwakil.androidide.shortcuts.KeymapStore
 import dev.mutwakil.androidide.utils.Environment
 import dev.mutwakil.androidide.viewmodel.CloneRepositoryViewModel
-import dev.mutwakil.androidide.viewmodel.GitBottomSheetViewModel
+import dev.mutwakil.androidide.git.GitTaskRunner
+import dev.mutwakil.androidide.git.GitViewModel
 import java.io.File
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidApplication
@@ -37,7 +38,7 @@ val coreModule =
         single { FileActionManager() }
 		 
 		viewModel {
-            GitBottomSheetViewModel(get())
+            GitViewModel(get(), get())
 		}
         viewModel { MainViewModel(get()) }
         viewModel { CloneRepositoryViewModel(get()) }
@@ -66,6 +67,7 @@ val coreModule =
         }
 
         single { GitCredentialsManager(get()) }
+        single { GitTaskRunner() }
 
 		single {
 			KeymapStore(

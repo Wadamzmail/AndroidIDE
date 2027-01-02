@@ -73,7 +73,9 @@ class GitHistory internal constructor(
 			// Only its reflog tells of the stashes before the last one
 			val stashes = File(repository.directory, "${Constants.LOGS}/${Constants.R_STASH}")
 			val stashesHash = if (stashes.exists()) stashes.readBytes().contentHashCode() else 0
-			"$refs\n$stashesHash\n${head?.target?.name} ${head?.objectId?.name}\n${config.lastModified()} ${config.length()}"
+			// The last branches are in it, also if another git went to one and back
+			val log = File(repository.directory, "${Constants.LOGS}/${Constants.HEAD}")
+			"$refs\n$stashesHash\n${log.lastModified()} ${log.length()}\n${head?.target?.name} ${head?.objectId?.name}\n${config.lastModified()} ${config.length()}"
 		}
 
 	/** Opens the log. The caller closes it. */
@@ -150,18 +152,32 @@ class GitHistory internal constructor(
 		}
 	}
 
-	/** The commits that [to] has and [from] does not, the newest first. */
+	/** The commits that [to] has and [from] does not, the newest first, without the first [skip] of them. */
 	suspend fun commitsBetween(
 		from: String?,
 		to: String,
 		limit: Int = 200,
+		skip: Int = 0,
 	): List<GitCommit> =
 		io {
 			RevWalk(repository).use { walk ->
 				walk.sort(RevSort.TOPO)
 				walk.markStart(walk.parseCommit(resolveCommit(to)))
 				if (from != null) walk.markUninteresting(walk.parseCommit(resolveCommit(from)))
-				walk.asSequence().take(limit).map { it.toGitCommit(false) }.toList()
+				walk.asSequence().drop(skip).take(limit).map { it.toGitCommit(false) }.toList()
+			}
+		}
+
+	/** How many commits [to] has and [from] does not. */
+	suspend fun countBetween(
+		from: String?,
+		to: String,
+	): Int =
+		io {
+			RevWalk(repository).use { walk ->
+				walk.markStart(walk.parseCommit(resolveCommit(to)))
+				if (from != null) walk.markUninteresting(walk.parseCommit(resolveCommit(from)))
+				walk.count { true.also { ensureActive() } }
 			}
 		}
 

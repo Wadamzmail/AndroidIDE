@@ -63,6 +63,7 @@
 	<string name="git_create">Create</string>
 	<string name="git_create_patch">Create Patch…</string>
 	<string name="git_create_patch_from_changes">Create Patch from Local Changes…</string>
+	<string name="git_server">Server</string>
 	<string name="git_credentials_cleared">The credentials were cleared</string>
 	<string name="git_date">Date</string>
 	<string name="git_define_remote">Define remote</string>
@@ -83,6 +84,8 @@
 	<string name="git_email">Email</string>
 	<string name="git_error_cannot_delete">Cannot delete %1$s</string>
 	<string name="git_error_cannot_edit_history">The history cannot be edited from %1$s. Its commits must be on the current branch, with no merge commit among them, and not the first commit.</string>
+	<string name="git_error_cannot_revert">%1$s cannot be reverted, as it is a merge or the first commit. Nothing was reverted.</string>
+	<string name="git_error_rebase_moved">The rebase is at another commit now. Look at its conflicts first.</string>
 	<string name="git_error_detached_head">No branch is checked out</string>
 	<string name="git_error_file_too_large">%1$s is too large to be shown</string>
 	<string name="git_error_files_not_saved">Some open files could not be saved, so nothing was done.</string>
@@ -106,6 +109,7 @@
 	<string name="git_error_not_encrypted">%1$s asks for a sign-in, but without encryption others could read your token on the way. Use an https address for this remote.</string>
 	<string name="git_error_other_branch">Check out %1$s first. A pull changes the branch that is checked out.</string>
 	<string name="git_error_other_host">The remote %1$s asks for a sign-in. It is on another server than the one that the token is for, or sends on to one, so your token was not sent to it.</string>
+	<string name="git_error_not_restored">%1$s\n\nNot all files could be put back as they were. What they had is in this folder:\n%2$s</string>
 	<string name="git_error_stash_left">%1$s\n\nYour local changes are still in the stash, as \"%2$s\".</string>
 	<string name="git_stash_unrestored">An operation was interrupted before your local changes were restored. They are in the stash, as \"%1$s\". Restore them now?</string>
 	<string name="git_error_more_is_staged">Finishing this operation commits all that is staged, and these files were added meanwhile:\n%1$s\nLook at the changes again before you commit.</string>
@@ -166,6 +170,10 @@
 	<string name="git_next_file">Next File</string>
 	<string name="git_no_commits_match">No commits match the filters</string>
 	<string name="git_no_commits_to_push">No commits to push</string>
+	<plurals name="git_push_others">
+		<item quantity="one">%1$d older commit is pushed too. Scroll down to see it</item>
+		<item quantity="other">%1$d older commits are pushed too. Scroll down to see them</item>
+	</plurals>
 	<string name="git_no_conflict_markers">One side deleted the file, or its text has no conflicts marked. Choose which version to keep.</string>
 	<string name="git_no_remotes">No remotes</string>
 	<string name="git_no_stashes">No stashes</string>
@@ -216,6 +224,9 @@
 	<string name="git_reset_action">Reset</string>
 	<string name="git_reset_branch_here">Reset Current Branch to Here…</string>
 	<string name="git_reset_done">The branch is at %1$s now</string>
+	<string name="git_reset_soft_name">Soft</string>
+	<string name="git_reset_mixed_name">Mixed</string>
+	<string name="git_reset_hard_name">Hard</string>
 	<string name="git_reset_hard">Files change to those of the commit. Local changes are lost.</string>
 	<string name="git_reset_mixed">Files do not change, and the differences are not staged.</string>
 	<string name="git_reset_soft">Files do not change, and the differences are staged for commit.</string>

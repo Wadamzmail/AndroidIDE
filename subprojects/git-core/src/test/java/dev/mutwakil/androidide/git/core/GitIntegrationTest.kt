@@ -145,9 +145,126 @@ class GitIntegrationTest {
 	fun `skipping leaves the commit out`() =
 		runTest {
 			conflictingRebase()
-			assertThat(integration.skip()).isEqualTo(GitResult.Done)
+			assertThat(integration.skip(git.repo.getStatus().stop!!)).isEqualTo(GitResult.Done)
 			assertThat(git.subjects()).containsExactly("main", "base").inOrder()
 			assertThat(git.file("b").readText()).isEqualTo("local")
+		}
+
+	@Test
+	fun `only the commit that was shown is left out`() =
+		runTest {
+			git.commit("base", "a" to "0\n", "b" to "0\n")
+			git.repo.branches.create("feature")
+			git.commit("one", "a" to "1\n")
+			git.commit("two", "b" to "1\n")
+			git.commit("three", "a" to "11\n")
+			git.repo.branches.checkout("main")
+			git.commit("main", "a" to "222\n", "b" to "222\n")
+			git.repo.branches.checkout("feature")
+			assertThat(integration.rebase("main")).isInstanceOf(GitResult.Conflicts::class.java)
+			val first = git.repo.getStatus().stop!!
+
+			assertThat(integration.skip(first)).isEqualTo(GitResult.Conflicts(listOf("b")))
+			val second = git.repo.getStatus().stop!!
+			assertThat(runCatching { integration.skip(first) }.exceptionOrNull()).isInstanceOf(GitException.RebaseMoved::class.java)
+			assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("b")
+
+			assertThat(integration.skip(second)).isEqualTo(GitResult.Conflicts(listOf("a")))
+			assertThat(integration.skip(git.repo.getStatus().stop!!)).isEqualTo(GitResult.Done)
+			assertThat(git.repo.getStatus().stop).isNull()
+		}
+
+	@Test
+	fun `nothing is reverted if one of the commits cannot be`() =
+		runTest {
+			val root = git.commit("first", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "b" to "1\n")
+			git.repo.branches.checkout("main")
+			git.merge("feature")
+			val last = git.commit("last", "c" to "1\n")
+			for (other in listOf(root.hash, "HEAD~1")) {
+				val failure = runCatching { integration.revert(listOf(last.hash, other)) }.exceptionOrNull()
+				assertThat(failure).isInstanceOf(GitException.CannotRevert::class.java)
+				assertThat(git.repo.history.commit("HEAD").hash).isEqualTo(last.hash)
+			}
+		}
+
+	@Test
+	fun `conflicts of a squashed merge that git began are told from those of a stash`() =
+		runTest {
+			git.commit("first", "a" to "1\n", "gone" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to "22\n", "gone" to null)
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a" to "333\n", "gone" to "333\n")
+			runCatching { git.run("merge", "--squash", "feature") }
+			val status = git.repo.getStatus()
+			assertThat(status.conflicted.map { it.path }).containsExactly("a", "gone")
+			assertThat(status.isOfSquash).isTrue()
+
+			val message = git.file(".git/SQUASH_MSG").readText()
+			val written = git.file(".git/SQUASH_MSG").lastModified()
+			git.run("reset", "--hard")
+
+			// The second is what the squashed merge had too
+			for (mine in listOf("4444\n", "22\n")) {
+				git.write("a", mine)
+				git.run("stash")
+				git.commit("more", "a" to "5$mine")
+				runCatching { git.run("stash", "pop") }
+				// As another git can leave it
+				git.write(".git/SQUASH_MSG", message)
+				git.file(".git/SQUASH_MSG").setLastModified(written - 2000)
+				assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("a")
+				assertThat(git.repo.getStatus().isOfSquash).isFalse()
+				git.run("reset", "--hard")
+			}
+
+			// Also if the time does not tell it, as when the log of HEAD is gone
+			git.write("a", "4444\n")
+			git.run("stash")
+			git.commit("last", "a" to "666666\n")
+			runCatching { git.run("stash", "pop") }
+			git.file(".git/logs/HEAD").delete()
+			git.write(".git/SQUASH_MSG", message)
+			assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("a")
+			assertThat(git.repo.getStatus().isOfSquash).isFalse()
+		}
+
+	@Test
+	fun `a file in place of a directory is a conflict of the squashed merge too`() =
+		runTest {
+			git.commit("first", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a" to "22\n", "dir" to "theirs\n")
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a" to "333\n", "dir/file" to "ours\n")
+			runCatching { git.run("merge", "--squash", "feature") }
+			val status = git.repo.getStatus()
+			assertThat(status.conflicted.map { it.path }).containsExactly("a", "dir~feature")
+			assertThat(status.isOfSquash).isTrue()
+		}
+
+	@Test
+	fun `a file with a tilde in its name is not taken for another one`() =
+		runTest {
+			git.commit("first", "a~save" to "1\n", "a" to "1\n")
+			git.repo.branches.create("feature")
+			git.commit("theirs", "a~save" to "22\n", "a" to "stash\n")
+			git.repo.branches.checkout("main")
+			git.commit("ours", "a~save" to "333\n")
+			runCatching { git.run("merge", "--squash", "feature") }
+			val message = git.file(".git/SQUASH_MSG").readText()
+			git.run("reset", "--hard")
+			git.write("a~save", "stash\n")
+			git.run("stash")
+			git.commit("more", "a~save" to "55555\n")
+			runCatching { git.run("stash", "pop") }
+			git.file(".git/logs/HEAD").delete()
+			git.write(".git/SQUASH_MSG", message)
+			assertThat(git.repo.getStatus().conflicted.map { it.path }).containsExactly("a~save")
+			assertThat(git.repo.getStatus().isOfSquash).isFalse()
 		}
 
 	@Test
@@ -868,7 +985,7 @@ class GitIntegrationTest {
 					),
 				)
 			assertThat(stopped).isEqualTo(GitResult.Conflicts(listOf("a")))
-			assertThat(integration.skip()).isEqualTo(GitResult.Done)
+			assertThat(integration.skip(git.repo.getStatus().stop!!)).isEqualTo(GitResult.Done)
 
 			assertThat(git.subjects()).containsExactly("new two", "base").inOrder()
 		}
@@ -1292,21 +1409,5 @@ class GitIntegrationTest {
 			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.NONE)
 			assertThat(integration.abort()).isEqualTo(GitResult.UpToDate)
 			assertThat(git.file("a").readText()).isEqualTo("new\n")
-		}
-
-	@Test
-	fun `the old checkout and merge wait for what changes files too`() =
-		runTest {
-			git.commit("first", "a" to "1\n")
-			git.repo.branches.create("feature", checkout = false)
-			JGitRepository(git.dir).use { other ->
-				git.repo.stashes.around {
-					for (action in listOf<suspend () -> Unit>({ other.checkout("feature", false, null) }, { other.merge("feature") })) {
-						assertThat(withContext(Dispatchers.Default) { withTimeoutOrNull(200) { action() } }).isNull()
-					}
-					GitResult.Done
-				}
-			}
-			assertThat(git.repo.branches.current()!!.name).isEqualTo("main")
 		}
 }

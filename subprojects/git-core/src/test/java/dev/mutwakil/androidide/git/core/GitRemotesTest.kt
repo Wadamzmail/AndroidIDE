@@ -249,7 +249,10 @@ class GitRemotesTest {
 			assertThat(remotes.push(PushRequest("origin", "main"))).isEqualTo(PushOutcome.RemoteHasMore)
 			assertThat(remotes.push(PushRequest("origin", "main", forceWithLease = true))).isEqualTo(PushOutcome.RemoteHasMore)
 
+			val shown = remotes.lastFetched("origin", "main")
 			remotes.fetch()
+			// The user has not seen what is new there
+			assertThat(remotes.push(PushRequest("origin", "main", forceWithLease = true, lease = shown))).isEqualTo(PushOutcome.RemoteHasMore)
 			val main = git.repo.branches.current()!!
 			assertThat(main.ahead to main.behind).isEqualTo(1 to 1)
 			assertThat(remotes.push(PushRequest("origin", "main", forceWithLease = true))).isEqualTo(PushOutcome.Pushed)
@@ -307,6 +310,9 @@ class GitRemotesTest {
 			pushedMain()
 			val one = git.commit("one", "a" to "2\n")
 			git.commit("two", "a" to "3\n")
+			// Not what a branch called like the commit has
+			git.repo.branches.create(one.hash, checkout = false)
+			git.repo.branches.create(one.hash.uppercase(), checkout = false)
 			remotes.push(PushRequest("origin", "main", upTo = one.hash))
 			assertThat(
 				git.repo.branches

@@ -5,6 +5,7 @@ import dev.mutwakil.androidide.git.core.DiffBuilder
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitCommit
+import dev.mutwakil.androidide.git.core.models.GitTag
 import dev.mutwakil.androidide.git.core.models.RebaseAction
 import dev.mutwakil.androidide.git.core.models.RebaseStep
 import org.junit.Test
@@ -18,6 +19,29 @@ class GitListsTest {
 		byDirectory: Boolean,
 		collapsed: Set<String> = emptySet(),
 	) = ChangeTree.rows(groups, byDirectory, collapsed).map { "  ".repeat(it.depth) + it.label }
+
+	@Test
+	fun `a tag that is called like another ref has its full name`() {
+		fun refsOf(vararg names: String) = GitUiState(tags = names.map { GitTag(it, "", null) }).otherRefs
+
+		assertThat(refsOf("v1", "HEADER-1", "release/heads/1")).containsExactly("v1", "HEADER-1", "release/heads/1")
+		assertThat(refsOf("HEAD", "ORIG_HEAD", "heads/main", "tags/v1", "refs/v1"))
+			.containsExactly("refs/tags/HEAD", "refs/tags/ORIG_HEAD", "refs/tags/heads/main", "refs/tags/tags/v1", "refs/tags/refs/v1")
+	}
+
+	@Test
+	fun `collapsing all rows includes those that are not shown`() {
+		val changes = listOf("a/b/one", "a/two", "c/three").map { FileChange(it, ChangeType.MODIFIED) }
+		val groups = listOf(ChangeGroup("changes", "Changes", changes))
+
+		val keys = ChangeTree.keysToCollapse(groups, byDirectory = true)
+		assertThat(ChangeTree.rows(groups, byDirectory = true, keys).map { it.key }).containsExactly("changes")
+		// As they were opened one by one, each is still closed below the one above
+		val opened = ChangeTree.rows(groups, byDirectory = true, keys - "changes").filter { it.kind == ChangeRow.Kind.DIRECTORY }
+		assertThat(opened.map { it.label to it.isCollapsed }).containsExactly("a" to true, "c" to true)
+		val below = ChangeTree.rows(groups, byDirectory = true, keys - "changes" - opened.first().key).single { it.label == "b" }
+		assertThat(below.isCollapsed).isTrue()
+	}
 
 	@Test
 	fun `files are sorted without directories`() {

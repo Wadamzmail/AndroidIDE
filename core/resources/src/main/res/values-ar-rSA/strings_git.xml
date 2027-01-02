@@ -59,6 +59,7 @@
 	<string name="git_create">إنشاء</string>
 	<string name="git_create_patch">إنشاء رقعة…</string>
 	<string name="git_create_patch_from_changes">إنشاء رقعة من التغييرات المحلية…</string>
+	<string name="git_server">الخادم</string>
 	<string name="git_credentials_cleared">تم مسح بيانات الدخول</string>
 	<string name="git_date">التاريخ</string>
 	<string name="git_define_remote">تحديد مستودع بعيد</string>
@@ -79,6 +80,8 @@
 	<string name="git_email">البريد الإلكتروني</string>
 	<string name="git_error_cannot_delete">تعذّر حذف %1$s</string>
 	<string name="git_error_cannot_edit_history">لا يمكن تعديل التاريخ ابتداءً من %1$s. يجب أن تكون الإيداعات في الفرع الحالي، بلا إيداع دمج بينها، وألا يكون الأول.</string>
+	<string name="git_error_cannot_revert">لا يمكن التراجع عن %1$s لأنه دمج أو أول commit. لم يتم التراجع عن شيء.</string>
+	<string name="git_error_rebase_moved">وصل الـ rebase إلى commit آخر. راجع تعارضاته أولاً.</string>
 	<string name="git_error_detached_head">لا يوجد فرع محدد حاليًا</string>
 	<string name="git_error_file_too_large">حجم %1$s أكبر من أن يُعرض</string>
 	<string name="git_error_files_not_saved">تعذّر حفظ بعض الملفات المفتوحة، لذلك لم يُنفذ شيء.</string>
@@ -102,6 +105,7 @@
 	<string name="git_error_not_encrypted">العنوان %1$s يطلب تسجيل الدخول، لكنه بدون تشفير وقد يقرأ غيرك الـ token في الطريق. استخدم عنوان https لهذا المستودع البعيد.</string>
 	<string name="git_error_other_branch">انتقل إلى الفرع %1$s أولًا، لأن السحب يغيّر الفرع الحالي.</string>
 	<string name="git_error_other_host">المستودع البعيد %1$s يطلب تسجيل الدخول. هو على خادم غير الذي يخصه الـ token، أو يحوّل إلى خادم آخر، لذلك لم يُرسل إليه الـ token.</string>
+	<string name="git_error_not_restored">%1$s\n\nتعذّرت إعادة بعض الملفات كما كانت. محتواها السابق محفوظ في هذا المجلد:\n%2$s</string>
 	<string name="git_error_stash_left">%1$s\n\nتغييراتك المحلية ما زالت في Stash باسم \"%2$s\".</string>
 	<string name="git_stash_unrestored">توقفت عملية قبل استعادة تغييراتك المحلية. هي محفوظة في Stash باسم \"%1$s\". هل تريد استعادتها الآن؟</string>
 	<string name="git_error_more_is_staged">إنهاء هذه العملية يودع كل ما في الـ index، وأُضيفت هذه الملفات في هذه الأثناء:\n%1$s\nراجع التغييرات مرة أخرى قبل الـ commit.</string>
@@ -162,6 +166,14 @@
 	<string name="git_next_file">الملف التالي</string>
 	<string name="git_no_commits_match">لا توجد إيداعات تطابق المرشحات</string>
 	<string name="git_no_commits_to_push">لا توجد إيداعات للدفع</string>
+	<plurals name="git_push_others">
+		<item quantity="zero">لن يُدفع أي إيداع أقدم (%1$d)</item>
+		<item quantity="one">سيُدفع أيضًا إيداع أقدم (%1$d). مرّر لأسفل لعرضه</item>
+		<item quantity="two">سيُدفع أيضًا إيداعان أقدم (%1$d). مرّر لأسفل لعرضهما</item>
+		<item quantity="few">ستُدفع أيضًا %1$d إيداعات أقدم. مرّر لأسفل لعرضها</item>
+		<item quantity="many">سيُدفع أيضًا %1$d إيداعًا أقدم. مرّر لأسفل لعرضها</item>
+		<item quantity="other">سيُدفع أيضًا %1$d إيداع أقدم. مرّر لأسفل لعرضها</item>
+	</plurals>
 	<string name="git_no_conflict_markers">حذف أحد الطرفين الملف، أو لا توجد علامات تعارض في نصه. اختر النسخة التي تريد إبقاءها.</string>
 	<string name="git_no_remotes">لا توجد مستودعات بعيدة</string>
 	<string name="git_no_stashes">لا توجد تغييرات في Stash</string>
@@ -212,6 +224,9 @@
 	<string name="git_reset_action">إعادة الضبط</string>
 	<string name="git_reset_branch_here">إرجاع الفرع الحالي إلى هنا…</string>
 	<string name="git_reset_done">الفرع الآن عند %1$s</string>
+	<string name="git_reset_soft_name">خفيفة (Soft)</string>
+	<string name="git_reset_mixed_name">مختلطة (Mixed)</string>
+	<string name="git_reset_hard_name">كاملة (Hard)</string>
 	<string name="git_reset_hard">ترجع الملفات كما في الإيداع، وتضيع التغييرات المحلية.</string>
 	<string name="git_reset_mixed">لا تتغير الملفات، والفروق غير مجهزة للإيداع.</string>
 	<string name="git_reset_soft">لا تتغير الملفات، والفروق مجهزة للإيداع.</string>

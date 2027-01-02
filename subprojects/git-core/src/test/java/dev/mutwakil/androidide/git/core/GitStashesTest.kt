@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.CheckoutMode
 import dev.mutwakil.androidide.git.core.models.CommitRequest
-import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitResult
 import dev.mutwakil.androidide.git.core.models.GitVersion
 import kotlinx.coroutines.test.runTest
@@ -437,23 +436,6 @@ class GitStashesTest {
 			assertThat(git.repo.stashes.unrestored()?.hash).isEqualTo(lost)
 			git.repo.stashes.forgetUnrestored(lost)
 			assertThat(git.repo.stashes.unrestored()).isNull()
-		}
-
-	@Test
-	fun `a merge whose conflicts are resolved is not offered to be aborted by the old tab`() =
-		runTest {
-			git.commit("first", "a" to "1\n")
-			git.repo.branches.create("feature")
-			git.commit("theirs", "a" to "2\n")
-			git.repo.branches.checkout("main")
-			git.commit("ours", "a" to "3\n")
-			git.merge("feature")
-			assertThat(git.repo.getStatus().isMerging).isTrue()
-
-			git.repo.workTree.resolve("a", "4\n")
-
-			assertThat(git.repo.getStatus().isMerging).isFalse()
-			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
 		}
 
 	@Test

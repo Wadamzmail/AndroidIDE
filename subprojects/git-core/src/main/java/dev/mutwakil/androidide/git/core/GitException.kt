@@ -55,13 +55,27 @@ sealed class GitException(
 		cause: Throwable,
 	) : GitException("The local changes are still in the stash $hash", cause)
 
+	/** An operation failed, and not all that it had changed could be put back. What was there before is in [backup]. */
+	class NotRestored(
+		val backup: File,
+		cause: Throwable,
+	) : GitException("Not everything could be restored. It is in $backup", cause)
+
 	/** The history cannot be edited from a commit without a parent, or over a merge commit. */
 	class CannotEditHistory(
 		val hash: String,
 	) : GitException("Cannot edit the history from $hash")
 
+	/** A merge has no single parent whose state could come back, and the first commit has none. */
+	class CannotRevert(
+		val hash: String,
+	) : GitException("Cannot revert $hash")
+
 	/** The branch got or lost commits after the steps of a rebase were read, and it would lose them now. */
 	class HistoryMoved : GitException("The branch has changed")
+
+	/** A rebase has stopped at another commit than the one that was to be left out, or has ended. */
+	class RebaseMoved : GitException("The rebase is at another commit")
 
 	/** The file has other contents than those that its new text was made from. */
 	class FileChanged(
@@ -83,6 +97,8 @@ sealed class GitException(
 	/** The remote wants a user name and a token, or refused those that it got. */
 	class AuthenticationRequired(
 		val rejected: Boolean,
+		/** Who asks, as `https://example.com`. */
+		val server: String,
 	) : GitException("Authentication required")
 
 	/** A remote on another host than the one that the user name and the token are for wants to have some. */
