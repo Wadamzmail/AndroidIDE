@@ -9,11 +9,11 @@ internal interface FileTreeReader {
 
 /** Nodes that show directories and files as they are on the disk. */
 internal object DiskNodes {
+	/** Files of one name can be at the same place, as in two source sets, so the path tells them apart. */
 	fun file(
-		parent: String,
 		file: File,
 		note: String? = null,
-	) = FileTreeNode(idOf(parent, file.name, note), file.name, FileIcons.of(file.name), file, note)
+	) = FileTreeNode(file.path, file.name, FileIcons.of(file.name), file, note)
 
 	fun directory(
 		parent: String,
@@ -30,7 +30,7 @@ internal object DiskNodes {
 		directory: File,
 	): List<FileTreeNode> {
 		val listing = Listing(directory)
-		return listing.directories.map { directory(parent, it) } + listing.files.map { file(parent, it) }
+		return listing.directories.map { directory(parent, it) } + listing.files.map { file(it) }
 	}
 
 	/**
@@ -44,7 +44,7 @@ internal object DiskNodes {
 	): List<FileTreeNode> {
 		val listing = Listing(directories)
 		val packages = listing.directories.groupBy { it.name }.values.map { packageNode(parent, it, note) }
-		return packages + listing.files.map { file(parent, it, note) }
+		return packages + listing.files.map { file(it, note) }
 	}
 
 	private fun packageNode(
@@ -54,22 +54,28 @@ internal object DiskNodes {
 	): FileTreeNode {
 		var name = directories.first().name
 		var deepest = directories
+		val above = mutableListOf<String>()
 		// A link can lead back to a directory above it
 		for (i in 1..MAX_COMPACTED) {
 			val listing = Listing(deepest)
 			if (listing.files.isNotEmpty()) break
-			deepest = listing.directories.groupBy { it.name }.values.singleOrNull() ?: break
+			val next = listing.directories.groupBy { it.name }.values.singleOrNull() ?: break
+			deepest.mapTo(above) { it.path }
+			deepest = next
 			name += "." + deepest.first().name
 		}
 		val id = idOf(parent, name, note)
-		return FileTreeNode(id, name, R.drawable.file_tree_package, deepest.first(), note, covers = directories).with { packages(id, deepest) }
+		val places = Places(deepest.map { it.path }, above)
+		return FileTreeNode(id, name, R.drawable.file_tree_package, deepest.first(), note, covers = deepest, isWhole = deepest.size == 1, places = places)
+			.with { packages(id, deepest) }
 	}
 
-	fun idOf(
+	/** No name can have what is before the note. */
+	private fun idOf(
 		parent: String,
 		name: String,
 		note: String?,
-	) = if (note == null) "$parent/$name" else "$parent/$name ($note)"
+	) = if (note == null) "$parent/$name" else "$parent/$name\u0000$note"
 
 	private const val MAX_COMPACTED = 32
 }

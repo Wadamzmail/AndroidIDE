@@ -76,6 +76,7 @@ class FileTreeList
 				val widest = rows.maxOfOrNull(widths::of) ?: 0
 				val positions = HashMap<String, Int>(rows.size * 2)
 				rows.forEachIndexed { i, row -> positions[row.node.id] = i }
+				if (request != requests.get()) return@execute
 				prepared = rows
 				// Each of these has to be shown, as the next changes go on from it
 				main.post {

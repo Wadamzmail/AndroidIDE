@@ -15,7 +15,11 @@ data class FileTreeNode(
 	val note: String? = null,
 	val isBold: Boolean = false,
 	/** The files and directories that this node or the nodes below it show. */
-	internal val covers: List<File> = listOfNotNull(file),
+	val covers: List<File> = listOfNotNull(file),
+	/** Whether [file] is all that the node stands for, and not only one of several directories that are shown as one. */
+	val isWhole: Boolean = true,
+	/** What is open while the node is: its directories, and before them those that are shown together with it. */
+	val places: Places = Places(listOf(id)),
 	val isExpandable: Boolean = false,
 ) {
 	/** Reads the nodes below this one. It is not part of what makes nodes equal. */
@@ -24,6 +28,15 @@ data class FileTreeNode(
 
 	internal fun with(children: () -> List<FileTreeNode>): FileTreeNode = copy(isExpandable = true).also { it.children = children }
 }
+
+/**
+ * Packages are shown together or apart by what is in them, so a file that is added can make other nodes of them. What is
+ * open is remembered by directory for these.
+ */
+data class Places(
+	val own: List<String>,
+	val above: List<String> = emptyList(),
+)
 
 /** A line of a [FileTree]. */
 data class FileTreeRow(

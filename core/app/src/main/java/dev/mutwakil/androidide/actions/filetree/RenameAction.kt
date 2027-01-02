@@ -44,6 +44,11 @@ class RenameAction(
 	) {
 	override val id: String = "ide.editor.fileTree.rename"
 
+	override fun prepare(data: ActionData) {
+		super.prepare(data)
+		hideForPart(data)
+	}
+
 	override suspend fun execAction(data: ActionData) {
 		val context = data.requireActivity()
 		val file = data.requireFile()

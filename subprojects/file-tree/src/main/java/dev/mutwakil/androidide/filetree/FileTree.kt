@@ -5,7 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,6 +26,7 @@ class FileTree(
 	private val mutex = Mutex()
 	private val isRefreshWaiting = AtomicBoolean()
 
+	/** The [places][FileTreeNode.places] that are open. */
 	private val expanded = HashSet<String>()
 	private val wereShown = HashSet<FileTreeView>()
 
@@ -76,26 +76,41 @@ class FileTree(
 	suspend fun toggle(node: FileTreeNode) =
 		loading(node.id) {
 			change {
-				if (expanded.remove(node.id)) return@change
+				if (isOpen(node)) {
+					close(node)
+					return@change
+				}
 				var next: FileTreeNode? = node
 				while (next != null && next.isExpandable) {
-					expanded += next.id
-					// The directory can have changed while it was closed
-					read -= next.id
+					open(next)
+					// It can have changed while it was closed, and so can what is open below it
+					forget(next)
 					next = childrenOf(next).singleOrNull()
 				}
 			}
 		}
 
+	/** How many calls are opening each of the nodes in [loading]. */
+	private val loadingCalls = HashMap<String, Int>()
+
+	private fun count(
+		id: String,
+		change: Int,
+	) = synchronized(loadingCalls) {
+		val calls = (loadingCalls[id] ?: 0) + change
+		if (calls == 0) loadingCalls -= id else loadingCalls[id] = calls
+		_loading.value = loadingCalls.keys.toSet()
+	}
+
 	private suspend fun loading(
 		id: String,
 		action: suspend () -> Unit,
 	) {
-		_loading.update { it + id }
+		count(id, 1)
 		try {
 			action()
 		} finally {
-			_loading.update { it - id }
+			count(id, -1)
 		}
 	}
 
@@ -111,7 +126,7 @@ class FileTree(
 		change {
 			forget()
 			val path = pathTo(file, readRoots()) ?: return@change
-			path.dropLast(1).forEach { expanded += it.id }
+			path.dropLast(1).forEach(::open)
 			id = path.last().id
 		}
 		return id
@@ -138,6 +153,22 @@ class FileTree(
 			}
 		}
 
+	private fun isOpen(node: FileTreeNode) = node.places.own.any { it in expanded }
+
+	private fun open(node: FileTreeNode) {
+		expanded += node.places.own
+		expanded += node.places.above
+	}
+
+	private fun close(node: FileTreeNode) {
+		expanded -= node.places.own.toSet()
+		expanded -= node.places.above.toSet()
+	}
+
+	private fun forget(node: FileTreeNode) {
+		read.remove(node.id)?.forEach(::forget)
+	}
+
 	private fun forget() {
 		roots = null
 		read.clear()
@@ -146,7 +177,7 @@ class FileTree(
 	private fun readRoots(): List<FileTreeNode> =
 		roots ?: readers.getValue(_view.value).roots().also {
 			roots = it
-			if (wereShown.add(_view.value)) it.firstOrNull()?.let { first -> expanded += first.id }
+			if (wereShown.add(_view.value)) it.firstOrNull()?.let(::open)
 		}
 
 	private fun childrenOf(node: FileTreeNode) = read.getOrPut(node.id) { node.children() }
@@ -158,7 +189,7 @@ class FileTree(
 				depth: Int,
 			) {
 				for (node in nodes) {
-					val isExpanded = node.isExpandable && node.id in expanded
+					val isExpanded = node.isExpandable && isOpen(node)
 					add(FileTreeRow(node, depth, isExpanded))
 					if (isExpanded) add(childrenOf(node), depth + 1)
 				}

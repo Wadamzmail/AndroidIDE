@@ -34,7 +34,8 @@ internal class AndroidViewReader(
 		name: String,
 		module: File,
 	): FileTreeNode {
-		val id = "android/$name"
+		// The name of the project can be that of a module
+		val id = if (module == project) "android" else "android/${module.relativeTo(project).invariantSeparatorsPath}"
 		return FileTreeNode(id, name, ProjectLayout.iconOfModule(module), module, isBold = true, covers = listOf(File(module, "src")))
 			.with { partsOf(id, module) }
 	}
@@ -56,7 +57,7 @@ internal class AndroidViewReader(
 		val files = sourceSets.map { it to File(it, "AndroidManifest.xml") }.filter { it.second.isFile }
 		if (files.isEmpty()) return null
 		return group(parent, "manifests", R.drawable.file_tree_folder, null, files.map { it.second }) { id ->
-			files.map { (sourceSet, file) -> DiskNodes.file(id, file, ProjectLayout.noteOf(sourceSet)) }
+			files.map { (sourceSet, file) -> DiskNodes.file(file, ProjectLayout.noteOf(sourceSet)) }
 		}
 	}
 
@@ -83,7 +84,7 @@ internal class AndroidViewReader(
 			directories.flatMap { (sourceSet, directory) ->
 				val note = ProjectLayout.noteOf(sourceSet)
 				val listing = Listing(directory)
-				listing.directories.map { DiskNodes.directory(id, it, note) } + listing.files.map { DiskNodes.file(id, it, note) }
+				listing.directories.map { DiskNodes.directory(id, it, note) } + listing.files.map { DiskNodes.file(it, note) }
 			}
 		}
 	}
@@ -98,7 +99,7 @@ internal class AndroidViewReader(
 		return group(parent, "res", R.drawable.file_tree_resources_root, roots.first(), roots) { id ->
 			val listing = Listing(roots)
 			val types = listing.directories.groupBy { it.name.substringBefore('-') }.toSortedMap(NameOrder)
-			types.map { (type, directories) -> resourceType(id, type, directories) } + listing.files.map { DiskNodes.file(id, it, noteOfResource(it)) }
+			types.map { (type, directories) -> resourceType(id, type, directories) } + listing.files.map { DiskNodes.file(it, noteOfResource(it)) }
 		}
 	}
 
@@ -111,9 +112,9 @@ internal class AndroidViewReader(
 		return group(parent, type, R.drawable.file_tree_folder, directory, directories) { id ->
 			val byName = Listing(directories).files.groupBy { it.name.substringBefore('.') }
 			byName.map { (name, files) ->
-				if (files.size == 1) return@map DiskNodes.file(id, files.single(), noteOfResource(files.single()))
+				if (files.size == 1) return@map DiskNodes.file(files.single(), noteOfResource(files.single()))
 				group(id, name, FileIcons.of(files.first().name), null, files, files.size.toString()) { group ->
-					files.map { DiskNodes.file(group, it, noteOfResource(it)) }
+					files.map { DiskNodes.file(it, noteOfResource(it)) }
 				}
 			}
 		}
@@ -154,8 +155,8 @@ internal class AndroidViewReader(
 				add(project, "settings.gradle.kts", labels.projectSettings)
 				add(project, "settings.gradle", labels.projectSettings)
 			}
-		return group("android", labels.gradleScripts, R.drawable.file_tree_file_gradle, null, scripts.map { it.first }) { id ->
-			scripts.map { (file, note) -> DiskNodes.file(id, file, note) }
+		return group("android scripts", labels.gradleScripts, R.drawable.file_tree_file_gradle, null, scripts.map { it.first }) { id ->
+			scripts.map { (file, note) -> DiskNodes.file(file, note) }
 		}
 	}
 
@@ -170,7 +171,7 @@ internal class AndroidViewReader(
 	): FileTreeNode {
 		// What a note counts can change while the group stays the same
 		val id = "$parent/$name/"
-		return FileTreeNode(id, name, icon, file, note, covers = covers).with { children(id) }
+		return FileTreeNode(id, name, icon, file, note, covers = covers, isWhole = covers.singleOrNull() == file).with { children(id) }
 	}
 
 	private companion object {

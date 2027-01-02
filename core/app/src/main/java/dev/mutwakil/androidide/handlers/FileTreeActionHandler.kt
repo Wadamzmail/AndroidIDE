@@ -31,6 +31,7 @@ import dev.mutwakil.androidide.app.IDEApplication
 import dev.mutwakil.androidide.eventbus.events.filetree.FileClickEvent
 import dev.mutwakil.androidide.eventbus.events.filetree.FileLongClickEvent
 import dev.mutwakil.androidide.events.FileContextMenuItemClickEvent
+import dev.mutwakil.androidide.filetree.FileTreeNode
 import dev.mutwakil.androidide.fragments.sheets.OptionsListFragment
 import dev.mutwakil.androidide.models.SheetOption
 import dev.mutwakil.androidide.plugins.extensions.FileTabMenuItem
@@ -99,13 +100,14 @@ class FileTreeActionHandler : BaseEventHandler() {
 		}
 
 		val context = event[Context::class.java]!! as EditorHandlerActivity
-		createFileOptionsFragment(context, event.file)
+		createFileOptionsFragment(context, event.file, event[FileTreeNode::class.java])
 			.show(context.supportFragmentManager, TAG_FILE_OPTIONS_FRAGMENT)
 	}
 
 	private fun createFileOptionsFragment(
 		context: EditorHandlerActivity,
 		file: File,
+		node: FileTreeNode?,
 	): OptionsListFragment {
 		val fragment = OptionsListFragment()
 		val registry = ActionsRegistry.getInstance()
@@ -114,6 +116,7 @@ class FileTreeActionHandler : BaseEventHandler() {
 		data.apply {
 			put(Context::class.java, context)
 			put(File::class.java, file)
+			if (node != null) put(FileTreeNode::class.java, node)
 		}
 
 		for (action in actions.values) {

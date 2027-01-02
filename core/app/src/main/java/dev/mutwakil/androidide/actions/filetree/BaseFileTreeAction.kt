@@ -29,6 +29,7 @@ import dev.mutwakil.androidide.actions.markInvisible
 import dev.mutwakil.androidide.eventbus.events.Event
 import dev.mutwakil.androidide.events.ListProjectFilesRequestEvent
 import dev.mutwakil.androidide.events.RevealInFileTreeEvent
+import dev.mutwakil.androidide.filetree.FileTreeNode
 import org.greenrobot.eventbus.EventBus
 import java.io.File
 
@@ -60,6 +61,11 @@ abstract class BaseFileTreeAction(
 
     visible = true
     enabled = true
+  }
+
+  /** Hides the action for a row that stands for more than its file, as for all source sets, and would only take a part of it. */
+  protected fun hideForPart(data: ActionData) {
+    if (data[FileTreeNode::class.java]?.isWhole == false) markInvisible()
   }
 
   protected open fun ActionData.hasFileTreeData(): Boolean {

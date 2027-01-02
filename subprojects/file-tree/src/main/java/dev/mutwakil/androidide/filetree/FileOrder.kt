@@ -85,10 +85,11 @@ internal class DirectoryContents private constructor(
 			val modified = directory.lastModified()
 			synchronized(kept) { kept[directory] }?.let { if (it.modified == modified) return it }
 			val now = System.currentTimeMillis()
-			val names = directory.list().orEmpty().filterNot { it in HIDDEN }.sortedWith(NameOrder)
+			val listed = directory.list()
+			val names = listed.orEmpty().filterNot { it in HIDDEN }.sortedWith(NameOrder)
 			val (directories, files) = names.map { File(directory, it) }.partition { it.isDirectory }
 			val contents = DirectoryContents(modified, directories, files)
-			synchronized(kept) { if (modified != 0L && now - modified > PRECISION) kept[directory] = contents else kept.remove(directory) }
+			synchronized(kept) { if (listed != null && modified != 0L && now - modified > PRECISION) kept[directory] = contents else kept.remove(directory) }
 			return contents
 		}
 	}

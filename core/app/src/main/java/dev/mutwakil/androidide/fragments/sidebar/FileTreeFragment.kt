@@ -226,6 +226,7 @@ class FileTreeFragment : BottomSheetDialogFragment() {
 
 	private fun setupTree() {
 		val pane = binding!!.tree
+		val owner = viewLifecycleOwner
 		pane.list.onClick = ::openNode
 		pane.list.onLongClick = ::showActionsFor
 		pane.onViewChosen = viewModel::show
@@ -248,7 +249,8 @@ class FileTreeFragment : BottomSheetDialogFragment() {
 				// The list can only go to a row that it has
 				combine(viewModel.rows, viewModel.revealed) { rows, revealed -> rows to revealed }.collect { (rows, revealed) ->
 					pane.showRows(rows) {
-						if (revealed != null && viewModel.takeRevealed(revealed)) {
+						// A list that is gone by now must not take it from the next one
+						if (revealed != null && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && viewModel.takeRevealed(revealed)) {
 							pane.list.select(revealed)
 							pane.list.scrollTo(revealed)
 						}
@@ -269,6 +271,7 @@ class FileTreeFragment : BottomSheetDialogFragment() {
 		binding?.tree?.list?.select(node.id)
 		val event = FileLongClickEvent(file)
 		event.put(Context::class.java, requireContext())
+		event.put(FileTreeNode::class.java, node)
 		EventBus.getDefault().post(event)
 	}
 

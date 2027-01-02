@@ -42,6 +42,11 @@ class DeleteAction(context: Context, override val order: Int) :
 
   override val id: String = "ide.editor.fileTree.delete"
 
+  override fun prepare(data: ActionData) {
+    super.prepare(data)
+    hideForPart(data)
+  }
+
   override suspend fun execAction(data: ActionData) {
     val context = data.requireActivity()
     val file = data.requireFile()

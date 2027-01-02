@@ -2,6 +2,10 @@ package dev.mutwakil.androidide.filetree
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -303,5 +307,104 @@ class FileTreeTest {
 			val rows = tree.rows.value
 			tree.refresh()
 			assertThat(tree.rows.value).isSameInstanceAs(rows)
+		}
+
+	@Test
+	fun `no two rows are for the same node`() =
+		runTest {
+			write("src/main/assets/a")
+			write("app/app/build.gradle")
+			write("app/app/src/main/assets/b")
+			write("app/src/main/kotlin/com/example/app/ui/Theme.kt")
+			write("app/src/main/assets/images (debug)/1")
+			write("app/src/debug/assets/images/2")
+			write("app/src/main/res/drawable-night/icon.xml")
+			write("app/src/night/res/drawable/icon.xml")
+			project = project.let { old -> File(old.parentFile, "app").also { old.renameTo(it) } }
+			for (view in FileTreeView.entries) {
+				val tree = tree(view)
+				tree.refresh()
+				while (true) tree.toggle((tree.rows.value!!.firstOrNull { it.node.isExpandable && !it.isExpanded } ?: break).node)
+				assertThat(tree.rows.value!!.map { it.node.id }).containsNoDuplicates()
+				assertThat(tree.rows.value!!.map { it.node.name }).containsAtLeast("1", "2", "a", "b")
+			}
+		}
+
+	@Test
+	fun `a package stays open when another one comes beside it`() =
+		runTest {
+			val tree = tree(FileTreeView.ANDROID)
+			tree.reveal(File(project, "core/data/src/main/java/com/example/data/Repo.java"))
+			write("core/data/src/main/java/com/example/other/Other.java")
+			tree.refresh()
+			assertThat(tree.lines).containsAtLeast("    com.example", "      data", "        Repo.java", "      other").inOrder()
+
+			File(project, "core/data/src/main/java/com/example/other").deleteRecursively()
+			tree.refresh()
+			assertThat(tree.lines).containsAtLeast("    com.example.data", "      Repo.java").inOrder()
+			tree.toggle(tree.node("com.example.data"))
+			assertThat(tree.lines).doesNotContain("      Repo.java")
+		}
+
+	@Test
+	fun `what is open in a closed directory is read again with it`() =
+		runTest {
+			val tree = tree(FileTreeView.PROJECT)
+			tree.refresh()
+			tree.reveal(File(project, "app/src/main/AndroidManifest.xml"))
+			val app = tree.node("app")
+			tree.toggle(app)
+			write("app/src/main/new.txt")
+			tree.toggle(app)
+			assertThat(tree.lines).contains("        new.txt")
+		}
+
+	@Test
+	fun `the tree is loading until the last call that reads it is over`() =
+		runTest {
+			val waiting = ArrayDeque<Runnable>()
+			val steps =
+				object : CoroutineDispatcher() {
+					override fun dispatch(
+						context: CoroutineContext,
+						block: Runnable,
+					) {
+						waiting += block
+					}
+				}
+			val tree = FileTree(project, FileTreeView.PROJECT, dispatcher = steps)
+			val calls = listOf(FileTreeView.ANDROID, FileTreeView.PROJECT).map { launch(Dispatchers.Unconfined) { tree.show(it) } }
+			while (calls.none { it.isCompleted }) waiting.removeFirst().run()
+			val whenOneWasOver = tree.loading.value
+			assertThat(calls.all { it.isCompleted }).isFalse()
+			while (waiting.isNotEmpty()) waiting.removeFirst().run()
+			assertThat(whenOneWasOver).containsExactly(FileTree.WHOLE)
+			assertThat(tree.loading.value).isEmpty()
+		}
+
+	@Test
+	fun `a directory that could not be read is not taken for an empty one`() {
+		val directory = File(project, "later")
+		assertThat(DirectoryContents.of(directory).files).isEmpty()
+		val unreadable =
+			object : File(File(project, "app").path) {
+				override fun list(): Array<String>? = null
+			}
+		unreadable.setLastModified(1_000_000_000_000)
+		assertThat(DirectoryContents.of(unreadable).files).isEmpty()
+		assertThat(DirectoryContents.of(File(project, "app")).files).isNotEmpty()
+	}
+
+	@Test
+	fun `a node tells whether its file is all of it`() =
+		runTest {
+			val tree = tree(FileTreeView.ANDROID)
+			tree.refresh()
+			assertThat(tree.node("app").isWhole).isTrue()
+			assertThat(tree.node("kotlin+java").isWhole).isFalse()
+			tree.reveal(File(project, "app/src/main/res/values/strings.xml"))
+			assertThat(tree.node("values").isWhole).isFalse()
+			tree.reveal(File(project, "core/data/src/main/java/com/example/data/Repo.java"))
+			assertThat(tree.node("com.example.data").isWhole).isTrue()
 		}
 }
