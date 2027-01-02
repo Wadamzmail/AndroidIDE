@@ -82,7 +82,6 @@
 	<string name="git_edit_commit_message_dots">Edit Commit Message…</string>
 	<string name="git_edit_remote">Edit Remote</string>
 	<string name="git_email">Email</string>
-	<string name="git_error_branch_switched">Another branch or commit was checked out before the commit could be made. Nothing was committed. Look at the changes and commit again.</string>
 	<string name="git_error_cannot_delete">Cannot delete %1$s</string>
 	<string name="git_error_cannot_edit_history">The history cannot be edited from %1$s. Its commits must be on the current branch, with no merge commit among them, and not the first commit.</string>
 	<string name="git_error_detached_head">No branch is checked out</string>

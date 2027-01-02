@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import org.slf4j.LoggerFactory
@@ -41,14 +42,11 @@ class JGitRepository(
 
 	private val repository: Repository =
 		FileRepositoryBuilder()
-			.findGitDir(directory)
+			.setWorkTree(rootDir)
+			.findGitDir(rootDir)
 			.build()
 
 	private val git: Git = Git(repository)
-
-	/** The root of the repository, which can be above the directory that it was opened for. */
-	override val rootDir: File
-		get() = repository.workTree
 
 	override val history = GitHistory(repository)
 	override val stashes = GitStashes(repository, history)

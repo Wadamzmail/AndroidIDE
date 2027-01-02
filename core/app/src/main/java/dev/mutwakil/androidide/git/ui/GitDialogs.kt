@@ -131,14 +131,14 @@ fun GitDialogContent(
 		is GitDialog.Reword -> {
 			MessageDialog(stringResource(R.string.git_edit_commit_message), dialog.commit.message, close) {
 				close()
-				viewModel.reword(dialog.commit, it)
+				viewModel.reword(dialog, it)
 			}
 		}
 
 		is GitDialog.Squash -> {
 			MessageDialog(stringResource(R.string.git_squash), dialog.commits.joinToString("\n\n") { it.message }, close) {
 				close()
-				viewModel.squash(dialog.commits, it)
+				viewModel.squash(dialog, it)
 			}
 		}
 
