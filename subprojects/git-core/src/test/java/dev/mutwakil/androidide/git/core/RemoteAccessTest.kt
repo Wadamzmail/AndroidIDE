@@ -1,6 +1,7 @@
 package dev.mutwakil.androidide.git.core
 
 import com.google.common.truth.Truth.assertThat
+import dev.mutwakil.androidide.git.core.models.PullRequest
 import dev.mutwakil.androidide.git.core.models.PushRequest
 import kotlinx.coroutines.test.runTest
 import org.eclipse.jgit.api.Git
@@ -146,6 +147,35 @@ class RemoteAccessTest {
 			}
 			assertThat(server.received).isNotEmpty()
 			assertThat(server.received.filterNotNull()).isEmpty()
+		}
+
+	@Test
+	fun `a token in place of the user is in no cause either`() =
+		runTest {
+			git.commit("first", "a" to "1")
+			git.write("a", "local")
+			val server =
+				Server { _, _ ->
+					// The stashed changes of a pull cannot come back over this
+					git.write("a", "written at ${System.nanoTime()}")
+					"404 Not Found"
+				}
+			git.file(".git/config").appendText("[remote \"origin\"]\n\turl = ${server.url.replace("//", "//secret@")}/a.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n")
+
+			fun messagesOf(e: Throwable): List<String> = listOf(e.message.orEmpty()) + listOfNotNull(e.cause).flatMap(::messagesOf) + e.suppressed.flatMap(::messagesOf)
+			val remotes = git.repo.remotes
+			val accesses =
+				listOf<suspend () -> Any?>(
+					{ remotes.fetch("origin") },
+					{ remotes.push(PushRequest("origin", "main")) },
+					{ remotes.pull(PullRequest("origin", "main", rebase = true)) },
+				)
+			val failures = accesses.map { access -> runCatching { access() }.exceptionOrNull()!! }
+			for (failure in failures) {
+				assertThat(messagesOf(failure).filter { "/a.git" in it }).isNotEmpty()
+				assertThat(messagesOf(failure).filter { "secret" in it }).isEmpty()
+			}
+			assertThat(failures.last()).isInstanceOf(GitException.StashLeft::class.java)
 		}
 
 	@Test

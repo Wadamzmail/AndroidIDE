@@ -1,10 +1,12 @@
 package dev.mutwakil.androidide.git.core
 
 import dev.mutwakil.androidide.git.core.models.GitResult
+import org.eclipse.jgit.internal.storage.file.LockFile
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.Repository
+import org.eclipse.jgit.util.RawParseUtils
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
@@ -32,9 +34,9 @@ internal class SquashedMerge(
 		clear()
 		if (merged != null) {
 			repository.resolve(Constants.HEAD)?.let { head ->
-				// Git goes on with a log that is there, also if it is told not to make any
-				if (log.length() == 0L) writeFirstMove(head)
-				write(head, merged)
+				// An empty log could not be told from one that was emptied after a reset. Git goes on with a log that
+				// is there, also if it is told not to make any
+				if (!beginLog { merged }) write(head, merged, lastMove())
 			}
 		}
 		var result: GitResult? = null
@@ -46,27 +48,42 @@ internal class SquashedMerge(
 		}
 	}
 
-	/** An empty log could not be told from one that was emptied after a reset. */
-	fun writeFirstMove(head: ObjectId) {
-		log.parentFile?.mkdirs()
-		log.writeText("${head.name} ${head.name} ${PersonIdent(repository).toExternalString()}\t$FIRST_MOVE\n")
+	/**
+	 * Writes the first line of the log of HEAD, and the merge of what [merged] returns as going on from there. Does
+	 * nothing and returns false if there is a log, if nothing is merged, or while another git moves HEAD.
+	 */
+	fun beginLog(merged: () -> ObjectId?): Boolean {
+		// Git holds this while it writes to the log, also for a reset to the same commit
+		val lock = LockFile(File(repository.directory, Constants.HEAD))
+		if (!lock.lock()) return false
+		try {
+			if (log.length() != 0L) return false
+			val commit = merged() ?: return false
+			val head = repository.resolve(Constants.HEAD) ?: return false
+			// As it is read again
+			val who = RawParseUtils.parsePersonIdent(PersonIdent(repository).toExternalString())
+			// This one first. If the log cannot be written the merge still goes on as with an empty one
+			write(head, commit, moveOf(head, who, FIRST_MOVE))
+			log.parentFile?.mkdirs()
+			writeWhole(log, "${head.name} ${head.name} ${who.toExternalString()}\t$FIRST_MOVE\n")
+			return true
+		} finally {
+			lock.unlock()
+		}
 	}
 
 	fun write(
 		head: ObjectId,
 		merged: ObjectId,
-	) = writeWhole(file, "${head.name}\n${merged.name}\n${lastMove()}\n")
+		move: String,
+	) = writeWhole(file, "${head.name}\n${merged.name}\n$move\n")
 
 	/**
 	 * Begins the log of HEAD again if it was emptied during a merge. To be called before conflicts are resolved, as
 	 * without the log only they tell that the merge goes on.
 	 */
 	fun keepLive() {
-		if (!isKnown || lastMove().isNotEmpty()) return
-		val merged = merged() ?: return
-		val head = repository.resolve(Constants.HEAD) ?: return
-		writeFirstMove(head)
-		write(head, merged)
+		if (isKnown && lastMove().isEmpty()) beginLog(::merged)
 	}
 
 	/** The last line of the log of HEAD. Git also writes one for a reset to the same commit, which ends the merge. */
@@ -74,8 +91,14 @@ internal class SquashedMerge(
 		repository
 			.getReflogReader(Constants.HEAD)
 			?.lastEntry
-			?.run { "${newId.name} ${who.toExternalString()} $comment" }
+			?.run { moveOf(newId, who, comment) }
 			.orEmpty()
+
+	private fun moveOf(
+		commit: ObjectId,
+		who: PersonIdent,
+		comment: String,
+	) = "${commit.name} ${who.toExternalString()} $comment"
 
 	/** Whether a merge is written down, also if it ended since. */
 	val isKnown: Boolean

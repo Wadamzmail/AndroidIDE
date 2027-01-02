@@ -25,6 +25,7 @@ import org.eclipse.jgit.api.ResetCommand
 import org.eclipse.jgit.errors.MissingObjectException
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.Repository
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -1024,6 +1025,41 @@ class GitIntegrationTest {
 
 			assertThat(integration.abort()).isEqualTo(GitResult.UpToDate)
 			assertThat(git.file("a").readText()).isEqualTo("later\n")
+		}
+
+	@Test
+	fun `the log of HEAD is not begun again while another git moves HEAD`() =
+		runTest {
+			squashConflict()
+			git.run("reflog", "expire", "--expire=now", "--all")
+			val log = git.file(".git/logs/HEAD")
+			val lock = git.file(".git/HEAD.lock").apply { createNewFile() }
+			git.repo.workTree.markResolved(listOf("a"))
+			assertThat(log.length()).isEqualTo(0)
+
+			// Its reset comes now
+			assertThat(lock.delete()).isTrue()
+			git.run("reset", "-q", "--hard")
+			git.write("a", "later\n")
+			git.run("add", "a")
+			assertThat(integration.abort()).isEqualTo(GitResult.UpToDate)
+			assertThat(git.file("a").readText()).isEqualTo("later\n")
+		}
+
+	@Test
+	fun `a squashed merge goes on after its record could not be written`() =
+		runTest {
+			squashConflict()
+			git.run("reflog", "expire", "--expire=now", "--all")
+			val directory = git.file(".git").apply { setWritable(false) }
+			// Not for root, who can write everywhere
+			assumeFalse(directory.canWrite())
+			assertThat(runCatching { git.repo.workTree.resolve("a", "merged\n") }.isFailure).isTrue()
+			directory.setWritable(true)
+
+			assertThat(git.repo.getStatus().state).isEqualTo(GitOperationState.MERGING)
+			assertThat(integration.abort()).isEqualTo(GitResult.Done)
+			assertThat(git.file("a").readText()).isEqualTo("3\n")
 		}
 
 	@Test

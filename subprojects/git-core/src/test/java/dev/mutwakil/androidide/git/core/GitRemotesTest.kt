@@ -189,6 +189,31 @@ class GitRemotesTest {
 		}
 
 	@Test
+	fun `a push does not replace what the branch was told to track meanwhile`() =
+		runTest {
+			git.commit("base", "a" to "1\n")
+			remotes.add("origin", bare.toURI().toString())
+			val other = Git.open(git.dir)
+			val isHeld = CountDownLatch(1)
+			val holder =
+				thread {
+					synchronized(RepositoryLocks.of(other.repository).config) {
+						isHeld.countDown()
+						// The push is done, and waits for the config
+						while (!File(bare, "refs/heads/main").exists()) Thread.sleep(5)
+						Thread.sleep(300)
+						other.repository.changeConfig { track("main", "origin", "chosen") }
+					}
+				}
+			isHeld.await()
+			remotes.push(PushRequest("origin", "main"))
+			holder.join()
+			other.close()
+
+			assertThat(git.file(".git/config").readText()).contains("merge = refs/heads/chosen")
+		}
+
+	@Test
 	fun `nothing is pushed to a remote that is not there`() =
 		runTest {
 			pushedMain()

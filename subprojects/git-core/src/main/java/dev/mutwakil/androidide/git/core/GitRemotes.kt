@@ -185,9 +185,12 @@ class GitRemotes internal constructor(
 		val access = RemoteAccess(remote, urlsOf(remote, isPush).firstOrNull(), credentials)
 		try {
 			return block(access)
-		} catch (e: TransportException) {
-			if (isAuthError(e)) access.refusalOf()?.let { throw it }
+		} catch (e: CancellationException) {
 			throw e
+		} catch (e: Exception) {
+			if (e is TransportException && isAuthError(e)) access.refusalOf()?.let { throw it }
+			// Here already, as a stash that stays puts this into an error of its own
+			throw withoutUsers(e)
 		}
 	}
 
@@ -267,7 +270,10 @@ class GitRemotes internal constructor(
 			send(job, request.remote, specs, leases, credentials, onProgress) { update ->
 				// Also if only a tag was refused, or another place could not be reached
 				if (update.remoteName == destination && BranchConfig(repository.config, request.branch).trackingBranch == null) {
-					repository.changeConfig { track(request.branch, request.remote, request.remoteBranch) }
+					repository.changeConfig {
+						// Another operation can have set one since
+						if (BranchConfig(this, request.branch).trackingBranch == null) track(request.branch, request.remote, request.remoteBranch)
+					}
 				}
 			}
 		}
@@ -393,12 +399,22 @@ class GitRemotes internal constructor(
 			}
 		}
 
-	/** The messages of JGit have the URL without the password, but a token can be in place of the user. */
+	/**
+	 * The messages of JGit have the URL without the password, but a token can be in place of the user. They are also in
+	 * the causes, which a log shows. Errors of this library have none, and only causes that were here before.
+	 */
 	private fun withoutUsers(e: Exception): Exception {
-		// Those of this library have none
-		val message = e.message?.takeIf { e !is GitException } ?: return e
-		val clean = message.replace(USER_OF_URL, "")
-		return if (clean == message) e else TransportException(clean).also { it.stackTrace = e.stackTrace }
+		fun hasUser(error: Throwable): Boolean =
+			USER_OF_URL.containsMatchIn(error.message.orEmpty()) || error.cause?.let(::hasUser) == true || error.suppressed.any(::hasUser)
+
+		fun copyOf(error: Throwable): TransportException {
+			val message = (error.message ?: error.toString()).replace(USER_OF_URL, "")
+			val copy = error.cause?.let { TransportException(message, copyOf(it)) } ?: TransportException(message)
+			copy.stackTrace = error.stackTrace
+			error.suppressed.forEach { copy.addSuppressed(copyOf(it)) }
+			return copy
+		}
+		return if (e is GitException || !hasUser(e)) e else copyOf(e)
 	}
 
 	private fun isAuthError(e: Throwable): Boolean =
