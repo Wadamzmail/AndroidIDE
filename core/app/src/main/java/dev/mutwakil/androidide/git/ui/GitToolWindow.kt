@@ -1,6 +1,5 @@
 package dev.mutwakil.androidide.git.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -37,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mutwakil.androidide.R
 import dev.mutwakil.androidide.git.DiffRequest
 import dev.mutwakil.androidide.git.GitDialog
+import dev.mutwakil.androidide.git.GitTab
 import dev.mutwakil.androidide.git.GitTask
 import dev.mutwakil.androidide.git.GitUiState
 import dev.mutwakil.androidide.git.GitUiState.Availability
@@ -45,15 +45,6 @@ import dev.mutwakil.androidide.git.core.models.ChangeType
 import dev.mutwakil.androidide.git.core.models.FileChange
 import dev.mutwakil.androidide.git.core.models.GitOperationState
 import dev.mutwakil.androidide.git.core.models.GitVersion
-
-private enum class GitTab(
-	@param:StringRes val title: Int,
-) {
-	COMMIT(R.string.commit),
-	LOG(R.string.git_log),
-	STASH(R.string.git_stash),
-	CONSOLE(R.string.git_console),
-}
 
 /** The git tool window of Android Studio, laid out for a phone. */
 @Composable
@@ -65,7 +56,7 @@ fun GitToolWindow(
 	val state by viewModel.state.collectAsStateWithLifecycle()
 	val task by viewModel.task.collectAsStateWithLifecycle()
 	val dialogs by viewModel.dialogs.collectAsStateWithLifecycle()
-	var tab by rememberSaveable { mutableStateOf(GitTab.COMMIT) }
+	val tab by viewModel.tab.collectAsStateWithLifecycle()
 
 	Column(modifier.fillMaxSize().background(GitTheme.colors.background)) {
 		when (state.availability) {
@@ -95,11 +86,11 @@ fun GitToolWindow(
 							BranchWidget(viewModel, state, Modifier.weight(1f, fill = !isWide))
 							if (isWide) {
 								VerticalLine()
-								Tabs(tab, Modifier.weight(1f)) { tab = it }
+								Tabs(tab, Modifier.weight(1f), viewModel::show)
 							}
 							MainActions(viewModel, state, host)
 						}
-						if (!isWide) Tabs(tab, Modifier.fillMaxWidth()) { tab = it }
+						if (!isWide) Tabs(tab, Modifier.fillMaxWidth(), viewModel::show)
 						HorizontalLine()
 					}
 				}

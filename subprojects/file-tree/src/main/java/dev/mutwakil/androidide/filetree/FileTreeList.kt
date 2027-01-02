@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dev.mutwakil.androidide.filetree.databinding.FileTreeRowBinding
 import dev.mutwakil.androidide.resources.R.string
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.ceil
@@ -49,6 +50,7 @@ class FileTreeList
 		private var widestRow = 0
 		private var selected: String? = null
 		private var loading = emptySet<String>()
+		private var colors = emptyMap<File, Int>()
 
 		init {
 			isHorizontalScrollBarEnabled = false
@@ -98,6 +100,14 @@ class FileTreeList
 			val changed = listOfNotNull(selected, id)
 			selected = id
 			for (node in changed) positions[node]?.let { adapter.notifyItemChanged(it, STATE) }
+		}
+
+		/** Gives the names of these files other colors, and all others their own again. */
+		fun showColors(colors: Map<File, Int>) {
+			if (colors == this.colors) return
+			this.colors = colors
+			// Only the rows that are on the screen are done again
+			adapter.notifyItemRangeChanged(0, adapter.itemCount, STATE)
 		}
 
 		/** Marks the rows of the nodes with [ids], and no others, as being opened. */
@@ -161,6 +171,8 @@ class FileTreeList
 				}
 			}
 
+			private val textColor = binding.name.currentTextColor
+
 			/** Only made for a row that needs it. */
 			private var progress: View? = null
 
@@ -186,6 +198,7 @@ class FileTreeList
 				binding.chevron.isInvisible = isLoading || !node.isExpandable
 				if (isLoading && progress == null) progress = binding.loading.inflate()
 				progress?.isVisible = isLoading
+				binding.name.setTextColor(colors[node.file] ?: textColor)
 			}
 		}
 

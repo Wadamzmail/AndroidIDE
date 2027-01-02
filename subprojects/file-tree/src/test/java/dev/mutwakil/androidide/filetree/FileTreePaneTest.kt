@@ -81,6 +81,21 @@ class FileTreePaneTest {
 	}
 
 	@Test
+	fun `a file with a color gets its own back`() {
+		fun colors() = List(2) { viewOf(it).findViewById<TextView>(R.id.name).currentTextColor }
+		show(row("a.txt"), row("b.txt"))
+		val (_, own) = colors()
+
+		pane.list.showColors(mapOf(File("a.txt") to 0xFF00FF00.toInt()))
+		show(row("a.txt"), row("b.txt"))
+		assertThat(colors()).containsExactly(0xFF00FF00.toInt(), own).inOrder()
+
+		pane.list.showColors(emptyMap())
+		show(row("a.txt"), row("b.txt"))
+		assertThat(colors()).containsExactly(own, own)
+	}
+
+	@Test
 	fun `only one row is selected`() {
 		show(row("a.txt"), row("b.txt"))
 		pane.list.select("a.txt")

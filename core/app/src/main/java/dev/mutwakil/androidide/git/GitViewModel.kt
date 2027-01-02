@@ -50,9 +50,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -102,6 +106,13 @@ class GitViewModel(
 
 	private val _draft = MutableStateFlow(CommitDraft())
 	val draft: StateFlow<CommitDraft> = _draft.asStateFlow()
+
+	private val _tab = MutableStateFlow(GitTab.COMMIT)
+	val tab: StateFlow<GitTab> = _tab.asStateFlow()
+
+	fun show(tab: GitTab) {
+		_tab.value = tab
+	}
 
 	private val _dialogs = MutableStateFlow<List<GitDialog>>(emptyList())
 
@@ -361,6 +372,19 @@ class GitViewModel(
 	private class FilesNotSaved : Exception("Open files could not be saved")
 
 	fun fileOf(path: String): File? = repository?.let { File(it.rootDir, path) }
+
+	fun isRoot(file: File) = repository?.rootDir == file
+
+	/** The types of the files that are not as in the last commit. */
+	val changedFiles: Flow<Map<File, ChangeType>> =
+		state
+			.map { it.status }
+			.distinctUntilChanged()
+			.map { status ->
+				val root = repository?.rootDir ?: return@map emptyMap()
+				// What is on the disk goes before what is staged, and conflicts before all
+				(status.staged + status.unstaged + status.untracked + status.conflicted).associate { File(root, it.path) to it.type }
+			}.flowOn(Dispatchers.Default)
 
 	/** The path of [file] in the repository, or null if it is not in it. */
 	fun pathOf(file: File): String? =
@@ -921,6 +945,9 @@ class GitViewModel(
 		paths: Collection<String>,
 		checked: Boolean,
 	) = _draft.update { it.copy(checked = if (checked) it.checked + paths else it.checked - paths.toSet()) }
+
+	/** Takes only the files at [paths] into the next commit. */
+	fun checkOnly(paths: Collection<String>) = _draft.update { it.copy(checked = paths.toSet()) }
 
 	/** Amends the last commit instead of adding one. Its message is taken if the user has not typed one. */
 	fun setAmend(amend: Boolean) {

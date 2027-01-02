@@ -53,6 +53,7 @@ import dev.mutwakil.androidide.actions.filetree.CutFileAction
 import dev.mutwakil.androidide.actions.filetree.DeleteAction
 import dev.mutwakil.androidide.actions.filetree.DuplicateAction
 import dev.mutwakil.androidide.actions.filetree.FindInDirectoryAction
+import dev.mutwakil.androidide.actions.filetree.GitFileAction
 import dev.mutwakil.androidide.actions.filetree.NewFileAction
 import dev.mutwakil.androidide.actions.filetree.NewFolderAction
 import dev.mutwakil.androidide.actions.filetree.OpenInTerminalAction
@@ -127,6 +128,7 @@ class EditorActivityActions {
 			registry.registerAction(DeleteAction(context, order++))
 			registry.registerAction(OpenWithAction(context, order++))
 			registry.registerAction(OpenInTerminalAction(context, order++))
+			registry.registerAction(GitFileAction(context, order++))
 			registry.registerAction(ReloadAction(context, order++))
 
 			// plugin contributions

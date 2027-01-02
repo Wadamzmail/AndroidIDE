@@ -254,6 +254,15 @@ abstract class BaseEditorActivity :
 	val appLogsViewModel by viewModels<AppLogsViewModel>()
 	val bottomSheetViewModel by viewModels<BottomSheetViewModel>()
 	val apkInstallationViewModel by viewModels<ApkInstallationViewModel>()
+
+	/** Opens the panel at the bottom with [tab], over a drawer that is open. */
+	fun showBottomPanel(
+		@BottomSheetViewModel.TabDef tab: Int,
+	) {
+		_binding?.root?.closeDrawer(GravityCompat.START)
+		bottomSheetViewModel.setSheetState(BottomSheetBehavior.STATE_EXPANDED, tab)
+	}
+
 	var appLogsCoordinator: AppLogsCoordinator? = null
 
 	@Suppress("ktlint:standard:backing-property-naming")
