@@ -328,6 +328,24 @@ class GitViewModelTest {
 		}
 	}
 
+	@Test
+	fun `a project in a repository that cannot be opened is not taken for one without`() {
+		closeEditor()
+		val inner = File(dir, "projects/inner").apply { mkdirs() }
+		project = inner
+		val head = File(dir, ".git/HEAD")
+		val content = head.readText()
+		head.writeText("[broken")
+		viewModel = newViewModel()
+		waitUntil { viewModel.state.value.availability !in listOf(Availability.LOADING, Availability.READY) }
+		assertThat(viewModel.state.value.availability).isEqualTo(Availability.FAILED)
+		assertThat(viewModel.state.value.error).contains(File(dir, ".git").canonicalPath)
+
+		head.writeText(content)
+		viewModel.refresh()
+		waitUntil { viewModel.state.value.availability == Availability.READY }
+	}
+
 	/** Waits when it is asked for the watermark, and counts the watchers. */
 	private class Waiting(
 		repository: GitRepository,

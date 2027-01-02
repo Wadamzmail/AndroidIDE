@@ -28,9 +28,11 @@ object GitRepositoryManager {
 	suspend fun openRepository(dir: File): GitRepository? =
 		withContext(Dispatchers.IO) {
 			if (gitDirOf(dir) != null) return@withContext JGitRepository(dir)
-			val broken = File(dir, Constants.DOT_GIT)
-			// Git takes an empty directory for none too
-			if (broken.isFile || (broken.isDirectory && broken.list()?.isEmpty() != true)) throw IOException("$broken is there, but is not a valid repository")
+			// JGit skips those that it cannot read. Git takes an empty directory for none too
+			generateSequence(dir.canonicalFile) { it.parentFile }
+				.map { File(it, Constants.DOT_GIT) }
+				.firstOrNull { it.isFile || (it.isDirectory && it.list()?.isEmpty() != true) }
+				?.let { throw IOException("$it is there, but is not a valid repository") }
 			null
 		}
 
